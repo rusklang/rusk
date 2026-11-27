@@ -1,16 +1,37 @@
 # 導入と実行
 
-RuskはソースをC++20へ変換する処理系です。Rustのstableツールチェーンと、C++20対応のGCCまたはClangを用意してください。以下はLinuxで`g++`を使う例です。生成コードは`__int128`も使うため、すべてのC++20コンパイラでの動作を保証するものではありません。
+RuskはソースをC++20へ変換する処理系です。生成したC++のコンパイルには、`__int128`に対応したGCCまたはClangを使います。
 
-## リポジトリを用意する
+## GitHub Releasesから導入する
+
+[GitHub Releases](https://github.com/shogo314/rusk_c/releases)でγ版のLinux x86-64用バイナリを配布します。Ubuntu 22.04でビルドしています。次の例は空の作業ディレクトリで実行してください。
 
 ```bash
-git clone https://github.com/shogo314/rusk_c.git
-cd rusk_c
-cargo build --release --locked
+version=0.0.1-gamma.1
+archive="rusk-$version-x86_64-unknown-linux-gnu.tar.gz"
+url="https://github.com/shogo314/rusk_c/releases/download/v$version"
+curl -fLO "$url/$archive" &&
+  curl -fLO "$url/$archive.sha256" &&
+  sha256sum --check "$archive.sha256" &&
+  tar -xzf "$archive" &&
+  install -Dm755 rusk "$HOME/.local/bin/rusk"
+export PATH="$HOME/.local/bin:$PATH"
+rusk --version
 ```
 
-すでにソースがある場合は、そのリポジトリのルートでビルドします。生成される処理系は`target/release/rusk`です。
+版の表示は `rusk 0.0.1-gamma.1` です。新しいシェルでも使うには、シェルの設定で `~/.local/bin` を `PATH` に加えます。別のγ版を使うときは、その版を `version` に指定して同じ手順を実行します。
+
+## ソースからビルドする
+
+Rust stableとGitを用意し、使いたい版のタグを指定します。
+
+```bash
+git clone --branch v0.0.1-gamma.1 https://github.com/shogo314/rusk_c.git
+cd rusk_c
+cargo install --path . --locked
+```
+
+Cargoのインストール先（標準では `~/.cargo/bin`）を `PATH` に加えてください。開発中の版を試す場合は `main` を使います。
 
 ## 最初のプログラム
 
@@ -24,7 +45,7 @@ wt a + b;
 C++への変換、コンパイル、実行を順に行います。
 
 ```bash
-./target/release/rusk compile main.rusk -o /tmp/main.cpp
+rusk compile main.rusk -o /tmp/main.cpp
 g++ -std=c++20 -O2 /tmp/main.cpp -o /tmp/main
 printf '10 32\n' | /tmp/main
 ```

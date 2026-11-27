@@ -1,0 +1,45 @@
+name: Gamma release
+on:
+  push:
+    tags: ['v*-gamma.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check tag against package version
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "rusk") | .version')
+          test "$GITHUB_REF_NAME" = "v$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: cargo build --release --locked --bin rusk
+      - name: Package and test the distributed executable
+        run: |
+          archive="rusk-$VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          tar -czf "$RUNNER_TEMP/$archive" -C target/release rusk
+          cd "$RUNNER_TEMP"
+          sha256sum "$archive" > "$archive.sha256"
+          sha256sum --check "$archive.sha256"
+          mkdir smoke
+          cd smoke
+          tar -xzf "../$archive"
+          test "$(./rusk --version)" = "rusk $VERSION"
+          cp "$GITHUB_WORKSPACE/examples/aplusb.rusk" main.rusk
+          ./rusk compile main.rusk -o main.cpp
+          grep -Fx "// Revision: $(git -C "$GITHUB_WORKSPACE" rev-parse HEAD); modified: false; optimize: true" main.cpp
+          g++ -std=c++20 -O2 main.cpp -o main
+          test "$(echo '10 32' | ./main)" = 42
+          echo "ARCHIVE=$RUNNER_TEMP/$archive" >> "$GITHUB_ENV"
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" "$ARCHIVE.sha256" \
+            --verify-tag --prerelease --title "Rusk $VERSION" --notes-from-tag

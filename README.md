@@ -4,7 +4,9 @@ Ruskは競技プログラミング向けの言語です。Rustで実装した処
 
 ## 試す
 
-Rust stableと、`__int128`に対応したGCCまたはClangのC++20環境を用意します。
+Linux x86-64用のバイナリは[GitHub Releases](https://github.com/shogo314/rusk_c/releases)から入手できます。[導入と実行](docs/getting-started/index.md)に版を指定してインストールする手順があります。
+
+ソースから試す場合はRust stableと、`__int128`に対応したGCCまたはClangのC++20環境を用意します。
 
 ```bash
 cargo run --locked -- compile examples/aplusb.rusk -o /tmp/aplusb.cpp
