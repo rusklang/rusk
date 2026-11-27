@@ -1,14 +1,14 @@
-struct Graph {
+struct GraphNode {
     id: Int;
-    next: Vec<Graph>;
+    next: Vec<GraphNode>;
 }
-fn __copy__(root: Graph) -> Graph {
-    let copied := Dict::<Int, Graph>();
-    fn clone(node: Graph) -> Graph {
+fn __copy__(root: GraphNode) -> GraphNode {
+    let copied := Dict::<Int, GraphNode>();
+    fn clone(node: GraphNode) -> GraphNode {
         if let Some(previous) = copied.get(node.id) {
             return previous;
         }
-        let result := Graph {
+        let result := GraphNode {
             id: copy(node.id),
             next: []
         };
@@ -20,9 +20,9 @@ fn __copy__(root: Graph) -> Graph {
     }
     return clone(root);
 }
-fn __eq__(left: Graph, right: Graph) -> Bool {
+fn __eq__(left: GraphNode, right: GraphNode) -> Bool {
     let seen := Set::<(Int, Int)>();
-    fn equal(left: Graph, right: Graph) -> Bool {
+    fn equal(left: GraphNode, right: GraphNode) -> Bool {
         if left.id != right.id || left.next.len() != right.next.len() {
             return false;
         }
@@ -40,11 +40,11 @@ fn __eq__(left: Graph, right: Graph) -> Bool {
     }
     return equal(left, right);
 }
-let first := Graph {
+let first := GraphNode {
     id: 1,
     next: []
 };
-let second := Graph {
+let second := GraphNode {
     id: 2,
     next: []
 };
@@ -58,7 +58,7 @@ second.next.clear();
 cloned.next[0].next.clear();
 first.next.clear();
 cloned.next.clear();
-let self := Graph {
+let self := GraphNode {
     id: 3,
     next: []
 };

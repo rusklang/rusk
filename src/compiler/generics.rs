@@ -245,7 +245,11 @@ pub(super) fn substitute(text: &str, bindings: &BTreeMap<String, String>) -> Str
         if c.is_ascii_alphanumeric() || c == '_' {
             word.push(c);
         } else {
-            result.push_str(bindings.get(&word).unwrap_or(&word));
+            result.push_str(
+                bindings
+                    .get(&word)
+                    .map_or_else(|| local_types::concrete_type_name(&word), String::as_str),
+            );
             word.clear();
             if c != '\0' {
                 result.push(c);
@@ -300,11 +304,14 @@ pub(super) fn unify(
             actual
         };
         match (type_parts(pattern), type_parts(actual)) {
-            (Some((a, pa)), Some((b, pb))) if a == b && pa.len() == pb.len() => pa
-                .iter()
-                .zip(pb)
-                .all(|(p, a)| match_type(p, a, parameters, bindings, false)),
-            _ => pattern == actual,
+            (Some((a, pa)), Some((b, pb)))
+                if local_types::concrete_type_name(a) == b && pa.len() == pb.len() =>
+            {
+                pa.iter()
+                    .zip(pb)
+                    .all(|(p, a)| match_type(p, a, parameters, bindings, false))
+            }
+            _ => local_types::concrete_type_name(pattern) == actual,
         }
     }
     match_type(pattern, actual, parameters, bindings, true)
@@ -348,6 +355,14 @@ pub(super) fn parameters_valid(parameters: &[Name]) -> Result<(), String> {
     let mut names = BTreeSet::new();
     for parameter in parameters {
         if parameter
+            .text
+            .starts_with(local_types::CONCRETE_TYPE_PREFIX)
+        {
+            return Err(parameter
+                .span
+                .error("reserved internal type parameter name"));
+        }
+        if parameter
             .constant
             .as_deref()
             .is_some_and(|kind| kind != "Int" && kind != "Bool")
@@ -390,6 +405,7 @@ pub(super) fn validate_type_declarations(sources: &[Source]) -> Result<(), Strin
     for statement in sources.iter().flat_map(|s| &s.statements) {
         let (name, parameters, whole_family) = match statement {
             Stmt::Type(name, _) => (name, &[][..], type_parts(&name.text).is_none()),
+            Stmt::TypeAlias(name, _) => (name, &[][..], true),
             Stmt::Struct(name, parameters, _) | Stmt::Enum(name, parameters, _) => {
                 (name, parameters.as_slice(), true)
             }
@@ -1639,7 +1655,9 @@ fn scope_type_bindings(
     let parameters = statements
         .iter()
         .filter_map(|statement| match statement {
-            Stmt::Struct(name, ..) | Stmt::Enum(name, ..) => Some(name.clone()),
+            Stmt::Struct(name, ..) | Stmt::Enum(name, ..) | Stmt::TypeAlias(name, _) => {
+                Some(name.clone())
+            }
             _ => None,
         })
         .collect::<Vec<_>>();
@@ -1648,6 +1666,7 @@ fn scope_type_bindings(
 
 fn substitute_statement(stmt: &mut Stmt, bindings: &BTreeMap<String, String>) {
     match stmt {
+        Stmt::TypeAlias(_, target) => substitute_name(target, bindings),
         Stmt::Struct(_, parameters, fields) => {
             let bindings = unshadowed_bindings(parameters, bindings);
             for (_, ty) in fields {
@@ -1694,7 +1713,7 @@ fn substitute_statement(stmt: &mut Stmt, bindings: &BTreeMap<String, String>) {
                     substitute_name(ty, bindings);
                 }
                 for arg in &mut item.args {
-                    substitute_expr(arg, bindings);
+                    substitute_expr(&mut arg.value, bindings);
                 }
             }
         }

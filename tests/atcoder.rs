@@ -198,5 +198,6 @@ atcoder! {
     "abc/abc320" => [abc320_b];
     "abc/abc332" => [abc332_b];
     "abc/abc373" => [abc373_b, abc373_c];
+    "awc/awc0209" => [awc0209_a, awc0209_b, awc0209_c, awc0209_d, awc0209_e];
     "awc/awc0210" => [awc0210_a, awc0210_b, awc0210_c, awc0210_d, awc0210_e];
 }

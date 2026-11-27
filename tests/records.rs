@@ -275,9 +275,9 @@ struct Pair{first:Int;second:Str;}
 wt Tag()==Tag(),Tag()!=Tag();
 wt Pair{first:1,second:"a"}==Pair{first:1,second:"a"};
 wt Pair{first:1,second:"a"}!=Pair{first:1,second:"b"};
-enum Tree{Branch(Int,Vec<Tree>),Empty}
-let first:=Tree::Branch(3,[Tree::Empty]);let cloned=first;
-wt first==cloned,first!=Tree::Empty;
+enum ValueTree{Branch(Int,Vec<ValueTree>),Empty}
+let first:=ValueTree::Branch(3,[ValueTree::Empty]);let cloned=first;
+wt first==cloned,first!=ValueTree::Empty;
 struct Local{value:Int;}
 fn __eq__(x:Local,y:Local)->Bool{return x.value%10==y.value%10;}
 wt Local{value:1}==Local{value:11},Local{value:1}!=Local{value:11};

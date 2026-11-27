@@ -191,10 +191,10 @@ impl Compiler {
         emit: crate::backend::Emit,
     ) -> Result<String, String> {
         use crate::diagnostics::{Stage, enter};
-        let sources = self.expand_source_defaults(sources);
+        let mut sources = self.expand_source_defaults(sources);
         {
             let _stage = enter(Stage::Declarations);
-            self.register_declarations(&sources)?;
+            self.register_declarations(&mut sources)?;
         }
         {
             let _stage = enter(Stage::TypeChecking);
@@ -264,7 +264,7 @@ impl Compiler {
             self.statement(statement)?;
         }
         if let Some(tail) = tail {
-            self.statement(&Stmt::Expr(self.scoped_expression(tail)))?;
+            self.statement(&Stmt::Expr(self.scoped_expression(tail)?))?;
         }
         if access_types::underlying(&f.result) != "Unit" && !self.context.diverged {
             return Err(f
@@ -680,7 +680,7 @@ impl Compiler {
             Stmt::UserFunction(name, parameters, ..) => {
                 self.declare_local_function(name, !parameters.is_empty())?;
             }
-            Stmt::Struct(..) | Stmt::Enum(..) => {}
+            Stmt::Struct(..) | Stmt::Enum(..) | Stmt::TypeAlias(..) => {}
             Stmt::Return(span, value) => {
                 let declared = self
                     .context
@@ -776,14 +776,18 @@ impl Compiler {
                             (variable.ty.clone(), Some(variable))
                         }
                     };
-                    let mut values = vec![];
-                    for arg in &item.args {
-                        values.push(self.expr(arg, Some("Int"))?);
-                    }
+                    let value = if item.args.iter().any(|arg| arg.label.is_some()) {
+                        self.source_call("__read__", vec![], &item.args, Some(&ty), &name.span)?
+                    } else {
+                        let mut values = vec![];
+                        for arg in &item.args {
+                            values.push(self.expr(&arg.value, Some("Int"))?);
+                        }
+                        self.call("__read__", values, Some(&ty), &name.span)?
+                    };
                     if self.context.diverged {
                         return Ok(());
                     }
-                    let value = self.call("__read__", values, Some(&ty), &name.span)?;
                     if let Some(variable) = existing {
                         self.rebind_variable(name, &variable, value, &name.span)?;
                     } else {
@@ -1020,7 +1024,7 @@ impl Compiler {
                             c.statement(statement)?;
                         }
                         if let Some(tail) = tail {
-                            c.statement(&Stmt::Expr(c.scoped_expression(tail)))?;
+                            c.statement(&Stmt::Expr(c.scoped_expression(tail)?))?;
                         }
                         Ok(())
                     })

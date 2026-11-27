@@ -189,7 +189,7 @@ impl Compiler {
         name: &str,
         span: &Span,
     ) -> Result<Option<Value>, String> {
-        let ty = self.resolve_type_text(name, &BTreeSet::new());
+        let ty = self.resolve_local_type_text(name, span)?;
         let base = tuples::type_parts(&ty).map_or(ty.as_str(), |(base, _)| base);
         let empty = self.records.get(&ty).is_some_and(|r| r.fields.is_empty())
             || self

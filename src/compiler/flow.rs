@@ -97,7 +97,7 @@ impl Compiler {
         let body = self.with_declaration_scope(|c| {
             c.capture(|c| {
                 let statements = c.prepare_block_declarations(statements)?;
-                let tail = tail.map(|tail| c.scoped_expression(tail));
+                let tail = tail.map(|tail| c.scoped_expression(tail)).transpose()?;
                 for statement in &statements {
                     c.statement(statement)?;
                 }

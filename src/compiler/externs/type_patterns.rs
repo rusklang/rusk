@@ -28,14 +28,14 @@ fn term(text: &str, parameters: &[Name], offset: usize) -> Term {
         Term::Variable(offset + index)
     } else if let Some((name, arguments)) = tuples::type_parts(text) {
         Term::Type(
-            name.into(),
+            local_types::concrete_type_name(name).into(),
             arguments
                 .iter()
                 .map(|a| term(a, parameters, offset))
                 .collect(),
         )
     } else {
-        Term::Type(text.into(), vec![])
+        Term::Type(local_types::concrete_type_name(text).into(), vec![])
     }
 }
 

@@ -47,6 +47,8 @@ enum Choice{Empty,
 Count(Int)}
 /// Distinct description.
 extern fn len<T>(readonly noescape data:Box<T>)->Int{code:"not compiled",}
+/// A box of integers.
+type IntBox = Box<Int>;
 "#,
     )
     .unwrap();
@@ -57,7 +59,7 @@ extern fn len<T>(readonly noescape data:Box<T>)->Int{code:"not compiled",}
     assert_eq!(files[0]["description"], "Library file.");
     assert_eq!(files[1]["description"], "Root file.");
     let entries = data["entries"].as_array().unwrap();
-    assert_eq!(entries.len(), 8);
+    assert_eq!(entries.len(), 9);
     assert!(entries.iter().all(|entry| entry["origin"] == "user"));
     let lookup = |name: &str| entries.iter().find(|entry| entry["name"] == name).unwrap();
     assert_eq!(lookup("value")["owner"], "Box");
@@ -67,6 +69,9 @@ extern fn len<T>(readonly noescape data:Box<T>)->Int{code:"not compiled",}
     assert_eq!(lookup("Count")["description"], "Holds a count.");
     assert_eq!(lookup("Native")["kind"], "extern symbol");
     assert!(lookup("Native")["description"].is_null());
+    assert_eq!(lookup("IntBox")["kind"], "type alias");
+    assert_eq!(lookup("IntBox")["signature"], "type IntBox = Box<Int>");
+    assert_eq!(lookup("IntBox")["description"], "A box of integers.");
     let native_len = lookup("len");
     assert_eq!(native_len["kind"], "extern function");
     assert_eq!(native_len["description"], "Distinct description.");

@@ -1,0 +1,150 @@
+//! グラフの構築と隣接辺の取得です。
+
+/// 0始まりの頂点と、Intの重みを持つグラフです。
+struct Graph {
+    /// 各頂点から出る辺の内部表です。直接変更しないでください。
+    adjacency: Vec<Vec<(Int, Int)>>;
+    /// 辺を追加順に4整数ずつ格納する内部表です。直接変更しないでください。
+    registered_edges: IntArray;
+    /// 負の重みがあるかを保持します。直接変更しないでください。
+    has_negative_weight: Bool;
+}
+
+/// n頂点の空のグラフを作ります。
+fn Graph(n: Int) -> Graph {
+    assert(n >= 0);
+    let rows: Vec<Vec<(Int, Int)>> := [[]; n];
+    return Graph {
+        adjacency: rows,
+        registered_edges: IntArray(),
+        has_negative_weight: false
+    };
+}
+
+/// 重み付き辺列をコピーしてグラフを作ります。directedの既定値はfalseです。
+fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, *, directed: Bool = false) -> Graph {
+    let graph := Graph(n);
+    for (from, to, weight) in edges {
+        __graph_add_edge__(graph, from, to, weight, directed);
+    }
+    return graph;
+}
+
+/// 頂点番号にpaddingを足し、重みなし無向辺をm本読み込みます。
+fn __read__(n: Int, m: Int, padding: Int) -> Graph {
+    return __read__(n, m, padding: padding);
+}
+
+/// 頂点番号にpaddingを足し、重みの有無を指定して無向辺をm本読み込みます。
+fn __read__(n: Int, m: Int, padding: Int, weighted: Bool) -> Graph {
+    return __read__(n, m, padding: padding, weighted: weighted);
+}
+
+/// 重みと向きを位置引数で指定します。
+fn __read__(n: Int, m: Int, padding: Int, weighted: Bool, directed: Bool) -> Graph {
+    return __read__(n, m, padding: padding, weighted: weighted, directed: directed);
+}
+
+/// 重みと向きを指定して辺をm本読みます。頂点番号にはpaddingを足します。
+fn __read__(n: Int, m: Int, *, padding: Int = -1, weighted: Bool = false, directed: Bool = false) -> Graph {
+    assert(m >= 0);
+    let graph := Graph(n);
+    for i in 0 .. m {
+        in from, to: Int;
+        let weight := if weighted {
+            in value: Int;
+            value
+        } else {
+            1
+        };
+        __graph_add_edge__(graph, from + padding, to + padding, weight, directed);
+    }
+    return graph;
+}
+
+/// 頂点数を返します。
+fn len(graph: Graph) -> Int {
+    return graph.adjacency.len();
+}
+
+/// 頂点を一つも持たない場合にtrueを返します。
+fn is_empty(graph: Graph) -> Bool {
+    return graph.len() == 0;
+}
+
+/// 追加した辺を数えます。無向辺は1本と数えます。
+fn edge_count(graph: Graph) -> Int {
+    return graph.registered_edges.len() / 4;
+}
+
+fn __graph_add_edge__(graph: Graph, from: Int, to: Int, weight: Int, directed: Bool) {
+    __graph_check_vertex__(graph.len(), from);
+    __graph_check_vertex__(graph.len(), to);
+    let destination = to;
+    let cost = weight;
+    graph.adjacency[from].push_back((destination, cost));
+    if !directed && from != to {
+        graph.adjacency[to].push_back((copy(from), cost));
+    }
+    graph.registered_edges.push_back(from);
+    graph.registered_edges.push_back(to);
+    graph.registered_edges.push_back(weight);
+    graph.registered_edges.push_back(Int(directed));
+    if weight < 0 {
+        graph.has_negative_weight = true;
+    }
+}
+
+/// 重み付きの無向辺を追加します。
+fn add_edge(graph: Graph, from: Int, to: Int, weight: Int) {
+    __graph_add_edge__(graph, from, to, weight, false);
+}
+
+/// 重み1の無向辺を追加します。
+fn add_edge(graph: Graph, from: Int, to: Int) {
+    graph.add_edge(from, to, 1);
+}
+
+/// 重み付きの有向辺を追加します。
+fn add_directed_edge(graph: Graph, from: Int, to: Int, weight: Int) {
+    __graph_add_edge__(graph, from, to, weight, true);
+}
+
+/// 重み1の有向辺を追加します。
+fn add_directed_edge(graph: Graph, from: Int, to: Int) {
+    graph.add_directed_edge(from, to, 1);
+}
+
+/// 頂点から出る各辺の(行き先, 重み)を追加順で返します。結果は独立した配列です。
+fn neighbors(graph: Graph, vertex: Int) -> Vec<(Int, Int)> {
+    __graph_check_vertex__(graph.len(), vertex);
+    return copy(graph.adjacency[vertex]);
+}
+
+/// 追加順に(始点, 終点, 重み, 有向か)を返します。結果は独立した配列です。
+fn edges(graph: Graph) -> Vec<(Int, Int, Int, Bool)> {
+    let result: Vec<(Int, Int, Int, Bool)> := [];
+    for i in 0 .. graph.edge_count() {
+        result.push_back(__graph_edge_at__(graph, i));
+    }
+    return result;
+}
+
+fn __graph_edge_at__(graph: Graph, i: Int) -> (Int, Int, Int, Bool) {
+    let offset := 4 * i;
+    let table := graph.registered_edges;
+    return (table.get(offset), table.get(offset + 1), table.get(offset + 2), table[offset + 3] != 0);
+}
+
+fn __graph_endpoints__(graph: Graph, undirected_only: Bool) -> Vec<(Int, Int)> {
+    let result: Vec<(Int, Int)> := [];
+    for i in 0 .. graph.edge_count() {
+        let (from, to, _, directed) := __graph_edge_at__(graph, i);
+        assert(!undirected_only || !directed);
+        result.push_back((from, to));
+        if !undirected_only && !directed && from != to {
+            result.push_back((to, from));
+        }
+    }
+    return result;
+}

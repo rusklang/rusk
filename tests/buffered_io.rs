@@ -181,3 +181,120 @@ wt total,try_read::<Str>().is_none();
         "0\nYes\n",
     );
 }
+
+#[test]
+fn graph_input_supports_edge_formats_and_rebinding() {
+    support::assert_output(
+        r#"
+in n, m: Int, g(n, m): Graph;
+wt g.edge_count(), g.neighbors(1);
+let old := g;
+rd g(n, m, weighted: true, directed: true);
+wt g.neighbors(2).len(), dijkstra(g, 0)[2].value(), old.neighbors(2);
+in directed(2, 1, 0, false, true): Graph, empty(0, 0): Graph;
+in shifted(2, 1, -1): Graph, weighted(3, 1, 1, true): Graph, next: Int;
+wt directed.neighbors(0), directed.neighbors(1).len(), empty.is_empty(), next;
+wt shifted.neighbors(1), weighted.neighbors(2);
+"#,
+        "3 2 1 2 2 3 1 2 3 2 3 4 0 1 1 2 0 1 8 77",
+        "2 0 1 2 1\n0 7 1 1\n1 1 0 Yes 77\n0 1 1 8\n",
+    );
+}
+
+#[test]
+fn input_names_can_select_defaults_in_any_order() {
+    support::assert_output(
+        r#"
+struct Packet { fields: (Int, Int, Int, Int, Int); }
+fn trace(value: Int) -> Int {
+    wt value;
+    return value;
+}
+fn __read__(count: Int, *, first: Int = trace(4), second: Int = trace(5), third: Int = trace(6)) -> Packet {
+    in value: Int;
+    return Packet { fields: (count, first, second, third, value) };
+}
+in packet(trace(1), third: trace(3), first: trace(2)): Packet;
+wt packet.fields;
+rd packet(trace(8), second: trace(7));
+wt packet.fields;
+
+in weighted(2, 1, weighted: true): Graph;
+wt weighted.neighbors(1);
+in directed(2, 1, directed: true, padding: 0): Graph;
+wt directed.neighbors(0), directed.neighbors(1).len();
+"#,
+        "73 91 1 2 12 0 1",
+        "1\n3\n2\n5\n1 2 5 3 73\n8\n7\n4\n6\n8 4 7 6 91\n0 12\n1 1 0\n",
+    );
+}
+
+#[test]
+fn input_names_use_normal_argument_diagnostics() {
+    for (program, expected) in [
+        (
+            "in g(2, 1, weight: true): Graph;",
+            "unknown named argument 'weight'",
+        ),
+        (
+            "let g: Graph; rd g(2, 1, weighted: true, weighted: false);",
+            "duplicate named argument 'weighted'",
+        ),
+        (
+            "in g(2, weighted: true, 1): Graph;",
+            "positional argument follows a named argument",
+        ),
+    ] {
+        let output = Case::new(program).compile();
+        assert!(!output.status.success(), "{program}");
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert!(message.contains(expected), "{program}: {message}");
+    }
+}
+
+#[test]
+fn graph_input_rejects_invalid_parameters_and_incomplete_edges() {
+    let case = Case::new(
+        r#"
+in n, m, padding: Int;
+in g(n, m, padding, true, false): Graph;
+wt g.edge_count();
+"#,
+    );
+    let failures = [
+        ("2 -1 0", "assertion failed"),
+        ("2 1 -1 0 2 9", "assertion failed"),
+        ("2 1 1 9223372036854775807 1 9", "integer overflow"),
+        ("2 1 0 0 2 9", "assertion failed"),
+        ("2 1 0 0 1", "unexpected end of input"),
+    ];
+    for (i, (input, expected)) in failures.into_iter().enumerate() {
+        let output = if i == 0 {
+            case.run(input)
+        } else {
+            case.execute(input)
+        };
+        assert_eq!(output.status.code(), Some(1), "{input}");
+        assert!(output.stdout.is_empty(), "{input}");
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            message.contains("main.rusk:3:4:") && message.contains(expected),
+            "{input}: {message}"
+        );
+    }
+}
+
+#[test]
+fn tree_input_reads_exactly_one_less_edge_than_vertices() {
+    support::assert_output(
+        r#"
+in one(1): Tree, roads(3, weighted: true): Tree, next: Int;
+wt one.len(), roads.neighbors(1), next;
+let previous := roads;
+rd roads(3, padding: 0);
+wt RootedTree(roads, 0).postorder(), roads.neighbors(0), previous.neighbors(0);
+"#,
+        "1 2 -5 2 3 7 42 0 1 0 2",
+        "1 0 -5 2 7 42\n1 2 0 1 1 2 1 1 -5\n",
+    );
+}

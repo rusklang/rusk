@@ -22,7 +22,7 @@ wt add(2, 3);
 
 | 対象 | 書く場所 |
 |---|---|
-| 関数、struct、enum | `fn`・`struct`・`enum`の直前 |
+| 関数、struct、enum、型エイリアス | `fn`・`struct`・`enum`・`type`の直前 |
 | externの関数・型・symbol | `extern`の直前 |
 | structのフィールド | フィールド名の直前 |
 | enumのvariant | variant名の直前 |
@@ -31,7 +31,7 @@ wt add(2, 3);
 
 includeの前に付けた説明が、include先の宣言へ付くことはありません。抽出は各ソースファイルの構文と位置に基づいて行います。
 
-ローカル関数・struct・enumと、そのフィールド・variantにも同じ記法を使えます。検索とAPI文書では、関数の署名やブロック・ラムダの番号を含むスコープ経路を付けて、同名の宣言を区別します。
+ブロック内の関数・struct・enum・型エイリアスや、structのフィールド・enumのvariantにも同じ記法を使えます。検索とAPI文書では、関数の署名やブロック・ラムダの番号を含むスコープ経路を付けて、同名の宣言を区別します。
 
 ## ファイルの説明
 

@@ -198,6 +198,23 @@ wt add_y(4);
 
 [構造体・タプル・型引数](records.md)、[enum](enums.md)、[関数値と捕捉](closures.md)、[extern](../development/extern.md)に詳しい規則があります。
 
+## 型エイリアス { #type-alias }
+
+`type 名前 = 型;` で型に別名を付けます。別名と右辺は同じ型として扱われます。変数や引数の型注釈、戻り型、フィールド型、別の型の引数に使えます。
+
+```text
+type Mint = ModInt<998244353>;
+type Amounts = Vec<Mint>;
+let x: Mint;
+x := ModInt998244353(1);
+let amounts: Amounts := [x, ModInt::<998244353>(2)];
+wt amounts[0] + amounts[1];
+```
+
+出力は `3` です。右辺の型名は宣言位置で解決します。同じブロックなら後にある型宣言も参照できます。循環するエイリアスは型エラーです。型引数は右辺で指定します。ジェネリック関数の本体内では、関数の型パラメータを右辺に使えます。
+
+構造体リテラルでは `Alias { field: value }`、enumでは `Alias::Variant` のように書けます。`ModInt998244353` には標準ライブラリに同名の構築関数があります。通常の関数呼び出しは、関数の名前で解決します。
+
 ## 標準のデータ構造
 
 次はRuskで記述した標準のデータ構造です。自動読み込みされ、includeは不要です。
@@ -209,6 +226,8 @@ wt add_y(4);
 | `SumSegTree<T>` | `lib/data_structures/sum-segtree.rusk` | 加算を使う区間集計 |
 | `PriorityQueue<T,F>` | `lib/data_structures/priority-queue.rusk` | 比較関数Fで優先順位を決めるヒープ |
 | `SegTree<T,F>` | `lib/data_structures/segtree.rusk` | 演算関数Fと単位元を指定する区間集計 |
+| `Graph` | `lib/graph/graph.rusk` | [有向辺・無向辺の追加と隣接辺の取得](../library/algorithms.md#graph-type) |
+| `Tree` | `lib/graph/tree.rusk` | [無向木の入力・構築と根の指定](../library/algorithms.md#tree) |
 
 表のパスは標準ライブラリの実装場所です。構築・操作・コピーの条件は[基本データ構造](../library/data-structures.md)と[関数付きデータ構造](../library/algorithms.md)を参照してください。
 

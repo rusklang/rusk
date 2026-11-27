@@ -1,24 +1,10 @@
 // verification-helper: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/GRL_1_A
 // Source: https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=GRL_1_A
-struct Edge {
-    to: Int;
-    cost: Int;
-}
 struct State {
     vertex: Int;
     distance: Int;
 }
-in n, m, source: Int;
-let graph: Vec<Vec<Edge>> := [[]; n];
-for i in 0 .. m {
-    in u, v, cost: Int;
-    graph[u].push_back(
-        Edge {
-            to: v,
-            cost: cost
-        }
-    );
-}
+in n, m, source: Int, graph(n, m, padding: 0, directed: true, weighted: true): Graph;
 let distance := [1000000000000000000; n];
 distance[source] = 0;
 let initial := [
@@ -33,13 +19,13 @@ while !queue.is_empty() {
     if state.distance != distance[state.vertex] {
         continue;
     }
-    for edge in graph[state.vertex] {
-        let next := state.distance + edge.cost;
-        if next < distance[edge.to] {
-            distance[edge.to] = next;
+    for (to, cost) in graph.neighbors(state.vertex) {
+        let next := state.distance + cost;
+        if next < distance[to] {
+            distance[to] = next;
             queue.push(
                 State {
-                    vertex: edge.to,
+                    vertex: to,
                     distance: next
                 }
             );

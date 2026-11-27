@@ -6,6 +6,32 @@ extern type<M: Int> ModInt {
     cpp_name: "RuskModInt<@{M}>",
 }
 
+/// 法998244353の剰余整数です。
+type ModInt998244353 = ModInt<998244353>;
+
+/// 法998244353で整数を正規化します。
+fn ModInt998244353(value: Int) -> ModInt998244353 {
+    return ModInt::<998244353>(value);
+}
+
+/// 法998244353の0を作ります。
+fn ModInt998244353() -> ModInt998244353 {
+    return ModInt::<998244353>();
+}
+
+/// 法1000000007の剰余整数です。
+type ModInt1000000007 = ModInt<1000000007>;
+
+/// 法1000000007で整数を正規化します。
+fn ModInt1000000007(value: Int) -> ModInt1000000007 {
+    return ModInt::<1000000007>(value);
+}
+
+/// 法1000000007の0を作ります。
+fn ModInt1000000007() -> ModInt1000000007 {
+    return ModInt::<1000000007>();
+}
+
 /// 整数を0以上M未満の代表値に正規化します。
 extern fn ModInt<M: Int>(value: Int) -> ModInt<M> {
     code: "Obj<@{ModInt<M>}> @{fn}(Obj<std::int64_t> value, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(*value, loc)); }",

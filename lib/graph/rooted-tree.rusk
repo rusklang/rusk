@@ -96,3 +96,13 @@ fn preorder(tree: RootedTree) -> Vec<Int> {
 fn postorder(tree: RootedTree) -> Vec<Int> {
     return copy(tree.exit_order);
 }
+
+/// 無向辺だけのGraphを根付けます。辺は追加順にたどります。
+fn RootedTree(graph: Graph, root: Int) -> RootedTree {
+    return RootedTree(graph.len(), __graph_endpoints__(graph, true), root);
+}
+
+/// 無向木から、rootを根とするRootedTreeを構築します。
+fn RootedTree(tree: Tree, root: Int) -> RootedTree {
+    return RootedTree(tree.graph, root);
+}

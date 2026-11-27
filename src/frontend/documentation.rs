@@ -69,6 +69,7 @@ fn collect_declarations<'a>(
             let keyword = match decl.kind {
                 "function" => Some("fn"),
                 "struct" => Some("struct"),
+                "type alias" => Some("type"),
                 "enum" => Some("enum"),
                 "extern function" | "extern type" | "extern symbol" => Some("extern"),
                 _ => None,

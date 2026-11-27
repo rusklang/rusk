@@ -132,6 +132,10 @@ impl<'t> RuskGrammarTrait<'t> for RuskGrammar<'t> {
         self.declaration("struct", &arg.identifier);
         Ok(())
     }
+    fn type_alias(&mut self, arg: &g::TypeAlias<'t>) -> parol_runtime::Result<()> {
+        self.declaration("type alias", &arg.identifier);
+        Ok(())
+    }
     fn struct_field(&mut self, arg: &g::StructField<'t>) -> parol_runtime::Result<()> {
         self.declaration("field", &arg.identifier);
         Ok(())

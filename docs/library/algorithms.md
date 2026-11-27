@@ -217,26 +217,76 @@ wt seg.min_left(4, (sum: Int) => sum <= 14); // 2
 
 優先度付きキュー・Union-Find・Fenwick木・セグメント木も、examplesにあった実装を標準へ移しています。Fenwick木は`FenwickTree`、点加算は`apply`、区間集計は`prod`、先頭からの集計は`prefix_prod`です。加算用の`SumSegTree`と演算を渡す`SegTree`は別の型として残しています。
 
+## グラフの構築 { #graph-type }
+
+`Graph(n)` は0始まりの頂点を n 個持つ空のグラフを作ります。`add_edge(u, v, weight)` は無向辺、`add_directed_edge(u, v, weight)` は u から v への有向辺を追加します。重みを省略すると1です。多重辺と自己ループも扱えます。
+
+```rusk
+let graph := Graph(4);
+graph.add_edge(0, 1, 3);
+graph.add_directed_edge(1, 2);
+let distances := dijkstra(graph, 0);
+wt graph.neighbors(1), distances[2].value(), distances[3].is_none();
+```
+
+出力は `0 3 2 1 4 Yes` です。
+
+| API | 規則 |
+|---|---|
+| `Graph(n, edges, directed: true)` | `(始点, 終点, 重み)` の配列をコピーして一括構築します。`directed` を省略すると無向辺を追加します。 |
+| `len()`、`is_empty()`、`edge_count()` | 頂点数、頂点が空かどうか、辺数を O(1) で返します。無向辺は1本と数えます。 |
+| `neighbors(v)` | v からたどれる `(行き先, 重み)` を追加順に返します。無向の自己ループは1件です。時間は結果の長さに比例します。 |
+| `edges()` | `(始点, 終点, 重み, 有向か)` の列を追加順に返します。無向辺も追加時の端点の順です。時間 O(M) です。 |
+
+空のグラフの構築は時間・領域とも O(N)、辺の追加は段階的に伸びる配列を使うため償却 O(1) です。範囲外の頂点は実行時エラーです。`neighbors` と `edges` の結果は独立したコピーです。
+
+`dijkstra(graph, source)` は保持済みの隣接リストを使います。`topological_sort(graph)` と `strongly_connected_components(graph)` は無向辺を両方向にたどります。`minimum_spanning_forest(graph)` と `RootedTree(graph, root)` は無向辺だけのグラフを受け取ります。最小全域森が返す辺番号は追加順の0始まりです。
+
+### 標準入力から読む { #graph-input }
+
+頂点数 n と辺数 m を指定して `Graph` を読み込みます。名前付き引数は必要なものだけを好きな順で指定できます。
+
+| 名前 | 既定値 | 意味 |
+|---|---|---|
+| `padding` | `-1` | 入力した各頂点番号に足す値。0始まりの入力には `0` を指定します。 |
+| `weighted` | `false` | 真なら辺を `u v weight`、偽なら `u v` として読みます。重みを読まない場合は1です。 |
+| `directed` | `false` | 真なら u から v への有向辺、偽なら無向辺です。 |
+
+重み付き無向辺を読むには `in g(n, m, weighted: true): Graph;` と書きます。1始まりの重み付き有向辺は次のように読めます。
+
+```rusk
+in n, m: Int, g(n, m, directed: true, weighted: true): Graph;
+wt dijkstra(g, 0)[n - 1].value();
+```
+
+入力が `3 2 1 2 3 2 3 4` なら、出力は `7` です。位置引数で指定するときは shogo-library と同じ `padding, weighted, directed` の順で、末尾から省略できます。辺は入力順で、構築後の頂点番号は0始まりです。宣言済みの変数への `rd g(n, m, weighted: true);` でも同じ引数を使えます。辺数が負の場合や、補正した端点が `[0, n)` の範囲外の場合は実行時エラーです。
+
 ## グラフアルゴリズム {#graph-algorithms}
 
-頂点番号は `0 .. n` です。辺は `(from, to)` または `(from, to, weight)` のタプルとして渡します。重みは `Int`、距離と重みの合計は `Int128` です。辺の端点が範囲外なら実行時エラーです。各操作は入力を変更せず、独立した結果を返します。
+各操作は `Graph` に対して実行でき、独立した結果を返します。頂点番号は `0 .. n`、辺の重みは `Int`、距離と重みの合計は `Int128` です。
 
 | API | 結果と条件 | 時間計算量 |
 |---|---|---|
-| `dijkstra(n, edges, source)` | 有向辺の非負重みに対する始点からの距離。到達不能は `None`。始点が範囲外か負の辺があると実行時エラー。 | `O(n + m log(m + 1))` |
-| `topological_sort(n, edges)` | 有向グラフのトポロジカル順序。閉路があれば `None`。 | `O(n + m)` |
-| `strongly_connected_components(n, edges)` | 頂点のグループを縮約グラフのトポロジカル順で返す。グループ内の順序は未規定。 | `O(n + m)` |
-| `minimum_spanning_forest(n, edges)` | 無向グラフの最小全域森の合計重みと採用した辺の添字。等重みの辺は入力順。負の重みも扱う。 | `O(n + m log(m + 1))` |
+| `dijkstra(graph, source)` | 非負の重みに対する始点からの距離。到達不能は `None`。始点が範囲外か負の辺があると実行時エラー。 | `O(n + m log(m + 1))` |
+| `topological_sort(graph)` | トポロジカル順序。閉路があれば `None`。 | `O(n + m)` |
+| `strongly_connected_components(graph)` | 頂点のグループを縮約グラフのトポロジカル順で返す。グループ内の順序は未規定。 | `O(n + m)` |
+| `minimum_spanning_forest(graph)` | 無向グラフの最小全域森の合計重みと採用した辺の番号。等重みの辺は追加順。負の重みも扱う。 | `O(n + m log(m + 1))` |
 
-多重辺と自己ループを渡せます。頂点数0では、トポロジカル順序・強連結成分は空で、最小全域森は重み0と空の辺リストです。
+多重辺と自己ループを渡せます。頂点数0では、トポロジカル順序・強連結成分は空で、最小全域森は重み0と空の辺リストです。辺列を直接渡す場合は `dijkstra(n, edges, source)` など、`Graph` の位置に頂点数と辺列を指定する形も使えます。距離・最小全域森には `(from, to, weight)`、トポロジカル順序・強連結成分には `(from, to)` の配列を渡します。
 
 ```rusk
-let paths := dijkstra(4, [(0, 1, 3), (1, 2, 4)], 0);
-wt paths[2].value(), paths[3].is_none();              // 7 Yes
-wt topological_sort(3, [(0, 1), (1, 2)]).value();      // 0 1 2
-wt strongly_connected_components(3, [(0, 1), (1, 0), (1, 2)]).len();  // 2
-let (weight, edges) := minimum_spanning_forest(3, [(0, 1, 3), (1, 2, 4), (0, 2, 9)]);
-wt weight, edges;                                    // 7 0 1
+let routes := Graph(4, [(0, 1, 3), (1, 2, 4)], directed: true);
+let paths := dijkstra(routes, 0);
+wt paths[2].value(), paths[3].is_none(); // 7 Yes
+
+let directed := Graph(3, [(0, 1, 1), (1, 2, 1)], directed: true);
+wt topological_sort(directed).value(); // 0 1 2
+directed.add_directed_edge(1, 0);
+wt strongly_connected_components(directed).len(); // 2
+
+let undirected := Graph(3, [(0, 1, 3), (1, 2, 4), (0, 2, 9)]);
+let (weight, edges) := minimum_spanning_forest(undirected);
+wt weight, edges; // 7 0 1
 ```
 
 ## Suffix Array と LCP 配列 {#suffix-array}
@@ -267,6 +317,8 @@ wt r, m, isqrt(15);                 // 4 24 3
 ## 剰余整数と組合せ { #modint }
 
 `ModInt<M>` は法を型に持ちます。法は2以上の `Int` で、構築時に検査します。`ModInt::<M>()` は0、`ModInt::<M>(x)` は負数も含めて `0 <= value < M` に正規化します。`value()` と出力文で代表値を取り出せます。
+
+`ModInt998244353` と `ModInt1000000007` は、それぞれ `ModInt<998244353>` と `ModInt<1000000007>` の型エイリアスです。どちらも同名の関数で構築できます。例えば `ModInt1000000007()` は0を作り、`ModInt1000000007(x)` は整数 `x` を正規化します。
 
 ```rusk
 let ways := [ModInt::<7>(); 2];
@@ -309,12 +361,27 @@ wt c.id(40), c[0], c.bisect_left(30), c.bisect_right(40);
 | `argsort(values)` | 全順序で並べたときの元の添字を新しい配列で返します。同順位なら元の添字が小さい方が先です。比較 O(N log N) です。 |
 | `inverse_permutation(p)` | `result[p[i]] == i` を満たす逆置換を O(N) で返します。重複や `[0, N)` の範囲外は実行時エラーです。 |
 
-## 根付き木の走査 { #rooted-tree }
+## 無向木の構築と入力 { #tree }
 
-`RootedTree(n, edges, root)` は0始まりの無向辺列から、反復DFSで根付き木を作ります。根・辺の頂点が範囲外の場合や、辺列が木を成さない場合は実行時エラーです。構築は時間・領域とも O(N) です。
+`Tree` は根を持たない無向木です。`Tree(n, edges)` は0始まりの無向辺 `(u, v)` の列から作り、各辺の重みを1にします。`Tree(g)` は無向の `Graph` から独立した木を作ります。入力の辺数が頂点数より1少なく、閉路がないことを検査します。頂点が0個の場合や、有向辺を含む場合は実行時エラーです。
 
 ```rusk
-let tree := RootedTree(4, [(0, 2), (0, 1), (2, 3)], 0);
+in n: Int, roads(n): Tree;
+let rooted := RootedTree(roads, 0);
+wt rooted.postorder();
+```
+
+入力が `4 1 3 1 2 3 4` なら、出力は `3 2 1 0` です。`in roads(n): Tree;` は n−1 本の1始まりの無向辺を読み、頂点番号を0始まりにします。0始まりの入力には `padding: 0` を指定します。`weighted: true` を指定すると、各辺を `u v weight` として読みます。`rd roads(n, ...);` でも同じ引数を使えます。
+
+`roads.len()` は頂点数、`roads.neighbors(v)` は頂点に接する `(行き先, 重み)` を独立した配列で返します。`RootedTree(roads, r)` は r を根とする根付き木を作ります。根付き木の深さは根からの辺数です。
+
+## 根付き木の走査 { #rooted-tree }
+
+`RootedTree(tree, root)` は `Tree` を指定した根で根付け、反復DFSで巡回順を求めます。`RootedTree(graph, root)` と `RootedTree(n, edges, root)` でも構築できます。根・辺の頂点が範囲外の場合や、辺列が木を成さない場合は実行時エラーです。構築は時間・領域とも O(N) です。
+
+```rusk
+let roads := Tree(4, [(0, 2), (0, 1), (2, 3)]);
+let tree := RootedTree(roads, 0);
 wt tree.preorder();
 wt tree.postorder();
 wt tree.children(0), tree.depth(3);

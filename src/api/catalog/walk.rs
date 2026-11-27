@@ -51,6 +51,13 @@ impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
     fn statement(&mut self, statement: &Stmt, inherited_file: &str) {
         let file = statement_file(statement).unwrap_or(inherited_file);
         match statement {
+            Stmt::TypeAlias(name, target) => self.emit(entry(
+                self.origin,
+                name.clone(),
+                "type alias",
+                format!("type {} = {}", name.text, type_text(&target.text)),
+                None,
+            )),
             Stmt::Struct(name, generics, fields) => {
                 self.emit(type_entry(
                     self.origin,
@@ -177,7 +184,7 @@ impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
             Stmt::Input(items) => {
                 for item in items {
                     for arg in &item.args {
-                        self.expression(arg);
+                        self.expression(&arg.value);
                     }
                 }
             }
@@ -292,6 +299,7 @@ fn statement_file(statement: &Stmt) -> Option<&str> {
     match statement {
         Stmt::Struct(name, _, _)
         | Stmt::Enum(name, _, _)
+        | Stmt::TypeAlias(name, _)
         | Stmt::Type(name, _)
         | Stmt::GenericExternType(name, _, _)
         | Stmt::Symbol(name, _)

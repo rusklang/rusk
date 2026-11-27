@@ -10,7 +10,7 @@
 | 変数 | 型推論・型注釈、共有・コピー、[更新と結び直し](semantics.md#assignment-targets)、スコープ、[readonly/mutable](access.md)、初期化前の使用検査、[fixed/rebindable](bindings.md) |
 | 演算 | 検査付き整数演算、IEEE 754の四則演算、累乗、ビット演算・シフト、全順序`<=>`、比較の連鎖、短絡論理、最小・最大と更新 |
 | 制御 | if文・式、ブロック式、for・while・loop、ループelse、ラベル付きbreak・continue |
-| 型 | 配列、タプル、構造体、型引数、payload付きenum、Option、ローカルなstruct・enum、readonlyの型表現、Int・Boolのコンパイル時の値引数、空のstruct、再帰型・循環共有、コピー・等値比較・ハッシュの自動生成、型の定義スコープからの関数探索 |
+| 型 | 配列、タプル、構造体、型引数、[型エイリアス](types.md#type-alias)、payload付きenum、Option、ローカルなstruct・enum、readonlyの型表現、Int・Boolのコンパイル時の値引数、空のstruct、再帰型・循環共有、コピー・等値比較・ハッシュの自動生成、型の定義スコープからの関数探索 |
 | パターン | 入れ子、リテラル、構造体、or、ガード、match文・式、if let・while let |
 | 関数 | [noescape/escape](escape.md)、トップレベルとローカルの名前付き関数、[名前付き専用引数と既定値](functions.md#named-arguments)、再帰・相互再帰、オーバーロード、型引数、関数値、オーバーロード集合・ジェネリック関数の受け渡し、無名関数とローカル関数の捕捉 |
 | ライブラリ | BigInt、IntArray、BitVec・Bits、Deque・Array・Slice、整列辞書・集合・重複集合、順列列挙、辞書・集合、遅延走査・enumerate・zip・逆向き走査、集計・探索・ソート、遅延・永続セグメント木、巻き戻しUnion-Find、グラフ・接尾辞・数論アルゴリズム、各種基本データ構造、独自キー・ハッシュ、コンパイラのメタ情報 |

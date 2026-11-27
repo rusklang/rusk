@@ -7,8 +7,9 @@ impl Compiler {
         statements: &[Stmt],
     ) -> Result<Vec<Stmt>, String> {
         self.declare_local_type_names(statements)?;
-        let statements = self.expand_parameter_defaults(statements);
-        let statements = self.scoped_statements(&statements);
+        self.declare_type_aliases(statements)?;
+        let mut statements = self.expand_parameter_defaults(statements);
+        self.resolve_statement_type_names(&mut statements)?;
         let origin = self
             .context
             .current_function
@@ -58,10 +59,18 @@ impl Compiler {
         }
         self.register_generic_functions(&sources)?;
         self.register_concrete_declarations(&sources)?;
+        self.validate_type_alias_targets(&statements)?;
         Ok(statements)
     }
 
-    pub(super) fn register_declarations(&mut self, sources: &[Source]) -> Result<(), String> {
+    pub(super) fn register_declarations(&mut self, sources: &mut [Source]) -> Result<(), String> {
+        // Detect name clashes before alias lookup can hide the conflicting type.
+        generics::validate_type_declarations(sources)?;
+        self.declare_type_aliases(sources.iter().flat_map(|source| &source.statements))?;
+        for source in sources.iter_mut() {
+            self.resolve_statement_type_names(&mut source.statements)?;
+        }
+        // Spelling a native type pattern with aliases can reveal more overlaps.
         generics::validate_type_declarations(sources)?;
         self.register_types(sources)?;
         self.register_enum_declarations(sources)?;
@@ -69,9 +78,21 @@ impl Compiler {
         self.register_generic_functions(sources)?;
         self.validate_declared_types()?;
         self.register_concrete_declarations(sources)?;
+        for source in sources {
+            self.validate_type_alias_targets(&source.statements)?;
+        }
         self.prepare_symbols()?;
         self.prepare_concrete_native_templates()?;
         self.prepare_native_types()?;
+        Ok(())
+    }
+
+    fn validate_type_alias_targets(&mut self, statements: &[Stmt]) -> Result<(), String> {
+        for statement in statements {
+            if let Stmt::TypeAlias(_, target) = statement {
+                self.check_type(target)?;
+            }
+        }
         Ok(())
     }
     fn register_generic_functions(&mut self, sources: &[Source]) -> Result<(), String> {

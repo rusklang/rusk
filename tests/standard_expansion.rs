@@ -623,6 +623,88 @@ wt zero,nothing.len();
 }
 
 #[test]
+fn graph_keeps_edge_directions_and_returns_independent_snapshots() {
+    let source = r#"
+let g := Graph(4);
+let weight := 3;
+g.add_edge(0, 1, weight);
+g.add_directed_edge(1, 2);
+g.add_edge(0, 0, 9);
+weight = 99;
+let neighbors := g.neighbors(1);
+neighbors[0][1] = 50;
+let edges := g.edges();
+edges[0][2] = 40;
+wt g.len(), g.edge_count(), g.neighbors(0), g.neighbors(1), g.edges()[0];
+let d := dijkstra(g, 0);
+wt d[1].value(), d[2].value(), d[3].is_none();
+wt dijkstra(g, 2)[1].is_none(), topological_sort(g).is_none();
+let detached = g;
+detached.add_edge(2, 3);
+wt g.edge_count(), detached.edge_count(), dijkstra(detached, 0)[3].value();
+
+let input := [(0, 1, 3), (1, 2, 5)];
+let dag := Graph(3, input, directed: true);
+input[0][2] = 50;
+wt topological_sort(dag).value(), strongly_connected_components(dag).len(), dijkstra(dag, 0)[2].value();
+let tree := Graph(3, input);
+wt minimum_spanning_forest(tree), RootedTree(tree, 2).postorder();
+readonly let empty := Graph(0);
+wt empty.is_empty(), empty.edge_count(), empty.edges().len();
+"#;
+    for options in [vec![], vec!["--no-opt"]] {
+        let out = Case::new(source).run_with_options("", &options);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(
+            out.stdout,
+            b"4 3 1 3 0 9 0 3 2 1 0 1 3 No\n3 4 Yes\nYes Yes\n3 4 5\n0 1 2 3 8\n55 1 0 0 1 2\nYes 0 0\n"
+        );
+    }
+}
+
+#[test]
+fn tree_checks_its_shape_and_owns_the_graph_snapshot() {
+    support::assert_output(
+        r#"
+let graph := Graph(3, [(0, 1, -5), (1, 2, 7)]);
+let tree := Tree(graph);
+graph.add_directed_edge(0, 2);
+let adjacent := tree.neighbors(1);
+adjacent[0][1] = 99;
+wt tree.len(), tree.neighbors(1);
+wt RootedTree(tree, 0).postorder(), RootedTree(tree, 2).postorder();
+wt RootedTree(Tree(1, []), 0).postorder();
+"#,
+        "",
+        "3 0 -5 2 7\n2 1 0 0 1 2\n0\n",
+    );
+
+    let case = Case::new(
+        r#"
+in selector: Int;
+if selector == 0 { Tree(3, [(0, 1)]); }
+if selector == 1 { Tree(3, [(0, 1), (1, 0)]); }
+if selector == 2 { Tree(Graph(2, [(0, 1, 1)], directed: true)); }
+if selector == 3 { in invalid(0): Tree; }
+if selector == 4 { RootedTree(Tree(1, []), -1); }
+"#,
+    );
+    for (i, input) in ["0", "1", "2", "3", "4"].into_iter().enumerate() {
+        let output = if i == 0 {
+            case.run(input)
+        } else {
+            case.execute(input)
+        };
+        assert_eq!(output.status.code(), Some(1), "{input}");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("assertion failed"));
+    }
+}
+
+#[test]
 fn suffix_arrays_sort_strings_and_integer_sequences_lexicographically() {
     let source = r#"
 let sa := suffix_array("banana");
@@ -679,6 +761,12 @@ fn algorithms_and_structures_reject_invalid_inputs() {
         ),
         (
             "let t := PersistentSegTree([1], 0, (a: Int, b: Int) => a + b); t.updated(1, 0);",
+            "assertion failed",
+        ),
+        ("Graph(2).add_edge(0, -1);", "assertion failed"),
+        ("dijkstra(Graph(2, [(0, 1, -1)]), 0);", "assertion failed"),
+        (
+            "minimum_spanning_forest(Graph(2, [(0, 1, 1)], directed: true));",
             "assertion failed",
         ),
         ("dijkstra(2,[(1,1,-1)],0);", "assertion failed"),

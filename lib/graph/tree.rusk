@@ -1,0 +1,51 @@
+//! 無向木の構築・入力と根の指定です。
+
+/// 0始まりの頂点で構成された、根を持たない無向木です。
+struct Tree {
+    /// 検証済みの無向木の内部表現です。直接変更しないでください。
+    graph: Graph;
+}
+
+fn __tree_from_graph__(graph: Graph) -> Tree {
+    let n := graph.len();
+    assert(n > 0 && graph.edge_count() == n - 1);
+    let components := UnionFind(n);
+    for i in 0 .. graph.edge_count() {
+        let (from, to, _, directed) := __graph_edge_at__(graph, i);
+        assert(!directed && components.unite(from, to));
+    }
+    return Tree {
+        graph: graph
+    };
+}
+
+/// 無向グラフから独立した木を作ります。木を成さなければ実行時エラーです。
+fn Tree(graph: Graph) -> Tree {
+    return __tree_from_graph__(copy(graph));
+}
+
+/// 0始まりの無向辺列から木を作ります。辺の重みは1です。
+fn Tree(n: Int, edges: Vec<(Int, Int)>) -> Tree {
+    let graph := Graph(n);
+    for (from, to) in edges {
+        graph.add_edge(from, to);
+    }
+    return __tree_from_graph__(graph);
+}
+
+/// n頂点の木の辺をn-1本読みます。入力の頂点番号にpaddingを足します。
+fn __read__(n: Int, *, padding: Int = -1, weighted: Bool = false) -> Tree {
+    assert(n > 0);
+    let graph: Graph := __read__(n, n - 1, padding: padding, weighted: weighted);
+    return __tree_from_graph__(graph);
+}
+
+/// 頂点数を返します。
+fn len(tree: Tree) -> Int {
+    return tree.graph.len();
+}
+
+/// 頂点に接する辺の(行き先, 重み)を独立した配列で返します。
+fn neighbors(tree: Tree, vertex: Int) -> Vec<(Int, Int)> {
+    return tree.graph.neighbors(vertex);
+}

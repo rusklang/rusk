@@ -35,7 +35,7 @@ if else for while loop break continue true false
 
 ```ebnf
 program       = { statement } ;
-statement     = include | struct_definition | enum_definition | match_expression [ ";" ] | function_definition
+statement     = include | struct_definition | enum_definition | type_alias | match_expression [ ";" ] | function_definition
               | extern_type | extern_function | extern_symbol
               | let_statement | input | read | output | return_statement
               | if_statement | for_statement | while_statement
@@ -49,9 +49,9 @@ break_statement    = "break" [ identifier ] ";" ;
 continue_statement = "continue" [ identifier ] ";" ;
 ```
 
-実行文はファイルの先頭から順に実行します。`main` 関数を書く必要はありません。関数・struct・enumはトップレベルとブロック内に置け、外部宣言・`include`はトップレベルに置きます。型と関数の宣言はブロック全体から参照できますが、捕捉が必要な関数の呼び出しと関数値取得には環境の準備が必要です。`include` 先の実行文は読み込み位置へ展開されます。
+実行文はファイルの先頭から順に実行します。`main` 関数を書く必要はありません。関数・struct・enum・型エイリアスはトップレベルとブロック内に置け、外部宣言・`include`はトップレベルに置きます。型と関数の宣言はブロック全体から参照できますが、捕捉が必要な関数の呼び出しと関数値取得には環境の準備が必要です。`include` 先の実行文は読み込み位置へ展開されます。
 
-`let`・入出力・`return`・`break`・`continue`・式文・`include` には末尾の `;` が必要です。ブロック文・if文・match文の閉じ括弧の後の`;`は省略可能です。構造体・enum・関数の定義、for・while・loopの文には付けません。ブロック式の末尾の式に`;`を付けると結果を捨てるため、値が変わります。[ブロック式](blocks-labels.md)を参照してください。空文 `;` はありません。何もしないブロックには `{}` を使えます。
+`let`・型エイリアス・入出力・`return`・`break`・`continue`・式文・`include` には末尾の `;` が必要です。ブロック文・if文・match文の閉じ括弧の後の`;`は省略可能です。構造体・enum・関数の定義、for・while・loopの文には付けません。ブロック式の末尾の式に`;`を付けると結果を捨てるため、値が変わります。[ブロック式](blocks-labels.md)を参照してください。空文 `;` はありません。何もしないブロックには `{}` を使えます。
 
 ## 宣言・型・分解
 
@@ -59,6 +59,7 @@ continue_statement = "continue" [ identifier ] ";" ;
 variable_modifier = "fixed" | "rebindable" | "readonly" | "mutable" ;
 let_statement = { variable_modifier } "let" binding [ ":" type ] [ initialization expression ] ";" ;
 initialization = ":=" | "=" ;
+type_alias     = "type" identifier "=" type ";" ;
 binding       = identifier
               | "(" binding "," binding { "," binding } ")" ;
 type          = "readonly" type | identifier [ type_arguments ]
@@ -121,7 +122,7 @@ fn Box<T>(value: T) -> Box<T> {
 input       = "in" input_item { "," input_item } ";" ;
 input_item  = input_name { "," input_name } ":" type ;
 read        = "rd" input_name { "," input_name } ";" ;
-input_name  = identifier [ "(" expression_list ")" ] ;
+input_name  = identifier [ "(" arguments ")" ] ;
 output      = ( "wt" | "wr" | "wf" ) expression_list ";" ;
 expression_list = [ expression { "," expression } ] ;
 ```
@@ -136,6 +137,8 @@ wt;                            // 改行のみ
 ```
 
 `in` は既存変数の更新ではなく宣言です。同じスコープに同名の変数があるとエラーです。項目は左から処理されるので `in n: Int, a(n): Vec<Int>;` と書けます。括弧の引数は入力関数 `__read__` へ渡す値で、標準の配列入力では各次元に長さを一つ渡します。`in grid(h,w):Vec<Vec<Int>>;`、`in pairs(n):Vec<(Int,Str)>;` と書けます。タプルの入力も可能です。`in a: Vec<Int>;` のような長さの省略はできません。
+
+入力関数に名前付き専用引数があれば、`in g(n, m, weighted: true): Graph;` のように指定できます。位置引数の後ろに名前付き引数を書き、名前付き引数同士は自由な順序で指定できます。省略した引数には入力関数の既定値を使います。[名前付き専用引数と既定値](functions.md#named-arguments)
 
 `rd` は宣言済みの変数の型で `__read__` を呼び、結果を `:=` と同じ規則で結びます。括弧の引数と項目の読み込み順は `in` と同じです。
 

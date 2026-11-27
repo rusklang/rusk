@@ -549,30 +549,32 @@ impl Compiler {
         parameters: &[Name],
         span: &Span,
     ) -> Result<(), String> {
+        let concrete = local_types::concrete_type_name(ty);
         if !template::valid_type(ty) {
             return Err(span.error("invalid native type reference"));
         }
         if parameters.iter().any(|p| p.text == ty)
-            || self.types.contains_key(ty)
+            || self.types.contains_key(concrete)
             || self
                 .enum_definitions
-                .get(ty)
+                .get(concrete)
                 .is_some_and(|d| d.parameters.is_empty())
         {
             return Ok(());
         }
         let Some((base, args)) = tuples::type_parts(ty) else {
-            return Err(span.error(format!("unknown type '{ty}'")));
+            return Err(span.error(format!("unknown type '{concrete}'")));
         };
-        let arity = if base == "__RuskReadonly" {
+        let concrete_base = local_types::concrete_type_name(base);
+        let arity = if concrete_base == "__RuskReadonly" {
             Some(1)
-        } else if let Some(arity) = self.external_type_arity(base) {
+        } else if let Some(arity) = self.external_type_arity(concrete_base) {
             Some(arity)
-        } else if let Some(d) = self.generic_records.get(base) {
+        } else if let Some(d) = self.generic_records.get(concrete_base) {
             Some(d.parameters.len())
-        } else if let Some(d) = self.enum_definitions.get(base) {
+        } else if let Some(d) = self.enum_definitions.get(concrete_base) {
             Some(d.parameters.len())
-        } else if base == "Tuple" && args.len() >= 2 {
+        } else if concrete_base == "Tuple" && args.len() >= 2 {
             Some(args.len())
         } else {
             None
@@ -580,15 +582,17 @@ impl Compiler {
         .or_else(|| {
             self.types.keys().find_map(|t| {
                 tuples::type_parts(t)
-                    .filter(|(b, _)| *b == base)
+                    .filter(|(b, _)| *b == concrete_base)
                     .map(|(_, a)| a.len())
             })
         });
         let Some(arity) = arity else {
-            return Err(span.error(format!("unknown type constructor '{base}'")));
+            return Err(span.error(format!("unknown type constructor '{concrete_base}'")));
         };
         if parameters.iter().any(|p| p.text == base) || args.len() != arity {
-            return Err(span.error(format!("type '{base}' expects {arity} type arguments")));
+            return Err(span.error(format!(
+                "type '{concrete_base}' expects {arity} type arguments"
+            )));
         }
         for arg in args {
             if generics::constant_kind(arg).is_none() {
@@ -611,7 +615,9 @@ impl Compiler {
         {
             return Err(span.error("native field index cannot be used as a type"));
         }
-        self.validate_symbolic_type(ty, parameters, span)
+        let bound = parameters.iter().map(|p| p.text.clone()).collect();
+        let ty = self.resolve_root_type_text(ty, &bound, span)?;
+        self.validate_symbolic_type(&ty, parameters, span)
     }
 
     fn validate_native_parts(
@@ -872,16 +878,25 @@ impl Compiler {
             .iter()
             .map(|ty| {
                 if template::argument_offset(ty).is_some() {
-                    ty.clone()
+                    Ok(ty.clone())
                 } else {
-                    generics::substitute(ty, bindings)
+                    self.substitute_native_type(ty, bindings, span)
                 }
             })
-            .collect::<Vec<_>>();
+            .collect::<Result<Vec<_>, _>>()?;
         let actual = owner
             .map(|id| self.functions[id].params.as_slice())
             .unwrap_or_default();
         template::expand_arguments(&patterns, actual, budget).map_err(|e| span.error(e))
+    }
+
+    fn substitute_native_type(
+        &self,
+        ty: &str,
+        bindings: &BTreeMap<String, String>,
+        span: &Span,
+    ) -> Result<String, String> {
+        self.resolve_root_type_text(&generics::substitute(ty, bindings), &BTreeSet::new(), span)
     }
 
     fn record_native_cpp_type(&mut self, owner: Option<usize>, ty: &str) {
@@ -926,7 +941,7 @@ impl Compiler {
                         return Err(span.error("native field expansion work limit exceeded"));
                     }
                     *budget -= parameters.len();
-                    let ty = generics::substitute(&ty, bindings);
+                    let ty = self.substitute_native_type(&ty, bindings, span)?;
                     // Alpha-rename the pattern's variables before inserting outer
                     // concrete types. A concrete type with the same spelling as
                     // a local binder must remain a concrete type.
@@ -935,8 +950,11 @@ impl Compiler {
                         .enumerate()
                         .map(|(i, name)| (name.clone(), format!("${i}")))
                         .collect::<BTreeMap<_, _>>();
-                    let pattern =
-                        generics::substitute(&generics::substitute(&pattern, &renames), bindings);
+                    let pattern = self.substitute_native_type(
+                        &generics::substitute(&pattern, &renames),
+                        bindings,
+                        span,
+                    )?;
                     let locals = parameters
                         .iter()
                         .enumerate()
@@ -1003,7 +1021,7 @@ impl Compiler {
                     }
                 }
                 Part::Variants { ty, index, parts } => {
-                    let ty = generics::substitute(&ty, bindings);
+                    let ty = self.substitute_native_type(&ty, bindings, span)?;
                     self.check_type(&Name {
                         constant: None,
                         text: ty.clone(),
@@ -1044,7 +1062,7 @@ impl Compiler {
                     parts,
                     tuple_only,
                 } => {
-                    let ty = generics::substitute(&ty, bindings);
+                    let ty = self.substitute_native_type(&ty, bindings, span)?;
                     self.check_type(&Name {
                         constant: None,
                         text: ty.clone(),
@@ -1126,7 +1144,7 @@ impl Compiler {
                         .ok_or_else(|| span.error("function reference outside native function"))?,
                 ),
                 Part::Type(ty) => {
-                    let ty = generics::substitute(&ty, bindings);
+                    let ty = self.substitute_native_type(&ty, bindings, span)?;
                     if generics::constant_kind(&ty).is_some() {
                         output.push_str(&if ty == "-9223372036854775808" {
                             "(-9223372036854775807LL-1)".into()
@@ -1144,7 +1162,7 @@ impl Compiler {
                     output.push_str(&self.types[&ty]);
                 }
                 Part::NonUnitType(ty) => {
-                    let ty = generics::substitute(&ty, bindings);
+                    let ty = self.substitute_native_type(&ty, bindings, span)?;
                     self.check_type(&Name {
                         constant: None,
                         text: ty.clone(),
@@ -1159,7 +1177,7 @@ impl Compiler {
                     output.push_str(&self.types[&ty]);
                 }
                 Part::ReturnType(ty) => {
-                    let ty = generics::substitute(&ty, bindings);
+                    let ty = self.substitute_native_type(&ty, bindings, span)?;
                     self.check_type(&Name {
                         constant: None,
                         text: ty.clone(),
@@ -1173,7 +1191,7 @@ impl Compiler {
                     });
                 }
                 Part::Finish(ty) => {
-                    let ty = generics::substitute(&ty, bindings);
+                    let ty = self.substitute_native_type(&ty, bindings, span)?;
                     self.check_type(&Name {
                         constant: None,
                         text: ty.clone(),
@@ -1193,10 +1211,10 @@ impl Compiler {
                     kind,
                     route,
                 } => {
-                    let ty = generics::substitute(&name, bindings);
+                    let ty = self.substitute_native_type(&name, bindings, span)?;
                     let arguments =
                         self.expand_native_arguments(&arguments, bindings, owner, budget, span)?;
-                    let expected = generics::substitute(&result, bindings);
+                    let expected = self.substitute_native_type(&result, bindings, span)?;
                     let callback =
                         self.specialize_callable(&ty, &arguments, Some(&expected), span)?;
                     if callback.parameters.len() != arguments.len()
@@ -1208,11 +1226,7 @@ impl Compiler {
                     {
                         return Err(span.error("native callback parameter type mismatch"));
                     }
-                    self.same(
-                        &generics::substitute(&result, bindings),
-                        &callback.result,
-                        span,
-                    )?;
+                    self.same(&expected, &callback.result, span)?;
                     self.used.insert(callback.function);
                     if matches!(kind, template::InvokeKind::Writes) {
                         self.request_native_effect(
@@ -1252,8 +1266,11 @@ impl Compiler {
                     kind,
                     route,
                 } => {
-                    let name = generics::substitute(&name, bindings);
-                    let result = generics::substitute(&result, bindings);
+                    let name = self.resolve_root_type_arguments(
+                        &generics::substitute(&name, bindings),
+                        span,
+                    )?;
+                    let result = self.substitute_native_type(&result, bindings, span)?;
                     self.check_type(&Name {
                         constant: None,
                         text: result.clone(),

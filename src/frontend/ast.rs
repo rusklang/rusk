@@ -597,7 +597,7 @@ pub enum OutputEnding {
 pub struct InputItem {
     pub name: Name,
     pub declared_type: Option<Name>,
-    pub args: Vec<Expr>,
+    pub args: Vec<Argument>,
 }
 
 #[derive(Clone, Debug)]
@@ -606,6 +606,7 @@ pub enum Stmt {
     Match(Expr),
     Enum(Name, Vec<Name>, Vec<(Name, Vec<Name>)>),
     Struct(Name, Vec<Name>, Vec<(Name, Name)>),
+    TypeAlias(Name, Name),
     Type(Name, BTreeMap<String, String>),
     GenericExternType(Name, Vec<Name>, BTreeMap<String, String>),
     GenericExternFunction(
@@ -652,7 +653,7 @@ impl Stmt {
             Stmt::Let(_, _, Some(Initializer::Shared(e) | Initializer::Copied(e))) => check(e)?,
             Stmt::Input(items) => {
                 for item in items {
-                    item.args.iter().try_for_each(check)?;
+                    item.args.iter().try_for_each(|arg| check(&arg.value))?;
                 }
             }
             Stmt::Output(_, _, items) => items.iter().try_for_each(check)?,
@@ -711,7 +712,7 @@ fn input_item(item: &g::InputName<'_>, declared_type: Option<Name>) -> Result<In
     let args = item
         .input_name_opt
         .as_ref()
-        .map(|x| list(&x.expr_list))
+        .map(|item| call_arguments(&item.invoke))
         .transpose()?
         .unwrap_or_default();
     Ok(InputItem {
@@ -793,6 +794,10 @@ fn simple_stmt(s: &g::SimpleStatement<'_>) -> Result<Stmt, String> {
                     )
                 })
                 .collect(),
+        ),
+        g::SimpleStatement::TypeAlias(x) => Stmt::TypeAlias(
+            name(&x.type_alias.identifier),
+            type_name(&x.type_alias.type_name),
         ),
         g::SimpleStatement::ExternType(x) => {
             let x = &x.extern_type;

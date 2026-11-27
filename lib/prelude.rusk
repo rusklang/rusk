@@ -26,6 +26,8 @@ include "math/numeric.rusk";
 include "collections/slice.rusk";
 include "math/big-int-conversion.rusk";
 include "math/number-theory.rusk";
+include "graph/graph.rusk";
 include "graph/general-graph.rusk";
 include "graph/rooted-tree.rusk";
+include "graph/tree.rusk";
 include "string/suffix-array.rusk";

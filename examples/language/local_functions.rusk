@@ -1,7 +1,7 @@
 //! 名前付きローカル関数の捕捉、再帰、環境のコピー。
 
 {
-    let graph: Vec<Vec<Int>> := [[1, 2], [2], []];
+    let graph := Graph(3, [(0, 1, 1), (0, 2, 1), (1, 2, 1)], directed: true);
     let visited := [false; 3];
     let count := 0;
     fn dfs(v: Int) {
@@ -10,7 +10,7 @@
         }
         visited[v] = true;
         count += 1;
-        for u in graph[v] {
+        for (u, _) in graph.neighbors(v) {
             dfs(u);
         }
     }

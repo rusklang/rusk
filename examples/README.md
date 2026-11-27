@@ -18,4 +18,4 @@ printf '10 32\n' | /tmp/example
 | 標準ライブラリ | [走査を組み合わせる](library/iteration_adapters.rusk)、[集計](library/aggregation.rusk)、[順序と比較](library/ordering.rusk)、[浮動小数点](library/float.rusk)、[128ビット整数](library/int128.rusk) |
 | C++との接続 | [externの契約](extern/extern_contracts.rusk)、[関数参照](extern/native_type_function_references.rusk)、[暗黙の呼び出し](extern/implicit_calls.rusk)、[別ファイルのC++を使う](extern/runtime_resources/example.rusk) |
 
-実際の問題での使い方は、[最短路](../verification/aoj/grl_1_a.test.rusk)や[Fenwick木](../verification/library_checker/point_add_range_sum.test.rusk)も参照してください。[検証用の解答一覧](../verification/README.md)
+実際の問題での使い方は、[Graphを使う最短路](../verification/aoj/grl_1_a_standard.test.rusk)、[Treeを使う木DP](../verification/atcoder/awc/awc0210/awc0210_e.rusk)、[Fenwick木](../verification/library_checker/point_add_range_sum.test.rusk)を参照してください。[検証用の解答一覧](../verification/README.md)

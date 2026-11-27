@@ -1,0 +1,119 @@
+{
+  "awc0209_a": {
+    "url": "https://atcoder.jp/contests/awc0209/tasks/awc0209_a",
+    "samples": [
+      {
+        "input": "3\nABC\n",
+        "output": "DEF\n"
+      },
+      {
+        "input": "1\nZ\n",
+        "output": "A\n"
+      },
+      {
+        "input": "26\nHELLO\n",
+        "output": "HELLO\n"
+      },
+      {
+        "input": "2\nTHEQUICKBROWNFOXJUMPSOVERTHELAZYDOG\n",
+        "output": "VJGSWKEMDTQYPHQZLWORUQXGTVJGNCBAFQI\n"
+      },
+      {
+        "input": "4\nDAYUPMRMKJSHITLARJZQHS\n",
+        "output": "HECYTQVQONWLMXPEVNDULW\n"
+      }
+    ]
+  },
+  "awc0209_b": {
+    "url": "https://atcoder.jp/contests/awc0209/tasks/awc0209_b",
+    "samples": [
+      {
+        "input": "3 4\n5312\n1111\n9000\n",
+        "output": "2\n"
+      },
+      {
+        "input": "1 2\n77\n",
+        "output": "1\n"
+      },
+      {
+        "input": "2 3\n123\n921\n",
+        "output": "1\n"
+      },
+      {
+        "input": "4 1\n3\n2\n9\n0\n",
+        "output": "4\n"
+      },
+      {
+        "input": "5 6\n611639\n935859\n224105\n933813\n579878\n",
+        "output": "3\n"
+      }
+    ]
+  },
+  "awc0209_c": {
+    "url": "https://atcoder.jp/contests/awc0209/tasks/awc0209_c",
+    "samples": [
+      {
+        "input": "aaabbc\n2\n",
+        "output": "a3b2c\n"
+      },
+      {
+        "input": "aabbcccddddeeeee\n3\n",
+        "output": "aabbc3d4e5\n"
+      },
+      {
+        "input": "xxxxxxxxxxyyyyyyyyyzzzzzaaaaabbbbbcccccdddddeeeeefffff\n5\n",
+        "output": "x10y9z5a5b5c5d5e5f5\n"
+      }
+    ]
+  },
+  "awc0209_d": {
+    "url": "https://atcoder.jp/contests/awc0209/tasks/awc0209_d",
+    "samples": [
+      {
+        "input": "3 1\n1 2\n1 2\n1 2\n",
+        "output": "4\n"
+      },
+      {
+        "input": "2 1\n1 1\n2 2\n",
+        "output": "0\n"
+      },
+      {
+        "input": "6 2\n1 2\n2 3\n3 1\n1 1\n2 1\n2 3\n",
+        "output": "38\n"
+      },
+      {
+        "input": "10 4\n1 2\n1 2\n1 2\n1 2\n1 2\n1 2\n1 2\n1 2\n1 2\n1 2\n",
+        "output": "252\n"
+      },
+      {
+        "input": "1 0\n1000000000 1000000000\n",
+        "output": "2\n"
+      }
+    ]
+  },
+  "awc0209_e": {
+    "url": "https://atcoder.jp/contests/awc0209/tasks/awc0209_e",
+    "samples": [
+      {
+        "input": "3\n2 3 1\n1 2 3\n",
+        "output": "7\n"
+      },
+      {
+        "input": "3\n1 2 3\n5 2 9\n",
+        "output": "0\n"
+      },
+      {
+        "input": "6\n2 3 1 2 4 3\n1 2 4 3 2 5\n",
+        "output": "35\n"
+      },
+      {
+        "input": "10\n2 3 4 1 3 5 8 7 8 9\n2 7 1 3 9 4 6 2 8 5\n",
+        "output": "69\n"
+      },
+      {
+        "input": "1\n1\n1000000\n",
+        "output": "0\n"
+      }
+    ]
+  }
+}

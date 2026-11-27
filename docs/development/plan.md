@@ -126,3 +126,13 @@ c.bisect_left(30);  // 1（30以上の最初の位置）
 Ruskには通常・巻き戻しUnion-Find、Fenwick Tree、通常・遅延・永続セグメント木、Dijkstra、トポロジカルソート、強連結成分分解、最小全域森、Z法、Suffix Array・LCP、最長共通部分列、拡張GCD・CRT・剰余累乗がすでにあります。[標準ライブラリ](../library/index.md)
 
 AWCなどで実際に書きにくかった例や、既存のコードが動かなくなる変更は、その入力・解答と一緒に記録し、次の版の修正と回帰テストに使います。新しい言語機能の候補は[将来の方針](../future.md)、βまでの完了判定と測定結果は[開発記録](history.md)にまとめています。
+
+## gamma.4 の入出力
+
+`in` と `rd` で、入力関数の必要な名前付き引数だけを自由な順序で指定できます。たとえば `in g(n, m, weighted: true): Graph;` は、重みを読み、頂点番号の補正と辺の向きには既定値を使います。[グラフの入力形式](../library/algorithms.md#graph-input)
+
+`Tree` は `in` で n−1 本の無向辺を読み、`RootedTree(roads, root)` で根付き木を作れます。AWC0210 E の解答では、この入力形式を使います。[無向木の入力](../library/algorithms.md#tree)
+
+## gamma.4 の型エイリアス
+
+`type 名前 = 型;` で、型注釈や型引数に使える別名を宣言できます。標準ライブラリでは法998244353と法1000000007の剰余整数に、型エイリアスと同名の構築関数を用意しています。AWC0209 D では `ModInt998244353()` を使います。[型エイリアス](../reference/types.md#type-alias)・[剰余整数](../library/algorithms.md#modint)

@@ -1,12 +1,7 @@
 // E - Relief Stations Supporting from Two Directions
 // https://atcoder.jp/contests/awc0210/tasks/awc0210_e
-in n: Int, cost(n): Vec<Int>;
-let edges: Vec<(Int, Int)> := [];
-for i in 1 .. n {
-    in u, v: Int;
-    edges.push_back((u - 1, v - 1));
-}
-let tree := RootedTree(n, edges, 0);
+in n: Int, cost(n): Vec<Int>, roads(n): Tree;
+let tree := RootedTree(roads, 0);
 
 let infinity := cost.sum() + 1;
 let station := [0; n];

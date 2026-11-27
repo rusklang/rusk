@@ -1,8 +1,8 @@
 # AtCoder の解答例
 
-Ruskの実装済み機能で解いた108問です。公式問題ページを確認し、各問題の制約に対応する解法を書いています。AtCoderへの提出・AC確認は行っていません。
+Ruskの実装済み機能で解いた113問です。公式問題ページを確認し、各問題の制約に対応する解法を書いています。AtCoderへの提出・AC確認は行っていません。
 
-問題文そのものは収録せず、リンクと自作の解答、公式の入出力サンプルを置いています。解答と `samples.json` はシリーズ名と大会IDでまとめます。たとえば `abc/abc240/` に `abc240_c.rusk` と `samples.json`、`awc/awc0210/` に A〜E の解答と `samples.json` があります。テストは各解答をC++20に変換してコンパイルし、すべての公式サンプル311件で出力トークンを照合します。サンプル一致は全入力での正しさや制限時間内の実行を保証しません。
+問題文そのものは収録せず、リンクと自作の解答、公式の入出力サンプルを置いています。解答と `samples.json` はシリーズ名と大会IDでまとめます。たとえば `abc/abc240/` に `abc240_c.rusk` と `samples.json`、`awc/awc0210/` に A〜E の解答と `samples.json` があります。テストは各解答をC++20に変換してコンパイルし、すべての公式サンプル334件で出力トークンを照合します。サンプル一致は全入力での正しさや制限時間内の実行を保証しません。
 
 全テストの共通入口は `python3 tools/test.py`、E2EとAtCoderサンプルを含む手元の確認は `python3 tools/test.py --suite local` です。AtCoderだけ・問題単位の実行は次のコマンドで行えます。
 
@@ -130,6 +130,11 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 
 | 問題 | 題名 | 解法 | 解答 | サンプル数 |
 |---|---|---|---|---|
+| [AWC0209 A](https://atcoder.jp/contests/awc0209/tasks/awc0209_a) | A - Shifted Cipher | 文字コードと剰余 | [awc0209_a.rusk](awc/awc0209/awc0209_a.rusk) | 5 |
+| [AWC0209 B](https://atcoder.jp/contests/awc0209/tasks/awc0209_b) | B - Store with the Lowest Sales | 売上の合計とargmin | [awc0209_b.rusk](awc/awc0209/awc0209_b.rusk) | 5 |
+| [AWC0209 C](https://atcoder.jp/contests/awc0209/tasks/awc0209_c) | C - String Compression | 連長圧縮とwr | [awc0209_c.rusk](awc/awc0209/awc0209_c.rusk) | 3 |
+| [AWC0209 D](https://atcoder.jp/contests/awc0209/tasks/awc0209_d) | D - Cards Touching with the Same Number | ModIntを使う一致数DP | [awc0209_d.rusk](awc/awc0209/awc0209_d.rusk) | 5 |
+| [AWC0209 E](https://atcoder.jp/contests/awc0209/tasks/awc0209_e) | E - Collection Port of a Circular Conveyor Network | 入次数による枝刈りと閉路上の得点更新 | [awc0209_e.rusk](awc/awc0209/awc0209_e.rusk) | 5 |
 | [AWC0210 A](https://atcoder.jp/contests/awc0210/tasks/awc0210_a) | A - Lucky Number | 文字の計数 | [awc0210_a.rusk](awc/awc0210/awc0210_a.rusk) | 5 |
 | [AWC0210 B](https://atcoder.jp/contests/awc0210/tasks/awc0210_b) | B - Bonfire Strength | 火力のシミュレーション | [awc0210_b.rusk](awc/awc0210/awc0210_b.rusk) | 5 |
 | [AWC0210 C](https://atcoder.jp/contests/awc0210/tasks/awc0210_c) | C - Card Concatenation | 数字の頻度と降順の貪欲法 | [awc0210_c.rusk](awc/awc0210/awc0210_c.rusk) | 5 |

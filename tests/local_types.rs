@@ -26,6 +26,99 @@ fn rejects(source: &str, expected: &str) {
 }
 
 #[test]
+fn aliases_share_the_target_type_and_work_as_generic_arguments() {
+    succeeds(
+        r#"
+type Mint = ModInt998244353;
+type Amounts = Vec<Mint>;
+fn identity<T>(x:T)->T{return x;}
+let x:ModInt998244353;
+x := ModInt998244353(-1);
+let amounts:Amounts := [x, ModInt::<998244353>(2)];
+let sum:ModInt998244353 := identity::<Mint>(amounts[0] + amounts[1]);
+wt ModInt998244353(),x,sum;
+let y:ModInt1000000007;
+y := ModInt1000000007(-1);
+wt ModInt1000000007(),y,y + ModInt::<1000000007>(2);
+"#,
+        "0 998244352 1\n0 1000000006 1\n",
+    );
+}
+
+#[test]
+fn aliases_keep_lexical_bindings_and_support_local_forward_references() {
+    succeeds(
+        r#"
+type Outer = Point;
+struct Point{value:Int;}
+enum Choice<T>{Some(T),Empty}
+{
+    let p:Local := Local{other:7};
+    let q:Outer := Outer{value:8};
+    type Local = Point;
+    struct Point{other:Int;}
+    type Pick = Choice<Int>;
+    let picked:Pick := Pick::Some(p.other + q.value);
+    wt match picked{Pick::Some(n)=>n,Pick::Empty=>0,};
+}
+fn use_alias<T>(x:T)->T {
+    type Value = T;
+    let result:Value := x;
+    return result;
+}
+wt use_alias(1),use_alias("a");
+"#,
+        "15\n1 a\n",
+    );
+}
+
+#[test]
+fn concrete_alias_targets_are_not_captured_by_generic_parameters() {
+    succeeds(
+        r#"
+type Numbers = Vec<Int>;
+struct Holder<Int>{numbers:Numbers; value:Int;}
+fn pick<Int,Vec>(numbers:Numbers, x:Int, y:Vec)->Int {
+    wt numbers,y;
+    return x;
+}
+let held := Holder::<Str>{numbers:[4],value:"held"};
+wt pick(held.numbers,held.value,5);
+"#,
+        "4 5\nheld\n",
+    );
+}
+
+#[test]
+fn aliases_are_valid_in_extern_signatures_and_type_references() {
+    succeeds(
+        r#"
+type Number=Int;
+extern fn twice(x:Number)->Number{
+    cpp_name:"twice_alias",
+    template:"true",
+    code:"Obj<@{Number}> @{fn}(Obj<@{Number}> x, Loc) { return make_obj<@{Number}>(*x * 2); }",
+}
+wt twice(21);
+"#,
+        "42\n",
+    );
+}
+
+#[test]
+fn invalid_type_aliases_are_rejected_even_when_unused() {
+    rejects("type A = Vec<B>; type B = A;", "cyclic type alias");
+    rejects("type A = Missing;", "unknown type 'Missing'");
+    rejects(
+        "type A = Int; let a: A<Str>;",
+        "does not take type arguments",
+    );
+    rejects("type Vec = Int;", "duplicate type");
+    rejects("{struct S{} type S = Int;}", "duplicate type");
+    rejects("{type A = Int;} let a: A;", "unknown type 'A'");
+}
+
+#[test]
 fn local_records_support_forward_names_shadowing_and_ordinary_copy() {
     succeeds(
         r#"

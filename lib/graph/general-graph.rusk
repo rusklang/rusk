@@ -113,6 +113,18 @@ fn dijkstra(n: Int, edges: Vec<(Int, Int, Int)>, source: Int) -> Vec<Option<Int1
         assert(weight >= 0);
         rows[from].push_back((copy(to), copy(weight)));
     }
+    return __dijkstra_rows__(rows, source);
+}
+
+/// グラフの隣接リストを使い、非負重みに対する始点からの距離を返します。
+fn dijkstra(graph: Graph, source: Int) -> Vec<Option<Int128>> {
+    __graph_check_vertex__(graph.len(), source);
+    assert(!graph.has_negative_weight);
+    return __dijkstra_rows__(graph.adjacency, source);
+}
+
+fn __dijkstra_rows__(rows: Vec<Vec<(Int, Int)>>, source: Int) -> Vec<Option<Int128>> {
+    let n := rows.len();
     let distances := [-1i128; n];
     distances[source] = 0i128;
     let queue := PriorityQueue([(0i128, copy(source))], __graph_distance_before__);
@@ -165,4 +177,25 @@ fn minimum_spanning_forest(n: Int, edges: Vec<(Int, Int, Int)>) -> (Int128, Vec<
         }
     }
     return (total, selected);
+}
+
+/// グラフをトポロジカルソートします。無向辺は両方向にたどれるため閉路になります。
+fn topological_sort(graph: Graph) -> Option<Vec<Int>> {
+    return topological_sort(graph.len(), __graph_endpoints__(graph, false));
+}
+
+/// グラフの強連結成分を縮約グラフのトポロジカル順で返します。
+fn strongly_connected_components(graph: Graph) -> Vec<Vec<Int>> {
+    return strongly_connected_components(graph.len(), __graph_endpoints__(graph, false));
+}
+
+/// 無向辺だけのグラフの最小全域森を返します。辺の番号は追加順です。
+fn minimum_spanning_forest(graph: Graph) -> (Int128, Vec<Int>) {
+    let weighted: Vec<(Int, Int, Int)> := [];
+    for i in 0 .. graph.edge_count() {
+        let (from, to, weight, directed) := __graph_edge_at__(graph, i);
+        assert(!directed);
+        weighted.push_back((from, to, weight));
+    }
+    return minimum_spanning_forest(graph.len(), weighted);
 }

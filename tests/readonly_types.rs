@@ -308,9 +308,9 @@ let xs:Vec<Option<readonly Int>>:=[];
 append(xs,Some::<readonly Int>(1));
 xs.push_back(None::<readonly Int>());
 wt xs.len();xs.clear();wt xs.len();
-struct Tree {value: Int;children:Vec<Tree>;}
-fn view(tree:Tree)->readonly Tree{return tree;}
-let tree:=Tree{value:1,children:[]};tree.children.push_back(Tree{value:2,children:[]});
+struct ValueTree {value: Int;children:Vec<ValueTree>;}
+fn view(tree:ValueTree)->readonly ValueTree{return tree;}
+let tree:=ValueTree{value:1,children:[]};tree.children.push_back(ValueTree{value:2,children:[]});
 let duplicate=copy(view(tree));duplicate.value=3;wt tree.value,duplicate.value;
 "#;
     let out = Case::new(code).run("");
@@ -329,9 +329,9 @@ fn recursive_native_contract_proofs_do_not_hide_mutating_or_aliasing_leaves() {
             r#"
 struct Leaf{{value:Int;}}
 fn __copy__(x:Leaf)->Leaf{{{implementation}}}
-struct Tree{{leaf:Leaf;children:Vec<Tree>;}}
-fn view(x:Tree)->readonly Tree{{return x;}}
-let tree:=Tree{{leaf:Leaf{{value:1}},children:[]}};
+struct LeafTree{{leaf:Leaf;children:Vec<LeafTree>;}}
+fn view(x:LeafTree)->readonly LeafTree{{return x;}}
+let tree:=LeafTree{{leaf:Leaf{{value:1}},children:[]}};
 let duplicate=copy(view(tree));duplicate.leaf.value=3;
 "#
         );
