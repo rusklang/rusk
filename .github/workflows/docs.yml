@@ -3,11 +3,13 @@ name: Documentation
 on:
   push:
     branches: [main]
-    tags: ['v[0-9]*']
     paths: ['docs/**', 'lib/**', 'src/**', 'tests/api.rs', 'tests/test_mkdocs_api.py', 'tools/mkdocs_api.py', 'tools/build_versioned_docs.py', 'Cargo.*', 'build.rs', 'rusk.par', 'mkdocs.yml', 'requirements-docs.txt', '.github/workflows/docs.yml']
   pull_request:
     paths: ['docs/**', 'lib/**', 'src/**', 'tests/api.rs', 'tests/test_mkdocs_api.py', 'tools/mkdocs_api.py', 'tools/build_versioned_docs.py', 'Cargo.*', 'build.rs', 'rusk.par', 'mkdocs.yml', 'requirements-docs.txt', '.github/workflows/docs.yml']
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Gamma release']
+    types: [completed]
 
 concurrency:
   group: docs-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
@@ -18,11 +20,12 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref_type == 'tag' && 'refs/heads/main' || github.ref }}
+          ref: ${{ github.ref }}
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v6
@@ -37,12 +40,12 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target
       - uses: actions/upload-pages-artifact@v4
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: target/docs-site
 
   deploy:
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

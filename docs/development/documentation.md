@@ -58,7 +58,7 @@ cargo test --locked --test documentation --test extern_generics --test api
 
 以前の版名を含まないページURLからも、対応するページを開けます。開発中のページには `dev`、特定のリリースの仕様にはタグを含むURLを使ってください。
 
-`.github/workflows/docs.yml` はmainの更新とバージョンタグのpushで文書を再構築し、一つの成果物をGitHub Pagesへ公開します。公開元はGitHub Actionsです。手動での再公開にも対応します。各版の本文とAPIを確認するときは、Gitタグを取得済みのリポジトリで次を実行します。
+`.github/workflows/docs.yml` はmainの更新時とγ版リリースの成功後に、mainからタグ一覧を取得して全版を再構築し、一つの成果物をGitHub Pagesへ公開します。公開元はGitHub Actionsです。手動での再公開にも対応します。各版の本文とAPIを確認するときは、Gitタグを取得済みのリポジトリで次を実行します。
 
 ```bash
 python3 tools/build_versioned_docs.py
