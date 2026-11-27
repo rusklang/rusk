@@ -19,6 +19,12 @@ export PATH="$HOME/.local/bin:$PATH"
 rusk --version
 ```
 
+GitHub CLIで配布ファイルを取得することもできます。上の `version` と `archive` を設定してから次を実行し、同じチェックサム検証・展開・インストールの手順に進んでください。
+
+```bash
+gh release download "v$version" --repo shogo314/rusk_c --pattern "$archive" --pattern "$archive.sha256"
+```
+
 版の表示は `rusk 0.0.1-gamma.1` です。新しいシェルでも使うには、シェルの設定で `~/.local/bin` を `PATH` に加えます。別のγ版を使うときは、その版を `version` に指定して同じ手順を実行します。
 
 ## ソースからビルドする
