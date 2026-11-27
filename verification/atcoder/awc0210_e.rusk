@@ -1,0 +1,58 @@
+// E - Relief Stations Supporting from Two Directions
+// https://atcoder.jp/contests/awc0210/tasks/awc0210_e
+in n: Int, cost(n): Vec<Int>;
+let graph: Vec<Vec<Int>> := [[]; n];
+for i in 1 .. n {
+    in u, v: Int;
+    u -= 1;
+    v -= 1;
+    graph[u].push_back(v);
+    graph[v].push_back(u);
+}
+
+// 親を先に並べてから、逆順で各部分木の最小費用を求める。
+let parent := [-1; n];
+let order := [0];
+for i in 0 .. n {
+    let v := order[i];
+    for child in graph[v] {
+        if child != parent[v] {
+            parent[child] := v;
+            order.push_back(child);
+        }
+    }
+}
+order.reverse();
+
+let infinity := cost.sum() + 1;
+let station := [0; n];
+// v に置かないとき、親に救護所があれば子に1か所、なければ子に2か所必要。
+let needs_one := [0; n];
+let needs_two := [0; n];
+for v in order {
+    let build = cost[v];
+    let base := 0;
+    let first := infinity;
+    let second := infinity;
+    for child in graph[v] {
+        if child == parent[v] {
+            continue;
+        }
+        build += min(station[child], needs_one[child]);
+        let cheapest := min(station[child], needs_two[child]);
+        base += cheapest;
+
+        // この子に救護所を置くための追加費用が小さい順に2つ保持する。
+        let extra := station[child] - cheapest;
+        if extra < first {
+            second := first;
+            first := extra;
+        } else {
+            second := min(second, extra);
+        }
+    }
+    station[v] := build;
+    needs_one[v] := base + first;
+    needs_two[v] := base + first + second;
+}
+wt min(station[0], needs_two[0]);

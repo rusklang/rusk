@@ -1,13 +1,14 @@
 # AtCoder の解答例
 
-Ruskの実装済み機能で解いた100問です。公式問題ページを確認し、各問題の制約に対応する解法を書いています。AtCoderへの提出・AC確認は行っていません。
+Ruskの実装済み機能で解いた105問です。公式問題ページを確認し、各問題の制約に対応する解法を書いています。AtCoderへの提出・AC確認は行っていません。
 
-問題文そのものは収録せず、リンクと自作の解答、公式の入出力サンプル（`samples.json`）を置いています。テストは各解答をC++20に変換してコンパイルし、すべての公式サンプル279件で出力トークンを照合します。サンプル一致は全入力での正しさや制限時間内の実行を保証しません。
+問題文そのものは収録せず、リンクと自作の解答、公式の入出力サンプル（`samples.json`）を置いています。テストは各解答をC++20に変換してコンパイルし、すべての公式サンプル304件で出力トークンを照合します。サンプル一致は全入力での正しさや制限時間内の実行を保証しません。
 
 全テストの共通入口は `python3 tools/test.py`、E2EとAtCoderサンプルを含む手元の確認は `python3 tools/test.py --suite local` です。AtCoderだけ・問題単位の実行は次のコマンドで行えます。
 
 ```bash
 cargo test --locked --test atcoder
+cargo test --locked --test atcoder awc0210
 cargo test --locked --test atcoder abc240_c
 cargo run --locked -- compile verification/atcoder/abc240_c.rusk -o /tmp/abc240_c.cpp
 g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
@@ -119,3 +120,8 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC332 B](https://atcoder.jp/contests/abc332/tasks/abc332_b) | B - Glass and Mug | シミュレーション | [abc332_b.rusk](abc332_b.rusk) | 2 |
 | [ABC373 B](https://atcoder.jp/contests/abc373/tasks/abc373_b) | B - 1D Keyboard | 文字の位置配列 | [abc373_b.rusk](abc373_b.rusk) | 2 |
 | [ABC373 C](https://atcoder.jp/contests/abc373/tasks/abc373_c) | C - Max Ai+Bj | 最大値 | [abc373_c.rusk](abc373_c.rusk) | 2 |
+| [AWC0210 A](https://atcoder.jp/contests/awc0210/tasks/awc0210_a) | A - Lucky Number | 文字の計数 | [awc0210_a.rusk](awc0210_a.rusk) | 5 |
+| [AWC0210 B](https://atcoder.jp/contests/awc0210/tasks/awc0210_b) | B - Bonfire Strength | 火力のシミュレーション | [awc0210_b.rusk](awc0210_b.rusk) | 5 |
+| [AWC0210 C](https://atcoder.jp/contests/awc0210/tasks/awc0210_c) | C - Card Concatenation | 数字の頻度と降順の貪欲法 | [awc0210_c.rusk](awc0210_c.rusk) | 5 |
+| [AWC0210 D](https://atcoder.jp/contests/awc0210/tasks/awc0210_d) | D - Operation Log of the Rotating Stage | 円周上の位置を状態とするDP | [awc0210_d.rusk](awc0210_d.rusk) | 5 |
+| [AWC0210 E](https://atcoder.jp/contests/awc0210/tasks/awc0210_e) | E - Relief Stations Supporting from Two Directions | 木DPと追加費用の最小2件 | [awc0210_e.rusk](awc0210_e.rusk) | 5 |

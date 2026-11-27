@@ -89,5 +89,5 @@ atcoder!(
     abc233_b, abc235_b, abc236_b, abc237_c, abc238_b, abc239_b, abc240_c, abc241_b, abc244_b,
     abc248_b, abc249_b, abc250_b, abc252_b, abc256_b, abc257_b, abc258_b, abc261_b, abc263_b,
     abc265_b, abc271_b, abc272_b, abc289_b, abc293_b, abc305_c, abc320_b, abc332_b, abc373_b,
-    abc373_c,
+    abc373_c, awc0210_a, awc0210_b, awc0210_c, awc0210_d, awc0210_e,
 );
