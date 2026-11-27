@@ -689,7 +689,7 @@ fn stmt(s: &g::Statement<'_>) -> Result<Stmt, String> {
         g::Statement::SimpleStatement(x) => simple_stmt(&x.simple_statement),
         g::Statement::BlockStatement(x) => block_statement(&x.block_statement),
         g::Statement::StatementExprSemicolon(x) => {
-            Ok(Stmt::Expr(statement_expr(&x.statement_expr)?))
+            Ok(Stmt::Expr(statement_expr(&x.statement_expr, true)?))
         }
     }
 }
@@ -993,16 +993,15 @@ fn block_parts(
                 statements.push(block_statement(&x.block_statement)?);
                 &x.block_items
             }
-            g::BlockItems::StatementExprBlockTail(x) => {
-                let value = statement_expr(&x.statement_expr)?;
-                match x.block_tail.as_ref() {
-                    g::BlockTail::SemicolonBlockItems(tail) => {
-                        statements.push(Stmt::Expr(value));
-                        &tail.block_items
-                    }
-                    g::BlockTail::BlockTailEmpty(_) => return Ok(Some(Box::new(value))),
+            g::BlockItems::StatementExprBlockTail(x) => match x.block_tail.as_ref() {
+                g::BlockTail::SemicolonBlockItems(tail) => {
+                    statements.push(Stmt::Expr(statement_expr(&x.statement_expr, true)?));
+                    &tail.block_items
                 }
-            }
+                g::BlockTail::BlockTailEmpty(_) => {
+                    return Ok(Some(Box::new(statement_expr(&x.statement_expr, false)?)));
+                }
+            },
             g::BlockItems::BlockItemsEmpty(_) => return Ok(None),
         };
     }
@@ -1070,7 +1069,7 @@ fn match_expr(m: &g::MatchExpr<'_>) -> Result<Expr, String> {
         let a = &item.match_arm;
         let body = match a.arm_body.as_ref() {
             g::ArmBody::BlockArmBodyOpt(x) => block_expr(&x.block)?,
-            g::ArmBody::StatementExprComma(x) => statement_expr(&x.statement_expr)?,
+            g::ArmBody::StatementExprComma(x) => statement_expr(&x.statement_expr, false)?,
             g::ArmBody::IfExprComma(x) => if_expr(&x.if_expr)?,
             g::ArmBody::MatchExprComma(x) => match_expr(&x.match_expr)?,
         };
@@ -1090,19 +1089,19 @@ fn match_expr(m: &g::MatchExpr<'_>) -> Result<Expr, String> {
     })
 }
 fn expr(e: &g::Expr<'_>) -> Result<Expr, String> {
+    lower_expr(e, false)
+}
+fn lower_expr(e: &g::Expr<'_>, allow_bare_assignment: bool) -> Result<Expr, String> {
     let result = match e {
         g::Expr::MatchExpr(x) => match_expr(&x.match_expr),
-        g::Expr::PlainExpr(x) => plain_expr(&x.plain_expr),
+        g::Expr::PlainExpr(x) => plain_expr(&x.plain_expr, allow_bare_assignment),
         g::Expr::IfExpr(x) => if_expr(&x.if_expr),
     }?;
     result.check_depth(0)?;
     Ok(result)
 }
-fn assignment(left: Expr, op: &g::AssignOp<'_>, right: &g::Expr<'_>) -> Result<Expr, String> {
-    Ok(assignment_value(left, op, expr(right)?))
-}
-fn assignment_value(left: Expr, op: &g::AssignOp<'_>, right: Expr) -> Expr {
-    let (op, t) = match op {
+fn assignment_operator<'a, 't>(op: &'a g::AssignOp<'t>) -> (&'static str, &'a Token<'t>) {
+    match op {
         g::AssignOp::ColonEqu(x) => (":=", &x.colon_equ),
         g::AssignOp::Equ(x) => ("=", &x.equ),
         g::AssignOp::PlusEqu(x) => ("+=", &x.plus_equ),
@@ -1112,13 +1111,30 @@ fn assignment_value(left: Expr, op: &g::AssignOp<'_>, right: Expr) -> Expr {
         g::AssignOp::PercentEqu(x) => ("%=", &x.percent_equ),
         g::AssignOp::LTQuestEqu(x) => ("<?=", &x.l_t_quest_equ),
         g::AssignOp::GTQuestEqu(x) => (">?=", &x.g_t_quest_equ),
-    };
-    Expr {
-        span: Span::token(t),
-        kind: ExprKind::Assign(op.into(), Box::new(left), Box::new(right)),
     }
 }
-fn plain_expr(e: &g::PlainExpr<'_>) -> Result<Expr, String> {
+fn assignment_parentheses(span: &Span) -> String {
+    span.error("put parentheses around an assignment used as a value")
+}
+fn assignment(
+    left: Expr,
+    op: &g::AssignOp<'_>,
+    right: &g::Expr<'_>,
+    allow_bare_assignment: bool,
+) -> Result<Expr, String> {
+    let (op, token) = assignment_operator(op);
+    let span = Span::token(token);
+    if !allow_bare_assignment {
+        return Err(assignment_parentheses(&span));
+    }
+    // A right-associative chain needs only one pair around the whole chain.
+    let right = lower_expr(right, true)?;
+    Ok(Expr {
+        span,
+        kind: ExprKind::Assign(op.into(), Box::new(left), Box::new(right)),
+    })
+}
+fn plain_expr(e: &g::PlainExpr<'_>, allow_bare_assignment: bool) -> Result<Expr, String> {
     match e {
         g::PlainExpr::Lambda(x) => lambda(&x.lambda),
         g::PlainExpr::BinaryPlainExprOpt(x) => {
@@ -1129,7 +1145,7 @@ fn plain_expr(e: &g::PlainExpr<'_>) -> Result<Expr, String> {
                 .map(|tail| tail.expr_tail.as_ref())
             {
                 Some(g::ExprTail::AssignOpExpr(tail)) => {
-                    assignment(left, &tail.assign_op, &tail.expr)
+                    assignment(left, &tail.assign_op, &tail.expr, allow_bare_assignment)
                 }
                 Some(g::ExprTail::EquGTExpr(tail)) => inferred_lambda(left, &tail.expr),
                 None => Ok(left),
@@ -1147,16 +1163,11 @@ fn guard_expr(e: &g::GuardExpr<'_>) -> Result<Expr, String> {
     Ok(result)
 }
 fn non_lambda_expr(e: &g::NonLambdaExpr<'_>) -> Result<Expr, String> {
-    let value = binary_expr(&e.binary)?;
     if let Some(tail) = &e.non_lambda_expr_opt {
-        Ok(assignment_value(
-            value,
-            &tail.assign_op,
-            guard_expr(&tail.guard_expr)?,
-        ))
-    } else {
-        Ok(value)
+        let (_, token) = assignment_operator(&tail.assign_op);
+        return Err(assignment_parentheses(&Span::token(token)));
     }
+    binary_expr(&e.binary)
 }
 fn binary_expr(e: &g::Binary<'_>) -> Result<Expr, String> {
     let first = unary(&e.unary)?;
@@ -1167,7 +1178,7 @@ fn binary_expr(e: &g::Binary<'_>) -> Result<Expr, String> {
         .collect::<Result<Vec<_>, String>>()?;
     binary(first, rest)
 }
-fn statement_expr(e: &g::StatementExpr<'_>) -> Result<Expr, String> {
+fn statement_expr(e: &g::StatementExpr<'_>, allow_bare_assignment: bool) -> Result<Expr, String> {
     let result = match e {
         g::StatementExpr::Lambda(x) => lambda(&x.lambda),
         g::StatementExpr::StatementBinaryStatementExprOpt(x) => {
@@ -1196,7 +1207,7 @@ fn statement_expr(e: &g::StatementExpr<'_>) -> Result<Expr, String> {
                 .collect::<Result<Vec<_>, String>>()?;
             let value = binary(first, rest)?;
             if let Some(tail) = &x.statement_expr_opt {
-                assignment(value, &tail.assign_op, &tail.expr)
+                assignment(value, &tail.assign_op, &tail.expr, allow_bare_assignment)
             } else {
                 Ok(value)
             }
@@ -1453,9 +1464,8 @@ fn non_block_primary(e: &g::NonBlockPrimary<'_>) -> Result<Expr, String> {
             }
         }
         g::NonBlockPrimary::LParenExprNonBlockPrimaryOpt0RParen(x) => {
-            let first = expr(&x.expr)?;
             if let Some(tail) = &x.non_block_primary_opt0 {
-                let mut values = vec![first];
+                let mut values = vec![expr(&x.expr)?];
                 values.push(expr(&tail.tuple_tail.expr)?);
                 for item in &tail.tuple_tail.tuple_tail_list {
                     values.push(expr(&item.expr)?);
@@ -1465,7 +1475,7 @@ fn non_block_primary(e: &g::NonBlockPrimary<'_>) -> Result<Expr, String> {
                     kind: ExprKind::Tuple(values),
                 }
             } else {
-                return Ok(first);
+                return lower_expr(&x.expr, true);
             }
         }
         g::NonBlockPrimary::ReferenceNonBlockPrimaryOpt(x) => {

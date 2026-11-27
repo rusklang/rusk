@@ -86,7 +86,7 @@ outer: loop {
     break outer;
 }
 let initialized:Int;
-outer: loop{let x:=if true{initialized:=5}else{break outer;};wt initialized,x;break;}
+outer: loop{let x:=if true{(initialized:=5)}else{break outer;};wt initialized,x;break;}
 let n:=0;
 outer: while {n+=1;if n==3{break outer;}true}{wt n;}
 outer: loop{let x:=None::<Int>()??{break outer;};wt 99;}

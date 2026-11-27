@@ -43,6 +43,42 @@ fn precedence_and_assignment_chains() {
     );
 }
 #[test]
+fn embedded_assignments_require_an_explicit_group() {
+    for source in [
+        "let a := 0; wt copy(a = 1);",
+        "let a := 0; if a = 1 { wt a; }",
+        "let a := 0; let x := a = 1;",
+        "let a := 0; wt (a = 1, a);",
+        "let a := 0; wt { a = 1 };",
+        "let a := 0; let set := (x: Int) => a = x;",
+        "fn f(a: Int, *, b: Int = a = 1) -> Int { return b; }",
+        "let a := 0; wt match 1 { _ if a = 1 => 1, _ => 0, };",
+        "let a := 0; wt match 1 { _ => a = 1, };",
+    ] {
+        let out = Case::new(source).compile();
+        let error = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            !out.status.success()
+                && error.contains("main.rusk:1:")
+                && error.contains("put parentheses around an assignment used as a value"),
+            "{source}\n{error}"
+        );
+    }
+    succeeds(
+        r#"
+fn alias(x: Int) -> Int { return x; }
+let a := 0;
+let b := 0;
+let c := (a = b = 3);
+alias(a) = 7;
+wt c, b, ((a + 1) = 9), a;
+wt { (a = 5) };
+"#,
+        "",
+        "7 3 9 7\n5\n",
+    );
+}
+#[test]
 fn evaluation_order_preserves_objects() {
     succeeds(
         r#"
@@ -50,7 +86,7 @@ extern fn pair(a: Int, b: Int) -> Int {
  cpp_name: "pair_values",
  code: "Obj<std::int64_t> pair_values(Obj<std::int64_t> a, Obj<std::int64_t> b, Loc) { return make_obj<std::int64_t>(*a * 10 + *b); }",
 }
-let a:=1; wt pair(a, a = 2); wt pair(a, a := 3); wt a;
+let a:=1; wt pair(a, (a = 2)); wt pair(a, (a := 3)); wt a;
 "#,
         "",
         "22\n23\n3\n",

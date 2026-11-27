@@ -85,7 +85,7 @@ fn while_let_rechecks_once_per_iteration_with_else_and_labeled_exits() {
     output(
         r#"
 let steps:=0;let probes:=0;
-fn next(steps:Int,probes:Int)->Option<Int>{probes+=1;return if steps<4{Some(steps+=1)}else{None};}
+fn next(steps:Int,probes:Int)->Option<Int>{probes+=1;return if steps<4{Some((steps+=1))}else{None};}
 let sum:=0;
 outer:while let Some(n)=next(steps,probes){if n==2{continue outer;}sum+=n;}else{wt "natural";}
 wt sum,steps,probes;

@@ -47,7 +47,7 @@ if let Data(
 }
 let count := 0;
 outer: while let Some(n) = if count < 3 {
-    Some(count += 1)
+    Some((count += 1))
 } else {
     None
 } {

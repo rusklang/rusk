@@ -121,7 +121,7 @@ wt answer;
 
 ```rusk
 let count := 0;
-outer: while let Some(n) = if count < 3 { Some(count += 1) } else { None } {
+outer: while let Some(n) = if count < 3 { Some((count += 1)) } else { None } {
     if n == 2 { continue outer; }
     wt n;
 } else {

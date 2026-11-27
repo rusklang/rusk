@@ -145,6 +145,47 @@ wt (items.min()?!).number;
 }
 
 #[test]
+fn seedless_sum_uses_the_underlying_readonly_element_type() {
+    runs(
+        r#"
+let element := 2;
+let values: Vec<readonly Int> := [element, 3];
+let total: Int := values.sum();
+let empty: Vec<readonly Int> := [];
+let zero: Int := empty.sum();
+let seed := 8;
+let alias := empty.sum(seed);
+alias = 9;
+wt total, zero, values.filter(x => x > 2).sum(), seed;
+total = 12;
+zero = 1;
+wt element, values[0], values.sum(), empty.sum();
+
+fn sum_mutable_elements() {
+    struct Item { number: Int; }
+    fn Item() -> Item { return Item { number: 0 }; }
+    fn __add__(a: Item, b: Item) -> Item { b.number = 2; return b; }
+    let items := [Item { number: 1 }];
+    wt items.sum().number, items[0].number;
+}
+sum_mutable_elements();
+"#,
+        "5 0 3 9\n2 2 5 0\n2 2\n",
+    );
+
+    for options in [&[][..], &["--no-opt"][..]] {
+        let case = Case::new("let a: Vec<readonly Int> := [9223372036854775807, 1]; wt a.sum();");
+        let output = case.run_with_options("", options);
+        assert!(!output.status.success());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            error.contains("main.rusk:1:") && error.contains("overflow"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn shared_aggregation_results_keep_readonly_and_noescape() {
     for (source, diagnostic) in [
         (
@@ -169,6 +210,22 @@ fn __add__(a:Item,b:Item)->Item{return b;}
 readonly let values:=[Item{number:1}];
 let alias:=sum(values,Item{number:0});alias.number=7;"#,
             "cannot modify readonly access",
+        ),
+        (
+            r#"struct Item{number:Int;}
+fn Item()->Item{return Item{number:0};}
+fn __add__(a:Item,b:Item)->Item{return b;}
+let values:Vec<readonly Item>:=[Item{number:1}];
+let alias:=values.sum();alias.number=7;"#,
+            "cannot modify readonly access",
+        ),
+        (
+            r#"struct Item{number:Int;}
+fn Item()->Item{return Item{number:0};}
+fn __add__(a:Item,b:Item)->Item{b.number+=1;return a;}
+let values:Vec<readonly Item>:=[Item{number:1}];
+values.sum();"#,
+            "cannot prove readonly access is preserved",
         ),
     ] {
         for options in [&[][..], &["--no-opt"][..]] {

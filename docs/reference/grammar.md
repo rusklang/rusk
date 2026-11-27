@@ -40,7 +40,7 @@ statement     = include | struct_definition | enum_definition | match_expression
               | let_statement | input | output | return_statement
               | if_statement | for_statement | while_statement
               | loop_statement | break_statement | continue_statement
-              | labeled_loop | block [ ";" ] | plain_expression ";" ;
+              | labeled_loop | block [ ";" ] | statement_expression ";" ;
 block         = "{" { statement } [ expression ] "}" ;
 labeled_loop  = identifier ":" (for_statement | while_statement | loop_statement) ;
 include       = "include" string_literal ";" ;
@@ -101,7 +101,7 @@ struct_definition   = "struct" identifier [ type_parameters ]
 struct_field        = identifier ":" type ";" ;
 ```
 
-引数には必ず型を付けます。戻り型を省略すると `Unit` です。引数に分解パターン・初期値・デフォルト値は書けません。構造体のフィールド区切りはカンマではなく `;` です。空の構造体も使え、`struct Tag {}`で宣言し、`Tag()`で構築します。
+名前付き関数の引数には必ず型を付けます。戻り型を省略すると `Unit` です。名前付き専用引数には既定値を書けます。引数に分解パターンを書くことはできません。構造体のフィールド区切りはカンマではなく `;` です。空の構造体も使え、`struct Tag {}`で宣言し、`Tag()`で構築します。
 
 次のPointとBoxは、この例で宣言する構造体です。標準で用意されている型名ではありません。
 
@@ -158,7 +158,9 @@ loop_statement  = "loop" block ;
 
 ```ebnf
 expression = if_expression | match_expression | plain_expression ;
-plain_expression = lambda | coalesce [ assignment_operator expression ] ;
+plain_expression = lambda | coalesce ;
+assignment_expression = if_expression | match_expression | statement_expression ;
+statement_expression = lambda | coalesce [ assignment_operator assignment_expression ] ;
 if_expression = "if" condition block "else" block ;
 coalesce   = range [ "??" coalesce ] ;
 lambda     = ( "(" parameters ")" | identifier | "(" identifier { "," identifier } ")" ) "=>" expression ;
@@ -191,7 +193,7 @@ comparison_operator = "==" | "!=" | "<" | "<=" | ">" | ">=" ;
 ```ebnf
 primary    = block | array | literal
            | reference [ record_fields ]
-           | "(" expression [ tuple_tail ] ")" ;
+           | "(" assignment_expression ")" | "(" expression tuple_tail ")" ;
 reference  = identifier [ "::" type_arguments ] { "::" identifier } ;
 array      = "[" [ expression ( ";" expression | { "," expression } ) ] "]" ;
 tuple_tail = "," expression { "," expression } [ "," ] ;

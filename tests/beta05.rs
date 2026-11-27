@@ -18,7 +18,7 @@ fn branches_and_coalescing_are_lazy_and_preserve_sharing() {
 let count:=0;let a:=[1];let b:=[2];
 let picked:=if (count+=1)==1 {a} else {b};picked[0]=7;
 let none:Option<Vec<Int>>:=None;let some:=Some(a);
-let fallback:=()=>[count+=10];
+let fallback:=()=>[(count+=10)];
 let held:=some??fallback();held[0]=8;
 let absent:=none??fallback();
 wt a,b,count,absent;
@@ -210,7 +210,7 @@ fn invalid_types_and_uninitialized_paths_report_compile_errors() {
         "in a(2):Vec<Option<Int>>;",
         "in a(2):Vec<Vec<Int>>;",
         "in a(2,3):Vec<Int>;",
-        "let x:Int;let y:=if true{x:=1}else{2};wt x;",
+        "let x:Int;let y:=if true{(x:=1)}else{2};wt x;",
         "let x:Int;wt 3<2<(x:=4);wt x;",
         "let x:=try_read::<Vec<Int>>();",
         "let x:Int;let o:=Some(1);let y:=o??(x:=2);wt x;",
@@ -274,7 +274,7 @@ let d:=Dict::<Int,Item>();d.set(1,Item{x:7});wt d.get(1)?!.x,d.get(2).is_none();
 let o:Option<Vec<Int>>:=Some([]);wt o?!.len();
 let explicit:=Some::<Vec<Int>>([]);wt explicit?!.len();
 let options:=Dict::<Str,Option<Int>>();options.set("a",None);wt options.get("a")?!.is_none();
-let x:Int;let y:=if true{x:=1}else{x:=2};wt x,y;
+let x:Int;let y:=if true{(x:=1)}else{(x:=2)};wt x,y;
 fn unwrap_or<T>(o:Option<T>,fallback:T)->T{return o??fallback;}
 wt unwrap_or(Some(3),8),unwrap_or(None::<Int>(),8);
 "#,
@@ -307,7 +307,7 @@ let d:=Dict::<Str,Option<Vec<Int>>>();d.set("a",Some([1]));
 let all:=[Box::<Dict<Str,Option<Vec<Int>>>>{value:d}];let detached=all;
 all[0].value.get("a")?!.value()[0]=5;
 wt all[0].value.get("a")?!.value(),detached[0].value.get("a")?!.value();
-let state:=0;let callback:=()=>state+=1;let o:=Some(callback);let copied=o;
+let state:=0;let callback:=()=>(state+=1);let o:=Some(callback);let copied=o;
 wt o?!(),copied?!(),state;
 "#,
         "",

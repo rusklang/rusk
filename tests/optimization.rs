@@ -25,7 +25,7 @@ fn first(a:Int,b:Int)->Int { return a; }
 fn fresh()->Int { return 1+2; }
 let a:=fresh(); let b:=a; a=4; wt a,b;
 let c = a; c=7; wt a,c;
-wt mutate(1+2,3+4),first(a,a=9),first(a,a:=10),a;
+wt mutate(1+2,3+4),first(a,(a=9)),first(a,(a:=10)),a;
 let pairs:=[(1+2,3+4),(5+6,7+8)];
 let held:=pairs[0][0]; pairs[0][0]=12; wt held,pairs;
 let x:=1; let y:=2; let old:=x;
