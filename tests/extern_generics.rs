@@ -1565,7 +1565,7 @@ fn invalid_native_type_conditions_are_checked_even_in_unused_branches() {
 
 #[test]
 fn native_type_function_references_use_logical_signatures_and_forward_declarations() {
-    let source = include_str!("../examples/beta08/native_type_function_references.rusk");
+    let source = include_str!("../examples/extern/native_type_function_references.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
         assert!(

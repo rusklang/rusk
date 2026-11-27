@@ -381,7 +381,10 @@ fn mutation_during_lazy_iteration_and_callbacks_is_detected() {
 
 #[test]
 fn standard_library_example() {
-    let out = Case::new(include_str!("../examples/beta11/standard_library.rusk")).run("");
+    let out = Case::new(include_str!(
+        "../tests/fixtures/library/containers_and_sequences.rusk"
+    ))
+    .run("");
     assert!(
         out.status.success(),
         "{}",
@@ -392,7 +395,7 @@ fn standard_library_example() {
 
 #[test]
 fn ordered_comparators_cannot_reenter_native_trees() {
-    let source = include_str!("../examples/beta11/ordered_reentry.rusk");
+    let source = include_str!("../tests/fixtures/library/ordered_reentry.rusk");
     for constructor in [
         "OrderedSet::<Key>()",
         "MultiSet::<Key>()",
@@ -647,8 +650,8 @@ wt suffix_array("").len(), lcp_array("", []).len(), lcp_array("x", [0]).len();
 }
 
 #[test]
-fn beta12_standard_library_example() {
-    let source = include_str!("../examples/beta12/standard_library.rusk");
+fn algorithms_and_structures_example() {
+    let source = include_str!("../tests/fixtures/library/algorithms_and_structures.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
         assert!(
@@ -664,7 +667,7 @@ fn beta12_standard_library_example() {
 }
 
 #[test]
-fn beta12_rejects_invalid_inputs() {
+fn algorithms_and_structures_reject_invalid_inputs() {
     for (source, diagnostic) in [
         (
             "let uf := RollbackUnionFind(0); uf.rollback(1);",

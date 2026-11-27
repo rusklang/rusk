@@ -53,7 +53,7 @@ for i in 0..3{if i==1{continue;}wt chosen+i;}
 
 #[test]
 fn jump_edges_release_borrows_and_return_values_keep_their_owners() {
-    let source = include_str!("../examples/beta05/control_flow.rusk");
+    let source = include_str!("../tests/fixtures/language/control_flow.rusk");
     let case = Case::new(source);
     let out = case.run("");
     assert!(
@@ -151,6 +151,22 @@ wt identity(3), element(wrapped(4)), fresh(0), rebound(0), external(5);
 }
 
 #[test]
+fn straight_line_programs_need_no_jump_labels() {
+    let case = Case::new("wt 42;");
+    for options in [&[][..], &["--no-opt"][..]] {
+        let output = case.compile_with_options(options);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let cpp = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
+        let (_, main) = cpp.split_once("int main() {").unwrap();
+        assert!(!main.contains("rusk_block_"), "{main}");
+    }
+}
+
+#[test]
 fn cpp_omits_definitions_reached_only_from_unused_code() {
     let case = Case::new(
         r#"
@@ -174,7 +190,7 @@ wt used(41);
         assert!(output.status.success());
         assert_eq!(output.stdout, b"42\n");
         let cpp = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
-        let (body, _) = cpp.split_once("\n// Rusk source: ").unwrap();
+        let (_, body) = cpp.split_once("\n// Generated C++\n").unwrap();
         assert!(!body.contains(": idle\n"));
         assert!(!body.contains("test_hidden_native"));
         for prefix in ["struct RuskRecord", "struct RuskEnum"] {
@@ -213,7 +229,7 @@ wt 2;
     for options in [&[][..], &["--no-opt"][..]] {
         assert!(idle.compile_with_options(options).status.success());
         let cpp = std::fs::read_to_string(idle.0.join("main.cpp")).unwrap();
-        let (body, _) = cpp.split_once("\n// Rusk source: ").unwrap();
+        let (_, body) = cpp.split_once("\n// Generated C++\n").unwrap();
         assert!(!body.contains("using RuskSuffixIndices"));
         assert!(!body.contains("struct RuskBigInt"));
 
@@ -221,7 +237,7 @@ wt 2;
         assert!(output.status.success());
         assert_eq!(output.stdout, b"5\n");
         let cpp = std::fs::read_to_string(used.0.join("main.cpp")).unwrap();
-        let (body, _) = cpp.split_once("\n// Rusk source: ").unwrap();
+        let (_, body) = cpp.split_once("\n// Generated C++\n").unwrap();
         assert!(body.contains("using RuskSuffixIndices"));
         assert!(!body.contains("struct RuskBigInt"));
 
@@ -290,7 +306,7 @@ wt entry(Seed::<Int>{value:41});
         assert!(output.status.success());
         assert_eq!(output.stdout, b"42\n");
         let cpp = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
-        let (body, _) = cpp.split_once("\n// Rusk source: ").unwrap();
+        let (_, body) = cpp.split_once("\n// Generated C++\n").unwrap();
         for included in ["tracked_entry(", "tracked_helper(", ": leaf\n"] {
             assert!(body.contains(included), "{included}");
         }

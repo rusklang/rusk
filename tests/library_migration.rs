@@ -563,7 +563,9 @@ let folded:=fold([1,2],initial,(a:Vec<Int>,x:Int)=>{a.push_back(x);a});wt initia
 
 #[test]
 fn fold_return_preserves_empty_copies_shared_results_and_unit_cleanup() {
-    let case = Case::new(include_str!("../examples/beta08/fold_return_abi.rusk"));
+    let case = Case::new(include_str!(
+        "../tests/fixtures/runtime/fold_return_abi.rusk"
+    ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("", &options);
         assert!(
@@ -1376,7 +1378,9 @@ fn tuple_reader_effect_queries_validate_fields_without_consuming_input() {
 
 #[test]
 fn multidimensional_input_preserves_length_snapshots_order_and_unit_objects() {
-    let case = Case::new(include_str!("../examples/beta08/dimensions_input.rusk"));
+    let case = Case::new(include_str!(
+        "../tests/fixtures/runtime/dimensions_input.rusk"
+    ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("1 2 3 4 5 6 7 8 a b c d", &options);
         assert!(
@@ -1505,7 +1509,7 @@ fn dimensions_template_works_as_an_unrelated_fixed_arity_user_extern() {
 #[test]
 fn tuple_output_resolves_logical_writers_and_preserves_unknown_cleanup_order() {
     let case = Case::new(include_str!(
-        "../examples/beta08/tuple_output_lifetime.rusk"
+        "../tests/fixtures/runtime/tuple_output_lifetime.rusk"
     ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("", &options);
@@ -1624,7 +1628,9 @@ unrelated_output((Row{{value:2}},[3,4]));wt "";
 
 #[test]
 fn tuple_comparisons_use_logical_fields_and_preserve_boolean_sequence_order() {
-    let case = Case::new(include_str!("../examples/beta08/tuple_comparisons.rusk"));
+    let case = Case::new(include_str!(
+        "../tests/fixtures/runtime/tuple_comparisons.rusk"
+    ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("", &options);
         assert!(
@@ -1642,7 +1648,7 @@ fn tuple_comparisons_use_logical_fields_and_preserve_boolean_sequence_order() {
 #[test]
 fn tuple_comparisons_hold_fields_and_roots_across_unknown_operations() {
     let case = Case::new(include_str!(
-        "../examples/beta08/tuple_comparison_lifetime.rusk"
+        "../tests/fixtures/runtime/tuple_comparison_lifetime.rusk"
     ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("", &options);
@@ -1738,11 +1744,11 @@ fn tuple_comparison_templates_are_usable_under_unrelated_user_names() {
 fn hash_collection_declarations_keep_context_defaults_copy_and_value_lifetimes() {
     for (source, expected) in [
         (
-            include_str!("../examples/beta08/hash_collection_operations.rusk"),
+            include_str!("../tests/fixtures/runtime/hash_collection_operations.rusk"),
             "2 No No Yes Yes 7\nempty some\n3 4 1\n5\nYes No\nYes No\nYes\nYes No 0 Yes\nZb\nZb!\n",
         ),
         (
-            include_str!("../examples/beta08/dictionary_unit_values.rusk"),
+            include_str!("../tests/fixtures/runtime/dictionary_unit_values.rusk"),
             "Yes Yes Yes\nNo 2\n2 Yes\n",
         ),
     ] {
@@ -1866,7 +1872,7 @@ let value:=slot();let number:Int:=value[4];let flag:Bool:=value[-3];wt number,fl
 #[test]
 fn hash_iterators_preserve_keys_values_positions_and_exhaustion() {
     let case = Case::new(include_str!(
-        "../examples/beta08/hash_collection_iterators.rusk"
+        "../tests/fixtures/runtime/hash_collection_iterators.rusk"
     ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("", &options);
@@ -1915,7 +1921,7 @@ fn hash_iterator_copy_checks_mutation_before_copying_saved_positions() {
 #[test]
 fn lazy_iterator_copy_uses_declared_vector_and_range_state_copies() {
     let case = Case::new(include_str!(
-        "../examples/beta08/iterator_state_copies.rusk"
+        "../tests/fixtures/runtime/iterator_state_copies.rusk"
     ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("", &options);
@@ -1931,7 +1937,7 @@ fn lazy_iterator_copy_uses_declared_vector_and_range_state_copies() {
 #[test]
 fn hash_copies_and_assignments_preserve_deep_values_outer_aliases_and_unit() {
     let case = Case::new(include_str!(
-        "../examples/beta08/hash_collection_copies.rusk"
+        "../tests/fixtures/runtime/hash_collection_copies.rusk"
     ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("", &options);
@@ -2021,7 +2027,7 @@ fn hash_copy_guards_user_calls_and_deferred_source_value_cleanup() {
         "let duplicate=d;",
         "let target:=Dict::<Int,Leaf>();target=d;",
     ] {
-        let source = include_str!("../examples/beta08/hash_copy_invalidation.rusk")
+        let source = include_str!("../tests/fixtures/runtime/hash_copy_invalidation.rusk")
             .replace("let duplicate=d;", operation);
         for input in ["No", "Yes"] {
             for options in [vec![], vec!["--no-opt"]] {
@@ -2041,7 +2047,7 @@ fn hash_copy_guards_user_calls_and_deferred_source_value_cleanup() {
 #[test]
 fn hash_assignment_publishes_snapshot_before_cleanup_and_checks_reentry() {
     let case = Case::new(include_str!(
-        "../examples/beta08/hash_assignment_lifetime.rusk"
+        "../tests/fixtures/runtime/hash_assignment_lifetime.rusk"
     ));
     for mutate in [false, true] {
         for options in [vec![], vec!["--no-opt"]] {
@@ -2069,7 +2075,9 @@ fn hash_assignment_publishes_snapshot_before_cleanup_and_checks_reentry() {
 
 #[test]
 fn hash_policies_use_logical_keys_and_preserve_basic_and_nested_key_behavior() {
-    let case = Case::new(include_str!("../examples/beta08/hash_key_policies.rusk"));
+    let case = Case::new(include_str!(
+        "../tests/fixtures/runtime/hash_key_policies.rusk"
+    ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("", &options);
         assert!(
@@ -2129,7 +2137,9 @@ fn hash_constructor_functions_allow_ordinary_user_overloads() {
 
 #[test]
 fn lazy_declarations_preserve_cached_values_captures_assignment_and_unit_inputs() {
-    let case = Case::new(include_str!("../examples/beta08/lazy_iterators.rusk"));
+    let case = Case::new(include_str!(
+        "../tests/fixtures/runtime/lazy_iterators.rusk"
+    ));
     for options in [vec![], vec!["--no-opt"]] {
         let out = case.run_with_options("", &options);
         assert!(
@@ -2230,7 +2240,7 @@ wt number(mapped.to_vec()[0]);
 
 #[test]
 fn iterator_copies_keep_owner_restrictions_without_retaining_them_outside_the_result() {
-    let source = include_str!("../examples/beta08/iterator_shared_owners.rusk");
+    let source = include_str!("../tests/fixtures/runtime/iterator_shared_owners.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
         assert!(
@@ -2256,7 +2266,7 @@ fn iterator_copies_keep_owner_restrictions_without_retaining_them_outside_the_re
 
 #[test]
 fn lazy_copy_composes_shared_sources_and_preserves_readonly_noescape_boundaries() {
-    let source = include_str!("../examples/beta08/lazy_copy_sharing.rusk");
+    let source = include_str!("../tests/fixtures/runtime/lazy_copy_sharing.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
         assert!(
@@ -2282,7 +2292,7 @@ fn lazy_copy_composes_shared_sources_and_preserves_readonly_noescape_boundaries(
 
 #[test]
 fn lazy_copy_holds_the_source_state_when_captured_copy_releases_its_container() {
-    let source = include_str!("../examples/beta08/lazy_copy_lifetime.rusk");
+    let source = include_str!("../tests/fixtures/runtime/lazy_copy_lifetime.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
         assert!(
@@ -2296,7 +2306,7 @@ fn lazy_copy_holds_the_source_state_when_captured_copy_releases_its_container() 
 
 #[test]
 fn lazy_assignment_retains_shared_owners_but_not_independent_state_copies() {
-    let source = include_str!("../examples/beta08/lazy_assignment_retention.rusk");
+    let source = include_str!("../tests/fixtures/runtime/lazy_assignment_retention.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
         assert!(
@@ -2322,7 +2332,7 @@ fn lazy_assignment_retains_shared_owners_but_not_independent_state_copies() {
 
 #[test]
 fn coalesce_and_unwrap_resolve_ordinary_operations_for_unrelated_types() {
-    let source = include_str!("../examples/beta08/coalesce_protocols.rusk");
+    let source = include_str!("../tests/fixtures/runtime/coalesce_protocols.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
         assert!(
@@ -2410,7 +2420,7 @@ let values:=[1];let held:=Some(values,0);held[0]=4;wt values;
 
 #[test]
 fn bare_values_use_declared_calls_and_unmarked_functions_remain_callable_values() {
-    let source = include_str!("../examples/beta08/implicit_calls.rusk");
+    let source = include_str!("../examples/extern/implicit_calls.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
         assert!(

@@ -25,7 +25,7 @@
 次のキーワードは変数名などに使わないでください。
 
 ```text
-include struct enum match fn return extern type symbol let fixed rebindable readonly mutable noescape escape in wt
+include struct enum match fn return extern type symbol let fixed rebindable readonly mutable noescape escape in wt wr wf
 if else for while loop break continue true false
 ```
 
@@ -121,7 +121,7 @@ fn Box<T>(value: T) -> Box<T> {
 input       = "in" input_item { "," input_item } ";" ;
 input_item  = input_name { "," input_name } ":" type ;
 input_name  = identifier [ "(" expression_list ")" ] ;
-output      = "wt" expression_list ";" ;
+output      = ( "wt" | "wr" | "wf" ) expression_list ";" ;
 expression_list = [ expression { "," expression } ] ;
 ```
 
@@ -135,7 +135,7 @@ wt;                            // 改行のみ
 
 `in` は既存変数の更新ではなく宣言です。同じスコープに同名の変数があるとエラーです。項目は左から処理されるので `in n: Int, a(n): Vec<Int>;` と書けます。括弧の引数は入力関数 `__read__` へ渡す値で、標準の配列入力では各次元に長さを一つ渡します。`in grid(h,w):Vec<Vec<Int>>;`、`in pairs(n):Vec<(Int,Str)>;` と書けます。タプルの入力も可能です。`in a: Vec<Int>;` のような長さの省略はできません。
 
-`wt` は式を左から順に評価して出力し、式の間に空白を一つ、末尾に改行を出します。`wt a, b;` は出力文の2引数で、タプルを作る場合は `wt (a, b);` です。
+3種類とも式を左から順に評価・出力し、項目間に空白を一つ入れます。`wt` は末尾に改行し、`wr` はそのまま続けて書けます。`wf` は改行後に標準出力をフラッシュします。`wt a, b;` は出力文の2引数で、タプルを作る場合は `wt (a, b);` です。
 
 ## 制御構文
 

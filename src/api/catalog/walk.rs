@@ -181,7 +181,7 @@ impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
                     }
                 }
             }
-            Stmt::Output(values) => {
+            Stmt::Output(_, _, values) => {
                 for value in values {
                     self.expression(value);
                 }
@@ -312,6 +312,6 @@ fn statement_file(statement: &Stmt) -> Option<&str> {
         Stmt::Loop(body) => statement_file(body),
         Stmt::Expr(value) | Stmt::Match(value) => Some(&value.span.file),
         Stmt::Input(items) => items.first().map(|(name, _, _)| name.span.file.as_str()),
-        Stmt::Output(values) => values.first().map(|value| value.span.file.as_str()),
+        Stmt::Output(_, span, _) => Some(&span.file),
     }
 }

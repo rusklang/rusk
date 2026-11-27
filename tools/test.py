@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_TESTS = (
     'e2e', 'records', 'tuples', 'generics', 'extern_generics', 'extern_callbacks',
     'library_migration', 'standard_expansion', 'includes', 'data_structures', 'callables', 'higher_order',
-    'beta04_structures', 'beta05', 'pipeline', 'cli', 'format', 'blocks_labels',
-    'enums', 'test_support', 'beta06', 'minmax', 'effects', 'bindings', 'readonly',
+    'heaps_and_segment_trees', 'conditional_expressions', 'collection_operations', 'buffered_io', 'pipeline', 'cli', 'format', 'blocks_labels',
+    'enums', 'test_support', 'patterns', 'minmax', 'effects', 'bindings', 'readonly',
     'readonly_routes', 'documentation', 'api', 'noescape', 'noescape_routes',
     'heap_aliases', 'numeric', 'overloads', 'metadata', 'value_arguments', 'readonly_types', 'hash_reentry',
 )
@@ -94,7 +94,7 @@ def run_stage(name, commands, results, *, env=None):
 
 
 def run_public(results):
-    sources = sorted((ROOT / 'examples').rglob('*.test.rusk'))
+    sources = sorted((ROOT / 'verification').rglob('*.test.rusk'))
     virtual_bin = ROOT / '.venv-verify' / 'bin'
     env = os.environ.copy()
     env['PATH'] = str(virtual_bin) + os.pathsep + env.get('PATH', '')
@@ -106,7 +106,7 @@ def run_public(results):
         results.append(Result('Public judges', False, 0))
         return
     if not sources:
-        print('Public judges: no *.test.rusk files found in examples/', file=sys.stderr)
+        print('Public judges: no *.test.rusk files found in verification/', file=sys.stderr)
         results.append(Result('Public judges', False, 0))
         return
     run_stage(

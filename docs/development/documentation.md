@@ -46,8 +46,23 @@ cargo test --locked --test documentation --test extern_generics --test api
 
 生成先の`site/`と仮想環境はGitに含めません。仕様を変える場合は本文・文法・対応状況・例・設計方針を横断して更新し、実装済みになった項目を将来の未実装一覧に残さないようにします。
 
-## 公開
+## バージョン切り替えと公開
 
-`.github/workflows/docs.yml`が文書、標準ライブラリ、処理系などの変更を受けてAPIの掲載例とstrictビルドを検証します。mainのビルド結果はGitHub Pagesへ公開します。生成したAPIからは、ビルド対象のコミットの定義行へリンクします。手動実行による再公開も可能です。
+ヘッダーの版名を選ぶと、リリース版と開発版 `dev` を切り替えられます。選択先にも同じページがあればそのページへ移動し、新しい版だけにあるページからは選択先のトップに移動します。
 
-GitHub PagesのSourceはGitHub Actionsに設定します。公開先は[Rusk](https://shogo314.github.io/rusk_c/)です。文書の編集・ローカルビルドと、mainへのpushによる公開は別の操作です。
+| URL | 内容 |
+|---|---|
+| `/rusk_c/`、`/rusk_c/latest/` | 最新の正式版。正式版の公開前は最新のプレリリース |
+| `/rusk_c/v0.0.1-gamma.1/` など | タグに対応する本文・標準ライブラリのAPI・ソースへのリンク |
+| `/rusk_c/dev/` | `main` で開発中の仕様 |
+
+以前の版名を含まないページURLからも、対応するページを開けます。開発中のページには `dev`、特定のリリースの仕様にはタグを含むURLを使ってください。
+
+`.github/workflows/docs.yml` はmainの更新とバージョンタグのpushで文書を再構築し、一つの成果物をGitHub Pagesへ公開します。公開元はGitHub Actionsです。手動での再公開にも対応します。各版の本文とAPIを確認するときは、Gitタグを取得済みのリポジトリで次を実行します。
+
+```bash
+python3 tools/build_versioned_docs.py
+python3 -m http.server --directory target/docs-site
+```
+
+`http://localhost:8000/` で切り替えを試せます。単一ページの執筆には従来どおり `mkdocs serve` を使えます。

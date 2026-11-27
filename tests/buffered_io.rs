@@ -68,3 +68,80 @@ fn invalid_tokens_at_buffer_edges_are_located() {
         assert!(error.contains("main.rusk:1:4:"), "{error}");
     }
 }
+
+#[test]
+fn output_statements_share_formatting_and_control_line_endings() {
+    let out = Case::new(
+        r#"
+        wr; wr (1, 2), [3, 4]; wr "!"; wf;
+        wf "?", 5; wt; wt 6; wr 7, 8;
+    "#,
+    )
+    .run("");
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"1 2 3 4!\n? 5\n\n6\n7 8");
+}
+
+#[test]
+fn flushed_query_is_readable_before_the_next_reply() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command, Stdio};
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let case = Case::new(r#"in n: Int; wf "?", n; in answer: Int; wt answer;"#);
+    let out = case.run("2\n5\n");
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"? 2\n5\n");
+
+    let mut child = Command::new(case.0.join("main"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    let mut output = BufReader::new(child.stdout.take().unwrap());
+    let (sender, receiver) = mpsc::channel();
+    let reader = std::thread::spawn(move || {
+        let mut query = String::new();
+        output.read_line(&mut query).unwrap();
+        let _ = sender.send(query);
+        output
+    });
+
+    writeln!(input, "2").unwrap();
+    let query = receiver.recv_timeout(Duration::from_secs(10));
+    if query.is_err() {
+        let _ = child.kill();
+        child.wait().unwrap();
+    }
+    assert_eq!(
+        query.expect("query should arrive while stdin is open"),
+        "? 2\n"
+    );
+    writeln!(input, "5").unwrap();
+    drop(input);
+    let mut answer = String::new();
+    reader.join().unwrap().read_line(&mut answer).unwrap();
+    assert_eq!(answer, "5\n");
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn structured_input_and_eof_read_preserve_token_order() {
+    support::assert_output(
+        r#"
+in a(2,2):Vec<Vec<Int>>,p:(Int,(Str,Char)),rows(2):Vec<(Int,Str)>;
+wt a,p,rows;
+let total:=0;while true{let value:=try_read::<Int>();if value.is_none(){break;}total+=value?!;}
+wt total,try_read::<Str>().is_none();
+"#,
+        "1 2 3 4 5 hi z 6 x 7 y 10 20 \n\t",
+        "1 2 3 4 5 hi z 6 x 7 y\n30 Yes\n",
+    );
+    support::assert_output(
+        "in empty(0,3):Vec<Vec<Int>>;wt empty.len();wt try_read::<Char>().is_none();",
+        "",
+        "0\nYes\n",
+    );
+}

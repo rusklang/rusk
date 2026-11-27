@@ -302,7 +302,7 @@ wt detached(),a();
 #[test]
 fn local_function_example_keeps_character_owners_and_releases_recursive_environments() {
     succeeds(
-        include_str!("../examples/beta10/local_functions.rusk"),
+        include_str!("../examples/language/local_functions.rusk"),
         "3\n1 101 2\n3 3\n4\n5 5\na\nZb!\n",
     );
 }

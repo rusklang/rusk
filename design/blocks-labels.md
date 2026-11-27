@@ -35,4 +35,4 @@ CSTでは二項演算を列として解析し、AST構築時に従来の優先�
 
 whileの条件内でbreakする場合は、その時点の初期化状態も保存し、正常な条件評価の終了経路と突き合わせる。代入の右辺が脱出した場合は代入完了として扱わない。未初期化の値の読み取りを拒否する回帰テストを追加した。
 
-追加前のβ05と10項目を7回測定し、中央値の差は約−4〜＋5%。出力は全回一致した。測定条件・各回の値は `docs/development/blocks-labels-benchmark.json` に保存した。
+追加前のβ05と10項目を7回測定し、中央値の差は約−4〜＋5%。出力は全回一致した。測定条件・各回の値は [β版の測定JSON](https://github.com/shogo314/rusk_b_17/blob/d87b5008358f8233597fb72f615b3dcb99a36653/docs/development/blocks-labels-benchmark.json) に保存した。

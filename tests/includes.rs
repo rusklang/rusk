@@ -246,7 +246,7 @@ fn embedded_standard_resources_work_from_an_unrelated_directory_and_keep_user_co
 fn native_resource_example_combines_user_fragments_with_embedded_libraries() {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/examples/beta08/runtime_resources/example.rusk"
+        "/examples/extern/runtime_resources/example.rusk"
     );
     let case = Case::new(&format!("include {path:?};"));
     for options in [vec![], vec!["--no-opt"]] {

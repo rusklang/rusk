@@ -21,14 +21,14 @@ enumとmatchは共通のvariant構築・判定・フィールド取得命令を�
 ```bash
 cargo build --locked
 # 元のファイルの構文木。include先は展開しない。
-target/debug/rusk compile examples/beta05/control_flow.rusk --emit cst -o /tmp/control.cst
+target/debug/rusk compile tests/fixtures/language/control_flow.rusk --emit cst -o /tmp/control.cst
 # includeを展開した利用プログラムのAST。
-target/debug/rusk compile examples/beta05/control_flow.rusk --emit ast -o /tmp/control.ast
+target/debug/rusk compile tests/fixtures/language/control_flow.rusk --emit ast -o /tmp/control.ast
 # 標準ライブラリの型・関数の宣言も含む、解決済みのプログラム。
-target/debug/rusk compile examples/beta05/control_flow.rusk --emit hir -o /tmp/control.hir
-target/debug/rusk compile examples/beta05/control_flow.rusk --emit lir -o /tmp/control.lir
+target/debug/rusk compile tests/fixtures/language/control_flow.rusk --emit hir -o /tmp/control.hir
+target/debug/rusk compile tests/fixtures/language/control_flow.rusk --emit lir -o /tmp/control.lir
 # 通常の出力。--emit cppは省略可能。
-target/debug/rusk compile examples/beta05/control_flow.rusk --emit cpp -o /tmp/control.cpp
+target/debug/rusk compile tests/fixtures/language/control_flow.rusk --emit cpp -o /tmp/control.cpp
 g++ -std=c++20 -O2 /tmp/control.cpp -o /tmp/control
 /tmp/control
 ```

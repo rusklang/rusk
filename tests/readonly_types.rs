@@ -199,7 +199,7 @@ wt empty.len(),repeated,nested.len(),saved,a,b;
 #[test]
 fn readonly_example_preserves_sharing_copies_and_contained_permissions_in_both_modes() {
     for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(include_str!("../examples/beta11/readonly_types.rusk"))
+        let out = Case::new(include_str!("../examples/language/readonly_types.rusk"))
             .run_with_options("", &options);
         assert!(
             out.status.success(),

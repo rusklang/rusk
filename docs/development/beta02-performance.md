@@ -5,31 +5,6 @@ search:
 
 # β02の性能確認
 
-<!-- rusk-docs: history -->
+<!-- rusk-docs: redirect -->
 
-!!! note "過去の開発記録"
-    このページの計画・件数・パス・測定値は記録当時のものです。現在の構成は[開発ガイド](index.md)、対応範囲は[言語リファレンス](../reference/status.md)を参照してください。
-
-β02で既存プログラムの実行速度に大きな退行がないか、β01最終版（`01e872654d35d5b45fb61f4a4563f02f1adaf5e7`）と同じソース・入力で比較しました。新機能自体の速度や処理系のコンパイル時間は、この測定の対象に含めません。
-
-2026年11月7日、WSL2 / Linux 6.6.87.2、AMD Ryzen AI 9 HX 370、GCC 15.2.0で測定。生成したC++を `g++ -std=c++20 -O2` でビルドし、プロセスの起動・入出力を含む実行時間の7回の中央値を使いました。各実装の出力一致も確認しています。
-
-| プログラム | 入力 | β01 | β02 | β01比 |
-|---|---|---:|---:|---:|
-| 配列を使わない整数合計 | N=1,000,000 | 30.86 ms | 29.77 ms | −3.5% |
-| ソート・二分探索 | N=200,000、Q=2,000 | 29.87 ms | 31.02 ms | +3.8% |
-| グリッドBFS | 障害物なし200×200 | 59.84 ms | 61.54 ms | +2.8% |
-
-この3例では大きな退行は見られません。短時間の単一環境での測定であり、数%の差を有意な改善・悪化とは扱いません。基本値も共有ポインターで管理する実装は継続しており、競技環境の速度目標を達成したという判定ではありません。
-
-以前の版を別ディレクトリでビルドしてから、次のように再測定できます。
-
-```bash
-cargo build --release --locked
-python3 tools/benchmark.py --compiler target/release/rusk \
-  --baseline-compiler /path/to/beta01/target/release/rusk \
-  --case range_sum --case sort_search --case grid_bfs \
-  --repeats 7 --output /tmp/rusk-beta02-benchmark.json
-```
-
-手書きC++、利用可能ならPyPyも同時に測定します。詳細な環境情報・時間はJSONへ出力されます。
+[β17に保存した記録と測定資料](https://github.com/shogo314/rusk_b_17/blob/d87b5008358f8233597fb72f615b3dcb99a36653/docs/development/beta02-performance.md)を参照してください。γ版の開発は[作業計画](plan.md)にまとめています。

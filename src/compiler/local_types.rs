@@ -301,7 +301,7 @@ impl Compiler {
                     }
                 }
             }
-            Stmt::Output(values) => {
+            Stmt::Output(_, _, values) => {
                 for value in values {
                     self.resolve_expression_types(value, bound);
                 }

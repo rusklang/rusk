@@ -123,7 +123,7 @@ fn formatting_and_api_signatures_keep_value_kinds_and_negative_arguments() {
 
 #[test]
 fn modular_operations_and_empty_value_tags_compose_with_automatic_operations() {
-    let source = include_str!("../examples/beta11/value_arguments.rusk");
+    let source = include_str!("../examples/language/value_arguments.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
         assert!(

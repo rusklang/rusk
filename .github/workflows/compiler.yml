@@ -43,7 +43,7 @@ jobs:
           path: |
             .verify-helper/cache
             ~/.cache/online-judge-tools/library-checker-problems
-          key: public-judge-${{ runner.os }}-${{ hashFiles('requirements-verify.txt', 'examples/aoj/**', 'examples/library_checker/**') }}
+          key: public-judge-${{ runner.os }}-${{ hashFiles('requirements-verify.txt', 'verification/aoj/**', 'verification/library_checker/**') }}
           restore-keys: public-judge-${{ runner.os }}-
       - run: python3 -m unittest discover -s tests -p test_test_runner.py
         if: matrix.suite == 'checks'

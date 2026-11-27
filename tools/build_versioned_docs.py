@@ -1,0 +1,102 @@
+"""Build a complete GitHub Pages artifact from the working tree and release tags."""
+from html import escape
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+
+from mkdocs.commands.build import build
+from mkdocs.config import load_config
+from mkdocs.plugins import BasePlugin
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / 'target' / 'docs-site'
+RELEASE = re.compile(r'v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?')
+
+
+class ReleaseLinks(BasePlugin):
+    def __init__(self, revision):
+        self.revision = revision
+
+    def on_page_content(self, html, *, page, config, files):
+        for view in ('blob', 'tree'):
+            prefix = f'href="{config.repo_url}/{view}/'
+            html = html.replace(prefix + 'main/', prefix + self.revision + '/')
+        return html
+
+
+def build_version(source, version, output):
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=source, text=True).strip()
+    os.environ['GITHUB_SHA'] = revision  # Used by the API hook in the checked-out version.
+    config = load_config(str(source / 'mkdocs.yml'), strict=True, site_dir=str(output / version))
+    config.site_url = f"{config.site_url.rstrip('/')}/{version}/"
+    config.extra['version'] = {'provider': 'mike'}
+    if version != 'dev':
+        config.edit_uri = f'blob/{revision}/docs/'
+        config.plugins['release-links'] = ReleaseLinks(revision)
+    print(f'Building {version} ({revision[:8]})', flush=True)
+    config.plugins.on_startup(command='build', dirty=False)
+    try:
+        build(config)
+    finally:
+        config.plugins.on_shutdown()
+
+
+def redirect(page, destination):
+    # Relative URLs also work when previewing Pages under another project prefix.
+    target = os.path.relpath(destination.parent, page.parent) + '/'
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text(
+        '<!doctype html><html lang="ja"><meta charset="utf-8"><title>Rusk</title>\n'
+        f'<script>location.replace({json.dumps(target)} + location.search + location.hash)</script>\n'
+        f'<meta http-equiv="refresh" content="0;url={escape(target, quote=True)}">\n'
+        f'<a href="{escape(target, quote=True)}">ドキュメントを開く</a></html>\n',
+        encoding='utf-8',
+    )
+
+
+def main():
+    tags = subprocess.check_output(
+        ['git', '-c', 'versionsort.suffix=-', 'tag', '--sort=-v:refname', '--list', 'v[0-9]*'],
+        cwd=ROOT, text=True,
+    ).splitlines()
+    tags = [tag for tag in tags if RELEASE.fullmatch(tag)]
+    default = next((tag for tag in tags if '-' not in tag), tags[0] if tags else 'dev')
+    SITE.parent.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=SITE.parent) as staging, TemporaryDirectory() as temp:
+        output = Path(staging)
+        build_version(ROOT, 'dev', output)
+        # Isolate each tag's MkDocs hooks and Rust sources; reuse compiled dependencies.
+        if tags:
+            repository = Path(temp) / 'repository'
+            subprocess.run(['git', 'clone', '--quiet', '--no-checkout', str(ROOT), repository], check=True)
+            os.environ.setdefault('CARGO_TARGET_DIR', str(Path(temp) / 'cargo-target'))
+            for tag in tags:
+                checkout = Path(temp) / tag
+                subprocess.run(['git', 'worktree', 'add', '--quiet', '--detach', checkout,
+                                f'refs/tags/{tag}'], cwd=repository, check=True)
+                build_version(checkout, tag, output)
+
+        # Material reads the same versions.json format as mike.
+        versions = [dict(version=v, title='dev（開発版）' if v == 'dev' else v,
+                         aliases=['latest'] if v == default else []) for v in [*tags, 'dev']]
+        (output / 'versions.json').write_text(json.dumps(versions, ensure_ascii=False) + '\n')
+        for page in (output / default).rglob('index.html'):
+            relative = page.relative_to(output / default)
+            redirect(output / 'latest' / relative, page)
+            redirect(output / relative, page)
+        for page in (output / 'dev').rglob('index.html'):
+            legacy = output / page.relative_to(output / 'dev')
+            if not legacy.exists():
+                redirect(legacy, page)
+        shutil.copyfile(output / default / '404.html', output / '404.html')
+        if SITE.exists():
+            shutil.rmtree(SITE)
+        output.rename(SITE)
+
+
+if __name__ == '__main__':
+    main()

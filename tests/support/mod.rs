@@ -94,3 +94,14 @@ impl Drop for Case {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
+
+#[allow(dead_code)]
+pub(crate) fn assert_output(source: &str, input: &str, expected: &str) {
+    let out = Case::new(source).run(input);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(out.stdout, expected.as_bytes());
+}

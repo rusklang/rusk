@@ -16,9 +16,9 @@
 
 各段階の失敗後も、独立した段階は実行します。ビルドが失敗した場合は、依存する検証を止めて古い実行ファイルの検証を防ぎます。必須ツールがない段階も失敗になります。文書サイトのstrictビルドは[別の検証](documentation.md)です。
 
-整形検査はRustの`cargo fmt --check`と、`lib/`・`examples/`内のRuskソースの両方を対象にします。Ruskの整形チェックは`cargo build --locked`に続けて`python3 tools/check_format.py`を実行します。更新する場合は`python3 tools/check_format.py --write`を使います。
+整形検査はRustの`cargo fmt --check`と、`lib/`・`examples/`・`verification/`・`tests/fixtures/`内のRuskソースを対象にします。Ruskの整形チェックは`cargo build --locked`に続けて`python3 tools/check_format.py`を実行します。更新する場合は`python3 tools/check_format.py --write`を使います。
 
-フォーマッタの単体テストは標準ライブラリと全examplesで再整形の一致・位置情報を除いたASTの一致を確認します。文書コメントの所属も整形前後で比較します。`tests/format.rs`ではCLI・書き換え失敗時の保護・実行時の共有と評価順序を検証します。
+フォーマッタの単体テストは同じ4ディレクトリで再整形の一致・位置情報を除いたASTの一致を確認します。文書コメントの所属も整形前後で比較します。`tests/format.rs`ではCLI・書き換え失敗時の保護・実行時の共有と評価順序を検証します。
 
 ## 環境を用意する
 
@@ -55,8 +55,8 @@ RUSK_TEST_NO_OPT=1 cargo test --locked --test documentation
 |---|---|
 | CLIのヘルプ・引数・終了コード・ファイル名 | `cli` |
 | 共有・コピー・型・関数・構造 | `e2e`、`records`、`tuples`、`generics`、`includes`、`enums` |
-| 制御・パターン・最小最大 | `blocks_labels`、`beta05`、`beta06`、`minmax` |
-| 関数値・走査・データ構造 | `callables`、`higher_order`、`data_structures`、`beta04_structures` |
+| 制御・パターン・最小最大 | `blocks_labels`、`conditional_expressions`、`patterns`、`minmax` |
+| 関数値・走査・データ構造 | `callables`、`higher_order`、`data_structures`、`heaps_and_segment_trees`、`collection_operations` |
 | ローカル宣言・名前探索・候補群 | `local_functions`、`local_generics`、`local_types`、`native_captures`、`function_families`、`overloads` |
 | β11の基盤・基本ライブラリ | `records`、`readonly_types`、`value_arguments`、`metadata`、`hash_reentry`、`standard_expansion` |
 | extern・標準宣言・ABI・信頼元 | `extern_generics`、`extern_callbacks`、`library_migration` |
@@ -65,7 +65,7 @@ RUSK_TEST_NO_OPT=1 cargo test --locked --test documentation
 | バッファ境界・EOF・不正入力 | `buffered_io` |
 | 文書から直接読む例 | `documentation`、`extern_generics`、`api` |
 
-ファイル名に残る版名は既存のテスト対象名です。現在の仕様を版ごとに分ける意味ではありません。内部の不正なIR・効果合成・具体化などは、対応するソースモジュールの単体テストでも検証します。
+入出力の順序・バッファリング・対話時のフラッシュは`buffered_io`で検証します。内部の不正なIR・効果合成・具体化などは、対応するソースモジュールの単体テストでも検証します。
 
 ローカル宣言・捕捉・関数候補群と、数値以外の走査・比較・集計の追加テストでは、各テスト内で通常と`--no-opt`の実行結果を照合します。これらを共通入口の最適化無効段階でも重複して実行する必要はありません。`overloads`は共通入口の両段階で実行します。
 
@@ -78,13 +78,13 @@ python3 tools/check_sanitizers.py
 
 ASan・UBSan・リーク検査で、文字・配列要素・捕捉環境・外部型などの共有と寿命を調べます。対象の正本は`tools/check_sanitizers.py`の`CASES`です。古い開発記録の件数を現在の対象一覧として使わないでください。
 
-## examplesの検証範囲
+## 教材・公開問題・回帰テスト用の入力
 
 AtCoderの解答100問は保存済み公式サンプル279件と照合します。`tests/atcoder.rs`は解答ファイル・登録・サンプル一覧の対応も検査します。各解答を一度C++へコンパイルし、サンプル出力を空白区切りのトークンで比較します。
 
-AOJの42解答とLibrary Checkerの10解答は、`examples/`以下の`*.test.rusk`を共通入口が自動列挙します。追加した公開解答も対象になります。
+AOJの42解答とLibrary Checkerの10解答は、`verification/`以下の`*.test.rusk`を共通入口が自動列挙します。追加した公開解答も対象になります。
 
-それ以外の実例は、統合テストやサニタイザーから明示的に読み込みます。`examples/`内のすべてのファイルを自動で実行する仕組みではありません。通常の実例を追加する場合は、対応する検証への登録も確認してください。過去の全ソース一括変換比較は一時的な監査であり、恒常的な全件実行を意味しません。
+`tests/fixtures/`には共有・寿命・エラー時の挙動などを再現する入力を置きます。教材と検証専用の入力は、統合テストやサニタイザーから明示的に読み込みます。`examples/`内のすべてのファイルを自動で実行する仕組みではありません。通常の実例を追加する場合は、対応する検証への登録も確認してください。過去の全ソース一括変換比較は一時的な監査であり、恒常的な全件実行を意味しません。
 
 ## 公開問題との接続
 
@@ -100,8 +100,8 @@ wt a+b;
 
 ```bash
 export PATH="$PWD/.venv-verify/bin:$PATH"
-oj-verify run examples/aoj/alds1_1_b.test.rusk
-oj-verify run examples/library_checker/unionfind.test.rusk
+oj-verify run verification/aoj/alds1_1_b.test.rusk
+oj-verify run verification/library_checker/unionfind.test.rusk
 ```
 
 Rusk・C++資源の依存ファイルに加え、処理系・文法・標準ライブラリ・検証スクリプトも依存として登録します。変更後は再検証され、変更がなければ成功履歴から省略される場合があります。ケースと生成物は`.verify-helper/cache/`、成功履歴は`.verify-helper/timestamps.local.json`にあります。Gitには含めません。

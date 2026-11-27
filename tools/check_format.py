@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check or update formatting of the standard library and all examples."""
+"""Check or update formatting of the standard library, examples, judge solutions, and fixtures."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -16,7 +16,7 @@ def main():
     if not binary.is_file():
         print('Build the formatter first: cargo build --locked', file=sys.stderr)
         return 1
-    sources = sorted(path for folder in ('lib', 'examples') for path in (ROOT / folder).rglob('*.rusk'))
+    sources = sorted(path for folder in ('lib', 'examples', 'verification', 'tests/fixtures') for path in (ROOT / folder).rglob('*.rusk'))
     if not sources:
         print('No Rusk library or example sources found', file=sys.stderr)
         return 1

@@ -22,6 +22,4 @@
 
 現在の実装範囲は[対応範囲](../docs/reference/status.md)、次版の検討状況は[作業計画](../docs/development/plan.md)、β11の完成条件と検証結果は[開発記録](../docs/development/beta11.md)を参照する。
 
-## 過去の記録
-
-版ごとの要件は[履歴の入口](history/README.md)から参照する。以前の分野別ノートもそこに保存する。未実装時の仮記法や未決定事項を含むため、現在の仕様の根拠には使わない。実装・検証・性能の記録は[開発記録](../docs/development/history.md)にある。
+β版の設計案と時点別の測定は[開発記録](../docs/development/history.md)から参照できます。

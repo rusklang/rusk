@@ -16,6 +16,12 @@ extern fn __assign__(x: Int, y: Int) {
     code: "inline void assign_Int(Obj<std::int64_t> x, Obj<std::int64_t> y, Loc) { *x = *y; }",
 }
 
+extern fn __flush__() {
+    effects: "io_write",
+    cpp_name: "flush_output",
+    code: "inline void flush_output(Loc) { std::cout.flush(); }",
+}
+
 extern fn __write__(x: Int) {
     lower: "rusk_write(*$0)",
     effects: "io_write",

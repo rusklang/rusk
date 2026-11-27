@@ -104,6 +104,7 @@ fn compiler_identity() {
         "docs",
         "design",
         "examples",
+        "verification",
         "tools",
         ".github",
         "Cargo.toml",

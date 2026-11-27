@@ -20,7 +20,7 @@ fn effect_body(body: &str) -> &str {
 
 #[test]
 fn extern_contracts_work_for_generic_calls_function_values_and_callbacks() {
-    let case = Case::new(include_str!("../examples/beta09/extern_contracts.rusk"));
+    let case = Case::new(include_str!("../examples/extern/extern_contracts.rusk"));
     for options in [&[][..], &["--no-opt"][..]] {
         let output = case.run_with_options("", options);
         assert!(

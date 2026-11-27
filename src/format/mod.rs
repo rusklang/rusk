@@ -264,7 +264,18 @@ impl<'a> Layout<'a> {
         if b.text == "("
             && !matches!(
                 a.text,
-                "if" | "while" | "for" | "return" | "wt" | "in" | "let" | "=" | ":=" | "=>" | ":"
+                "if" | "while"
+                    | "for"
+                    | "return"
+                    | "wt"
+                    | "wr"
+                    | "wf"
+                    | "in"
+                    | "let"
+                    | "="
+                    | ":="
+                    | "=>"
+                    | ":"
             )
         {
             // Operators still need a space before a parenthesized operand.

@@ -21,7 +21,7 @@ fn runs(source: &str, expected: &str) {
 #[test]
 fn reductions_share_selected_elements_and_keep_first_ties() {
     runs(
-        include_str!("../examples/beta09/aggregation.rusk"),
+        include_str!("../examples/library/aggregation.rusk"),
         "7 20 1.75\n1 3 1 0\n3 9 1 2\n8 Yes Yes\n-0 1\n",
     );
 }

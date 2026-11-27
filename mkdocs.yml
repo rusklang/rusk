@@ -57,6 +57,7 @@ nav:
   - 開発ガイド:
       - 構成と開発の入口: development/index.md
       - 現在の作業計画: development/plan.md
+      - γ版の配布: development/release.md
       - 将来の方針: future.md
       - 処理系とライブラリの境界: development/architecture.md
       - 変換パイプラインとIR: development/pipeline.md

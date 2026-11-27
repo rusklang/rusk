@@ -57,10 +57,16 @@ template<> inline Obj<std::int64_t> read_value(Loc loc) {
 }
 template<> inline Obj<std::string> read_value(Loc loc) { auto s=read_token(loc); require_ascii(s,loc); return make_obj<std::string>(s); }
 template<> inline Obj<char> read_value(Loc loc) {
-    while(ascii_space(rusk_peek())) rusk_get(); int c=rusk_get();
-    if(c<0||c>127) fail(loc,"invalid character input"); return make_obj<char>(static_cast<char>(c));
+    while (ascii_space(rusk_peek())) {
+        rusk_get();
+    }
+    int c = rusk_get();
+    if (c < 0 || c > 127) fail(loc, "invalid character input");
+    return make_obj<char>(static_cast<char>(c));
 }
 template<> inline Obj<bool> read_value(Loc loc) {
-    auto s=read_token(loc); if(s=="Yes"||s=="true"||s=="1") return make_obj<bool>(true);
-    if(s=="No"||s=="false"||s=="0") return make_obj<bool>(false); fail(loc,"invalid boolean input");
+    auto token = read_token(loc);
+    if (token == "Yes" || token == "true" || token == "1") return make_obj<bool>(true);
+    if (token == "No" || token == "false" || token == "0") return make_obj<bool>(false);
+    fail(loc, "invalid boolean input");
 }

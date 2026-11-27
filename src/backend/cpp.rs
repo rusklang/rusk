@@ -160,8 +160,27 @@ pub(crate) fn emit(
             })
             .collect::<String>()
     };
+    let mut targets = BTreeSet::new();
+    for block in &function.blocks {
+        match &block.terminator {
+            Terminator::Jump(target) => {
+                targets.insert(target.0);
+            }
+            Terminator::Branch { yes, no, .. } => {
+                targets.extend([yes.0, no.0]);
+            }
+            Terminator::Return { .. } | Terminator::Unreachable => {}
+        }
+    }
+    // Multiple basic blocks need separate scopes for their local values.
+    let scoped_blocks = function.blocks.len() > 1 || !targets.is_empty();
     for (index, block) in function.blocks.iter().enumerate() {
-        out += &format!("rusk_block_{index}:{{\n");
+        if targets.contains(&index) {
+            out += &format!("rusk_block_{index}:");
+        }
+        if scoped_blocks {
+            out += "{\n";
+        }
         for (position, instruction) in block.instructions.iter().enumerate() {
             if let Instruction::Declare { result, .. }
             | Instruction::Object {
@@ -380,7 +399,9 @@ pub(crate) fn emit(
             }
             Terminator::Unreachable => out += "std::abort();\n",
         }
-        out += "}\n";
+        if scoped_blocks {
+            out += "}\n";
+        }
     }
     out
 }

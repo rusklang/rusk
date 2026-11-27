@@ -152,7 +152,7 @@ wt check(1),check(-1);
 #[test]
 fn native_capture_example_preserves_copies_and_character_owner_lifetimes() {
     succeeds(
-        include_str!("../examples/beta10/native_captures.rusk"),
+        include_str!("../tests/fixtures/functions/native_captures.rusk"),
         "1 102 2\n3 3\nZ a\nZb!\n1112\n102\n",
     );
 }

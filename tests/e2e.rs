@@ -201,7 +201,7 @@ wt score(2) + score(3);
 #[test]
 fn loops_can_read_and_sum_a_sequence() {
     succeeds(
-        include_str!("../examples/sum.rusk"),
+        include_str!("../examples/language/sum.rusk"),
         "5\n1 -2 3 4 5\n",
         "11\n",
     );
@@ -410,11 +410,11 @@ fn invalid_arrays_are_rejected_by_rusk() {
 #[test]
 fn reverse_array_example() {
     succeeds(
-        include_str!("../examples/array.rusk"),
+        include_str!("../examples/language/array.rusk"),
         "5 1 2 3 4 5",
         "5 4 3 2 1\n",
     );
-    succeeds(include_str!("../examples/array.rusk"), "0", "\n");
+    succeeds(include_str!("../examples/language/array.rusk"), "0", "\n");
 }
 
 #[test]
@@ -513,7 +513,7 @@ fn invalid_repetition_and_method_calls_are_located() {
 #[test]
 fn frequency_example_uses_independent_counters() {
     succeeds(
-        include_str!("../examples/frequency.rusk"),
+        include_str!("../examples/algorithms/frequency.rusk"),
         "6 4\n0 1 0 3 1 0\n",
         "3 2 0 1\n",
     );
@@ -541,7 +541,11 @@ wt measure(3), [1,2].measure();
         "",
         "720 Yes No\n4 2\n",
     );
-    succeeds(include_str!("../examples/gcd.rusk"), "48 18", "6\n");
+    succeeds(
+        include_str!("../examples/algorithms/gcd.rusk"),
+        "48 18",
+        "6\n",
+    );
 }
 
 #[test]
@@ -796,33 +800,33 @@ fn prototype_mutation_and_type_errors_are_diagnosed() {
 }
 
 #[test]
-fn prototype_competitive_programming_examples() {
+fn algorithm_examples() {
     succeeds(
-        include_str!("../examples/prototype/array_sum.rusk"),
+        include_str!("../examples/algorithms/array_sum.rusk"),
         "5 1 -2 3 4 5",
         "11\n",
     );
     succeeds(
-        include_str!("../examples/prototype/sort_search.rusk"),
+        include_str!("../examples/algorithms/sort_search.rusk"),
         "5 4 3 1 3 2 5 0 2 3 9",
         "0\n2\n4\n5\n",
     );
     succeeds(
-        include_str!("../examples/prototype/grid_bfs.rusk"),
+        include_str!("../examples/algorithms/grid_bfs.rusk"),
         "3 4\n....\n.##.\n....\n",
         "5\n",
     );
     succeeds(
-        include_str!("../examples/prototype/pow_mod.rusk"),
+        include_str!("../examples/algorithms/pow_mod.rusk"),
         "3 13 1000",
         "323\n",
     );
 }
 
 #[test]
-fn prototype_grid_bfs_matches_an_independent_oracle() {
+fn grid_bfs_matches_an_independent_oracle() {
     use std::collections::VecDeque;
-    let case = Case::new(include_str!("../examples/prototype/grid_bfs.rusk"));
+    let case = Case::new(include_str!("../examples/algorithms/grid_bfs.rusk"));
     let built = case.run("1 1\n.\n");
     assert!(built.status.success());
     let mut seed = 7u64;
@@ -878,7 +882,7 @@ fn prototype_grid_bfs_matches_an_independent_oracle() {
 
 #[test]
 fn prototype_sort_search_matches_linear_counting() {
-    let case = Case::new(include_str!("../examples/prototype/sort_search.rusk"));
+    let case = Case::new(include_str!("../examples/algorithms/sort_search.rusk"));
     let built = case.run("0 1 10");
     assert!(built.status.success());
     let mut seed = 19u64;

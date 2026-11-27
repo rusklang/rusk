@@ -21,7 +21,7 @@ fn runs(source: &str, expected: &str) {
 #[test]
 fn adapters_share_values_and_copy_positions() {
     runs(
-        include_str!("../examples/beta09/iteration_adapters.rusk"),
+        include_str!("../examples/library/iteration_adapters.rusk"),
         "3 6 9\n9 10\n6 11 3 12 9 10 6 11 3 12\nabX! 5 4 3\n",
     );
 }

@@ -160,7 +160,7 @@ fn invalid_labels_types_and_escapes_are_located() {
 
 #[test]
 fn escaping_borrows_and_jump_cleanup_keep_their_exact_lifetimes() {
-    let source = include_str!("../examples/beta05/blocks_and_labels.rusk");
+    let source = include_str!("../examples/language/blocks_and_labels.rusk");
     let case = Case::new(source);
     let out = case.run("");
     assert!(

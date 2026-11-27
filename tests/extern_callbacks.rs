@@ -44,7 +44,7 @@ fn concrete_extern_is_emitted_when_reached_through_a_function_value() {
     for options in [&[][..], &["--no-opt"][..]] {
         assert!(unused.compile_with_options(options).status.success());
         let cpp = std::fs::read_to_string(unused.0.join("main.cpp")).unwrap();
-        let (body, _) = cpp.split_once("\n// Rusk source: ").unwrap();
+        let (_, body) = cpp.split_once("\n// Generated C++\n").unwrap();
         assert!(!body.contains("audit_probe"));
 
         let out = used.run_with_options("", options);
@@ -75,7 +75,7 @@ let total:=0;let action:=()=>{total+=1;};apply0(action);wt total;
 #[test]
 fn externally_held_callbacks_keep_captured_character_owners_alive() {
     equivalent_program(
-        include_str!("../examples/beta08/extern_callback_lifetime.rusk"),
+        include_str!("../tests/fixtures/runtime/extern_callback_lifetime.rusk"),
         "Z b\n",
     );
 }

@@ -123,9 +123,9 @@ def main():
         ('integer_output', OUTPUT_RUSK, OUTPUT_CPP, OUTPUT_PY, b'200000\n', 'N=200,000'),
         ('fenwick', FENWICK_RUSK, FENWICK_CPP, FENWICK_PY, fenwick_data, 'N=100,000; Q=100,000'),
         ('range_sum', RANGE_RUSK, RANGE_CPP, RANGE_PY, b'1000000\n', 'N=1,000,000'),
-        ('sort_search', (ROOT/'examples/prototype/sort_search.rusk').read_text(), SEARCH_CPP, SEARCH_PY,
+        ('sort_search', (ROOT/'examples/algorithms/sort_search.rusk').read_text(), SEARCH_CPP, SEARCH_PY,
          (f'{n} {q}\n'+' '.join(map(str,values))+'\n'+' '.join(map(str,queries))+'\n').encode(), 'N=200,000; Q=2,000'),
-        ('grid_bfs', (ROOT/'examples/prototype/grid_bfs.rusk').read_text(), GRID_CPP, GRID_PY,
+        ('grid_bfs', (ROOT/'examples/algorithms/grid_bfs.rusk').read_text(), GRID_CPP, GRID_PY,
          (f'{h} {w}\n'+('.'*w+'\n')*h).encode(), '200×200 open grid'),
     ]
     if args.case:

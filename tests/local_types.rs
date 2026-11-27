@@ -265,7 +265,7 @@ wt detached[1](detached[0]),a[1](a[0]);
 #[test]
 fn local_type_example_matches_the_published_behavior() {
     succeeds(
-        include_str!("../examples/beta10/local_types.rusk"),
+        include_str!("../tests/fixtures/functions/local_types.rusk"),
         "7 7\n3\n12 22\n13 13\n1 2\n",
     );
 }

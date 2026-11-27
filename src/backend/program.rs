@@ -45,8 +45,7 @@ pub(super) fn signature(function: &ProgramFunction, context: &Context, optimize:
     )
 }
 pub(crate) fn emit(program: &Program, context: &Context, optimize: bool) -> String {
-    let mut out = crate::metadata::cpp_header(optimize);
-    out += &context.prelude;
+    let mut out = context.prelude.clone();
     out += &super::native_environments::prelude(context);
     for f in &program.functions {
         if (context.reachable[f.id] && f.body.is_some())

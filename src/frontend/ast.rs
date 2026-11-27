@@ -586,6 +586,13 @@ pub enum Initializer {
     Shared(Expr),
     Copied(Expr),
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OutputEnding {
+    Newline,
+    None,
+    FlushLine,
+}
+
 #[derive(Clone, Debug)]
 pub enum Stmt {
     Include(String, Span),
@@ -618,7 +625,7 @@ pub enum Stmt {
     Symbol(Name, BTreeMap<String, String>),
     Let(Binding, Option<Name>, Option<Initializer>),
     Input(Vec<(Name, Name, Vec<Expr>)>),
-    Output(Vec<Expr>),
+    Output(OutputEnding, Span, Vec<Expr>),
     Block(Vec<Stmt>, Option<Box<Expr>>),
     Labeled(Name, Box<Stmt>),
     If(Condition, Box<Stmt>, Option<Box<Stmt>>),
@@ -641,7 +648,7 @@ impl Stmt {
                     args.iter().try_for_each(check)?;
                 }
             }
-            Stmt::Output(items) => items.iter().try_for_each(check)?,
+            Stmt::Output(_, _, items) => items.iter().try_for_each(check)?,
             Stmt::Block(items, tail) => {
                 for item in items {
                     item.check_expr_depth(depth)?;
@@ -868,7 +875,14 @@ fn simple_stmt(s: &g::SimpleStatement<'_>) -> Result<Stmt, String> {
             }
             Stmt::Input(items)
         }
-        g::SimpleStatement::Output(x) => Stmt::Output(list(&x.output.expr_list)?),
+        g::SimpleStatement::Output(x) => {
+            let (ending, keyword) = match x.output.output_keyword.as_ref() {
+                g::OutputKeyword::Wt(x) => (OutputEnding::Newline, &x.wt),
+                g::OutputKeyword::Wr(x) => (OutputEnding::None, &x.wr),
+                g::OutputKeyword::Wf(x) => (OutputEnding::FlushLine, &x.wf),
+            };
+            Stmt::Output(ending, Span::token(keyword), list(&x.output.expr_list)?)
+        }
         g::SimpleStatement::If(x) => {
             let statement = Stmt::If(
                 condition(&x.r#if.condition)?,
@@ -937,6 +951,8 @@ fn loop_label(label: &g::LoopLabel<'_>) -> Result<Name, String> {
             | "let"
             | "in"
             | "wt"
+            | "wr"
+            | "wf"
             | "if"
             | "else"
             | "for"

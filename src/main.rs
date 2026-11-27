@@ -69,7 +69,10 @@ fn compile(args: CompileArgs) -> Result<(), String> {
     let mut cpp = compiler::Compiler::with_optimization(!no_opt)
         .compile(&[stdlib::load()?, compiler::Source::user(source)], emit)?;
     if matches!(emit, backend::Emit::Cpp) {
-        metadata::append_sources(&mut cpp, &loaded.sources);
+        let mut header = metadata::cpp_header(!no_opt);
+        metadata::append_sources(&mut header, &loaded.sources);
+        header.push_str("\n// Generated C++\n");
+        cpp.insert_str(0, &header);
     }
     let _stage = enter(Stage::Output);
     std::fs::write(&output, cpp).map_err(|e| format!("{}: {e}", output.display()))?;

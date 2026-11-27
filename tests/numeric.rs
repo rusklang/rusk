@@ -18,7 +18,7 @@ fn runs(source: &str, input: &str, expected: &str) {
 #[test]
 fn float_uses_ordinary_shared_values_and_ieee_arithmetic() {
     runs(
-        include_str!("../examples/beta09/float.rusk"),
+        include_str!("../examples/library/float.rusk"),
         "",
         "0.00125 0.00125 0.0025\n2.500 -3 -2 -1 -2\n-0 -inf Yes No Yes\nYes\n",
     );
@@ -101,7 +101,7 @@ fn invalid_float_input_conversions_and_precision_report_locations() {
 #[test]
 fn int128_uses_checked_floor_arithmetic_and_shared_values() {
     runs(
-        include_str!("../examples/beta09/int128.rusk"),
+        include_str!("../examples/library/int128.rusk"),
         "",
         "-170141183460469231731687303715884105728 170141183460469231731687303715884105727 170141183460469231731687303715884105726 170141183460469231731687303715884105727\n-3 2 -3 -2\n0 7 3 4\nYes -42 -3 Yes\n",
     );
@@ -214,7 +214,7 @@ fn int128_overflow_input_and_narrowing_report_locations() {
 #[test]
 fn power_shifts_and_complement_preserve_precedence_and_fixed_width() {
     runs(
-        include_str!("../examples/beta09/numeric_operators.rusk"),
+        include_str!("../tests/fixtures/library/numeric_operators.rusk"),
         "",
         "512 -4 4 1\n0.125 1267650600228229401496703205376\n8 2 -2 -2 12\n-9223372036854775808 0 -1 0\n-170141183460469231731687303715884105728 0 -1 -1 -1\n",
     );

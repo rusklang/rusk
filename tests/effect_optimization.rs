@@ -3,9 +3,9 @@ use support::Case;
 
 fn generated_code(case: &Case) -> String {
     let cpp = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
-    // Inspect emitted operations, not the original-source appendix.
-    cpp.split_once("\n// Rusk source: ")
-        .map_or(cpp.as_str(), |(code, _)| code)
+    cpp.split_once("\n// Generated C++\n")
+        .unwrap()
+        .1
         .to_string()
 }
 

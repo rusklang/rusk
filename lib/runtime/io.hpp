@@ -4,15 +4,6 @@
 #include <cstdio>
 #include <cstring>
 #include <streambuf>
-struct RuskInputBuffer : std::streambuf {
-    char bytes[65536];
-    int_type underflow() override {
-        auto count = std::fread(bytes, 1, sizeof(bytes), stdin);
-        if (count == 0) return traits_type::eof();
-        setg(bytes, bytes, bytes + count);
-        return traits_type::to_int_type(*gptr());
-    }
-};
 struct RuskOutputBuffer : std::streambuf {
     char bytes[65536];
     RuskOutputBuffer() { setp(bytes, bytes + sizeof(bytes)); }
@@ -43,26 +34,22 @@ struct RuskOutputBuffer : std::streambuf {
     }
 };
 struct RuskIO {
-    RuskInputBuffer input;
     RuskOutputBuffer output;
-    std::streambuf* previous_input;
     std::streambuf* previous_output;
     RuskIO() {
         std::ios::sync_with_stdio(false);
         std::cin.tie(nullptr);
-        previous_input = std::cin.rdbuf(&input);
         previous_output = std::cout.rdbuf(&output);
     }
     ~RuskIO() {
         std::cout.flush();
         std::fflush(stdout);
         std::cout.rdbuf(previous_output);
-        std::cin.rdbuf(previous_input);
     }
 };
 inline RuskIO rusk_io;
-inline int rusk_peek() { return rusk_io.input.sgetc(); }
-inline int rusk_get() { return rusk_io.input.sbumpc(); }
+inline int rusk_peek() { return std::cin.rdbuf()->sgetc(); }
+inline int rusk_get() { return std::cin.rdbuf()->sbumpc(); }
 inline void rusk_write(char c) { rusk_io.output.sputc(c); }
 inline void rusk_write(const std::string& s) {
     rusk_io.output.sputn(s.data(), static_cast<std::streamsize>(s.size()));

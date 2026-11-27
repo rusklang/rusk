@@ -21,7 +21,7 @@ fn runs(source: &str, expected: &str) {
 #[test]
 fn total_and_partial_orders_drive_stable_sorting() {
     runs(
-        include_str!("../examples/beta09/ordering.rusk"),
+        include_str!("../examples/library/ordering.rusk"),
         "Yes Yes Yes\nb a c\nnan -inf -0 0 inf nan\nYes Yes\n",
     );
     runs(

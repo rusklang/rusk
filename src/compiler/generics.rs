@@ -1696,7 +1696,7 @@ fn substitute_statement(stmt: &mut Stmt, bindings: &BTreeMap<String, String>) {
                 }
             }
         }
-        Stmt::Output(items) => {
+        Stmt::Output(_, _, items) => {
             for expr in items {
                 substitute_expr(expr, bindings);
             }

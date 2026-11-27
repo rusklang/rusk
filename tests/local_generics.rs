@@ -171,7 +171,7 @@ fn generic_captures_respect_pattern_bindings_and_access_contracts() {
 #[test]
 fn generic_capture_example_preserves_copied_characters_and_owner_lifetimes() {
     succeeds(
-        include_str!("../examples/beta10/local_generics.rusk"),
+        include_str!("../tests/fixtures/functions/local_generics.rusk"),
         "3 2 a 2\n2 9\n4 5 5\nZ a\nZb!\n1 2 1 2\n",
     );
 }

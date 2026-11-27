@@ -238,7 +238,7 @@ fn manual_copy_aliases_cannot_erase_readonly_or_noescape() {
 
 #[test]
 fn recursive_records_enums_and_containers_share_copy_and_break_cycles() {
-    let source = include_str!("../examples/beta11/recursive_types.rusk");
+    let source = include_str!("../examples/language/recursive_types.rusk");
     let case = Case::new(source);
     for options in [&[][..], &["--no-opt"][..]] {
         let out = case.run_with_options("", options);
@@ -346,7 +346,7 @@ fn expanding_recursive_record_specializations_fail_without_panicking() {
 
 #[test]
 fn manual_graph_copy_and_equality_handle_cycles_and_keep_copies_separate() {
-    let case = Case::new(include_str!("../examples/beta11/graph_copy.rusk"));
+    let case = Case::new(include_str!("../tests/fixtures/library/graph_copy.rusk"));
     for options in [&[][..], &["--no-opt"][..]] {
         let out = case.run_with_options("", options);
         assert!(
@@ -360,7 +360,7 @@ fn manual_graph_copy_and_equality_handle_cycles_and_keep_copies_separate() {
 
 #[test]
 fn shared_manual_container_copies_preserve_assignment_sources_and_outer_identity() {
-    let source = include_str!("../examples/beta11/shared_copy_assignment.rusk");
+    let source = include_str!("../tests/fixtures/library/shared_copy_assignment.rusk");
     for options in [vec![], vec!["--no-opt"]] {
         let out = support::Case::new(source).run_with_options("", &options);
         assert!(

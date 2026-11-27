@@ -3,7 +3,7 @@ use support::Case;
 
 fn check_samples(id: &str, source: &str) {
     let catalog: serde_json::Value =
-        serde_json::from_str(include_str!("../examples/atcoder/samples.json")).unwrap();
+        serde_json::from_str(include_str!("../verification/atcoder/samples.json")).unwrap();
     let task = &catalog[id];
     let samples = task["samples"].as_array().expect("sample list");
     assert!(!samples.is_empty(), "{id}: no samples");
@@ -46,7 +46,7 @@ macro_rules! atcoder {
         $(
         #[test]
         fn $id() {
-            check_samples(stringify!($id), include_str!(concat!("../examples/atcoder/", stringify!($id), ".rusk")));
+            check_samples(stringify!($id), include_str!(concat!("../verification/atcoder/", stringify!($id), ".rusk")));
         }
     )*};
 }
@@ -54,7 +54,7 @@ macro_rules! atcoder {
 #[test]
 fn sample_catalog_covers_every_solution() {
     let catalog: serde_json::Value =
-        serde_json::from_str(include_str!("../examples/atcoder/samples.json")).unwrap();
+        serde_json::from_str(include_str!("../verification/atcoder/samples.json")).unwrap();
     let registered: std::collections::BTreeSet<_> = TASKS.iter().copied().collect();
     let fixtures: std::collections::BTreeSet<_> = catalog
         .as_object()
@@ -64,7 +64,7 @@ fn sample_catalog_covers_every_solution() {
         .collect();
     assert_eq!(registered, fixtures, "every fixture must have a test");
     let sources: std::collections::BTreeSet<_> =
-        std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/atcoder"))
+        std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/verification/atcoder"))
             .unwrap()
             .map(|entry| entry.unwrap().path())
             .filter(|path| path.extension().is_some_and(|ext| ext == "rusk"))

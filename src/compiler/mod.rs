@@ -1,6 +1,6 @@
 use crate::frontend::ast::{
     Argument, Binding, BindingMode, Condition, DeclaredName, Expr, ExprKind, Initializer, Name,
-    ParameterDefault, Pattern, PatternKind, Span, Stmt,
+    OutputEnding, ParameterDefault, Pattern, PatternKind, Span, Stmt,
 };
 use crate::ir::hir::{Body, Call, Instruction, Literal, Place, Rvalue, Value, ValueId};
 use context::{FunctionContext, LoopContext, Variable};
@@ -777,22 +777,22 @@ impl Compiler {
                     self.declare(n, t.text.clone(), Some(v))?;
                 }
             }
-            Stmt::Output(items) => {
-                let span = items.first().map(|e| e.span.clone()).unwrap_or(Span {
-                    file: "<output>".into(),
-                    line: 1,
-                    column: 1,
-                });
+            Stmt::Output(ending, span, items) => {
                 for (i, e) in items.iter().enumerate() {
                     if i > 0 {
-                        let space = self.literal("Char", "' '", &span)?;
-                        self.call("__write__", vec![space], None, &span)?;
+                        let space = self.literal("Char", "' '", span)?;
+                        self.call("__write__", vec![space], None, span)?;
                     }
                     let v = self.expr(e, None)?;
                     self.call("__write__", vec![v], None, &e.span)?;
                 }
-                let newline = self.literal("Char", "'\\n'", &span)?;
-                self.call("__write__", vec![newline], None, &span)?;
+                if *ending != OutputEnding::None {
+                    let newline = self.literal("Char", "'\\n'", span)?;
+                    self.call("__write__", vec![newline], None, span)?;
+                }
+                if *ending == OutputEnding::FlushLine {
+                    self.call("__flush__", vec![], None, span)?;
+                }
             }
             Stmt::If(cond, yes, no) => {
                 let (cond, bindings) = self.pattern_condition(cond)?;

@@ -49,4 +49,4 @@ python3 tools/check_format.py
 python3 tools/check_format.py --write
 ```
 
-対象は`lib/`と`examples/`内のすべての`.rusk`ファイルです。`tools/test.py`のローカル検証とCIでも、この整形チェックを実行します。
+対象は`lib/`・`examples/`・`verification/`・`tests/fixtures/`内のすべての`.rusk`ファイルです。`tools/test.py`のローカル検証とCIでも、この整形チェックを実行します。

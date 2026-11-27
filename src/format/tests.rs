@@ -19,6 +19,12 @@ fn syntax_layout_keeps_generics_unary_operators_and_array_repetition_distinct() 
 }
 
 #[test]
+fn output_keywords_keep_tuple_arguments_and_empty_statements() {
+    let formatted = source("wr(1,2);wf(3,4);wr;wf;", "test.rusk").unwrap();
+    assert_eq!(formatted, "wr (1, 2);\nwf (3, 4);\nwr;\nwf;\n");
+}
+
+#[test]
 fn literals_comments_semicolons_and_loop_labels_survive() {
     let input = "//! file\n/// function\nfn f(){outer // label\n :loop{let x:={1};wt \"// \\\"\", '\\n';// tail\nbreak outer;}}\n";
     let formatted = source(input, "test.rusk").unwrap();
@@ -65,7 +71,9 @@ fn every_library_and_example_source_keeps_its_ast_and_formats_idempotently() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut paths = vec![];
     sources(&root.join("lib"), &mut paths);
-    sources(&root.join("examples"), &mut paths);
+    for directory in ["examples", "verification", "tests/fixtures"] {
+        sources(&root.join(directory), &mut paths);
+    }
     assert!(paths.len() > 210, "the whole source corpus must be checked");
     for path in paths {
         let name = path.to_string_lossy();

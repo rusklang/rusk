@@ -209,7 +209,7 @@ publish(1);
 #[test]
 fn family_example_preserves_specializations_copies_and_character_owners() {
     succeeds(
-        include_str!("../examples/beta10/function_families.rusk"),
+        include_str!("../tests/fixtures/functions/function_families.rusk"),
         "3 abc\n2 4\n1 2 1 2\n12 12 13\n14\nZ a\nZb!\n",
     );
 }
@@ -297,7 +297,7 @@ wt count;
 #[test]
 fn copied_environments_are_preserved_by_recursive_family_acquisition_and_mutual_calls() {
     succeeds(
-        include_str!("../examples/beta10/copied_recursion.rusk"),
+        include_str!("../tests/fixtures/functions/copied_recursion.rusk"),
         "3 1\n2\n4 4\n",
     );
 }
