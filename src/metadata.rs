@@ -48,11 +48,15 @@ pub(crate) fn append_sources(output: &mut String, sources: &[SourceFile]) {
             serde_json::to_string(&source.name).unwrap()
         )
         .unwrap();
-        // A fixed suffix prevents C++ phase-2 line splicing, even for a Rusk
-        // comment ending with a backslash. JSON below retains exact input text.
-        for line in source.text.split('\n') {
+        for line in source.text.lines() {
             let line = line.replace('\r', "\\r").replace('\0', "\\0");
-            writeln!(output, "//| {line} |rusk-eol|").unwrap();
+            // C++ can splice a trailing backslash even through trailing whitespace.
+            let trimmed = line.trim_end();
+            if let Some(prefix) = trimmed.strip_suffix('\\') {
+                writeln!(output, "//| {prefix}\\x5c{}", &line[trimmed.len()..]).unwrap();
+            } else {
+                writeln!(output, "//| {line}").unwrap();
+            }
         }
         let exact = serde_json::json!({"name": source.name, "text": source.text});
         writeln!(output, "// Rusk source JSON: {exact}").unwrap();
@@ -64,7 +68,7 @@ mod tests {
     use super::*;
     #[test]
     fn source_comments_preserve_exact_text_without_comment_terminators_or_splices() {
-        let text = "// comment */ \\\r\nwt 1;\n";
+        let text = "// comment */ \\\r\n// padded \\ \t\nwt 1;\n";
         let mut output = String::new();
         append_sources(
             &mut output,
@@ -73,6 +77,7 @@ mod tests {
                 text: text.into(),
             }],
         );
+        assert!(output.contains("//| // comment */ \\x5c\n//| // padded \\x5c \t\n//| wt 1;\n"));
         for line in output.lines() {
             assert!(!line.trim_end().ends_with('\\'));
         }
