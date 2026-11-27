@@ -175,8 +175,8 @@ impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
                 self.expression(value)
             }
             Stmt::Input(items) => {
-                for (_, _, args) in items {
-                    for arg in args {
+                for item in items {
+                    for arg in &item.args {
                         self.expression(arg);
                     }
                 }
@@ -311,7 +311,7 @@ fn statement_file(statement: &Stmt) -> Option<&str> {
         Stmt::If(condition, _, _) | Stmt::While(condition, _, _) => Some(&condition.span().file),
         Stmt::Loop(body) => statement_file(body),
         Stmt::Expr(value) | Stmt::Match(value) => Some(&value.span.file),
-        Stmt::Input(items) => items.first().map(|(name, _, _)| name.span.file.as_str()),
+        Stmt::Input(items) => items.first().map(|item| item.name.span.file.as_str()),
         Stmt::Output(_, span, _) => Some(&span.file),
     }
 }

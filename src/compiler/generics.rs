@@ -1689,9 +1689,11 @@ fn substitute_statement(stmt: &mut Stmt, bindings: &BTreeMap<String, String>) {
         }
         Stmt::Return(_, Some(value)) => substitute_expr(value, bindings),
         Stmt::Input(items) => {
-            for (_, ty, args) in items {
-                substitute_name(ty, bindings);
-                for arg in args {
+            for item in items {
+                if let Some(ty) = &mut item.declared_type {
+                    substitute_name(ty, bindings);
+                }
+                for arg in &mut item.args {
                     substitute_expr(arg, bindings);
                 }
             }

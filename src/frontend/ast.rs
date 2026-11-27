@@ -594,6 +594,13 @@ pub enum OutputEnding {
 }
 
 #[derive(Clone, Debug)]
+pub struct InputItem {
+    pub name: Name,
+    pub declared_type: Option<Name>,
+    pub args: Vec<Expr>,
+}
+
+#[derive(Clone, Debug)]
 pub enum Stmt {
     Include(String, Span),
     Match(Expr),
@@ -624,7 +631,7 @@ pub enum Stmt {
     Return(Span, Option<Expr>),
     Symbol(Name, BTreeMap<String, String>),
     Let(Binding, Option<Name>, Option<Initializer>),
-    Input(Vec<(Name, Name, Vec<Expr>)>),
+    Input(Vec<InputItem>),
     Output(OutputEnding, Span, Vec<Expr>),
     Block(Vec<Stmt>, Option<Box<Expr>>),
     Labeled(Name, Box<Stmt>),
@@ -644,8 +651,8 @@ impl Stmt {
             Stmt::Return(_, value) => value.iter().try_for_each(check)?,
             Stmt::Let(_, _, Some(Initializer::Shared(e) | Initializer::Copied(e))) => check(e)?,
             Stmt::Input(items) => {
-                for (_, _, args) in items {
-                    args.iter().try_for_each(check)?;
+                for item in items {
+                    item.args.iter().try_for_each(check)?;
                 }
             }
             Stmt::Output(_, _, items) => items.iter().try_for_each(check)?,
@@ -700,6 +707,20 @@ fn stmt(s: &g::Statement<'_>) -> Result<Stmt, String> {
         }
     }
 }
+fn input_item(item: &g::InputName<'_>, declared_type: Option<Name>) -> Result<InputItem, String> {
+    let args = item
+        .input_name_opt
+        .as_ref()
+        .map(|x| list(&x.expr_list))
+        .transpose()?
+        .unwrap_or_default();
+    Ok(InputItem {
+        name: name(&item.identifier),
+        declared_type,
+        args,
+    })
+}
+
 fn simple_stmt(s: &g::SimpleStatement<'_>) -> Result<Stmt, String> {
     Ok(match s {
         g::SimpleStatement::Include(x) => Stmt::Include(
@@ -864,15 +885,16 @@ fn simple_stmt(s: &g::SimpleStatement<'_>) -> Result<Stmt, String> {
                 for item in std::iter::once(item.input_name.as_ref())
                     .chain(item.input_item_list.iter().map(|i| i.input_name.as_ref()))
                 {
-                    let args = item
-                        .input_name_opt
-                        .as_ref()
-                        .map(|x| list(&x.expr_list))
-                        .transpose()?
-                        .unwrap_or_default();
-                    items.push((name(&item.identifier), ty.clone(), args));
+                    items.push(input_item(item, Some(ty.clone()))?);
                 }
             }
+            Stmt::Input(items)
+        }
+        g::SimpleStatement::Read(x) => {
+            let items = std::iter::once(x.read.input_name.as_ref())
+                .chain(x.read.read_list.iter().map(|i| i.input_name.as_ref()))
+                .map(|item| input_item(item, None))
+                .collect::<Result<_, _>>()?;
             Stmt::Input(items)
         }
         g::SimpleStatement::Output(x) => {
@@ -950,6 +972,7 @@ fn loop_label(label: &g::LoopLabel<'_>) -> Result<Name, String> {
             | "symbol"
             | "let"
             | "in"
+            | "rd"
             | "wt"
             | "wr"
             | "wf"

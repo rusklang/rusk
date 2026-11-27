@@ -764,17 +764,31 @@ impl Compiler {
                 }
             }
             Stmt::Input(items) => {
-                for (n, t, args) in items {
-                    self.check_type(t)?;
+                for item in items {
+                    let name = &item.name;
+                    let (ty, existing) = match &item.declared_type {
+                        Some(ty) => {
+                            self.check_type(ty)?;
+                            (ty.text.clone(), None)
+                        }
+                        None => {
+                            let variable = self.find_var(name)?;
+                            (variable.ty.clone(), Some(variable))
+                        }
+                    };
                     let mut values = vec![];
-                    for arg in args {
+                    for arg in &item.args {
                         values.push(self.expr(arg, Some("Int"))?);
                     }
                     if self.context.diverged {
                         return Ok(());
                     }
-                    let v = self.call("__read__", values, Some(&t.text), &n.span)?;
-                    self.declare(n, t.text.clone(), Some(v))?;
+                    let value = self.call("__read__", values, Some(&ty), &name.span)?;
+                    if let Some(variable) = existing {
+                        self.rebind_variable(name, &variable, value, &name.span)?;
+                    } else {
+                        self.declare(name, ty, Some(value))?;
+                    }
                 }
             }
             Stmt::Output(ending, span, items) => {
@@ -1371,19 +1385,7 @@ impl Compiler {
                     if self.context.diverged {
                         return Ok(Value::never());
                     }
-                    self.same(&v.ty, &r.ty, &e.span)?;
-                    self.check_fixed_rebind(&v, &e.span)?;
-                    self.context.body.push(Instruction::Rebind {
-                        span: Some(e.span.clone()),
-                        target: Place::Local(v.id.clone()),
-                        value: r,
-                    });
-                    for scope in self.context.scopes.iter_mut().rev() {
-                        if let Some(v) = scope.get_mut(&n.text) {
-                            v.initialized = true;
-                            break;
-                        }
-                    }
+                    self.rebind_variable(n, &v, r, &e.span)?;
                     return Ok(self.emit(
                         &v.ty,
                         Rvalue::Share(Value {

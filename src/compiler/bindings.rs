@@ -77,6 +77,29 @@ impl Compiler {
         }
         Ok(())
     }
+    pub(super) fn rebind_variable(
+        &mut self,
+        name: &Name,
+        variable: &Variable,
+        value: Value,
+        span: &Span,
+    ) -> Result<(), String> {
+        self.same(&variable.ty, &value.ty, span)?;
+        self.check_fixed_rebind(variable, span)?;
+        self.context.body.push(Instruction::Rebind {
+            span: Some(span.clone()),
+            target: Place::Local(variable.id.clone()),
+            value,
+        });
+        for scope in self.context.scopes.iter_mut().rev() {
+            if let Some(binding) = scope.get_mut(&name.text) {
+                binding.initialized = true;
+                break;
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn check_fixed_rebind(
         &self,
         variable: &Variable,

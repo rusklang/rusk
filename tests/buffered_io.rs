@@ -2,6 +2,42 @@ mod support;
 use support::Case;
 
 #[test]
+fn rd_initializes_and_rebinds_existing_names_in_input_order() {
+    support::assert_output(
+        r#"
+        struct Point { x: Int; y: Int; }
+        fn __read__() -> Point { in x, y: Int; return Point { x: x, y: y }; }
+        let n := 1;
+        let old := n;
+        let values: Vec<Int>;
+        fixed let point: Point;
+        { rd n, values(n), point; }
+        wt old, n, values, point.x, point.y;
+        rd n, n;
+        wt n;
+        "#,
+        "2 10 20 3 4 5 6",
+        "1 2 10 20 3 4\n6\n",
+    );
+}
+
+#[test]
+fn rd_requires_an_existing_rebindable_or_uninitialized_name() {
+    for (source, expected) in [
+        ("rd missing;", "unknown variable 'missing'"),
+        (
+            "fixed let x: Int; rd x; rd x;",
+            "cannot rebind fixed variable",
+        ),
+    ] {
+        let output = Case::new(source).compile();
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success());
+        assert!(message.contains(expected), "{message}");
+    }
+}
+
+#[test]
 fn input_tokens_and_output_cross_buffer_boundaries() {
     let case = Case::new("in a:Int,s:Str,b:Int; wt a,s,b;");
     let text = "x".repeat(131_100);

@@ -294,9 +294,11 @@ impl Compiler {
                 }
             }
             Stmt::Input(items) => {
-                for (_, ty, args) in items {
-                    self.resolve_type_reference(ty, bound);
-                    for arg in args {
+                for item in items {
+                    if let Some(ty) = &mut item.declared_type {
+                        self.resolve_type_reference(ty, bound);
+                    }
+                    for arg in &mut item.args {
                         self.resolve_expression_types(arg, bound);
                     }
                 }

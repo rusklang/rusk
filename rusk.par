@@ -5,7 +5,7 @@
 Rusk: { Statement };
 Statement: SimpleStatement | BlockStatement | StatementExpr ';'^;
 BlockStatement: Block [ ';' ];
-SimpleStatement: Include | EnumDef | MatchStatement | StructDef | Function | Return | ExternType | ExternFn | ExternSymbol | Let | Input | Output | If | For | While | Loop | Break | Continue | LabeledLoop;
+SimpleStatement: Include | EnumDef | MatchStatement | StructDef | Function | Return | ExternType | ExternFn | ExternSymbol | Let | Input | Read | Output | If | For | While | Loop | Break | Continue | LabeledLoop;
 LabeledLoop: LoopLabel LoopStatement;
 LoopLabel: /[a-zA-Z_][a-zA-Z0-9_]*(?:[ \t\r\n]|\/\/[^\r\n]*[\r\n])*:/ ?= /(?:[ \t\r\n]|\/\/[^\r\n]*[\r\n])*(?:for|while|loop)[^a-zA-Z0-9_]/;
 LoopStatement: For | While | Loop;
@@ -59,6 +59,7 @@ Let: BindingModifiers 'let'^ Binding [ ':'^ TypeName ] [ LetInitOp Expr ] ';'^;
 Binding: Identifier | '(' Binding ','^ Binding { ','^ Binding } ')'^;
 LetInitOp: ':=' | '=';
 Input: 'in'^ InputItem { ','^ InputItem } ';'^;
+Read: 'rd'^ InputName { ','^ InputName } ';'^;
 InputItem: InputName { ','^ InputName } ':'^ TypeName;
 InputName: Identifier [ '('^ ExprList ')'^ ];
 Output: OutputKeyword ExprList ';'^;

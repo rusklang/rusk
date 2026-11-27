@@ -25,7 +25,7 @@
 次のキーワードは変数名などに使わないでください。
 
 ```text
-include struct enum match fn return extern type symbol let fixed rebindable readonly mutable noescape escape in wt wr wf
+include struct enum match fn return extern type symbol let fixed rebindable readonly mutable noescape escape in rd wt wr wf
 if else for while loop break continue true false
 ```
 
@@ -37,7 +37,7 @@ if else for while loop break continue true false
 program       = { statement } ;
 statement     = include | struct_definition | enum_definition | match_expression [ ";" ] | function_definition
               | extern_type | extern_function | extern_symbol
-              | let_statement | input | output | return_statement
+              | let_statement | input | read | output | return_statement
               | if_statement | for_statement | while_statement
               | loop_statement | break_statement | continue_statement
               | labeled_loop | block [ ";" ] | statement_expression ";" ;
@@ -75,7 +75,7 @@ type_parameters = "<" type_parameter { "," type_parameter } ">" ;
 | `let x = value;` | 型を推論し、値をコピーして宣言 |
 | `let x: Int := 1;` | 明示した型と照合して共有 |
 | `let x: Int = 1;` | 明示した型と照合してコピー |
-| `let x: Int;` | 未初期化で宣言。読む前に `:=` が必要 |
+| `let x: Int;` | 未初期化で宣言。`:=` または `rd` で初期化 |
 | `let (a, b) := pair;` | タプルを分解して要素を共有 |
 | `let (a, (b, _)) = value;` | 全体をコピーし、入れ子で分解 |
 
@@ -120,6 +120,7 @@ fn Box<T>(value: T) -> Box<T> {
 ```ebnf
 input       = "in" input_item { "," input_item } ";" ;
 input_item  = input_name { "," input_name } ":" type ;
+read        = "rd" input_name { "," input_name } ";" ;
 input_name  = identifier [ "(" expression_list ")" ] ;
 output      = ( "wt" | "wr" | "wf" ) expression_list ";" ;
 expression_list = [ expression { "," expression } ] ;
@@ -129,13 +130,16 @@ expression_list = [ expression { "," expression } ] ;
 in n, q: Int;                  // 同じ型をまとめて宣言
 in s: Str, k: Int;             // 型ごとの組を並べる
 in a(n), b(n): Vec<Int>;       // それぞれn個を読み込む
+rd n, a(n);                    // 宣言済みの変数に順に読む
 wt n, q, s;
 wt;                            // 改行のみ
 ```
 
 `in` は既存変数の更新ではなく宣言です。同じスコープに同名の変数があるとエラーです。項目は左から処理されるので `in n: Int, a(n): Vec<Int>;` と書けます。括弧の引数は入力関数 `__read__` へ渡す値で、標準の配列入力では各次元に長さを一つ渡します。`in grid(h,w):Vec<Vec<Int>>;`、`in pairs(n):Vec<(Int,Str)>;` と書けます。タプルの入力も可能です。`in a: Vec<Int>;` のような長さの省略はできません。
 
-3種類とも式を左から順に評価・出力し、項目間に空白を一つ入れます。`wt` は末尾に改行し、`wr` はそのまま続けて書けます。`wf` は改行後に標準出力をフラッシュします。`wt a, b;` は出力文の2引数で、タプルを作る場合は `wt (a, b);` です。
+`rd` は宣言済みの変数の型で `__read__` を呼び、結果を `:=` と同じ規則で結びます。括弧の引数と項目の読み込み順は `in` と同じです。
+
+出力文は3種類とも式を左から順に評価・出力し、項目間に空白を一つ入れます。`wt` は末尾に改行し、`wr` はそのまま続けて書けます。`wf` は改行後に標準出力をフラッシュします。`wt a, b;` は出力文の2引数で、タプルを作る場合は `wt (a, b);` です。
 
 ## 制御構文
 
