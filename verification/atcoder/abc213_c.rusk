@@ -1,0 +1,9 @@
+// C - Reorder Cards
+// https://atcoder.jp/contests/abc213/tasks/abc213_c
+// 行と列を独立に座標圧縮
+in h, w, n: Int, cells(n): Vec<(Int, Int)>;
+let rows := Compress(cells.map((cell: (Int, Int)) => cell[0]).to_vec());
+let columns := Compress(cells.map((cell: (Int, Int)) => cell[1]).to_vec());
+for (row, column) in cells {
+    wt rows.id(row) + 1, columns.id(column) + 1;
+}

@@ -155,6 +155,9 @@ fn algorithm_examples_include_the_required_libraries() {
             ("", "7 Yes\n0 1 2\n2\n7 0 1\n"),
             ("", "5 3 1 0 4 2\n1 3 0 0 2\n"),
             ("", "3 3\n4 24 3\n"),
+            ("", "4 5\n3 6\n"),
+            ("", "1 0 1\n1 10 1 2\n"),
+            ("", "0 2 3 1\n3 2 1 0\n2 1 2\n"),
         ],
     );
 }

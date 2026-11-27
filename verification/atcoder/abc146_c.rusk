@@ -1,15 +1,6 @@
 // C - Buy an Integer
 // https://atcoder.jp/contests/abc146/tasks/abc146_c
-// 答えの二分探索
+// 単調述語の境界探索
 in a, b, x: Int;
-let low := 0;
-let high := 1000000001;
-while high - low > 1 {
-    let middle := (low + high) / 2;
-    if a * middle + b * Str(middle).len() <= x {
-        low := middle;
-    } else {
-        high := middle;
-    }
-}
-wt low;
+let first_unaffordable := first_true(1, 1000000001, (n: Int) => a * n + b * Str(n).len() > x);
+wt first_unaffordable - 1;

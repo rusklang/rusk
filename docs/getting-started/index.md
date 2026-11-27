@@ -7,7 +7,7 @@ RuskはソースをC++20へ変換する処理系です。生成したC++のコ�
 [GitHub Releases](https://github.com/shogo314/rusk_c/releases)でγ版のLinux x86-64用バイナリを配布します。Ubuntu 22.04でビルドしています。次の例は空の作業ディレクトリで実行してください。
 
 ```bash
-version=0.0.1-gamma.2
+version=0.0.1-gamma.3
 archive="rusk-$version-x86_64-unknown-linux-gnu.tar.gz"
 url="https://github.com/shogo314/rusk_c/releases/download/v$version"
 curl -fLO "$url/$archive" &&
@@ -25,14 +25,14 @@ GitHub CLIで配布ファイルを取得することもできます。上の `ve
 gh release download "v$version" --repo shogo314/rusk_c --pattern "$archive" --pattern "$archive.sha256"
 ```
 
-版の表示は `rusk 0.0.1-gamma.2` です。新しいシェルでも使うには、シェルの設定で `~/.local/bin` を `PATH` に加えます。別のγ版を使うときは、その版を `version` に指定して同じ手順を実行します。
+版の表示は `rusk 0.0.1-gamma.3` です。新しいシェルでも使うには、シェルの設定で `~/.local/bin` を `PATH` に加えます。別のγ版を使うときは、その版を `version` に指定して同じ手順を実行します。
 
 ## ソースからビルドする
 
 Rust stableとGitを用意し、使いたい版のタグを指定します。
 
 ```bash
-git clone --branch v0.0.1-gamma.2 https://github.com/shogo314/rusk_c.git
+git clone --branch v0.0.1-gamma.3 https://github.com/shogo314/rusk_c.git
 cd rusk_c
 cargo install --path . --locked
 ```

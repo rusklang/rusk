@@ -1,0 +1,63 @@
+//! 構築時に昇順の番号を確定する座標圧縮です。
+
+/// 登録値に0始まりの番号を割り当てる座標圧縮表です。
+extern type<T> Compress {
+    depends: "__runtime_compress__",
+    cpp_name: "RuskCompress<{T}>",
+}
+
+/// 値をコピーし、全順序で同順位の値に同じ番号を割り当てます。
+extern fn Compress<T>(values: Vec<T>) -> Compress<T> {
+    code: "Obj<@{Compress<T>}> @{fn}(Obj<@{Vec<T>}> values, Loc loc) {\n    auto keys = @{boxed_call __copy__(Vec<T>)->Vec<T>}(values, loc);\n    @{boxed_call sort(Vec<T>)->Unit}(keys, loc);\n    const auto end = std::unique(keys->begin(), keys->end(), [&](const auto& a, const auto& b) {\n        return !@{value_call __total_less__(T,T)->Bool}(a, b, loc) && !@{value_call __total_less__(T,T)->Bool}(b, a, loc);\n    });\n    keys->erase(end, keys->end());\n    return make_obj<@{Compress<T>}>(@{Compress<T>}{std::move(keys)});\n}",
+}
+
+/// 番号の対応を保持する新しい表を返します。
+extern fn __copy__<T>(table: Compress<T>) -> Compress<T> {
+    code: "Obj<@{Compress<T>}> @{fn}(Obj<@{Compress<T>}> table, Loc) { return make_obj<@{Compress<T>}>(*table); }",
+}
+
+/// 同じ型の別の表で対応を置き換えます。
+extern fn __assign__<T>(table: Compress<T>, source: Compress<T>) -> Unit {
+    code: "void @{fn}(Obj<@{Compress<T>}> table, Obj<@{Compress<T>}> source, Loc) { *table = *source; }",
+}
+
+/// 異なる登録値の個数です。
+extern fn len<T>(table: Compress<T>) -> Int {
+    effects: "checked_read_fresh",
+    code: "Obj<std::int64_t> @{fn}(Obj<@{Compress<T>}> table, Loc loc) { return make_obj<std::int64_t>(checked_int(table->values->size(), loc)); }",
+}
+
+/// 登録値が空かどうかを返します。
+fn is_empty<T>(table: Compress<T>) -> Bool {
+    return table.len() == 0;
+}
+
+/// 登録値の番号を返します。未登録の値は実行時エラーです。
+extern fn id<T>(table: Compress<T>, key: T) -> Int {
+    code: "Obj<std::int64_t> @{fn}(Obj<@{Compress<T>}> table, Obj<@{T}> key, Loc loc) {\n    const auto keys = table->values;\n    const auto less = [&](const auto& a, const auto& b) {\n        return @{value_call __total_less__(T,T)->Bool}(a, b, loc);\n    };\n    const auto i = rusk_compress_boundary(*keys, key, false, less);\n    if (i == keys->size() || less(key, (*keys)[i])) fail(loc, \"value is not registered in Compress\");\n    return make_obj<std::int64_t>(checked_int(i, loc));\n}",
+}
+
+/// 登録値の番号を入力順に並べた新しい配列を返します。
+fn ids<T>(table: Compress<T>, values: Vec<T>) -> Vec<Int> {
+    let snapshot = table;
+    let result: Vec<Int> := [];
+    for value in values {
+        result.push_back(snapshot.id(value));
+    }
+    return result;
+}
+
+/// 指定値より小さい登録値の個数を返します。
+extern fn bisect_left<T>(table: Compress<T>, key: T) -> Int {
+    code: "Obj<std::int64_t> @{fn}(Obj<@{Compress<T>}> table, Obj<@{T}> key, Loc loc) {\n    const auto keys = table->values;\n    const auto i = rusk_compress_boundary(*keys, key, false, [&](const auto& a, const auto& b) {\n        return @{value_call __total_less__(T,T)->Bool}(a, b, loc);\n    });\n    return make_obj<std::int64_t>(checked_int(i, loc));\n}",
+}
+
+/// 指定値以下の登録値の個数を返します。
+extern fn bisect_right<T>(table: Compress<T>, key: T) -> Int {
+    code: "Obj<std::int64_t> @{fn}(Obj<@{Compress<T>}> table, Obj<@{T}> key, Loc loc) {\n    const auto keys = table->values;\n    const auto i = rusk_compress_boundary(*keys, key, true, [&](const auto& a, const auto& b) {\n        return @{value_call __total_less__(T,T)->Bool}(a, b, loc);\n    });\n    return make_obj<std::int64_t>(checked_int(i, loc));\n}",
+}
+
+/// 番号に対応する値のコピーを返します。範囲外は実行時エラーです。
+extern fn __getitem__<T>(table: Compress<T>, index: Int) -> T {
+    code: "Obj<@{T}> @{fn}(Obj<@{Compress<T>}> table, Obj<std::int64_t> index, Loc loc) {\n    const auto keys = table->values;\n    if (*index < 0) fail(loc, \"array index out of range\");\n    const auto key = (*keys)[checked_index(keys->size(), *index, loc)];\n    return @{boxed_call __copy__(T)->T}(key, loc);\n}",
+}

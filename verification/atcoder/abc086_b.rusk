@@ -1,10 +1,7 @@
 // B - 1 21
 // https://atcoder.jp/contests/abc086/tasks/abc086_b
-// 整数の平方
+// 整数平方根
 in a, b: Str;
 let value := Int(a + b);
-let root := 0;
-while root * root < value {
-    root += 1;
-}
+let root := isqrt(value);
 wt root * root == value;

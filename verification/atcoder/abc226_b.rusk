@@ -9,10 +9,4 @@ for i in 0 .. n {
     sequences.push_back(row);
 }
 sequences.sort();
-let distinct := 1;
-for i in 1 .. n {
-    if sequences[i] != sequences[i - 1] {
-        distinct += 1;
-    }
-}
-wt distinct;
+wt sequences.unique();

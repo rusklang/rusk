@@ -695,3 +695,127 @@ fn algorithms_and_structures_reject_invalid_inputs() {
         assert!(stderr.contains(diagnostic), "{source}: {stderr}");
     }
 }
+
+#[test]
+fn contest_integer_and_permutation_helpers_cover_boundaries() {
+    support::assert_output(
+        r#"
+        in low, high: Int;
+        wt ceil_div(-7, 3), ceil_div(7, -3), ceil_div(-7, -3), ceil_div(high, 2);
+        wt ceil_div(low, low), popcount(13), popcount(low), popcount(-1);
+        wt trailing_zeros(0), trailing_zeros(-8), trailing_zeros(low);
+        let a := [40, 10, 40];
+        let p := argsort(a);
+        wt p, a, inverse_permutation(p), inverse_permutation([]).len();
+        "#,
+        "-9223372036854775808 9223372036854775807",
+        "-2 -2 3 4611686018427387904\n1 3 1 64\n64 3 63\n1 0 2 40 10 40 1 0 2 0\n",
+    );
+}
+
+#[test]
+fn contest_tables_preserve_their_order_and_own_their_results() {
+    support::assert_output(
+        r#"
+        let keys := [40, 10, 40];
+        let c := Compress(keys);
+        keys[1] = 60;
+        let result := c[0];
+        result = 99;
+        let empty := Compress::<Int>([]);
+        wt c.ids([40, 10, 40]), c[0], c.id(40), c.bisect_left(30), c.bisect_right(40);
+        readonly let view := empty;
+        wt view.len(), view.is_empty(), empty.bisect_left(30), empty.ids([]).len();
+        let strings := Compress(["z", "a", "z"]);
+        wt strings[1], strings.ids(["a", "z"]);
+        let sieve := PrimeSieve(100);
+        wt sieve.is_prime(97), sieve.is_prime(100), PrimeSieve(0).is_prime(0), PrimeSieve(1).is_prime(1);
+        wt sieve.factorize(1).len(), sieve.factorize(72);
+        let divisors := sieve.divisors(12);
+        divisors[0] = 99;
+        wt sieve.divisors(1), sieve.divisors(12);
+        let edges := [(0, 2), (0, 1), (2, 3)];
+        let tree := RootedTree(4, edges, 0);
+        edges[0][1] = 3;
+        let order := tree.postorder();
+        order[0] = 2;
+        wt tree.preorder(), tree.postorder(), tree.children(0);
+        wt tree.parent(0).is_none(), tree.parent(3)?!, tree.depth(3);
+        wt RootedTree(1, [], 0).children(0).len();
+        "#,
+        "",
+        "1 0 1 10 1 1 2\n0 Yes 0 0\nz 0 1\nYes No No No\n0 2 3 3 2\n1 1 2 3 4 6 12\n0 2 3 1 3 2 1 0 2 1\nYes 2 2\n0\n",
+    );
+}
+
+#[test]
+fn modint_mixes_with_int_and_combinations_return_detached_values() {
+    support::assert_output(
+        r#"
+        let dp := [ModInt::<7>(); 2];
+        let alias := dp[0];
+        let detached = alias;
+        dp[0] += 1;
+        dp[1] += 10;
+        wt dp, alias, detached, dp[1] - 5, 1 - dp[1], 8 * dp[1], dp[1] * -1;
+        wt -dp[1], dp[1] / 2, 6 / dp[1], dp[1].pow(3), dp[1] ** 3, dp[1].inv();
+        wt ModInt::<12>(5).inv(), ModInt::<7>(-8).value();
+        wt ModInt::<9223372036854775807>(-1) * 9223372036854775806;
+        let table := Combinations::<7>(5);
+        let chosen := table.choose(5, 2);
+        chosen += 1;
+        wt chosen, table.choose(5, 2), table.permute(5, 2), table.choose(5, -1),
+           table.choose(5, 6), table.choose(0, 0), Combinations::<2>(0).permute(0, 0);
+        "#,
+        "",
+        "1 3 1 0 5 5 3 4\n4 5 2 6 6 5\n5 6\n1\n4 3 6 0 0 1 1\n",
+    );
+    let out = Case::new("wt ModInt::<7>(1) + ModInt::<11>(1);").compile();
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("__add__"));
+}
+
+#[test]
+fn contest_helpers_report_invalid_arguments() {
+    use std::fmt::Write as _;
+
+    let scenarios = [
+        ("wt ceil_div(9, 0);", "division by zero"),
+        ("in low: Int; wt ceil_div(low, -1);", "integer overflow"),
+        ("wt inverse_permutation([0, 0]);", "assertion failed"),
+        ("wt inverse_permutation([-1]);", "assertion failed"),
+        ("wt Compress([10]).id(9);", "not registered"),
+        ("wt Compress([10])[1];", "index out of range"),
+        ("wt Compress([10])[-1];", "index out of range"),
+        ("wt RootedTree(1, [], 0).depth(-1);", "assertion failed"),
+        ("wt PrimeSieve(7).factorize(0);", "assertion failed"),
+        ("wt PrimeSieve(7).is_prime(8);", "assertion failed"),
+        (
+            "RootedTree(4, [(0, 1), (1, 2), (2, 0)], 0);",
+            "assertion failed",
+        ),
+        ("wt ModInt::<0>(1);", "modulus must be greater than one"),
+        ("wt ModInt::<12>(6).inv();", "assertion failed"),
+        ("wt Combinations::<8>(5).choose(5, 2);", "assertion failed"),
+        ("wt Combinations::<7>(5).choose(6, 2);", "assertion failed"),
+    ];
+    let mut program = String::from("in scenario: Int;\n");
+    for (i, (source, _)) in scenarios.iter().enumerate() {
+        writeln!(program, "if scenario == {i} {{ {source} }}").unwrap();
+    }
+    let case = Case::new(&program);
+    for (i, (source, diagnostic)) in scenarios.into_iter().enumerate() {
+        let input = format!("{i} -9223372036854775808\n");
+        let out = if i == 0 {
+            case.run(&input)
+        } else {
+            case.execute(&input)
+        };
+        assert_eq!(out.status.code(), Some(1), "{source}");
+        let message = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            message.contains("main.rusk:") && message.contains(diagnostic),
+            "{source}: {message}"
+        );
+    }
+}

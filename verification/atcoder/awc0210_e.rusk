@@ -1,43 +1,24 @@
 // E - Relief Stations Supporting from Two Directions
 // https://atcoder.jp/contests/awc0210/tasks/awc0210_e
 in n: Int, cost(n): Vec<Int>;
-let graph: Vec<Vec<Int>> := [[]; n];
+let edges: Vec<(Int, Int)> := [];
 for i in 1 .. n {
     in u, v: Int;
-    u -= 1;
-    v -= 1;
-    graph[u].push_back(v);
-    graph[v].push_back(u);
+    edges.push_back((u - 1, v - 1));
 }
-
-// 親を先に並べてから、逆順で各部分木の最小費用を求める。
-let parent := [-1; n];
-let order := [0];
-for i in 0 .. n {
-    let v := order[i];
-    for child in graph[v] {
-        if child != parent[v] {
-            parent[child] := v;
-            order.push_back(child);
-        }
-    }
-}
-order.reverse();
+let tree := RootedTree(n, edges, 0);
 
 let infinity := cost.sum() + 1;
 let station := [0; n];
 // v に置かないとき、親に救護所があれば子に1か所、なければ子に2か所必要。
 let needs_one := [0; n];
 let needs_two := [0; n];
-for v in order {
+for v in tree.postorder() {
     let build = cost[v];
     let base := 0;
     let first := infinity;
     let second := infinity;
-    for child in graph[v] {
-        if child == parent[v] {
-            continue;
-        }
+    for child in tree.children(v) {
         build += min(station[child], needs_one[child]);
         let cheapest := min(station[child], needs_two[child]);
         base += cheapest;

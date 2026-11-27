@@ -18,3 +18,19 @@ extern fn __bitxor__(a: Int, b: Int) -> Int {
     cpp_name: "rusk_bitxor_int",
     code: "Obj<std::int64_t> rusk_bitxor_int(Obj<std::int64_t> a, Obj<std::int64_t> b, Loc) { return make_obj<std::int64_t>(*a ^ *b); }",
 }
+
+/// Intの64ビット表現で立っているビットの個数を返します。
+extern fn popcount(x: Int) -> Int {
+    cpp_name: "rusk_std_popcount",
+    lower: "std::popcount(static_cast<std::uint64_t>(*$0))",
+    code: "Obj<std::int64_t> rusk_std_popcount(Obj<std::int64_t> x, Loc) { return make_obj<std::int64_t>(std::popcount(static_cast<std::uint64_t>(*x))); }",
+    effects: "read_fresh",
+}
+
+/// Intの下位から連続する0ビットを数えます。0には64を返します。
+extern fn trailing_zeros(x: Int) -> Int {
+    cpp_name: "rusk_std_trailing_zeros",
+    lower: "std::countr_zero(static_cast<std::uint64_t>(*$0))",
+    code: "Obj<std::int64_t> rusk_std_trailing_zeros(Obj<std::int64_t> x, Loc) { return make_obj<std::int64_t>(std::countr_zero(static_cast<std::uint64_t>(*x))); }",
+    effects: "read_fresh",
+}

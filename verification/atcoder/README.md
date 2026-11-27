@@ -1,8 +1,8 @@
 # AtCoder の解答例
 
-Ruskの実装済み機能で解いた105問です。公式問題ページを確認し、各問題の制約に対応する解法を書いています。AtCoderへの提出・AC確認は行っていません。
+Ruskの実装済み機能で解いた108問です。公式問題ページを確認し、各問題の制約に対応する解法を書いています。AtCoderへの提出・AC確認は行っていません。
 
-問題文そのものは収録せず、リンクと自作の解答、公式の入出力サンプル（`samples.json`）を置いています。テストは各解答をC++20に変換してコンパイルし、すべての公式サンプル304件で出力トークンを照合します。サンプル一致は全入力での正しさや制限時間内の実行を保証しません。
+問題文そのものは収録せず、リンクと自作の解答、公式の入出力サンプル（`samples.json`）を置いています。テストは各解答をC++20に変換してコンパイルし、すべての公式サンプル311件で出力トークンを照合します。サンプル一致は全入力での正しさや制限時間内の実行を保証しません。
 
 全テストの共通入口は `python3 tools/test.py`、E2EとAtCoderサンプルを含む手元の確認は `python3 tools/test.py --suite local` です。AtCoderだけ・問題単位の実行は次のコマンドで行えます。
 
@@ -24,13 +24,13 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC079 B](https://atcoder.jp/contests/abc079/tasks/abc079_b) | B - Lucas Number | 漸化式 | [abc079_b.rusk](abc079_b.rusk) | 2 |
 | [ABC080 B](https://atcoder.jp/contests/abc080/tasks/abc080_b) | B - Harshad Number | 桁の和 | [abc080_b.rusk](abc080_b.rusk) | 3 |
 | [ABC081 A](https://atcoder.jp/contests/abc081/tasks/abc081_a) | A - Placing Marbles | 文字の計数 | [abc081_a.rusk](abc081_a.rusk) | 2 |
-| [ABC081 B](https://atcoder.jp/contests/abc081/tasks/abc081_b) | B - Shift only | 整数の反復除算 | [abc081_b.rusk](abc081_b.rusk) | 3 |
+| [ABC081 B](https://atcoder.jp/contests/abc081/tasks/abc081_b) | B - Shift only | 末尾ゼロ数の最小値 | [abc081_b.rusk](abc081_b.rusk) | 3 |
 | [ABC083 B](https://atcoder.jp/contests/abc083/tasks/abc083_b) | B - Some Sums | 関数と桁の和 | [abc083_b.rusk](abc083_b.rusk) | 3 |
 | [ABC084 B](https://atcoder.jp/contests/abc084/tasks/abc084_b) | B - Postal Code | 文字の検査 | [abc084_b.rusk](abc084_b.rusk) | 3 |
 | [ABC085 A](https://atcoder.jp/contests/abc085/tasks/abc085_a) | A - Already 2018 | 文字の更新 | [abc085_a.rusk](abc085_a.rusk) | 2 |
 | [ABC085 B](https://atcoder.jp/contests/abc085/tasks/abc085_b) | B - Kagami Mochi | ソートと重複除去 | [abc085_b.rusk](abc085_b.rusk) | 3 |
 | [ABC086 A](https://atcoder.jp/contests/abc086/tasks/abc086_a) | A - Product | 偶奇の判定 | [abc086_a.rusk](abc086_a.rusk) | 2 |
-| [ABC086 B](https://atcoder.jp/contests/abc086/tasks/abc086_b) | B - 1 21 | 整数の平方 | [abc086_b.rusk](abc086_b.rusk) | 3 |
+| [ABC086 B](https://atcoder.jp/contests/abc086/tasks/abc086_b) | B - 1 21 | 整数平方根 | [abc086_b.rusk](abc086_b.rusk) | 3 |
 | [ABC087 A](https://atcoder.jp/contests/abc087/tasks/abc087_a) | A - Buying Sweets | 剰余 | [abc087_a.rusk](abc087_a.rusk) | 4 |
 | [ABC087 B](https://atcoder.jp/contests/abc087/tasks/abc087_b) | B - Coins | 三重ループの全探索 | [abc087_b.rusk](abc087_b.rusk) | 3 |
 | [ABC088 A](https://atcoder.jp/contests/abc088/tasks/abc088_a) | A - Infinite Coins | 剰余と比較 | [abc088_a.rusk](abc088_a.rusk) | 3 |
@@ -48,15 +48,17 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC100 B](https://atcoder.jp/contests/abc100/tasks/abc100_b) | B - Ringo's Favorite Numbers | 整数演算 | [abc100_b.rusk](abc100_b.rusk) | 3 |
 | [ABC111 B](https://atcoder.jp/contests/abc111/tasks/abc111_b) | B - AtCoder Beginner Contest 111 | 整数の切り上げ | [abc111_b.rusk](abc111_b.rusk) | 3 |
 | [ABC125 A](https://atcoder.jp/contests/abc125/tasks/abc125_a) | A - Biscuit Generator | 整数除算 | [abc125_a.rusk](abc125_a.rusk) | 3 |
+| [ABC132 D](https://atcoder.jp/contests/abc132/tasks/abc132_d) | D - Blue and Red Balls | 組合せ表とModInt | [abc132_d.rusk](abc132_d.rusk) | 2 |
 | [ABC134 C](https://atcoder.jp/contests/abc134/tasks/abc134_c) | C - Exception Handling | ソートと最大値 | [abc134_c.rusk](abc134_c.rusk) | 2 |
 | [ABC136 B](https://atcoder.jp/contests/abc136/tasks/abc136_b) | B - Uneven Numbers | 桁数の計数 | [abc136_b.rusk](abc136_b.rusk) | 3 |
 | [ABC143 D](https://atcoder.jp/contests/abc143/tasks/abc143_d) | D - Triangles | ソートと尺取り法 | [abc143_d.rusk](abc143_d.rusk) | 3 |
-| [ABC146 C](https://atcoder.jp/contests/abc146/tasks/abc146_c) | C - Buy an Integer | 答えの二分探索 | [abc146_c.rusk](abc146_c.rusk) | 4 |
+| [ABC146 C](https://atcoder.jp/contests/abc146/tasks/abc146_c) | C - Buy an Integer | 単調述語の境界探索 | [abc146_c.rusk](abc146_c.rusk) | 4 |
 | [ABC163 B](https://atcoder.jp/contests/abc163/tasks/abc163_b) | B - Homework | 配列の合計 | [abc163_b.rusk](abc163_b.rusk) | 4 |
 | [ABC163 C](https://atcoder.jp/contests/abc163/tasks/abc163_c) | C - management | 頻度配列 | [abc163_c.rusk](abc163_c.rusk) | 3 |
-| [ABC174 E](https://atcoder.jp/contests/abc174/tasks/abc174_e) | E - Logs | 答えの二分探索 | [abc174_e.rusk](abc174_e.rusk) | 3 |
+| [ABC174 E](https://atcoder.jp/contests/abc174/tasks/abc174_e) | E - Logs | 切り上げ除算と境界探索 | [abc174_e.rusk](abc174_e.rusk) | 3 |
 | [ABC175 B](https://atcoder.jp/contests/abc175/tasks/abc175_b) | B - Making Triangle | 三重ループの全探索 | [abc175_b.rusk](abc175_b.rusk) | 4 |
 | [ABC176 B](https://atcoder.jp/contests/abc176/tasks/abc176_b) | B - Multiple of 9 | 大きな整数の桁の和 | [abc176_b.rusk](abc176_b.rusk) | 3 |
+| [ABC177 E](https://atcoder.jp/contests/abc177/tasks/abc177_e) | E - Coprime | 素数の篩・素因数分解・gcd | [abc177_e.rusk](abc177_e.rusk) | 3 |
 | [ABC178 E](https://atcoder.jp/contests/abc178/tasks/abc178_e) | E - Dist Max | 座標変換と最大最小 | [abc178_e.rusk](abc178_e.rusk) | 2 |
 | [ABC179 B](https://atcoder.jp/contests/abc179/tasks/abc179_b) | B - Go to Jail | 連続区間の計数 | [abc179_b.rusk](abc179_b.rusk) | 3 |
 | [ABC179 C](https://atcoder.jp/contests/abc179/tasks/abc179_c) | C - A x B + C | 商による数え上げ | [abc179_c.rusk](abc179_c.rusk) | 3 |
@@ -68,7 +70,7 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC187 B](https://atcoder.jp/contests/abc187/tasks/abc187_b) | B - Gentle Pairs | 整数での傾き判定 | [abc187_b.rusk](abc187_b.rusk) | 3 |
 | [ABC188 B](https://atcoder.jp/contests/abc188/tasks/abc188_b) | B - Orthogonality | 内積 | [abc188_b.rusk](abc188_b.rusk) | 3 |
 | [ABC190 B](https://atcoder.jp/contests/abc190/tasks/abc190_b) | B - Magic 3 | 条件の判定 | [abc190_b.rusk](abc190_b.rusk) | 3 |
-| [ABC191 B](https://atcoder.jp/contests/abc191/tasks/abc191_b) | B - Remove It | 配列の抽出 | [abc191_b.rusk](abc191_b.rusk) | 2 |
+| [ABC191 B](https://atcoder.jp/contests/abc191/tasks/abc191_b) | B - Remove It | filter による抽出 | [abc191_b.rusk](abc191_b.rusk) | 2 |
 | [ABC192 B](https://atcoder.jp/contests/abc192/tasks/abc192_b) | B - uNrEaDaBlE sTrInG | 文字の検査 | [abc192_b.rusk](abc192_b.rusk) | 3 |
 | [ABC193 B](https://atcoder.jp/contests/abc193/tasks/abc193_b) | B - Play Snuke | 条件付き最小値 | [abc193_b.rusk](abc193_b.rusk) | 3 |
 | [ABC194 B](https://atcoder.jp/contests/abc194/tasks/abc194_b) | B - Job Assignment | 割り当ての全探索 | [abc194_b.rusk](abc194_b.rusk) | 2 |
@@ -82,7 +84,8 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC206 C](https://atcoder.jp/contests/abc206/tasks/abc206_c) | C - Swappable | ソートと同値区間 | [abc206_c.rusk](abc206_c.rusk) | 3 |
 | [ABC208 B](https://atcoder.jp/contests/abc208/tasks/abc208_b) | B - Factorial Yen Coin | 階乗と貪欲法 | [abc208_b.rusk](abc208_b.rusk) | 3 |
 | [ABC211 B](https://atcoder.jp/contests/abc211/tasks/abc211_b) | B - Cycle Hit | 配列の検索 | [abc211_b.rusk](abc211_b.rusk) | 2 |
-| [ABC213 B](https://atcoder.jp/contests/abc213/tasks/abc213_b) | B - Booby Prize | ソートと元の位置 | [abc213_b.rusk](abc213_b.rusk) | 2 |
+| [ABC213 B](https://atcoder.jp/contests/abc213/tasks/abc213_b) | B - Booby Prize | argsort による元の添字の取得 | [abc213_b.rusk](abc213_b.rusk) | 2 |
+| [ABC213 C](https://atcoder.jp/contests/abc213/tasks/abc213_c) | C - Reorder Cards | 行と列を独立に座標圧縮 | [abc213_c.rusk](abc213_c.rusk) | 2 |
 | [ABC214 B](https://atcoder.jp/contests/abc214/tasks/abc214_b) | B - How many? | 三重ループの全探索 | [abc214_b.rusk](abc214_b.rusk) | 4 |
 | [ABC215 B](https://atcoder.jp/contests/abc215/tasks/abc215_b) | B - log2(N) | 整数の対数 | [abc215_b.rusk](abc215_b.rusk) | 3 |
 | [ABC217 B](https://atcoder.jp/contests/abc217/tasks/abc217_b) | B - AtCoder Quiz | 配列の検索 | [abc217_b.rusk](abc217_b.rusk) | 2 |
@@ -98,7 +101,7 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC237 C](https://atcoder.jp/contests/abc237/tasks/abc237_c) | C - kasaka | 両端からの走査 | [abc237_c.rusk](abc237_c.rusk) | 3 |
 | [ABC238 B](https://atcoder.jp/contests/abc238/tasks/abc238_b) | B - Pizza | 角度の累積とソート | [abc238_b.rusk](abc238_b.rusk) | 3 |
 | [ABC239 B](https://atcoder.jp/contests/abc239/tasks/abc239_b) | B - Integer Division | 負数の整数除算 | [abc239_b.rusk](abc239_b.rusk) | 5 |
-| [ABC240 C](https://atcoder.jp/contests/abc240/tasks/abc240_c) | C - Jumping Takahashi | 到達可能性のDP | [abc240_c.rusk](abc240_c.rusk) | 3 |
+| [ABC240 C](https://atcoder.jp/contests/abc240/tasks/abc240_c) | C - Jumping Takahashi | ビット列による到達可能性のDP | [abc240_c.rusk](abc240_c.rusk) | 3 |
 | [ABC241 B](https://atcoder.jp/contests/abc241/tasks/abc241_b) | B - Pasta | ソートと二つのポインター | [abc241_b.rusk](abc241_b.rusk) | 3 |
 | [ABC244 B](https://atcoder.jp/contests/abc244/tasks/abc244_b) | B - Go Straight and Turn Right | 方向とシミュレーション | [abc244_b.rusk](abc244_b.rusk) | 2 |
 | [ABC248 B](https://atcoder.jp/contests/abc248/tasks/abc248_b) | B - Slimes | 乗算の反復 | [abc248_b.rusk](abc248_b.rusk) | 3 |

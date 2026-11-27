@@ -17,6 +17,7 @@
 | map・filter、集計、短絡探索、キー・比較関数付きソート、PriorityQueue・SegTree | [関数を使う操作とデータ構造](algorithms.md) |
 | 剰余累乗・素数判定・Z-algorithm・LCS・グリッドBFS | [分野別アルゴリズム](algorithms.md#migrated-algorithms) |
 | グラフ・Suffix Array・LCP配列・数論 | [グラフアルゴリズム](algorithms.md#graph-algorithms)・[Suffix Array と LCP 配列](algorithms.md#suffix-array)・[数論](algorithms.md#number-theory) |
+| ModInt・組合せ・座標圧縮・素数の篩・根付き木 | [剰余整数と組合せ](algorithms.md#modint)・[座標圧縮](algorithms.md#coordinate-compression)・[素数の篩](algorithms.md#prime-sieve)・[根付き木](algorithms.md#rooted-tree) |
 | Union-Find、Fenwick Tree、区間和セグメント木、遅延・永続セグメント木 | [Ruskで記述したデータ構造](data-structures.md) |
 
 ## 型から探す

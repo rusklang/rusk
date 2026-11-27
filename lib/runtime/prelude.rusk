@@ -48,3 +48,15 @@ extern symbol __runtime_persistent_segment_tree__ {
     code_file: "persistent_segment_tree.hpp",
     depends: "__core__",
 }
+
+extern symbol __runtime_compress__ {
+    optional: "true",
+    code_file: "compress.hpp",
+    depends: "__runtime_collections__",
+}
+
+extern symbol __runtime_modint__ {
+    optional: "true",
+    code_file: "modint.hpp",
+    depends: "__core__",
+}

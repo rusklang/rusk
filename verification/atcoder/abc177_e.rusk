@@ -1,0 +1,30 @@
+// E - Coprime
+// https://atcoder.jp/contests/abc177/tasks/abc177_e
+// 素因数の重複と全体の最大公約数
+in n: Int, values(n): Vec<Int>;
+let limit := values.max()?!;
+let sieve := PrimeSieve(limit);
+let seen := BitVec(limit + 1, false);
+let pairwise := true;
+for value in values {
+    for (prime, _) in sieve.factorize(value) {
+        if seen[prime] {
+            pairwise = false;
+            break;
+        }
+        seen.set(prime, true);
+    }
+    if !pairwise {
+        break;
+    }
+}
+if pairwise {
+    wt "pairwise coprime";
+} else {
+    let common := values.fold(0, gcd);
+    wt if common == 1 {
+        "setwise coprime"
+    } else {
+        "not coprime"
+    };
+}

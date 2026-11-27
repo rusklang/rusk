@@ -76,3 +76,11 @@ fn isqrt(n: Int) -> Int {
     }
     return low;
 }
+
+/// a / b を正の無限大へ丸めます。ゼロ除算とIntの範囲外は実行時エラーです。
+extern fn ceil_div(a: Int, b: Int) -> Int {
+    cpp_name: "rusk_std_ceil_div",
+    lower: "rusk_ceil_div_int(*$0, *$1, $loc)",
+    code: "Obj<std::int64_t> rusk_std_ceil_div(Obj<std::int64_t> a, Obj<std::int64_t> b, Loc loc) { return make_obj<std::int64_t>(rusk_ceil_div_int(*a, *b, loc)); }",
+    effects: "checked_read_fresh",
+}

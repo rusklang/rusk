@@ -1,0 +1,69 @@
+//! 最小素因数の前計算と、表を使った整数の分解です。
+
+/// 上限までの最小素因数の表です。
+struct PrimeSieve {
+    /// 最小素因数の内部表です。直接変更しないでください。
+    smallest_prime: IntArray;
+}
+
+/// 0以上のlimitを含む範囲について、線形篩で前計算します。
+fn PrimeSieve(limit: Int) -> PrimeSieve {
+    assert(limit >= 0);
+    let smallest := IntArray(limit + 1, 0);
+    let primes := IntArray();
+    for n in 2 .. (limit + 1) {
+        if smallest[n] == 0 {
+            smallest.set(n, n);
+            primes.push_back(n);
+        }
+        for prime in primes {
+            if prime > smallest[n] || prime > limit / n {
+                break;
+            }
+            smallest.set(n * prime, prime);
+        }
+    }
+    return PrimeSieve {
+        smallest_prime: smallest
+    };
+}
+
+/// 表の範囲内で素数かどうかをO(1)で判定します。
+fn is_prime(sieve: PrimeSieve, n: Int) -> Bool {
+    assert(0 <= n && n < sieve.smallest_prime.len());
+    return n >= 2 && sieve.smallest_prime[n] == n;
+}
+
+/// 正の整数の素因数と指数を昇順に返します。1には空配列を返します。
+fn factorize(sieve: PrimeSieve, n: Int) -> Vec<(Int, Int)> {
+    assert(1 <= n && n < sieve.smallest_prime.len());
+    let factors: Vec<(Int, Int)> := [];
+    let remaining = n;
+    while remaining > 1 {
+        let prime := sieve.smallest_prime.get(remaining);
+        let exponent := 0;
+        while remaining % prime == 0 {
+            remaining /= prime;
+            exponent += 1;
+        }
+        factors.push_back((prime, exponent));
+    }
+    return factors;
+}
+
+/// 正の約数を重複なく昇順に返します。
+fn divisors(sieve: PrimeSieve, n: Int) -> Vec<Int> {
+    let result := [1];
+    for (prime, exponent) in sieve.factorize(n) {
+        let count := result.len();
+        let power := 1;
+        for i in 0 .. exponent {
+            power *= prime;
+            for j in 0 .. count {
+                result.push_back(result[j] * power);
+            }
+        }
+    }
+    result.sort();
+    return result;
+}

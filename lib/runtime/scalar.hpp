@@ -78,3 +78,11 @@ template<class Iterator> std::int64_t rusk_range_next(const Obj<Iterator>& it, L
     ++it->next;
     return value;
 }
+
+inline std::int64_t rusk_ceil_div_int(std::int64_t a, std::int64_t b, Loc loc) {
+    if (b == 0) fail(loc, "division by zero");
+    const __int128 numerator = a, denominator = b;
+    const __int128 remainder = numerator % denominator;
+    const bool round_up = remainder != 0 && (remainder < 0) == (denominator < 0);
+    return checked_int(numerator / denominator + round_up, loc);
+}

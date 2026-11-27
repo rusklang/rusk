@@ -108,3 +108,31 @@ fn __copy__<T>(it: Permutations<T>) -> Permutations<T> {
         busy: false
     };
 }
+
+/// 全順序で値を並べたときの元の添字を返します。同順位は元の順序を保ちます。
+fn argsort<T>(values: Vec<T>) -> Vec<Int> {
+    let indices := (0 .. values.len()).to_vec();
+    let version := __sequence_version__(values);
+    sort_by_comp(
+        indices,
+        (left: Int, right: Int) => {
+            assert(__sequence_version__(values) == version);
+            let less := __total_less__(values[left], values[right]);
+            assert(__sequence_version__(values) == version);
+            less
+        }
+    );
+    return indices;
+}
+
+/// 0始まりの置換の逆置換を返します。重複や範囲外の値は実行時エラーです。
+fn inverse_permutation(p: Vec<Int>) -> Vec<Int> {
+    let inverse := [-1; p.len()];
+    for i in 0 .. p.len() {
+        let target := p[i];
+        assert(0 <= target && target < p.len());
+        assert(inverse[target] == -1);
+        inverse[target] = i;
+    }
+    return inverse;
+}

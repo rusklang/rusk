@@ -1,6 +1,6 @@
 [package]
 name = "rusk"
-version = "0.0.1-gamma.2"
+version = "0.0.1-gamma.3"
 edition = "2024"
 build = "build.rs"
 repository = "https://github.com/shogo314/rusk_c"
