@@ -1,6 +1,6 @@
 # Rusk
 
-Ruskは競技プログラミング向けの言語です。Rustで実装した処理系がRuskのソースを単一のC++20ソースへ変換します。作者自身の書きやすさと、競技プログラミングで十分な実行速度を目指しています。このリポジトリはβ14の開発版です。現在の仕様と制限は文書に、これから取り組む範囲は[作業計画](docs/development/plan.md)に記載しています。
+Ruskは競技プログラミング向けの言語です。Rustで実装した処理系がRuskのソースを単一のC++20ソースへ変換します。作者自身の書きやすさと、競技プログラミングで十分な実行速度を目指しています。β17で言語と標準ライブラリの開発に区切りをつけ、γ版の開発をこのリポジトリで進めています。現在の仕様と制限は文書に、これから取り組む範囲は[作業計画](docs/development/plan.md)に記載しています。
 
 ## 試す
 
@@ -32,11 +32,11 @@ wt total;
 
 標準ライブラリは辞書・集合、遅延map/filter、集計・探索・ソートを備えます。追加のデータ構造にはUnion-Find、Fenwick Tree、セグメント木、優先度付きキューがあります。標準の操作はRusk関数またはC++へ接続する通常のextern宣言で記述し、型・関数の具体化と参照解決を共通の基盤で扱います。β12では遅延・永続セグメント木、巻き戻しUnion-Find、グラフ・文字列・数論のアルゴリズムを追加しました。
 
-再帰型と循環共有に対応します。循環を切る責任は利用者が持ちます。Int・Boolのコンパイル時の値引数と`readonly T`の型表記を扱えます。任意精度整数BigInt、直接格納するIntArray、ビット列、固定長配列、スライス、整列コンテナ、順列列挙も標準で使えます。名前付き・既定引数、一般のコンパイル時関数評価は未実装です。対応範囲は[機能と制限](docs/reference/status.md)、今後の方向性と未決定事項は[将来の方針](docs/future.md)を参照してください。
+再帰型と循環共有に対応します。循環を切る責任は利用者が持ちます。Int・Boolのコンパイル時の値引数と`readonly T`の型表記を扱えます。任意精度整数BigInt、直接格納するIntArray、ビット列、固定長配列、スライス、整列コンテナ、順列列挙も標準で使えます。関数には名前付き専用引数と既定値を指定できます。一般のコンパイル時関数評価は未実装です。対応範囲は[機能と制限](docs/reference/status.md)、今後の方向性と未決定事項は[将来の方針](docs/future.md)を参照してください。
 
 ## ドキュメント
 
-- [公開サイト](https://shogo314.github.io/rusk_b_17/)／[ドキュメントの入口](docs/index.md)
+- [公開サイト](https://shogo314.github.io/rusk_c/)／[ドキュメントの入口](docs/index.md)
 - [チュートリアル](docs/getting-started/tutorial.md)／[型の一覧](docs/reference/types.md)／[演算子](docs/reference/operators.md)／[言語リファレンス](docs/reference/index.md)／[標準ライブラリ](docs/library/index.md)
 - [ソースの整形](docs/getting-started/formatting.md)／[文書コメント](docs/development/doc-comments.md)
 - [開発ガイド](docs/development/index.md)／[変換パイプライン](docs/development/pipeline.md)／[externの規則](docs/development/extern.md)
