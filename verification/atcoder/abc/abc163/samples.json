@@ -1,0 +1,40 @@
+{
+  "abc163_b": {
+    "url": "https://atcoder.jp/contests/abc163/tasks/abc163_b",
+    "samples": [
+      {
+        "input": "41 2\n5 6\n",
+        "output": "30\n"
+      },
+      {
+        "input": "10 2\n5 6\n",
+        "output": "-1\n"
+      },
+      {
+        "input": "11 2\n5 6\n",
+        "output": "0\n"
+      },
+      {
+        "input": "314 15\n9 26 5 35 8 9 79 3 23 8 46 2 6 43 3\n",
+        "output": "9\n"
+      }
+    ]
+  },
+  "abc163_c": {
+    "url": "https://atcoder.jp/contests/abc163/tasks/abc163_c",
+    "samples": [
+      {
+        "input": "5\n1 1 2 2\n",
+        "output": "2\n2\n0\n0\n0\n"
+      },
+      {
+        "input": "10\n1 1 1 1 1 1 1 1 1\n",
+        "output": "9\n0\n0\n0\n0\n0\n0\n0\n0\n0\n"
+      },
+      {
+        "input": "7\n1 2 3 4 5 6\n",
+        "output": "1\n1\n1\n1\n1\n1\n0\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "abc228_b": {
+    "url": "https://atcoder.jp/contests/abc228/tasks/abc228_b",
+    "samples": [
+      {
+        "input": "4 2\n3 1 1 2\n",
+        "output": "3\n"
+      },
+      {
+        "input": "20 12\n7 11 10 1 7 20 14 2 17 3 2 5 19 20 8 14 18 2 10 10\n",
+        "output": "7\n"
+      }
+    ]
+  }
+}

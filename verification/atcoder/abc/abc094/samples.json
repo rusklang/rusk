@@ -1,0 +1,19 @@
+{
+  "abc094_b": {
+    "url": "https://atcoder.jp/contests/abc094/tasks/abc094_b",
+    "samples": [
+      {
+        "input": "5 3 3\n1 2 4\n",
+        "output": "1\n"
+      },
+      {
+        "input": "7 3 2\n4 5 6\n",
+        "output": "0\n"
+      },
+      {
+        "input": "10 7 5\n1 2 3 4 6 8 9\n",
+        "output": "3\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "abc125_a": {
+    "url": "https://atcoder.jp/contests/abc125/tasks/abc125_a",
+    "samples": [
+      {
+        "input": "3 5 7\n",
+        "output": "10\n"
+      },
+      {
+        "input": "3 2 9\n",
+        "output": "6\n"
+      },
+      {
+        "input": "20 20 19\n",
+        "output": "0\n"
+      }
+    ]
+  }
+}

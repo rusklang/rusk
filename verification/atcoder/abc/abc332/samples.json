@@ -1,0 +1,15 @@
+{
+  "abc332_b": {
+    "url": "https://atcoder.jp/contests/abc332/tasks/abc332_b",
+    "samples": [
+      {
+        "input": "5 300 500\n",
+        "output": "200 500\n"
+      },
+      {
+        "input": "5 100 200\n",
+        "output": "0 0\n"
+      }
+    ]
+  }
+}

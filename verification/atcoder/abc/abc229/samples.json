@@ -1,0 +1,15 @@
+{
+  "abc229_b": {
+    "url": "https://atcoder.jp/contests/abc229/tasks/abc229_b",
+    "samples": [
+      {
+        "input": "229 390\n",
+        "output": "Hard\n"
+      },
+      {
+        "input": "123456789 9876543210\n",
+        "output": "Easy\n"
+      }
+    ]
+  }
+}

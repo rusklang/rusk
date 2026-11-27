@@ -1,0 +1,15 @@
+{
+  "abc227_b": {
+    "url": "https://atcoder.jp/contests/abc227/tasks/abc227_b",
+    "samples": [
+      {
+        "input": "3\n10 20 39\n",
+        "output": "1\n"
+      },
+      {
+        "input": "5\n666 777 888 777 666\n",
+        "output": "3\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "abc111_b": {
+    "url": "https://atcoder.jp/contests/abc111/tasks/abc111_b",
+    "samples": [
+      {
+        "input": "111\n",
+        "output": "111\n"
+      },
+      {
+        "input": "112\n",
+        "output": "222\n"
+      },
+      {
+        "input": "750\n",
+        "output": "777\n"
+      }
+    ]
+  }
+}

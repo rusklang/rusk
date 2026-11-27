@@ -1,0 +1,40 @@
+{
+  "abc087_a": {
+    "url": "https://atcoder.jp/contests/abc087/tasks/abc087_a",
+    "samples": [
+      {
+        "input": "1234\n150\n100\n",
+        "output": "84\n"
+      },
+      {
+        "input": "1000\n108\n108\n",
+        "output": "28\n"
+      },
+      {
+        "input": "579\n123\n456\n",
+        "output": "0\n"
+      },
+      {
+        "input": "7477\n549\n593\n",
+        "output": "405\n"
+      }
+    ]
+  },
+  "abc087_b": {
+    "url": "https://atcoder.jp/contests/abc087/tasks/abc087_b",
+    "samples": [
+      {
+        "input": "2\n2\n2\n100\n",
+        "output": "2\n"
+      },
+      {
+        "input": "5\n1\n0\n150\n",
+        "output": "0\n"
+      },
+      {
+        "input": "30\n40\n50\n6000\n",
+        "output": "213\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "abc085_a": {
+    "url": "https://atcoder.jp/contests/abc085/tasks/abc085_a",
+    "samples": [
+      {
+        "input": "2017/01/07\n",
+        "output": "2018/01/07\n"
+      },
+      {
+        "input": "2017/01/31\n",
+        "output": "2018/01/31\n"
+      }
+    ]
+  },
+  "abc085_b": {
+    "url": "https://atcoder.jp/contests/abc085/tasks/abc085_b",
+    "samples": [
+      {
+        "input": "4\n10\n8\n8\n6\n",
+        "output": "3\n"
+      },
+      {
+        "input": "3\n15\n15\n15\n",
+        "output": "1\n"
+      },
+      {
+        "input": "7\n50\n30\n50\n100\n50\n80\n30\n",
+        "output": "4\n"
+      }
+    ]
+  }
+}

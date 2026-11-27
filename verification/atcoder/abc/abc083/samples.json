@@ -1,0 +1,19 @@
+{
+  "abc083_b": {
+    "url": "https://atcoder.jp/contests/abc083/tasks/abc083_b",
+    "samples": [
+      {
+        "input": "20 2 5\n",
+        "output": "84\n"
+      },
+      {
+        "input": "10 1 2\n",
+        "output": "13\n"
+      },
+      {
+        "input": "100 4 16\n",
+        "output": "4554\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "abc208_b": {
+    "url": "https://atcoder.jp/contests/abc208/tasks/abc208_b",
+    "samples": [
+      {
+        "input": "9\n",
+        "output": "3\n"
+      },
+      {
+        "input": "119\n",
+        "output": "10\n"
+      },
+      {
+        "input": "10000000\n",
+        "output": "24\n"
+      }
+    ]
+  }
+}

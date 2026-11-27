@@ -1,0 +1,32 @@
+{
+  "abc081_a": {
+    "url": "https://atcoder.jp/contests/abc081/tasks/abc081_a",
+    "samples": [
+      {
+        "input": "101\n",
+        "output": "2\n"
+      },
+      {
+        "input": "000\n",
+        "output": "0\n"
+      }
+    ]
+  },
+  "abc081_b": {
+    "url": "https://atcoder.jp/contests/abc081/tasks/abc081_b",
+    "samples": [
+      {
+        "input": "3\n8 12 40\n",
+        "output": "2\n"
+      },
+      {
+        "input": "4\n5 6 8 10\n",
+        "output": "0\n"
+      },
+      {
+        "input": "6\n382253568 723152896 37802240 379425024 404894720 471526144\n",
+        "output": "8\n"
+      }
+    ]
+  }
+}

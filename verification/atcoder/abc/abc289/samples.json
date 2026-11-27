@@ -1,0 +1,19 @@
+{
+  "abc289_b": {
+    "url": "https://atcoder.jp/contests/abc289/tasks/abc289_b",
+    "samples": [
+      {
+        "input": "5 3\n1 3 4\n",
+        "output": "2 1 5 4 3\n"
+      },
+      {
+        "input": "5 0\n",
+        "output": "1 2 3 4 5\n"
+      },
+      {
+        "input": "10 6\n1 2 3 7 8 9\n",
+        "output": "4 3 2 1 5 6 10 9 8 7\n"
+      }
+    ]
+  }
+}

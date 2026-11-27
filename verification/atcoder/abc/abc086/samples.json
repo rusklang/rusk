@@ -1,0 +1,32 @@
+{
+  "abc086_a": {
+    "url": "https://atcoder.jp/contests/abc086/tasks/abc086_a",
+    "samples": [
+      {
+        "input": "3 4\n",
+        "output": "Even\n"
+      },
+      {
+        "input": "1 21\n",
+        "output": "Odd\n"
+      }
+    ]
+  },
+  "abc086_b": {
+    "url": "https://atcoder.jp/contests/abc086/tasks/abc086_b",
+    "samples": [
+      {
+        "input": "1 21\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "100 100\n",
+        "output": "No\n"
+      },
+      {
+        "input": "12 10\n",
+        "output": "No\n"
+      }
+    ]
+  }
+}

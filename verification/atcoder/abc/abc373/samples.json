@@ -1,0 +1,28 @@
+{
+  "abc373_b": {
+    "url": "https://atcoder.jp/contests/abc373/tasks/abc373_b",
+    "samples": [
+      {
+        "input": "ABCDEFGHIJKLMNOPQRSTUVWXYZ\n",
+        "output": "25\n"
+      },
+      {
+        "input": "MGJYIZDKSBHPVENFLQURTCWOAX\n",
+        "output": "223\n"
+      }
+    ]
+  },
+  "abc373_c": {
+    "url": "https://atcoder.jp/contests/abc373/tasks/abc373_c",
+    "samples": [
+      {
+        "input": "2\n-1 5\n3 -7\n",
+        "output": "8\n"
+      },
+      {
+        "input": "6\n15 12 3 -13 -1 -19\n7 17 -13 -10 18 4\n",
+        "output": "33\n"
+      }
+    ]
+  }
+}

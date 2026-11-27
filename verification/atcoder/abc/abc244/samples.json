@@ -1,0 +1,15 @@
+{
+  "abc244_b": {
+    "url": "https://atcoder.jp/contests/abc244/tasks/abc244_b",
+    "samples": [
+      {
+        "input": "4\nSSRS\n",
+        "output": "2 -1\n"
+      },
+      {
+        "input": "20\nSRSRSSRSSSRSRRRRRSRR\n",
+        "output": "0 1\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "abc097_b": {
+    "url": "https://atcoder.jp/contests/abc097/tasks/abc097_b",
+    "samples": [
+      {
+        "input": "10\n",
+        "output": "9\n"
+      },
+      {
+        "input": "1\n",
+        "output": "1\n"
+      },
+      {
+        "input": "999\n",
+        "output": "961\n"
+      }
+    ]
+  }
+}

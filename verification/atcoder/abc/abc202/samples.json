@@ -1,0 +1,19 @@
+{
+  "abc202_b": {
+    "url": "https://atcoder.jp/contests/abc202/tasks/abc202_b",
+    "samples": [
+      {
+        "input": "0601889\n",
+        "output": "6881090\n"
+      },
+      {
+        "input": "86910\n",
+        "output": "01698\n"
+      },
+      {
+        "input": "01010\n",
+        "output": "01010\n"
+      }
+    ]
+  }
+}

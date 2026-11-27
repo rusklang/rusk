@@ -1,0 +1,32 @@
+{
+  "abc186_b": {
+    "url": "https://atcoder.jp/contests/abc186/tasks/abc186_b",
+    "samples": [
+      {
+        "input": "2 3\n2 2 3\n3 2 2\n",
+        "output": "2\n"
+      },
+      {
+        "input": "3 3\n99 99 99\n99 0 99\n99 99 99\n",
+        "output": "792\n"
+      },
+      {
+        "input": "3 2\n4 4\n4 4\n4 4\n",
+        "output": "0\n"
+      }
+    ]
+  },
+  "abc186_c": {
+    "url": "https://atcoder.jp/contests/abc186/tasks/abc186_c",
+    "samples": [
+      {
+        "input": "20\n",
+        "output": "17\n"
+      },
+      {
+        "input": "100000\n",
+        "output": "30555\n"
+      }
+    ]
+  }
+}

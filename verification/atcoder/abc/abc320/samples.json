@@ -1,0 +1,19 @@
+{
+  "abc320_b": {
+    "url": "https://atcoder.jp/contests/abc320/tasks/abc320_b",
+    "samples": [
+      {
+        "input": "TOYOTA\n",
+        "output": "5\n"
+      },
+      {
+        "input": "ABCDEFG\n",
+        "output": "1\n"
+      },
+      {
+        "input": "AAAAAAAAAA\n",
+        "output": "10\n"
+      }
+    ]
+  }
+}

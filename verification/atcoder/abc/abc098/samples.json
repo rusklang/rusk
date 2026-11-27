@@ -1,0 +1,19 @@
+{
+  "abc098_b": {
+    "url": "https://atcoder.jp/contests/abc098/tasks/abc098_b",
+    "samples": [
+      {
+        "input": "6\naabbca\n",
+        "output": "2\n"
+      },
+      {
+        "input": "10\naaaaaaaaaa\n",
+        "output": "1\n"
+      },
+      {
+        "input": "45\ntgxgdqkyjzhyputjjtllptdfxocrylqfqjynmfbfucbir\n",
+        "output": "9\n"
+      }
+    ]
+  }
+}

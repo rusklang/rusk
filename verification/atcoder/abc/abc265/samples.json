@@ -1,0 +1,15 @@
+{
+  "abc265_b": {
+    "url": "https://atcoder.jp/contests/abc265/tasks/abc265_b",
+    "samples": [
+      {
+        "input": "4 1 10\n5 7 5\n2 10\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "4 1 10\n10 7 5\n2 10\n",
+        "output": "No\n"
+      }
+    ]
+  }
+}

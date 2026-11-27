@@ -1,0 +1,15 @@
+{
+  "abc272_b": {
+    "url": "https://atcoder.jp/contests/abc272/tasks/abc272_b",
+    "samples": [
+      {
+        "input": "3 3\n2 1 2\n2 2 3\n2 1 3\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "4 2\n3 1 2 4\n3 2 3 4\n",
+        "output": "No\n"
+      }
+    ]
+  }
+}

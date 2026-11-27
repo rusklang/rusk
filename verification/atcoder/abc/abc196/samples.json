@@ -1,0 +1,19 @@
+{
+  "abc196_c": {
+    "url": "https://atcoder.jp/contests/abc196/tasks/abc196_c",
+    "samples": [
+      {
+        "input": "33\n",
+        "output": "3\n"
+      },
+      {
+        "input": "1333\n",
+        "output": "13\n"
+      },
+      {
+        "input": "10000000\n",
+        "output": "999\n"
+      }
+    ]
+  }
+}

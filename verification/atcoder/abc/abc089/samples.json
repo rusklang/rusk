@@ -1,0 +1,19 @@
+{
+  "abc089_b": {
+    "url": "https://atcoder.jp/contests/abc089/tasks/abc089_b",
+    "samples": [
+      {
+        "input": "6\nG W Y P Y W\n",
+        "output": "Four\n"
+      },
+      {
+        "input": "9\nG W W G P W P G G\n",
+        "output": "Three\n"
+      },
+      {
+        "input": "8\nP Y W G Y W Y Y\n",
+        "output": "Four\n"
+      }
+    ]
+  }
+}

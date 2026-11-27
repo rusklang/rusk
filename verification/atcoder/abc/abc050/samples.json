@@ -1,0 +1,15 @@
+{
+  "abc050_b": {
+    "url": "https://atcoder.jp/contests/abc050/tasks/abc050_b",
+    "samples": [
+      {
+        "input": "3\n2 1 4\n2\n1 1\n2 3\n",
+        "output": "6\n9\n"
+      },
+      {
+        "input": "5\n7 2 3 8 5\n3\n4 2\n1 7\n4 13\n",
+        "output": "19\n25\n30\n"
+      }
+    ]
+  }
+}

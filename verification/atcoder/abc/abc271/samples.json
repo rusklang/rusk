@@ -1,0 +1,15 @@
+{
+  "abc271_b": {
+    "url": "https://atcoder.jp/contests/abc271/tasks/abc271_b",
+    "samples": [
+      {
+        "input": "2 2\n3 1 4 7\n2 5 9\n1 3\n2 1\n",
+        "output": "7\n5\n"
+      },
+      {
+        "input": "3 4\n4 128 741 239 901\n2 1 1\n3 314 159 26535\n1 1\n2 2\n3 3\n1 4\n",
+        "output": "128\n1\n26535\n901\n"
+      }
+    ]
+  }
+}

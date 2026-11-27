@@ -1,0 +1,19 @@
+{
+  "abc192_b": {
+    "url": "https://atcoder.jp/contests/abc192/tasks/abc192_b",
+    "samples": [
+      {
+        "input": "dIfFiCuLt\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "eASY\n",
+        "output": "No\n"
+      },
+      {
+        "input": "a\n",
+        "output": "Yes\n"
+      }
+    ]
+  }
+}

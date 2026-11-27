@@ -1,0 +1,19 @@
+{
+  "abc176_b": {
+    "url": "https://atcoder.jp/contests/abc176/tasks/abc176_b",
+    "samples": [
+      {
+        "input": "123456789\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "0\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "31415926535897932384626433832795028841971693993751058209749445923078164062862089986280\n",
+        "output": "No\n"
+      }
+    ]
+  }
+}

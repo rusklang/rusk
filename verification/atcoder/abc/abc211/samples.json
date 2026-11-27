@@ -1,0 +1,15 @@
+{
+  "abc211_b": {
+    "url": "https://atcoder.jp/contests/abc211/tasks/abc211_b",
+    "samples": [
+      {
+        "input": "3B\nHR\n2B\nH\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "2B\n3B\nHR\n3B\n",
+        "output": "No\n"
+      }
+    ]
+  }
+}

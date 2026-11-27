@@ -1,0 +1,28 @@
+{
+  "abc194_b": {
+    "url": "https://atcoder.jp/contests/abc194/tasks/abc194_b",
+    "samples": [
+      {
+        "input": "3\n8 5\n4 4\n7 9\n",
+        "output": "5\n"
+      },
+      {
+        "input": "3\n11 7\n3 2\n6 7\n",
+        "output": "5\n"
+      }
+    ]
+  },
+  "abc194_c": {
+    "url": "https://atcoder.jp/contests/abc194/tasks/abc194_c",
+    "samples": [
+      {
+        "input": "3\n2 8 4\n",
+        "output": "56\n"
+      },
+      {
+        "input": "5\n-5 8 9 -4 -3\n",
+        "output": "950\n"
+      }
+    ]
+  }
+}

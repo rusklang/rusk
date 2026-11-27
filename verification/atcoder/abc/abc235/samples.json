@@ -1,0 +1,19 @@
+{
+  "abc235_b": {
+    "url": "https://atcoder.jp/contests/abc235/tasks/abc235_b",
+    "samples": [
+      {
+        "input": "5\n1 5 10 4 2\n",
+        "output": "10\n"
+      },
+      {
+        "input": "3\n100 1000 100000\n",
+        "output": "100000\n"
+      },
+      {
+        "input": "4\n27 1828 1828 9242\n",
+        "output": "1828\n"
+      }
+    ]
+  }
+}

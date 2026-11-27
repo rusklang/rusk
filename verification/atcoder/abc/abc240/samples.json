@@ -1,0 +1,19 @@
+{
+  "abc240_c": {
+    "url": "https://atcoder.jp/contests/abc240/tasks/abc240_c",
+    "samples": [
+      {
+        "input": "2 10\n3 6\n4 5\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "2 10\n10 100\n10 100\n",
+        "output": "No\n"
+      },
+      {
+        "input": "4 12\n1 8\n5 7\n3 4\n2 6\n",
+        "output": "Yes\n"
+      }
+    ]
+  }
+}

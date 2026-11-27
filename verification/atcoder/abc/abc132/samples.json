@@ -1,0 +1,15 @@
+{
+  "abc132_d": {
+    "url": "https://atcoder.jp/contests/abc132/tasks/abc132_d",
+    "samples": [
+      {
+        "input": "5 3\n",
+        "output": "3\n6\n1\n"
+      },
+      {
+        "input": "2000 3\n",
+        "output": "1998\n3990006\n327341989\n"
+      }
+    ]
+  }
+}

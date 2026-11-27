@@ -1,0 +1,19 @@
+{
+  "abc184_b": {
+    "url": "https://atcoder.jp/contests/abc184/tasks/abc184_b",
+    "samples": [
+      {
+        "input": "3 0\nxox\n",
+        "output": "0\n"
+      },
+      {
+        "input": "20 199999\noooooooooxoooooooooo\n",
+        "output": "200017\n"
+      },
+      {
+        "input": "20 10\nxxxxxxxxxxxxxxxxxxxx\n",
+        "output": "0\n"
+      }
+    ]
+  }
+}

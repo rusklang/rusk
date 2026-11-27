@@ -1,0 +1,19 @@
+{
+  "abc177_e": {
+    "url": "https://atcoder.jp/contests/abc177/tasks/abc177_e",
+    "samples": [
+      {
+        "input": "3\n3 4 5\n",
+        "output": "pairwise coprime\n"
+      },
+      {
+        "input": "3\n6 10 15\n",
+        "output": "setwise coprime\n"
+      },
+      {
+        "input": "3\n6 10 16\n",
+        "output": "not coprime\n"
+      }
+    ]
+  }
+}

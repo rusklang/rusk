@@ -1,0 +1,23 @@
+{
+  "abc249_b": {
+    "url": "https://atcoder.jp/contests/abc249/tasks/abc249_b",
+    "samples": [
+      {
+        "input": "AtCoder\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "Aa\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "atcoder\n",
+        "output": "No\n"
+      },
+      {
+        "input": "Perfect\n",
+        "output": "No\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "abc221_b": {
+    "url": "https://atcoder.jp/contests/abc221/tasks/abc221_b",
+    "samples": [
+      {
+        "input": "abc\nacb\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "aabb\nbbaa\n",
+        "output": "No\n"
+      },
+      {
+        "input": "abcde\nabcde\n",
+        "output": "Yes\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "abc205_b": {
+    "url": "https://atcoder.jp/contests/abc205/tasks/abc205_b",
+    "samples": [
+      {
+        "input": "5\n3 1 2 4 5\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "6\n3 1 4 1 5 2\n",
+        "output": "No\n"
+      },
+      {
+        "input": "3\n1 2 3\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "1\n1\n",
+        "output": "Yes\n"
+      }
+    ]
+  }
+}

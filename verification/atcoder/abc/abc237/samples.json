@@ -1,0 +1,19 @@
+{
+  "abc237_c": {
+    "url": "https://atcoder.jp/contests/abc237/tasks/abc237_c",
+    "samples": [
+      {
+        "input": "kasaka\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "atcoder\n",
+        "output": "No\n"
+      },
+      {
+        "input": "php\n",
+        "output": "Yes\n"
+      }
+    ]
+  }
+}

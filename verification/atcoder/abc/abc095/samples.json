@@ -1,0 +1,36 @@
+{
+  "abc095_a": {
+    "url": "https://atcoder.jp/contests/abc095/tasks/abc095_a",
+    "samples": [
+      {
+        "input": "oxo\n",
+        "output": "900\n"
+      },
+      {
+        "input": "ooo\n",
+        "output": "1000\n"
+      },
+      {
+        "input": "xxx\n",
+        "output": "700\n"
+      }
+    ]
+  },
+  "abc095_b": {
+    "url": "https://atcoder.jp/contests/abc095/tasks/abc095_b",
+    "samples": [
+      {
+        "input": "3 1000\n120\n100\n140\n",
+        "output": "9\n"
+      },
+      {
+        "input": "4 360\n90\n90\n90\n90\n",
+        "output": "4\n"
+      },
+      {
+        "input": "5 3000\n150\n130\n150\n130\n110\n",
+        "output": "26\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "abc200_b": {
+    "url": "https://atcoder.jp/contests/abc200/tasks/abc200_b",
+    "samples": [
+      {
+        "input": "2021 4\n",
+        "output": "50531\n"
+      },
+      {
+        "input": "40000 2\n",
+        "output": "1\n"
+      },
+      {
+        "input": "8691 20\n",
+        "output": "84875488281\n"
+      }
+    ]
+  }
+}

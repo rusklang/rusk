@@ -1,0 +1,19 @@
+{
+  "abc092_b": {
+    "url": "https://atcoder.jp/contests/abc092/tasks/abc092_b",
+    "samples": [
+      {
+        "input": "3\n7 1\n2\n5\n10\n",
+        "output": "8\n"
+      },
+      {
+        "input": "2\n8 20\n1\n10\n",
+        "output": "29\n"
+      },
+      {
+        "input": "5\n30 44\n26\n18\n81\n18\n6\n",
+        "output": "56\n"
+      }
+    ]
+  }
+}

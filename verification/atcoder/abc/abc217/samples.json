@@ -1,0 +1,15 @@
+{
+  "abc217_b": {
+    "url": "https://atcoder.jp/contests/abc217/tasks/abc217_b",
+    "samples": [
+      {
+        "input": "ARC\nAGC\nAHC\n",
+        "output": "ABC\n"
+      },
+      {
+        "input": "AGC\nABC\nARC\n",
+        "output": "AHC\n"
+      }
+    ]
+  }
+}

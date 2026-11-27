@@ -1,0 +1,15 @@
+{
+  "abc096_b": {
+    "url": "https://atcoder.jp/contests/abc096/tasks/abc096_b",
+    "samples": [
+      {
+        "input": "5 3 11\n1\n",
+        "output": "30\n"
+      },
+      {
+        "input": "3 3 4\n2\n",
+        "output": "22\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "abc215_b": {
+    "url": "https://atcoder.jp/contests/abc215/tasks/abc215_b",
+    "samples": [
+      {
+        "input": "6\n",
+        "output": "2\n"
+      },
+      {
+        "input": "1\n",
+        "output": "0\n"
+      },
+      {
+        "input": "1000000000000000000\n",
+        "output": "59\n"
+      }
+    ]
+  }
+}

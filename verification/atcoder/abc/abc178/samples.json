@@ -1,0 +1,15 @@
+{
+  "abc178_e": {
+    "url": "https://atcoder.jp/contests/abc178/tasks/abc178_e",
+    "samples": [
+      {
+        "input": "3\n1 1\n2 4\n3 2\n",
+        "output": "4\n"
+      },
+      {
+        "input": "2\n1 1\n1 1\n",
+        "output": "0\n"
+      }
+    ]
+  }
+}

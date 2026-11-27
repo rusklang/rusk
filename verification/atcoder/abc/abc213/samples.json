@@ -1,0 +1,28 @@
+{
+  "abc213_b": {
+    "url": "https://atcoder.jp/contests/abc213/tasks/abc213_b",
+    "samples": [
+      {
+        "input": "6\n1 123 12345 12 1234 123456\n",
+        "output": "3\n"
+      },
+      {
+        "input": "5\n3 1 4 15 9\n",
+        "output": "5\n"
+      }
+    ]
+  },
+  "abc213_c": {
+    "url": "https://atcoder.jp/contests/abc213/tasks/abc213_c",
+    "samples": [
+      {
+        "input": "4 5 2\n3 2\n2 5\n",
+        "output": "2 1\n1 2\n"
+      },
+      {
+        "input": "1000000000 1000000000 10\n1 1\n10 10\n100 100\n1000 1000\n10000 10000\n100000 100000\n1000000 1000000\n10000000 10000000\n100000000 100000000\n1000000000 1000000000\n",
+        "output": "1 1\n2 2\n3 3\n4 4\n5 5\n6 6\n7 7\n8 8\n9 9\n10 10\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "abc239_b": {
+    "url": "https://atcoder.jp/contests/abc239/tasks/abc239_b",
+    "samples": [
+      {
+        "input": "47\n",
+        "output": "4\n"
+      },
+      {
+        "input": "-24\n",
+        "output": "-3\n"
+      },
+      {
+        "input": "50\n",
+        "output": "5\n"
+      },
+      {
+        "input": "-30\n",
+        "output": "-3\n"
+      },
+      {
+        "input": "987654321987654321\n",
+        "output": "98765432198765432\n"
+      }
+    ]
+  }
+}

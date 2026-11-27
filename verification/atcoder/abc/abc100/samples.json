@@ -1,0 +1,19 @@
+{
+  "abc100_b": {
+    "url": "https://atcoder.jp/contests/abc100/tasks/abc100_b",
+    "samples": [
+      {
+        "input": "0 5\n",
+        "output": "5\n"
+      },
+      {
+        "input": "1 11\n",
+        "output": "1100\n"
+      },
+      {
+        "input": "2 85\n",
+        "output": "850000\n"
+      }
+    ]
+  }
+}

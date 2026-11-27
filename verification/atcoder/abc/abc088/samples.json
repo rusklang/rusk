@@ -1,0 +1,36 @@
+{
+  "abc088_a": {
+    "url": "https://atcoder.jp/contests/abc088/tasks/abc088_a",
+    "samples": [
+      {
+        "input": "2018\n218\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "2763\n0\n",
+        "output": "No\n"
+      },
+      {
+        "input": "37\n514\n",
+        "output": "Yes\n"
+      }
+    ]
+  },
+  "abc088_b": {
+    "url": "https://atcoder.jp/contests/abc088/tasks/abc088_b",
+    "samples": [
+      {
+        "input": "2\n3 1\n",
+        "output": "2\n"
+      },
+      {
+        "input": "3\n2 7 4\n",
+        "output": "5\n"
+      },
+      {
+        "input": "4\n20 18 2 18\n",
+        "output": "18\n"
+      }
+    ]
+  }
+}

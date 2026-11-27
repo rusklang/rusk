@@ -1,0 +1,15 @@
+{
+  "abc261_b": {
+    "url": "https://atcoder.jp/contests/abc261/tasks/abc261_b",
+    "samples": [
+      {
+        "input": "4\n-WWW\nL-DD\nLD-W\nLDW-\n",
+        "output": "incorrect\n"
+      },
+      {
+        "input": "2\n-D\nD-\n",
+        "output": "correct\n"
+      }
+    ]
+  }
+}

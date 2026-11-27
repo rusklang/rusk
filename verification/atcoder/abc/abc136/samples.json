@@ -1,0 +1,19 @@
+{
+  "abc136_b": {
+    "url": "https://atcoder.jp/contests/abc136/tasks/abc136_b",
+    "samples": [
+      {
+        "input": "11\n",
+        "output": "9\n"
+      },
+      {
+        "input": "136\n",
+        "output": "46\n"
+      },
+      {
+        "input": "100000\n",
+        "output": "90909\n"
+      }
+    ]
+  }
+}

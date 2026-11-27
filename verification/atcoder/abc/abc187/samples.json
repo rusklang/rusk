@@ -1,0 +1,19 @@
+{
+  "abc187_b": {
+    "url": "https://atcoder.jp/contests/abc187/tasks/abc187_b",
+    "samples": [
+      {
+        "input": "3\n0 0\n1 2\n2 1\n",
+        "output": "2\n"
+      },
+      {
+        "input": "1\n-691 273\n",
+        "output": "0\n"
+      },
+      {
+        "input": "10\n-31 -35\n8 -36\n22 64\n5 73\n-14 8\n18 -58\n-41 -85\n1 -88\n-21 -85\n-11 82\n",
+        "output": "11\n"
+      }
+    ]
+  }
+}

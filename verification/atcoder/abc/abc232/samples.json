@@ -1,0 +1,23 @@
+{
+  "abc232_b": {
+    "url": "https://atcoder.jp/contests/abc232/tasks/abc232_b",
+    "samples": [
+      {
+        "input": "abc\nijk\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "z\na\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "ppq\nqqp\n",
+        "output": "No\n"
+      },
+      {
+        "input": "atcoder\natcoder\n",
+        "output": "Yes\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "abc080_b": {
+    "url": "https://atcoder.jp/contests/abc080/tasks/abc080_b",
+    "samples": [
+      {
+        "input": "12\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "57\n",
+        "output": "No\n"
+      },
+      {
+        "input": "148\n",
+        "output": "No\n"
+      }
+    ]
+  }
+}

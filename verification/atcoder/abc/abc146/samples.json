@@ -1,0 +1,23 @@
+{
+  "abc146_c": {
+    "url": "https://atcoder.jp/contests/abc146/tasks/abc146_c",
+    "samples": [
+      {
+        "input": "10 7 100\n",
+        "output": "9\n"
+      },
+      {
+        "input": "2 1 100000000000\n",
+        "output": "1000000000\n"
+      },
+      {
+        "input": "1000000000 1000000000 100\n",
+        "output": "0\n"
+      },
+      {
+        "input": "1234 56789 314159265\n",
+        "output": "254309\n"
+      }
+    ]
+  }
+}
