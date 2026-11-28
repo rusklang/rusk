@@ -37,6 +37,7 @@ pub(crate) struct LayoutHints {
     pub joint_operators: BTreeSet<usize>,
     pub negative_patterns: BTreeSet<usize>,
     pub blocks: BTreeSet<usize>,
+    pub do_while_conditions: BTreeSet<usize>,
     pub indexes: BTreeSet<usize>,
     pub declarations: Vec<Declaration>,
 }

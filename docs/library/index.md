@@ -19,6 +19,7 @@
 | Graph・Suffix Array・LCP配列・数論 | [グラフの構築](algorithms.md#graph-type)・[グラフアルゴリズム](algorithms.md#graph-algorithms)・[Suffix Array と LCP 配列](algorithms.md#suffix-array)・[数論](algorithms.md#number-theory) |
 | ModInt・組合せ・座標圧縮・素数の篩・木 | [剰余整数と組合せ](algorithms.md#modint)・[座標圧縮](algorithms.md#coordinate-compression)・[素数の篩](algorithms.md#prime-sieve)・[無向木](algorithms.md#tree)・[根付き木](algorithms.md#rooted-tree) |
 | Union-Find、Fenwick Tree、区間和セグメント木、遅延・永続セグメント木 | [Ruskで記述したデータ構造](data-structures.md) |
+| 最短経路の復元、LIS・転倒数、LCA・直径・全方位木DP | [経路の復元](algorithms.md#shortest-paths)・[LISと転倒数](algorithms.md#lis-inversion)・[木の問い合わせ](algorithms.md#tree-queries) |
 
 ## 型から探す
 
@@ -34,6 +35,7 @@
 | Range・遅延反復 | for、map・filter、to_vec、all・any、fold・scan | [反復型](../reference/types.md)・[走査と集計](algorithms.md) |
 | UnionFind・FenwickTree・SumSegTree・LazySegTree・PersistentSegTree・RollbackUnionFind | 併合、点更新、区間集計、区間作用、版管理、巻き戻し | [基本データ構造](data-structures.md) |
 | PriorityQueue・SegTree | 優先度付き取り出し、演算を指定する区間集計 | [関数付きデータ構造](algorithms.md) |
+| PrefixSum2D・Imos2D・PotentializedUnionFind・Counter・MexUpdate | 長方形集計、差分制約、出現回数、更新付きmex | [長方形集計](data-structures.md#rectangle-sums)・[ポテンシャル付きUnion-Find](data-structures.md#potentialized-unionfind)・[出現回数とmex](data-structures.md#counter-mex) |
 
 型引数と必要な操作の条件は各ページに記載します。構造体・enum・外部型に用意される操作と、利用者が追加する操作は[型の一覧](../reference/types.md#user-types)を参照してください。
 

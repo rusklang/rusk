@@ -35,6 +35,17 @@ fn literals_comments_semicolons_and_loop_labels_survive() {
     assert!(formatted.contains("1\n        };"), "{formatted}");
 }
 
+#[test]
+fn do_while_keeps_its_condition_with_the_body() {
+    let input = "outer:do{continue outer;}while(false);do{wt 1;}while false else{wt 2;}while true{break;}while false{}";
+    let formatted = source(input, "test.rusk").unwrap();
+    assert_eq!(
+        formatted,
+        "outer: do {\n    continue outer;\n} while (false);\ndo {\n    wt 1;\n} while false else {\n    wt 2;\n}\nwhile true {\n    break;\n}\nwhile false {}\n"
+    );
+    assert_eq!(source(&formatted, "test.rusk").unwrap(), formatted);
+}
+
 fn ast_without_spans(text: &str, path: &str) -> String {
     let ast = format!("{:#?}", frontend::parse(text, path).unwrap());
     let mut skipping = false;
@@ -100,6 +111,10 @@ fn expressions_patterns_and_comments_keep_their_syntax() {
         "fn f(a:Int,*,start:Int=a+1,enabled:Bool=true)->Int{return start;}wt f(2,enabled:false,start:3);",
         "let a:=[1,2];wt a.map(x=>x+1).fold(0,(total,x)=>total+x);match true{ok if (ok)=>{wt ok;}}",
         "fn f(x:Vec<Int>){for (i,v) in [(0,1)]{if v>0{continue;}else{break;}}while let Some(x)=None{wt x;}}",
+        "let n:=2;outer:rep i,n{rep (n+1){break outer;}}else{wt 0;}rep n{wt n;}",
+        "let n:=2;outer:rrep i,{n+1}{wt i;if i==1{continue outer;}}else{wt 0;}",
+        "outer:rrep i,first(1,2),{3}{rep j,i,i+2{wt i,j;}}else{wt 0;}",
+        "fn f(o:Option<Int>)->Int{let Some(x):=o else{return 0;};if x>1{return x;}else if let Some(y)=o if y==1{return y;}return -1;}",
         "let a:=1;let b:={a};(a,b)=(b,a);wt {a}+{b},({a},[b;2]);",
     ] {
         let formatted = source(input, "test.rusk").unwrap();

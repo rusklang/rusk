@@ -6,3 +6,7 @@ include "lazy-segtree.rusk";
 include "priority-queue.rusk";
 include "rollback-unionfind.rusk";
 include "persistent-segtree.rusk";
+include "prefix-sum-2d.rusk";
+include "potentialized-unionfind.rusk";
+include "counter.rusk";
+include "mex-update.rusk";

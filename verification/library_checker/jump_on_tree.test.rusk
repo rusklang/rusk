@@ -1,0 +1,21 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/jump_on_tree
+
+in n, q: Int;
+in tree(n, padding: 0): Tree;
+let rooted := RootedTree(tree, 0);
+let table := Lca(rooted);
+for query in 0 .. q {
+    in source, target, steps: Int;
+    let common := table.lca(source, target);
+    let up := rooted.depth(source) - rooted.depth(common);
+    let length := up + rooted.depth(target) - rooted.depth(common);
+    if steps > length {
+        wt -1;
+        continue;
+    }
+    if steps <= up {
+        wt table.ancestor(source, steps)?!;
+    } else {
+        wt table.ancestor(target, length - steps)?!;
+    }
+}

@@ -1,6 +1,6 @@
 # AOJ の解答例
 
-今のRuskで書いた36問・42解答です。基本入出力、番兵付きループ、配列・行列、ソート、二分探索、DPに加え、関数の受け渡し・構造体付きDijkstra・セグメント木の境界探索も検証します。集合、OptionによるEOF確認、多次元一括入力も使います。浮動小数点が必要な問題は見送っています。
+Ruskで書いた46問・53解答です。基本入出力、配列・行列、ソート、二分探索、DPに加え、グラフ探索・木の問い合わせ・区間集計・差分制約・頻度集計も検証します。
 
 `online-judge-tools/verification-helper` がAOJの公開テストケースを取得し、生成したC++20の実行結果を検証します。テストケースの独自コピーは収録しません。
 
@@ -24,7 +24,7 @@ oj-verify run verification/aoj/dpl_1_d.test.rusk
 | [ALDS1_4_B](https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_4_B) | 二分探索 | [alds1_4_b.test.rusk](alds1_4_b.test.rusk) |
 | [DPL_1_A](https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_A) | 最小枚数DP | [dpl_1_a.test.rusk](dpl_1_a.test.rusk) |
 | [DPL_1_B](https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_B) | 重さに関するDP | [dpl_1_b.test.rusk](dpl_1_b.test.rusk) |
-| [DPL_1_D](https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_D) | 二分探索とDP | [dpl_1_d.test.rusk](dpl_1_d.test.rusk) |
+| [DPL_1_D](https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_D) | 標準ライブラリの最長増加部分列 | [dpl_1_d.test.rusk](dpl_1_d.test.rusk) |
 | [DPL_1_E](https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_E) | 文字列DP | [dpl_1_e.test.rusk](dpl_1_e.test.rusk) |
 | [ITP1_1_A](https://onlinejudge.u-aizu.ac.jp/problems/ITP1_1_A) | 入出力 | [itp1_1_a.test.rusk](itp1_1_a.test.rusk) |
 | [ITP1_1_B](https://onlinejudge.u-aizu.ac.jp/problems/ITP1_1_B) | 整数演算 | [itp1_1_b.test.rusk](itp1_1_b.test.rusk) |
@@ -53,6 +53,17 @@ oj-verify run verification/aoj/dpl_1_d.test.rusk
 | [ALDS1_4_C](https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_4_C) | 文字列のSetとif式 | [alds1_4_c.test.rusk](alds1_4_c.test.rusk) |
 | [ITP1_6_D](https://onlinejudge.u-aizu.ac.jp/problems/ITP1_6_D) | 多次元一括入力の別解 | [itp1_6_d_bulk.test.rusk](itp1_6_d_bulk.test.rusk) |
 | [ITP1_3_C](https://onlinejudge.u-aizu.ac.jp/problems/ITP1_3_C) | try_read・ブロック式・ラベル付きbreak・タプルのif式 | [itp1_3_c_option.test.rusk](itp1_3_c_option.test.rusk) |
+| [ALDS1_11_C](https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_11_C) | BFSと重み1の0–1 BFSの距離 | [alds1_11_c.test.rusk](alds1_11_c.test.rusk) |
+| [ALDS1_5_D](https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_5_D) | 転倒数 | [alds1_5_d.test.rusk](alds1_5_d.test.rusk) |
+| [DSL_1_B](https://onlinejudge.u-aizu.ac.jp/problems/DSL_1_B) | ポテンシャル付きUnion-Findと整数の差 | [dsl_1_b.test.rusk](dsl_1_b.test.rusk) |
+| [DSL_5_B](https://onlinejudge.u-aizu.ac.jp/problems/DSL_5_B) | 長方形の重なりを求める2次元いもす法 | [dsl_5_b.test.rusk](dsl_5_b.test.rusk) |
+| [GRL_5_A](https://onlinejudge.u-aizu.ac.jp/problems/GRL_5_A) | 重み付き木の直径 | [grl_5_a.test.rusk](grl_5_a.test.rusk) |
+| [ITP1_7_C](https://onlinejudge.u-aizu.ac.jp/problems/ITP1_7_C) | 2次元累積和による行・列の集計 | [itp1_7_c_prefix_sum.test.rusk](itp1_7_c_prefix_sum.test.rusk) |
+| [ITP2_7_D](https://onlinejudge.u-aizu.ac.jp/problems/ITP2_7_D) | Counterによる点更新・個数と範囲出力 | [itp2_7_d.test.rusk](itp2_7_d.test.rusk) |
+| [0029](https://onlinejudge.u-aizu.ac.jp/problems/0029) | Counterによる最頻単語 | [0029.test.rusk](0029.test.rusk) |
+| [1595](https://onlinejudge.u-aizu.ac.jp/problems/1595) | 全方位木DPによる各頂点からの最遠距離 | [1595.test.rusk](1595.test.rusk) |
+| [2971](https://onlinejudge.u-aizu.ac.jp/problems/2971) | 3つの剰余体の乗法で制約を照合するポテンシャル付きUnion-Find | [2971.test.rusk](2971.test.rusk) |
+| [3372](https://onlinejudge.u-aizu.ac.jp/problems/3372) | LCAで求める頂点重み付き距離と、逆順に頂点を戻す直径の更新 | [3372.test.rusk](3372.test.rusk) |
 
 [ITP1_3_Cのパターン分岐版](itp1_3_c_patterns.test.rusk)と、[ITP1_8_B](https://onlinejudge.u-aizu.ac.jp/problems/ITP1_8_B)の[解答](itp1_8_b.test.rusk)では、while let・タプル/文字列パターン・ガードを公開ケースで検証します。
 

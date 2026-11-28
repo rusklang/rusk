@@ -388,3 +388,46 @@ wt tree.children(0), tree.depth(3);
 ```
 
 出力は順に `0 2 3 1`、`3 2 1 0`、`2 1 2` です。兄弟は入力の辺順にたどります。`parent(v)` は根なら `None`、それ以外なら親を `Some` で返し、`depth(v)` は根からの辺数を返します。どちらも O(1) です。子の一覧と巡回順は独立した配列で、取得時間は結果の長さに比例します。
+
+## 最短経路の復元 { #shortest-paths }
+
+| 呼び出し | 探索の条件 | 時間 |
+|---|---|---|
+| `bfs(graph, source)` | 辺数が最小の経路を探す | O(V+E) |
+| `zero_one_bfs(graph, source)` | 全辺の重みが0か1 | O(V+E) |
+| `shortest_path_dijkstra(graph, source)` | 全辺の重みが非負 | O(V+E log(E+1)) |
+
+いずれも `ShortestPaths` を返します。 `distance(target)` は `Option<Int128>`、`path(target)` は始点と終点を含む `Option<Vec<Int>>` です。到達不能なら `None`、始点までの経路は始点だけです。経路は独立した頂点列で、取得時間はその長さに比例します。`distances()` は全頂点への距離を頂点番号順に返します。重み付き探索で条件外の辺がある場合や、頂点番号が範囲外の場合は実行時エラーです。距離の配列だけが欲しい場合は既存の `dijkstra(graph, source)` も使えます。
+
+```rusk
+let graph := Graph(4, [(0, 1, 1), (0, 2, 0), (2, 1, 0)], directed: true);
+let paths := zero_one_bfs(graph, 0);
+wt paths.distance(1)?!, paths.path(1)?!, paths.path(3).is_none(); // 0 0 2 1 Yes
+```
+
+## 最長増加部分列と転倒数 { #lis-inversion }
+
+`longest_increasing_subsequence(values)` は長さ、`longest_increasing_subsequence_lengths(values)` は各位置を末尾とする長さ、`longest_increasing_subsequence_restore(values)` は最長のものを一つ選び0始まりの添字列を返します。既定は狭義増加で、`strict: false` を指定すると非減少になります。
+
+`inversion_number(values)` は `i < j` かつ `values[j] < values[i]` となる添字対を数え、結果を `Int128` で返します。同順位の対は数えません。いずれも全順序を使用し、O(N log(N+1))時間とO(N)領域で計算します。空配列に対する結果は0または空配列です。
+
+```rusk
+let values := [3, 1, 2, 2];
+wt longest_increasing_subsequence(values), longest_increasing_subsequence(values, strict: false); // 2 3
+wt inversion_number(values); // 3
+```
+
+## 木の問い合わせ・直径・全方位木DP { #tree-queries }
+
+`Lca(RootedTree(tree, root))` は辺数で、`Lca(tree, root)` は辺の重みの和で距離を測ります。重みの和には負の重みも使えます。O(N log(N+1))時間・領域で前計算し、`lca(u, v)`、`ancestor(v, k)`、`distance(u, v)` にそれぞれ O(log(N+1))時間で答えます。`ancestor` は根より上なら `None`、負の `k` は実行時エラーです。
+
+`tree_diameter(tree)` は直径の長さ、`tree_diameter_path(tree)` は長さと経路の頂点列を返します。既定は非負の重みで測り、`weighted: false` で辺数に切り替えられます。どちらもO(N)時間です。
+
+```rusk
+let tree := Tree(4, [(0, 1), (1, 2), (1, 3)]);
+let queries := Lca(tree, 0);
+wt queries.lca(2, 3), queries.ancestor(3, 2)?!, queries.distance(2, 3); // 1 0 2
+wt tree_diameter(tree); // 2
+```
+
+`rerooting_dp(tree, identity, initial, merge, along, at_vertex)` は全頂点を根にしたDP値を頂点番号順に返します。`identity` は辺の状態を合成する `merge` の単位元、`initial` は頂点の状態型を指定する初期値です。`along(vertex_value, weight, edge_id)` で状態を辺越しに移し、`at_vertex(merged, vertex)` で頂点の値へ変換します。隣接辺は追加順に合成します。各演算は引数を変更せず独立した値を返してください。`rerooting_dp_with_edges` は頂点列に加え、各辺を切った両側の値を `(from, to, from側の値, to側の値)` として辺の追加順に返します。演算回数はどちらもO(N)です。

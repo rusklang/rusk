@@ -26,7 +26,7 @@
 
 ```text
 include struct enum match fn return extern type symbol let fixed rebindable readonly mutable noescape escape in rd wt wr wf
-if else for while loop break continue true false
+if else for rep rrep while do loop break continue true false
 ```
 
 `__Rusk`で始まる型名は処理系内部用、`Tuple`はタプル構文の型構築子のため定義できません。`Int`・`Bool`・`Char`・`Str`・`Unit`・`Vec`・`Option`・`Dict`・`Set`等は標準ライブラリの宣言であり、同じスコープの型宣言との衝突は通常の型系列の重複として検査します。`Some`・`None`・`Option`・`Dict`・`Set`・`try_read`は通常の標準関数です。同じ署名の別定義も候補として保持し、呼び出しが曖昧なら診断します。`__add__`などの名前は演算フックにも使うため、通常の変数・関数には説明的な名前を使います。
@@ -37,12 +37,12 @@ if else for while loop break continue true false
 program       = { statement } ;
 statement     = include | struct_definition | enum_definition | type_alias | match_expression [ ";" ] | function_definition
               | extern_type | extern_function | extern_symbol
-              | let_statement | input | read | output | return_statement
-              | if_statement | for_statement | while_statement
+              | let_statement | let_else_statement | input | read | output | return_statement
+              | if_statement | for_statement | rep_statement | rrep_statement | while_statement | do_while_statement
               | loop_statement | break_statement | continue_statement
               | labeled_loop | block [ ";" ] | statement_expression ";" ;
 block         = "{" { statement } [ expression ] "}" ;
-labeled_loop  = identifier ":" (for_statement | while_statement | loop_statement) ;
+labeled_loop  = identifier ":" (for_statement | rep_statement | rrep_statement | while_statement | do_while_statement | loop_statement) ;
 include       = "include" string_literal ";" ;
 return_statement   = "return" [ expression ] ";" ;
 break_statement    = "break" [ identifier ] ";" ;
@@ -51,13 +51,14 @@ continue_statement = "continue" [ identifier ] ";" ;
 
 実行文はファイルの先頭から順に実行します。`main` 関数を書く必要はありません。関数・struct・enum・型エイリアスはトップレベルとブロック内に置け、外部宣言・`include`はトップレベルに置きます。型と関数の宣言はブロック全体から参照できますが、捕捉が必要な関数の呼び出しと関数値取得には環境の準備が必要です。`include` 先の実行文は読み込み位置へ展開されます。
 
-`let`・型エイリアス・入出力・`return`・`break`・`continue`・式文・`include` には末尾の `;` が必要です。ブロック文・if文・match文の閉じ括弧の後の`;`は省略可能です。構造体・enum・関数の定義、for・while・loopの文には付けません。ブロック式の末尾の式に`;`を付けると結果を捨てるため、値が変わります。[ブロック式](blocks-labels.md)を参照してください。空文 `;` はありません。何もしないブロックには `{}` を使えます。
+`let`・型エイリアス・入出力・`return`・`break`・`continue`・式文・`include` には末尾の `;` が必要です。`do while` は条件式で終わる形だけ `;` が必要で、`else` を付ける形は閉じ波括弧で文が終わります。ブロック文・if文・match文の閉じ括弧の後の`;`は省略可能です。構造体・enum・関数の定義、for・rep・rrep・while・loopの文には付けません。ブロック式の末尾の式に`;`を付けると結果を捨てるため、値が変わります。[ブロック式](blocks-labels.md)を参照してください。空文 `;` はありません。何もしないブロックには `{}` を使えます。
 
 ## 宣言・型・分解
 
 ```ebnf
 variable_modifier = "fixed" | "rebindable" | "readonly" | "mutable" ;
 let_statement = { variable_modifier } "let" binding [ ":" type ] [ initialization expression ] ";" ;
+let_else_statement = { variable_modifier } "let" pattern [ ":" type ] initialization expression "else" block ";" ;
 initialization = ":=" | "=" ;
 type_alias     = "type" identifier "=" type ";" ;
 binding       = identifier
@@ -79,6 +80,7 @@ type_parameters = "<" type_parameter { "," type_parameter } ">" ;
 | `let x: Int;` | 未初期化で宣言。`:=` または `rd` で初期化 |
 | `let (a, b) := pair;` | タプルを分解して要素を共有 |
 | `let (a, (b, _)) = value;` | 全体をコピーし、入れ子で分解 |
+| `let Some(x) := value else { return; };` | 一致すれば後続の文に `x` を束縛。不一致なら `else` から脱出 |
 
 型注釈も初期値もない `let x;` は型を決められないためエラーです。分解宣言には初期値が必要です。`_` は初期値を持つ宣言や `for` の束縛で値を読み捨て、変数を作りません。既存変数への代入に使う特別な読み捨て記号ではありません。
 
@@ -147,15 +149,19 @@ wt;                            // 改行のみ
 ## 制御構文
 
 ```ebnf
-if_statement    = "if" condition block [ "else" block ] [ ";" ] ;
+if_statement    = "if" condition block { "else" "if" condition block } [ "else" block ] [ ";" ] ;
 for_statement   = "for" binding "in" expression block [ "else" block ] ;
+rep_statement   = "rep" (expression | indexed_rep_bounds) block [ "else" block ] ;
+rrep_statement  = "rrep" indexed_rep_bounds block [ "else" block ] ;
+indexed_rep_bounds = identifier "," expression [ "," expression ] ;
 while_statement = "while" condition block [ "else" block ] ;
+do_while_statement = "do" block "while" expression (";" | "else" block) ;
 loop_statement  = "loop" block ;
 ```
 
-条件の丸括弧は不要ですが、`if (x > 0) { ... }` と付けても構いません。本体の `{ ... }` は省略できません。`else if` はなく、`else { if ... }` と書きます。ループは値を返しません。`if`文とは別に、各分岐をブロック式で書く[if式](expressions.md)があります。
+条件の丸括弧は不要ですが、`if (x > 0) { ... }` と付けても構いません。本体には `{ ... }` を書きます。`else if` で条件を順に並べられます。ループは値を返しません。`if`文とは別に、各分岐をブロック式で書く[if式](expressions.md)があります。
 
-`for` と `while` の `else` は、`break` せずに終了した場合だけ実行します。空の走査や最初から偽の条件でも実行します。`loop` には `else` を付けられません。`break` と `continue` はラベルを省略すると最も内側のループに作用します。`outer: for ...`、`break outer;`、`continue outer;`も使えます。[ブロック式とラベル](blocks-labels.md)を参照してください。
+`for`・`rep`・`rrep`・`while`・`do while` の `else` は、自然終了した場合だけ実行します。空の走査や `0` 回の反復、偽の条件は自然終了です。`loop` に `else` はありません。`break` と `continue` はラベルを省略すると最も内側のループに作用します。`outer: for ...`、`break outer;`、`continue outer;`も使えます。[ブロック式とラベル](blocks-labels.md)を参照してください。
 
 ## 式と優先順位
 
@@ -168,7 +174,7 @@ expression = if_expression | match_expression | plain_expression ;
 plain_expression = lambda | coalesce ;
 assignment_expression = if_expression | match_expression | statement_expression ;
 statement_expression = lambda | coalesce [ assignment_operator assignment_expression ] ;
-if_expression = "if" condition block "else" block ;
+if_expression = "if" condition block { "else" "if" condition block } "else" block ;
 coalesce   = range [ "??" coalesce ] ;
 lambda     = ( "(" parameters ")" | identifier | "(" identifier { "," identifier } ")" ) "=>" expression ;
 range      = logical_or [ ".." logical_or ] ;
@@ -278,7 +284,8 @@ variantを持つenumを定義し、`match`で分岐します。matchの対象は
 ## パターン・ガード・条件
 
 ```ebnf
-condition = expression | "let" pattern "=" expression ;
+condition = expression | "let" pattern "=" expression [ guard ] ;
+guard = "if" expression ;
 pattern = pattern_atom { "|" pattern_atom } ;
 pattern_atom = reference [ "(" [ pattern_list ] ")" | struct_pattern_fields ]
              | literal | "-" number_literal
@@ -286,11 +293,11 @@ pattern_atom = reference [ "(" [ pattern_list ] ")" | struct_pattern_fields ]
 pattern_list = pattern { "," pattern } [ "," ] ;
 struct_pattern_fields = "{" [ pattern_field { "," pattern_field } [ "," ] ] "}" ;
 pattern_field = identifier [ ":" pattern ] | ".." ;
-match_arm = pattern [ "if" expression ] "=>"
+match_arm = pattern [ guard ] "=>"
             (block [ "," ] | expression ",") ;
 ```
 
-if文・if式・while文は通常の式条件に加え、`let pattern = expression`を条件にできます。`..`は構造体パターンの最後にのみ使えます。単独の`()`はUnit、単独パターンの括弧はグループです。通常のlet・引数・forの束縛文法は拡張しません。詳しいスコープ、評価順、ガード、網羅性は[パターン分岐](patterns.md)を参照してください。
+if文・if式・while文では、`let pattern = expression` を条件にしてガードを追加できます。`..`は構造体パターンの最後にのみ使えます。単独の`()`はUnit、単独パターンの括弧はグループです。宣言で一般のパターンを使う場合は `let ... else` と書きます。詳しいスコープ、評価順、ガード、網羅性は[パターン分岐](patterns.md)を参照してください。
 
 最小・最大演算子`<?`・`>?`と更新`<?=`・`>?=`のコピー・共有・評価順は[演算子の最小・最大](operators.md#minmax)を参照してください。
 

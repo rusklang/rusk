@@ -1,0 +1,15 @@
+//! 座標圧縮とFenwick Treeによる転倒数です。
+
+/// 全順序で左の値が右の値より大きい添字対の数を返します。同順位は数えません。
+/// 時間はO(N log(N+1))、領域はO(N)です。数はInt128で返します。
+fn inversion_number<T>(values: Vec<T>) -> Int128 {
+    let ranks := Compress(values);
+    let counts := FenwickTree(ranks.len(), 0);
+    let result := 0i128;
+    for (i, value) in enumerate(values) {
+        let rank := ranks.id(value);
+        result += Int128(i - counts.prefix_prod(rank + 1));
+        counts.apply(rank, 1);
+    }
+    return result;
+}

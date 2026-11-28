@@ -2,6 +2,141 @@ mod support;
 use support::Case;
 
 #[test]
+fn else_if_chains_skip_later_conditions_and_preserve_block_values() {
+    support::assert_output(
+        r#"
+fn mark(log:Vec<Int>,n:Int)->Bool {
+    log.push_back(n);
+    return n != 1;
+}
+let log:Vec<Int> := [];
+if mark(log,1) { wt 10; } else if mark(log,2) { wt 20; } else if mark(log,3) { wt 30; }
+wt log;
+let value := if false { 1 } else if let Some(x) = Some(2) { x } else { 3 };
+let tail := { if false { 1 } else if false { 2 } else { 3 } };
+let discarded: Unit := { if false { 1 } else if true { 2 } };
+wt value,tail;
+"#,
+        "",
+        "20\n1 2\n2 3\n",
+    );
+}
+
+#[test]
+fn pattern_guards_short_circuit_and_keep_successful_bindings() {
+    support::assert_output(
+        r#"
+fn next(calls:Int)->Option<Int> {
+    calls += 1;
+    if calls < 3 { return Some(copy(calls)); }
+    return None;
+}
+let calls := 0;
+let guards := 0;
+if let Some(x) = None::<Int>() if (guards += 100) { wt x; } else { wt guards; }
+let assigned:Int;
+if let Some(x) = next(calls) if { guards += 1; assigned := 5; x := 9; true } {
+    wt x,assigned,calls,guards;
+}
+let result := if let Some(x) = Some(7) if x < 4 { x } else if true { 8 } else { 9 };
+wt result;
+calls = 0;
+while let Some(x) = next(calls) if { guards += 1; x < 2 } {
+    wt x;
+} else {
+    wt calls,guards;
+}
+fn exits(value:Option<Int>)->Int {
+    if let Some(n) = value if { return n; } { wt n; }
+    return -1;
+}
+wt exits(Some(6)),exits(None::<Int>());
+"#,
+        "",
+        "0\n9 5 1 1\n8\n1\n2 3\n6 -1\n",
+    );
+}
+
+#[test]
+fn let_else_binds_in_the_enclosing_scope_after_a_successful_match() {
+    support::assert_output(
+        r#"
+fn get<T>(source:Option<T>, fallback:T)->T {
+    let Option::<T>::Some(value): Option<T> := source else { return fallback; };
+    return value;
+}
+wt get(Some(4),8),get(None::<Str>(),"fallback");
+let item := Some([3]);
+let seen := 0;
+for current in [None::<Vec<Int>>(),item] {
+    let Some(value) := current else { continue; };
+    value[0] += 1;
+    seen += 1;
+}
+wt item?!,seen;
+loop {
+    let Some(copied) = item else { break; };
+    copied[0] += 1;
+    wt copied,item?!;
+    break;
+}
+let outer := 10;
+loop {
+    let Some(outer) := None::<Int>() else { wt outer; break; };
+    wt outer;
+}
+fn early()->Int {
+    let Some(x): Option<Int> := { return 6; } else { return 9; };
+    return x;
+}
+wt early();
+"#,
+        "",
+        "4 fallback\n4 1\n5 4\n10\n6\n",
+    );
+}
+
+#[test]
+fn let_else_rejects_fallthrough_and_keeps_bindings_out_of_the_failure_branch() {
+    for (source, diagnostic) in [
+        (
+            "let Some(x) := Some(1) else { wt 0; };",
+            "let ... else block must exit",
+        ),
+        (
+            "fn f() { let Some(x):Option<Int> := { return; } else {}; }",
+            "let ... else block must exit",
+        ),
+        (
+            "fn f(a:Option<Int>) { let Some(x) := a else { wt x; return; }; }",
+            "unknown",
+        ),
+        (
+            "let x:=1; loop { let Some(x) := Some(2) else { break; }; let x:=3; }",
+            "duplicate variable 'x'",
+        ),
+        (
+            "fn f(a:Option<Int>) { fixed let Some(x) := a else { return; }; x := 2; }",
+            "fixed",
+        ),
+        (
+            "fn f(a:Option<Vec<Int>>) { readonly let Some(x) := a else { return; }; x[0] = 2; }",
+            "readonly",
+        ),
+        (
+            "if let Some(x) = Some(1) if false { wt x; } else { wt x; }",
+            "unknown",
+        ),
+    ] {
+        let out = Case::new(source).compile();
+        assert!(!out.status.success(), "{source}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains(diagnostic), "{stderr}");
+        assert!(!stderr.contains("internal compiler error"), "{stderr}");
+    }
+}
+
+#[test]
 fn branches_and_coalescing_are_lazy_and_preserve_sharing() {
     support::assert_output(
         r#"

@@ -25,6 +25,19 @@ wt uf.same(0, 3), independent.same(0, 3); // No Yes
 
 頂点は `0 <= vertex < n`。構築はO(n)、サイズによる併合と経路圧縮により一連の操作は償却O(α(n))です。コピーはO(n)です。存在しない頂点へのアクセスは配列の範囲検査で失敗します。
 
+## ポテンシャル付き Union-Find { #potentialized-unionfind }
+
+`PotentializedUnionFind(n, identity, combine, inverse)` は頂点間の相対ポテンシャルを管理します。加法なら `diff(u, v)` は `potential(v) - potential(u)`、一般の群なら `inverse(potential(u)) * potential(v)` です。別成分には `None` を返します。`unite(u, v, delta)` は `diff(u, v) = delta` となるように異なる成分を併合します。`constrain` はさらに、既存の制約と一致するか矛盾するかを区別します。
+
+```rusk
+let uf := PotentializedUnionFind(3, 0, (a: Int, b: Int) => a + b, (x: Int) => -x);
+uf.unite(0, 1, 5);
+uf.unite(1, 2, -2);
+wt uf.diff(0, 2)?!, uf.constrain(0, 2, 4) == PotentialMerge::Contradiction; // 3 Yes
+```
+
+構築はO(N)で、演算・コピーの費用を除けば問い合わせと併合は償却O(α(N))です。群の積や逆元は引数を書き換えず、独立した値を返してください。`constrain` ではさらに値の等値比較を使います。
+
 ## Fenwick Tree
 
 以下の`T`は格納する要素型を表します。呼び出しでは配列・ゼロ元・更新値から推論し、明示する場合は`FenwickTree::<Int>(4, 0)`のように`::<...>`を使います。
@@ -156,3 +169,36 @@ wt second.get(1);                        // X
 `updated(index, value)` は指定位置を置き換えた新しい版を返します。`prod(l, r)` は半開区間を左から右へ集計し、空区間では単位元のコピーを返します。`get(index)` も値のコピーを返します。不正な添字や区間は実行時エラーです。空の入力からも構築でき、`prod(0, 0)` が使えます。
 
 構築は `O(n)`、一点更新と区間集計は `O(log n)` です。演算と値のコピーにかかる時間は別に数えます。一点更新では根から葉までの `O(log n)` 個のノードを作ります。変更されない不変の部分木は版の間で共有します。ハンドルをコピーするとこの共有も維持されます。
+
+## 2次元累積和といもす { #rectangle-sums }
+
+`PrefixSum2D(grid)` は整数の長方形配列をコピーして前計算します。`prod(top, left, bottom, right)` は半開長方形 `[top, bottom) × [left, right)` の和をO(1)で返し、空の長方形なら0です。行の長さが揃わない配列や、不正な端点は実行時エラーです。
+
+`Imos2D(height, width)` は同じ半開長方形への加算を蓄積します。`add(top, left, bottom, right, delta)` はO(1)で、`build()` は加算結果を独立した配列として返します。`build()` の後も加算を続けられます。通常の長方形では、前計算と `build()` はともに O(HW) 時間・領域です。
+
+```rusk
+let table := Imos2D(2, 3);
+table.add(0, 1, 2, 3, 4);
+let grid := table.build();
+wt grid[0]; // 0 4 4
+wt PrefixSum2D(grid).prod(0, 1, 2, 3); // 16
+```
+
+他の型を使うときは、`PrefixSum2D(grid, zero)` や `Imos2D(height, width, zero)` で加法の単位元を指定します。数値演算は要素型の規則に従い、`Int` の累積値や差分が範囲を超える入力には `Int128` を使えます。
+
+## 出現回数と更新付き mex { #counter-mex }
+
+`Counter(values)` は配列のキーをコピーして個数を数えます。`get(key)` は不在なら0、`len()` は異なるキーの数、`total()` は重複を含めた総数です。`inc`・`dec`・`set` で更新でき、個数0でキーを削除します。更新は異なるキーの数をDとしてO(log(D+1))です。 `mode()` は最頻の `(キー, 個数)`、空なら `None` を返し、`most_common(limit)` は多い順に最大 `limit` 件を返します。同数の場合はいずれもキーの昇順です。
+
+`MexUpdate(values)` は配列をコピーし、`set(index, value)` で点更新、`mex()` で未出現の最小の非負整数を返します。更新はO(log(N+1))、取得はO(1)です。長さだけを渡すと全位置を未設定として扱います。
+
+`Counter.lower_bound(key)` は `key` 以上、`upper_bound(key)` は `key` を超える出現キーのうち最小のものを返します。どちらも該当しなければ `None` です。キーを昇順にたどるには、最初のキーを `lower_bound`、次のキーを `upper_bound` で取得します。
+
+```rusk
+let counts := Counter(["b", "a", "b"]);
+wt counts.mode()?!; // b 2
+let values := MexUpdate([0, 1, 1]);
+wt values.mex(); // 2
+values.set(1, 2);
+wt values.mex(); // 3
+```

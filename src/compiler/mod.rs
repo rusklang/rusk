@@ -763,6 +763,7 @@ impl Compiler {
                     return Err(n.span().error("tuple binding requires an initializer"));
                 }
             }
+            Stmt::LetElse(declaration) => self.let_else(declaration)?,
             Stmt::Input(items) => {
                 for item in items {
                     let name = &item.name;
@@ -813,12 +814,12 @@ impl Compiler {
                 }
             }
             Stmt::If(cond, yes, no) => {
-                let (cond, bindings) = self.pattern_condition(cond)?;
+                let cond = self.pattern_condition(cond)?;
                 if self.context.diverged {
                     return Ok(());
                 }
                 let before = self.context.scopes.clone();
-                let yes_body = self.capture(|c| c.pattern_statement(&bindings, yes))?;
+                let yes_body = self.capture(|c| c.pattern_statement(&cond, yes))?;
                 let yes_state = self.context.scopes.clone();
                 let yes_exit = self.context.diverged;
                 self.context.scopes = before;
@@ -831,7 +832,7 @@ impl Compiler {
                 })?;
                 let no_exit = self.context.diverged;
                 self.context.body.push(Instruction::If {
-                    condition: cond,
+                    condition: cond.value,
                     yes: yes_body,
                     no: no_body,
                 });
@@ -850,25 +851,21 @@ impl Compiler {
                 } else {
                     None
                 };
-                self.context.loops.push(LoopContext {
-                    id,
-                    label,
-                    broken: flag.clone(),
-                    break_seen: false,
-                    break_states: vec![],
-                });
+                self.context
+                    .loops
+                    .push(LoopContext::new(id, label, flag.clone()));
                 let mut condition_exits = false;
                 let outer = std::mem::take(&mut self.context.pending_temps);
                 let mut before_body = self.context.scopes.clone();
                 let loop_body = self.capture(|c| {
-                    let (condition, bindings) = c.pattern_condition(cond)?;
+                    let condition = c.pattern_condition(cond)?;
                     before_body = c.context.scopes.clone();
                     condition_exits = c.context.diverged;
                     if c.context.diverged {
                         return Ok(());
                     }
                     c.context.body.push(Instruction::If {
-                        condition,
+                        condition: condition.value.clone(),
                         yes: Body::default(),
                         no: Body {
                             instructions: vec![Instruction::Break(id)],
@@ -877,7 +874,7 @@ impl Compiler {
                     if matches!(cond, Condition::Expr(_)) {
                         c.release_temps();
                     }
-                    c.pattern_statement(&bindings, body)?;
+                    c.pattern_statement(&condition, body)?;
                     c.release_temps();
                     Ok(())
                 })?;
@@ -903,6 +900,9 @@ impl Compiler {
                     });
                 }
                 self.context.diverged = condition_exits && !context.break_seen;
+            }
+            Stmt::DoWhile(body, condition, otherwise) => {
+                self.do_while(body, condition, otherwise.as_deref(), label)?;
             }
             Stmt::For(name, source, body, otherwise) => {
                 let source = self.expr(source, None)?;
@@ -937,13 +937,9 @@ impl Compiler {
                     let value = c.call("__iter_next__", vec![iterator], None, name.span())?;
                     c.declare_binding(name, value)?;
                     c.release_temps();
-                    c.context.loops.push(LoopContext {
-                        id,
-                        label: label.clone(),
-                        broken: flag.clone(),
-                        break_seen: false,
-                        break_states: vec![],
-                    });
+                    c.context
+                        .loops
+                        .push(LoopContext::new(id, label, flag.clone()));
                     let Stmt::Block(statements, tail) = body.as_ref() else {
                         unreachable!()
                     };
@@ -978,13 +974,7 @@ impl Compiler {
             Stmt::Loop(body) => {
                 let before = self.context.scopes.clone();
                 let id = self.loop_id();
-                self.context.loops.push(LoopContext {
-                    id,
-                    label,
-                    broken: None,
-                    break_seen: false,
-                    break_states: vec![],
-                });
+                self.context.loops.push(LoopContext::new(id, label, None));
                 let body = self.capture(|c| c.statement(body))?;
                 let context = self.context.loops.pop().unwrap();
                 self.context.scopes = before;
@@ -993,26 +983,31 @@ impl Compiler {
             }
             Stmt::Break(span, label) => {
                 let index = self.loop_target(label.as_ref(), span)?;
-                let context = self.context.loops[index].clone();
-                self.context.loops[index].break_seen = true;
-                self.context.loops[index]
-                    .break_states
-                    .push(self.context.scopes.clone());
-                if let Some(flag) = context.broken {
+                let context = &mut self.context.loops[index];
+                context.break_seen = true;
+                context.break_states.push(self.context.scopes.clone());
+                let id = context.id;
+                if let Some(flag) = context.broken.clone() {
                     let yes = self.literal("Bool", "true", span)?;
                     self.context.body.push(Instruction::StoreBool {
                         target: flag,
                         value: yes,
                     });
                 }
-                self.context.body.push(Instruction::Break(context.id));
+                self.context.body.push(Instruction::Break(id));
                 self.context.diverged = true;
             }
             Stmt::Continue(span, label) => {
                 let index = self.loop_target(label.as_ref(), span)?;
-                self.context
-                    .body
-                    .push(Instruction::Continue(self.context.loops[index].id));
+                let context = &mut self.context.loops[index];
+                let jump = match &mut context.do_while_body {
+                    Some(body) => {
+                        body.continue_states.push(self.context.scopes.clone());
+                        Instruction::Break(body.id)
+                    }
+                    None => Instruction::Continue(context.id),
+                };
+                self.context.body.push(jump);
                 self.context.diverged = true;
             }
             Stmt::Block(statements, tail) => {
@@ -1199,6 +1194,26 @@ impl Compiler {
                 let start = self.expr(start, Some("Int"))?;
                 let end = self.expr(end, Some("Int"))?;
                 self.call("__range__", vec![start, end], None, &e.span)
+            }
+            ExprKind::ReverseRange(source) => {
+                let range = self.expr(source, None)?;
+                if self.context.diverged {
+                    return Ok(Value::never());
+                }
+                // Use the standard iterator even when `reversed` is shadowed.
+                let reverse = self
+                    .functions
+                    .iter()
+                    .position(|f| {
+                        f.origin == Origin::StandardLibrary
+                            && f.name.text == "reversed"
+                            && f.params == ["Range"]
+                    })
+                    .ok_or_else(|| {
+                        e.span
+                            .error("rrep requires the standard reverse range iterator")
+                    })?;
+                self.emit_call(reverse, vec![range], &e.span)
             }
             ExprKind::Logical(op, left, right) => {
                 let left = self.condition(left)?;

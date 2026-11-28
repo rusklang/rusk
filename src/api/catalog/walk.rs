@@ -175,8 +175,21 @@ impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
                     self.statement(otherwise, file);
                 }
             }
+            Stmt::DoWhile(body, condition, otherwise) => {
+                self.statement(body, file);
+                self.expression(condition);
+                if let Some(otherwise) = otherwise {
+                    self.statement(otherwise, file);
+                }
+            }
             Stmt::Let(_, _, Some(Initializer::Shared(value) | Initializer::Copied(value))) => {
                 self.expression(value)
+            }
+            Stmt::LetElse(binding) => {
+                let (Initializer::Shared(value) | Initializer::Copied(value)) =
+                    &binding.initializer;
+                self.expression(value);
+                self.statement(&binding.otherwise, file);
             }
             Stmt::Return(_, Some(value)) | Stmt::Expr(value) | Stmt::Match(value) => {
                 self.expression(value)
@@ -216,8 +229,10 @@ impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
         }
     }
     fn condition(&mut self, condition: &Condition) {
-        let (Condition::Expr(expression) | Condition::Let(_, expression)) = condition;
-        self.expression(expression);
+        self.expression(condition.expression());
+        if let Some(guard) = condition.guard() {
+            self.expression(guard);
+        }
     }
     fn expression(&mut self, expression: &Expr) {
         let file = &expression.span.file;
@@ -272,9 +287,10 @@ impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
                     self.expression(&arg.value);
                 }
             }
-            ExprKind::Field(owner, _) | ExprKind::Unwrap(owner) | ExprKind::Unary(_, owner) => {
-                self.expression(owner)
-            }
+            ExprKind::Field(owner, _)
+            | ExprKind::Unwrap(owner)
+            | ExprKind::Unary(_, owner)
+            | ExprKind::ReverseRange(owner) => self.expression(owner),
             ExprKind::CompareChain(first, rest) => {
                 self.expression(first);
                 for (_, next, _) in rest {
@@ -316,7 +332,9 @@ fn statement_file(statement: &Stmt) -> Option<&str> {
             .find_map(statement_file)
             .or_else(|| tail.as_ref().map(|e| e.span.file.as_str())),
         Stmt::Let(binding, _, _) | Stmt::For(binding, _, _, _) => Some(&binding.span().file),
+        Stmt::LetElse(binding) => Some(&binding.pattern.span.file),
         Stmt::If(condition, _, _) | Stmt::While(condition, _, _) => Some(&condition.span().file),
+        Stmt::DoWhile(_, condition, _) => Some(&condition.span.file),
         Stmt::Loop(body) => statement_file(body),
         Stmt::Expr(value) | Stmt::Match(value) => Some(&value.span.file),
         Stmt::Input(items) => items.first().map(|item| item.name.span.file.as_str()),

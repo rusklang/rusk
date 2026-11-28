@@ -1,12 +1,107 @@
-use super::*;
+use super::{context::DoWhileBody, *};
 impl Compiler {
+    pub(super) fn do_while(
+        &mut self,
+        body: &Stmt,
+        condition: &Expr,
+        otherwise: Option<&Stmt>,
+        label: Option<Name>,
+    ) -> Result<(), String> {
+        let id = self.loop_id();
+        let body_id = self.loop_id();
+        let mut context = LoopContext::new(id, label, None);
+        context.do_while_body = Some(DoWhileBody {
+            id: body_id,
+            continue_states: vec![],
+        });
+        self.context.loops.push(context);
+
+        let mut condition_value = None;
+        let mut loop_body = self.capture(|c| {
+            let mut body = c.capture(|c| c.statement(body))?;
+            let context = c.context.loops.last_mut().unwrap();
+            let body_context = context.do_while_body.take().unwrap();
+            if body_context.continue_states.is_empty() {
+                c.context.body.instructions.extend(body.instructions);
+            } else {
+                // A continue leaves the body scope and joins the condition.
+                // The enclosing loop still handles break and the next iteration.
+                if !c.context.diverged {
+                    body.push(Instruction::Break(body_id));
+                }
+                c.context.body.push(Instruction::Loop { id: body_id, body });
+            }
+            c.join_loop_paths(body_context.continue_states);
+            if c.context.diverged {
+                return c.check_unreachable_with(|c| c.condition(condition).map(|_| ()));
+            }
+            let value = c.condition(condition)?;
+            if !c.context.diverged {
+                condition_value = Some(value);
+            }
+            Ok(())
+        })?;
+        let context = self.context.loops.pop().unwrap();
+        if let Some(condition) = condition_value {
+            // The else block belongs to the natural exit and cannot target this loop.
+            let condition_temps = std::mem::take(&mut self.context.pending_temps);
+            let natural_exit = self.capture(|c| {
+                if let Some(otherwise) = otherwise {
+                    c.context
+                        .body
+                        .push(Instruction::Release(condition_temps.clone()));
+                    c.statement(otherwise)?;
+                }
+                if !c.context.diverged {
+                    c.context.body.push(Instruction::Break(id));
+                }
+                Ok(())
+            })?;
+            loop_body.push(Instruction::If {
+                condition,
+                yes: Body::default(),
+                no: natural_exit,
+            });
+            loop_body.push(Instruction::Release(condition_temps));
+        } else if let Some(otherwise) = otherwise {
+            self.check_unreachable(otherwise)?;
+        }
+        self.join_loop_paths(context.break_states);
+        self.context.body.push(Instruction::Loop {
+            id,
+            body: loop_body,
+        });
+        Ok(())
+    }
+
+    fn join_loop_paths(&mut self, paths: Vec<Vec<BTreeMap<String, Variable>>>) {
+        let mut paths = paths.into_iter();
+        if self.context.diverged
+            && let Some(mut first) = paths.next()
+        {
+            first.truncate(self.context.scopes.len());
+            self.context.scopes = first;
+            self.context.diverged = false;
+        }
+        for path in paths {
+            self.intersect_initialization(&path);
+        }
+    }
+
     pub(super) fn check_unreachable(&mut self, statement: &Stmt) -> Result<(), String> {
+        self.check_unreachable_with(|c| c.statement_inner(statement))
+    }
+
+    fn check_unreachable_with(
+        &mut self,
+        check: impl FnOnce(&mut Self) -> Result<(), String>,
+    ) -> Result<(), String> {
         let saved_body = std::mem::take(&mut self.context.body);
         let temps = std::mem::take(&mut self.context.pending_temps);
         let loops = self.context.loops.clone();
         let inferred = self.context.inferred_return.clone();
         self.context.diverged = false;
-        let result = self.statement_inner(statement);
+        let result = check(self);
         self.context.body = saved_body;
         self.context.pending_temps = temps;
         self.context.loops = loops;

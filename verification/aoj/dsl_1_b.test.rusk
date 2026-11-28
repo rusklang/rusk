@@ -1,0 +1,17 @@
+// verification-helper: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/DSL_1_B
+
+in n, q: Int;
+let uf := PotentializedUnionFind(n, 0, (a: Int, b: Int) => a + b, (value: Int) => -value);
+for query in 0 .. q {
+    in kind, u, v: Int;
+    if kind == 0 {
+        in delta: Int;
+        uf.unite(u, v, delta);
+        continue;
+    }
+    let Some(delta) := uf.diff(u, v) else {
+        wt "?";
+        continue;
+    };
+    wt delta;
+}

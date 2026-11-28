@@ -1,9 +1,21 @@
 use super::*;
+use crate::frontend::ast::LetElse;
 
 #[derive(Clone)]
 struct Probe {
     matched: Value,
     bindings: Vec<(Name, Value)>,
+}
+
+struct GuardSuccess {
+    scopes: Vec<BTreeMap<String, Variable>>,
+    diverged: bool,
+}
+
+pub(in crate::compiler) struct PatternCondition {
+    pub value: Value,
+    bindings: Vec<(Name, Value)>,
+    guard: Option<GuardSuccess>,
 }
 
 impl Compiler {
@@ -150,20 +162,110 @@ impl Compiler {
     pub(in crate::compiler) fn pattern_condition(
         &mut self,
         condition: &Condition,
-    ) -> Result<(Value, Vec<(Name, Value)>), String> {
+    ) -> Result<PatternCondition, String> {
+        let plain = |value| PatternCondition {
+            value,
+            bindings: vec![],
+            guard: None,
+        };
         match condition {
-            Condition::Expr(e) => Ok((self.condition(e)?, vec![])),
-            Condition::Let(pattern, source) => {
+            Condition::Expr(e) => Ok(plain(self.condition(e)?)),
+            Condition::Let(pattern, source, guard) => {
                 let value = self.expr(source, None)?;
                 if self.context.diverged {
-                    return Ok((Value::never(), vec![]));
+                    return Ok(plain(Value::never()));
                 }
                 let pattern = self.resolve_pattern(pattern, &value.ty)?;
                 let probe = self.pattern_probe(&pattern, value)?;
-                Ok((probe.matched, probe.bindings))
+                let (value, guard) = if let Some(guard) = guard {
+                    let (value, success) =
+                        self.evaluate_pattern_guard(&probe, guard, &guard.span)?;
+                    (value, Some(success))
+                } else {
+                    (probe.matched, None)
+                };
+                Ok(PatternCondition {
+                    value,
+                    bindings: probe.bindings,
+                    guard,
+                })
             }
         }
     }
+
+    pub(in crate::compiler) fn let_else(&mut self, declaration: &LetElse) -> Result<(), String> {
+        if let Some(ty) = &declaration.ty {
+            self.check_type(ty)?;
+        }
+        let (expression, copied) = match &declaration.initializer {
+            Initializer::Shared(expression) => (expression, false),
+            Initializer::Copied(expression) => (expression, true),
+        };
+        let expected = declaration.ty.as_ref().map(|ty| ty.text.as_str());
+        let mut value = self.expr(expression, expected)?;
+        let annotate = |name| DeclaredName {
+            binding: declaration.binding.clone(),
+            access: declaration.access.clone(),
+            ..DeclaredName::plain(name)
+        };
+        if self.context.diverged {
+            let loops = self.context.loops.clone();
+            let inferred = self.context.inferred_return.clone();
+            self.context.diverged = false;
+            self.let_else_failure(declaration)?;
+            self.context.loops = loops;
+            self.context.inferred_return = inferred;
+            self.context.diverged = true;
+
+            if let Some(ty) = expected {
+                let pattern = self.resolve_pattern(&declaration.pattern, ty)?;
+                for (name, ty) in pattern.bindings()?.into_values() {
+                    self.declare_dead_binding(&Binding::Name(annotate(name)), &ty)?;
+                }
+            } else {
+                let mut names = Vec::new();
+                dead_pattern_names(&declaration.pattern, &mut names);
+                for name in names {
+                    self.declare_dead_binding(
+                        &Binding::Name(annotate(name.clone())),
+                        crate::ir::hir::DIVERGED,
+                    )?;
+                }
+            }
+            return Ok(());
+        }
+        if copied {
+            value = self.copy_value(value, &expression.span)?;
+        }
+        if let Some(ty) = expected {
+            self.same(ty, &value.ty, &expression.span)?;
+            value = self.qualify_value(value, ty, &expression.span);
+        }
+        let pattern = self.resolve_pattern(&declaration.pattern, &value.ty)?;
+        let probe = self.pattern_probe(&pattern, value)?;
+        let failure = self.let_else_failure(declaration)?;
+        self.context.body.push(Instruction::If {
+            condition: probe.matched,
+            yes: Body::default(),
+            no: failure,
+        });
+        for (name, value) in probe.bindings {
+            self.declare_annotated(&annotate(name), value.ty.clone(), Some(value))?;
+        }
+        Ok(())
+    }
+
+    fn let_else_failure(&mut self, declaration: &LetElse) -> Result<Body, String> {
+        let before = self.context.scopes.clone();
+        let failure = self.capture(|c| c.statement(&declaration.otherwise))?;
+        if !self.context.diverged {
+            return Err(declaration.else_span.error("let ... else block must exit"));
+        }
+        self.context.scopes = before;
+        self.context.diverged = false;
+        Ok(failure)
+    }
+
     pub(in crate::compiler) fn scoped_pattern_values(
         &mut self,
         bindings: &[(Name, Value)],
@@ -208,22 +310,114 @@ impl Compiler {
     }
     pub(in crate::compiler) fn pattern_statement(
         &mut self,
-        bindings: &[(Name, Value)],
+        condition: &PatternCondition,
         statement: &Stmt,
     ) -> Result<(), String> {
-        if bindings.is_empty() {
-            return self.statement(statement);
+        if let Some(guard) = &condition.guard {
+            self.context.scopes = guard.scopes.clone();
+            self.context.diverged = guard.diverged;
         }
-        self.context.scopes.push(BTreeMap::new());
-        let body = self.capture(|c| {
-            for (name, value) in bindings {
-                c.declare(name, value.ty.clone(), Some(value.clone()))?;
-            }
-            c.statement(statement)
-        });
-        self.context.scopes.pop();
-        self.context.body.push(Instruction::Scope(body?));
+        if condition.bindings.is_empty() {
+            self.statement(statement)?;
+        } else {
+            self.context.scopes.push(BTreeMap::new());
+            let body = self.capture(|c| {
+                for (name, value) in &condition.bindings {
+                    c.declare(name, value.ty.clone(), Some(value.clone()))?;
+                }
+                c.statement(statement)
+            });
+            self.context.scopes.pop();
+            self.context.body.push(Instruction::Scope(body?));
+        }
+        if condition.guard.as_ref().is_some_and(|guard| guard.diverged) {
+            self.context.body.push(Instruction::Unreachable);
+        }
         Ok(())
+    }
+
+    pub(in crate::compiler) fn pattern_expression(
+        &mut self,
+        condition: &PatternCondition,
+        expression: &Expr,
+        expected: Option<&str>,
+    ) -> Result<Value, String> {
+        self.pattern_value_after_guard(
+            &condition.bindings,
+            condition.guard.as_ref(),
+            expression,
+            expected,
+        )
+    }
+
+    fn pattern_value_after_guard(
+        &mut self,
+        bindings: &[(Name, Value)],
+        guard: Option<&GuardSuccess>,
+        expression: &Expr,
+        expected: Option<&str>,
+    ) -> Result<Value, String> {
+        if let Some(guard) = guard {
+            self.context.scopes = guard.scopes.clone();
+        }
+        self.scoped_pattern_values(bindings, |c| {
+            if guard.is_some_and(|guard| guard.diverged) {
+                c.context.diverged = true;
+                c.check_unreachable(&Stmt::Expr(expression.clone()))?;
+                c.context.body.push(Instruction::Unreachable);
+                Ok(Value::never())
+            } else {
+                c.expr(expression, expected)
+            }
+        })
+    }
+
+    fn evaluate_pattern_guard(
+        &mut self,
+        probe: &Probe,
+        guard: &Expr,
+        span: &Span,
+    ) -> Result<(Value, GuardSuccess), String> {
+        let mut success = None;
+        let value = self.conditional(
+            probe.matched.clone(),
+            Some("Bool"),
+            |c, _| {
+                let value = c.scoped_pattern_values(&probe.bindings, |c| {
+                    let result = c.condition(guard)?;
+                    if !c.context.diverged {
+                        let writeback = c.capture(|c| {
+                            for (name, slot) in &probe.bindings {
+                                let current = c.find_var(name)?;
+                                c.context.body.push(Instruction::Rebind {
+                                    span: None,
+                                    target: Place::Local(slot.id.clone()),
+                                    value: Value {
+                                        id: current.id,
+                                        ty: current.ty,
+                                    },
+                                });
+                            }
+                            Ok(())
+                        })?;
+                        c.context.body.push(Instruction::If {
+                            condition: result.clone(),
+                            yes: writeback,
+                            no: Body::default(),
+                        });
+                    }
+                    Ok(result)
+                })?;
+                success = Some(GuardSuccess {
+                    scopes: c.context.scopes.clone(),
+                    diverged: c.context.diverged,
+                });
+                Ok(value)
+            },
+            |c, _| c.literal("Bool", "false", span),
+            span,
+        )?;
+        Ok((value, success.unwrap()))
     }
     pub(in crate::compiler) fn match_expression(
         &mut self,
@@ -277,68 +471,42 @@ impl Compiler {
             return self
                 .scoped_pattern_values(&probes[0].bindings, |c| c.expr(&arms[0].body, expected));
         }
-        let mut after_guard = None;
-        let mut guard_exits = false;
-        let condition = if let Some(guard) = &arms[0].guard {
-            self.conditional(
-                probes[0].matched.clone(),
-                Some("Bool"),
-                |c, _| {
-                    let value = c.scoped_pattern_values(&probes[0].bindings, |c| {
-                        let result = c.condition(guard)?;
-                        if !c.context.diverged {
-                            let writeback = c.capture(|c| {
-                                for (name, slot) in &probes[0].bindings {
-                                    let current = c.find_var(name)?;
-                                    c.context.body.push(Instruction::Rebind {
-                                        span: None,
-                                        target: Place::Local(slot.id.clone()),
-                                        value: Value {
-                                            id: current.id,
-                                            ty: current.ty,
-                                        },
-                                    });
-                                }
-                                Ok(())
-                            })?;
-                            c.context.body.push(Instruction::If {
-                                condition: result.clone(),
-                                yes: writeback,
-                                no: Body::default(),
-                            });
-                        }
-                        Ok(result)
-                    })?;
-                    guard_exits = c.context.diverged;
-                    after_guard = Some(c.context.scopes.clone());
-                    Ok(value)
-                },
-                |c, _| c.literal("Bool", "false", span),
-                span,
-            )?
+        let (condition, success) = if let Some(guard) = &arms[0].guard {
+            let (condition, success) = self.evaluate_pattern_guard(&probes[0], guard, span)?;
+            (condition, Some(success))
         } else {
-            probes[0].matched.clone()
+            (probes[0].matched.clone(), None)
         };
         self.conditional(
             condition,
             expected,
             |c, h| {
-                if let Some(scopes) = after_guard {
-                    c.context.scopes = scopes;
-                }
-                c.scoped_pattern_values(&probes[0].bindings, |c| {
-                    if guard_exits {
-                        c.context.diverged = true;
-                        c.check_unreachable(&Stmt::Expr(arms[0].body.clone()))?;
-                        c.context.body.push(Instruction::Unreachable);
-                        Ok(Value::never())
-                    } else {
-                        c.expr(&arms[0].body, h)
-                    }
-                })
+                c.pattern_value_after_guard(&probes[0].bindings, success.as_ref(), &arms[0].body, h)
             },
             |c, h| c.pattern_arms(&arms[1..], &probes[1..], h, span),
             span,
         )
+    }
+}
+
+// A diverging initializer has no value type. Retain the syntactic bindings
+// for checking subsequent unreachable statements.
+fn dead_pattern_names<'a>(pattern: &'a Pattern, names: &mut Vec<&'a Name>) {
+    match &pattern.kind {
+        PatternKind::Named(name, None) if name.text != "_" && !name.text.contains([':', '<']) => {
+            names.push(name);
+        }
+        PatternKind::Named(_, Some(children)) | PatternKind::Tuple(children) => {
+            for child in children {
+                dead_pattern_names(child, names);
+            }
+        }
+        PatternKind::Record(_, fields, _) => {
+            for (_, child) in fields {
+                dead_pattern_names(child, names);
+            }
+        }
+        PatternKind::Or(children) => dead_pattern_names(&children[0], names),
+        _ => {}
     }
 }

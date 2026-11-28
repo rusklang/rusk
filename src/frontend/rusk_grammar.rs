@@ -120,6 +120,14 @@ impl<'t> RuskGrammarTrait<'t> for RuskGrammar<'t> {
         }
         Ok(())
     }
+    fn do_while(&mut self, arg: &g::DoWhile<'t>) -> parol_runtime::Result<()> {
+        if self.collect_layout {
+            self.layout
+                .do_while_conditions
+                .insert(arg.r#while.location.start());
+        }
+        Ok(())
+    }
     fn function(&mut self, arg: &g::Function<'t>) -> parol_runtime::Result<()> {
         self.declaration("function", &arg.identifier);
         Ok(())

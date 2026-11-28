@@ -1,0 +1,68 @@
+//! 最長増加部分列の長さと添字列です。
+
+fn __lis_tails__<T>(values: Vec<T>, strict: Bool, ends: IntArray, parents: IntArray) -> IntArray {
+    let tails := IntArray();
+    for i in 0 .. values.len() {
+        let lo := 0;
+        let hi = tails.len();
+        while lo < hi {
+            let mid := lo + (hi - lo) / 2;
+            let previous := values[tails[mid]];
+            let extends := if strict {
+                __total_less__(previous, values[i])
+            } else {
+                !__total_less__(values[i], previous)
+            };
+            if extends {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        if !ends.is_empty() {
+            ends.set(i, lo + 1);
+        }
+        if !parents.is_empty() && lo > 0 {
+            parents.set(i, tails[lo - 1]);
+        }
+        if lo == tails.len() {
+            tails.push_back(i);
+        } else {
+            tails.set(lo, i);
+        }
+    }
+    return tails;
+}
+
+/// 最長増加部分列の長さを求めます。空なら0、strictがfalseなら非減少です。O(N log(N+1))です。
+fn longest_increasing_subsequence<T>(values: Vec<T>, *, strict: Bool = true) -> Int {
+    return __lis_tails__(values, strict, IntArray(), IntArray()).len();
+}
+
+/// 各添字を末尾とする最長増加部分列の長さを返します。strictがfalseなら非減少です。
+fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int> {
+    let ends := IntArray(values.len(), 0);
+    __lis_tails__(values, strict, ends, IntArray());
+    let result: Vec<Int> := [];
+    for i in 0 .. values.len() {
+        result.push_back(ends.get(i));
+    }
+    return result;
+}
+
+/// 最長増加部分列を一つ選び、その0始まりの添字を昇順で返します。strictがfalseなら非減少です。
+fn longest_increasing_subsequence_restore<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int> {
+    let parents := IntArray(values.len(), -1);
+    let tails := __lis_tails__(values, strict, IntArray(), parents);
+    let indices: Vec<Int> := [];
+    if tails.is_empty() {
+        return indices;
+    }
+    let index := tails.get(tails.len() - 1);
+    while index >= 0 {
+        indices.push_back(copy(index));
+        index = parents.get(index);
+    }
+    indices.reverse_range(0, indices.len());
+    return indices;
+}

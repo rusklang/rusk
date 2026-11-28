@@ -1,0 +1,24 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/unionfind_with_potential
+
+type Mint = ModInt998244353;
+
+in n, q: Int;
+let uf := PotentializedUnionFind(
+    n,
+    ModInt998244353(),
+    (a: Mint, b: Mint) => a + b,
+    (value: Mint) => -value
+);
+for query in 0 .. q {
+    in kind, u, v: Int;
+    if kind == 0 {
+        in delta: Int;
+        wt Int(uf.constrain(v, u, ModInt998244353(delta)) != PotentialMerge::Contradiction);
+    } else {
+        if let Some(delta) = uf.diff(v, u) {
+            wt delta;
+        } else {
+            wt -1;
+        }
+    }
+}

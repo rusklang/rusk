@@ -4,3 +4,4 @@ include "aggregate.rusk";
 include "sort.rusk";
 include "permutation.rusk";
 include "selection.rusk";
+include "inversion-number.rusk";

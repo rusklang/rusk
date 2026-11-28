@@ -355,7 +355,10 @@ fn declaration_search_reaches_conditions_loops_match_guards_and_expression_argum
 fn outer(){
     if ({fn condition(){}true}) {fn yes(){}} else {fn no(){}}
     while ({fn while_condition(){}false}) {fn while_body(){}} else {fn while_else(){}}
+    do {fn do_body(){}} while {fn do_condition(){}false} else {fn do_else(){}}
     for value in ({fn source(){}[1]}) {fn for_body(){}} else {fn for_else(){}}
+    rep i, {fn rep_count(){}2} {fn rep_body(){}} else {fn rep_else(){}}
+    rrep i, {fn rrep_start(){}1}, {fn rrep_end(){}2} {fn rrep_body(){}} else {fn rrep_else(){}}
     let result:=match value {
         Some(x) if {fn guard(){}true}=>{fn selected(){}0},
         _=>{fn otherwise(){}0},
@@ -375,9 +378,19 @@ fn outer(){
         "while_condition",
         "while_body",
         "while_else",
+        "do_body",
+        "do_condition",
+        "do_else",
         "source",
         "for_body",
         "for_else",
+        "rep_count",
+        "rep_body",
+        "rep_else",
+        "rrep_start",
+        "rrep_end",
+        "rrep_body",
+        "rrep_else",
         "guard",
         "selected",
         "otherwise",

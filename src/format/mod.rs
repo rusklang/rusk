@@ -292,6 +292,7 @@ impl<'a> Layout<'a> {
             }
         }
         if a.text == "}"
+            && !self.hints.do_while_conditions.contains(&b.range.start)
             && !matches!(
                 b.text,
                 "else"

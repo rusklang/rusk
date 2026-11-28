@@ -161,6 +161,9 @@ fn algorithm_examples_include_the_required_libraries() {
             ("", "1 0 1\n1 10 1 2\n"),
             ("4 1 3 1 2 3 4", "3 2 1 0\n"),
             ("", "0 2 3 1\n3 2 1 0\n2 1 2\n"),
+            ("", "0 0 2 1 Yes\n"),
+            ("", "2 3\n3\n"),
+            ("", "1 0 2\n2\n"),
         ],
     );
 }
@@ -171,12 +174,15 @@ fn data_structure_examples_include_and_define_the_types_they_use() {
         include_str!("../docs/library/data-structures.md"),
         &[
             ("", "Yes No\nYes No\nNo Yes\n"),
+            ("", "3 Yes\n"),
             ("", "6 9\n15\n0\n"),
             ("", "9\n17\nabcdef\nabXef\n"),
             ("", "25\n0 17\n"),
             ("", "10\n"),
             ("", "3\nNo\n"),
             ("", "abc aXc\nX\n"),
+            ("", "0 4 4\n16\n"),
+            ("", "b 2\n2\n3\n"),
         ],
     );
 }

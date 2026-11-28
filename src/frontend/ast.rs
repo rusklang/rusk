@@ -470,6 +470,7 @@ impl Expr {
             ExprKind::Field(owner, _)
             | ExprKind::Lambda(_, owner)
             | ExprKind::Unary(_, owner)
+            | ExprKind::ReverseRange(owner)
             | ExprKind::Unwrap(owner) => check(owner)?,
             ExprKind::Assign(_, a, b)
             | ExprKind::Binary(_, a, b)
@@ -501,6 +502,10 @@ impl Expr {
             }
             ExprKind::If(condition, yes, no) => {
                 check(condition.expression())?;
+                condition
+                    .guard()
+                    .iter()
+                    .try_for_each(|guard| check(guard))?;
                 check(yes)?;
                 check(no)?;
             }
@@ -531,12 +536,19 @@ pub enum PatternKind {
 #[derive(Clone, Debug)]
 pub enum Condition {
     Expr(Expr),
-    Let(Pattern, Expr),
+    Let(Pattern, Expr, Option<Box<Expr>>),
 }
 impl Condition {
-    fn expression(&self) -> &Expr {
+    pub(crate) fn expression(&self) -> &Expr {
         match self {
-            Self::Expr(e) | Self::Let(_, e) => e,
+            Self::Expr(e) | Self::Let(_, e, _) => e,
+        }
+    }
+
+    pub(crate) fn guard(&self) -> Option<&Expr> {
+        match self {
+            Self::Expr(_) => None,
+            Self::Let(_, _, guard) => guard.as_deref(),
         }
     }
 
@@ -550,6 +562,17 @@ pub struct MatchArm {
     pub guard: Option<Expr>,
     pub body: Expr,
 }
+
+#[derive(Clone, Debug)]
+pub struct LetElse {
+    pub pattern: Pattern,
+    pub ty: Option<Name>,
+    pub initializer: Initializer,
+    pub binding: Option<BindingAnnotation>,
+    pub access: Option<AccessAnnotation>,
+    pub otherwise: Stmt,
+    pub else_span: Span,
+}
 #[derive(Clone, Debug)]
 pub enum ExprKind {
     Literal(String, String),
@@ -558,6 +581,7 @@ pub enum ExprKind {
     Tuple(Vec<Expr>),
     Repeat(Box<Expr>, Box<Expr>),
     Range(Box<Expr>, Box<Expr>),
+    ReverseRange(Box<Expr>),
     Logical(String, Box<Expr>, Box<Expr>),
     If(Box<Condition>, Box<Expr>, Box<Expr>),
     Match(Box<Expr>, Vec<MatchArm>),
@@ -632,12 +656,14 @@ pub enum Stmt {
     Return(Span, Option<Expr>),
     Symbol(Name, BTreeMap<String, String>),
     Let(Binding, Option<Name>, Option<Initializer>),
+    LetElse(Box<LetElse>),
     Input(Vec<InputItem>),
     Output(OutputEnding, Span, Vec<Expr>),
     Block(Vec<Stmt>, Option<Box<Expr>>),
     Labeled(Name, Box<Stmt>),
     If(Condition, Box<Stmt>, Option<Box<Stmt>>),
     While(Condition, Box<Stmt>, Option<Box<Stmt>>),
+    DoWhile(Box<Stmt>, Expr, Option<Box<Stmt>>),
     For(Binding, Expr, Box<Stmt>, Option<Box<Stmt>>),
     Loop(Box<Stmt>),
     Break(Span, Option<Name>),
@@ -651,6 +677,11 @@ impl Stmt {
             Stmt::Expr(e) | Stmt::Match(e) => check(e)?,
             Stmt::Return(_, value) => value.iter().try_for_each(check)?,
             Stmt::Let(_, _, Some(Initializer::Shared(e) | Initializer::Copied(e))) => check(e)?,
+            Stmt::LetElse(binding) => {
+                let (Initializer::Shared(e) | Initializer::Copied(e)) = &binding.initializer;
+                check(e)?;
+                binding.otherwise.check_expr_depth(depth)?;
+            }
             Stmt::Input(items) => {
                 for item in items {
                     item.args.iter().try_for_each(|arg| check(&arg.value))?;
@@ -665,6 +696,10 @@ impl Stmt {
             }
             Stmt::If(condition, body, otherwise) | Stmt::While(condition, body, otherwise) => {
                 check(condition.expression())?;
+                condition
+                    .guard()
+                    .iter()
+                    .try_for_each(|guard| check(guard))?;
                 body.check_expr_depth(depth)?;
                 if let Some(otherwise) = otherwise {
                     otherwise.check_expr_depth(depth)?;
@@ -673,6 +708,13 @@ impl Stmt {
             Stmt::For(_, source, body, otherwise) => {
                 check(source)?;
                 body.check_expr_depth(depth)?;
+                if let Some(otherwise) = otherwise {
+                    otherwise.check_expr_depth(depth)?;
+                }
+            }
+            Stmt::DoWhile(body, condition, otherwise) => {
+                body.check_expr_depth(depth)?;
+                check(condition)?;
                 if let Some(otherwise) = otherwise {
                     otherwise.check_expr_depth(depth)?;
                 }
@@ -854,7 +896,6 @@ fn simple_stmt(s: &g::SimpleStatement<'_>) -> Result<Stmt, String> {
         ),
         g::SimpleStatement::Let(x) => {
             let x = &x.r#let;
-            let mut binding = binding(&x.binding);
             let Modifiers {
                 binding: mode,
                 access,
@@ -865,21 +906,35 @@ fn simple_stmt(s: &g::SimpleStatement<'_>) -> Result<Stmt, String> {
                     .span
                     .error("escape modifiers are only supported on parameters"));
             }
-            binding.annotate(&mode, &access);
-            Stmt::Let(
-                binding,
-                x.let_opt.as_ref().map(|t| type_name(&t.type_name)),
-                x.let_opt0
-                    .as_ref()
-                    .map(|e| -> Result<Initializer, String> {
-                        let value = expr(&e.expr)?;
-                        Ok(match e.let_init_op.as_ref() {
-                            g::LetInitOp::ColonEqu(_) => Initializer::Shared(value),
-                            g::LetInitOp::Equ(_) => Initializer::Copied(value),
-                        })
+            let pattern = pattern(&x.pattern)?;
+            let ty = x.let_opt.as_ref().map(|t| type_name(&t.type_name));
+            let initializer = x
+                .let_opt0
+                .as_ref()
+                .map(|e| -> Result<_, String> {
+                    let value = expr(&e.expr)?;
+                    Ok(match e.let_init_op.as_ref() {
+                        g::LetInitOp::ColonEqu(_) => Initializer::Shared(value),
+                        g::LetInitOp::Equ(_) => Initializer::Copied(value),
                     })
-                    .transpose()?,
-            )
+                })
+                .transpose()?;
+            if let Some(otherwise) = x.let_opt0.as_ref().and_then(|e| e.let_opt1.as_ref()) {
+                let otherwise = &otherwise.let_else;
+                Stmt::LetElse(Box::new(LetElse {
+                    pattern,
+                    ty,
+                    initializer: initializer.unwrap(),
+                    binding: mode,
+                    access,
+                    otherwise: block(&otherwise.block)?,
+                    else_span: Span::token(&otherwise.r#else),
+                }))
+            } else {
+                let mut binding = let_binding(pattern)?;
+                binding.annotate(&mode, &access);
+                Stmt::Let(binding, ty, initializer)
+            }
         }
         g::SimpleStatement::Input(x) => {
             let mut items = vec![];
@@ -911,18 +966,29 @@ fn simple_stmt(s: &g::SimpleStatement<'_>) -> Result<Stmt, String> {
             Stmt::Output(ending, Span::token(keyword), list(&x.output.expr_list)?)
         }
         g::SimpleStatement::If(x) => {
+            let x = &x.r#if;
+            check_if_chain_depth(x.if_list.len(), &x.r#if)?;
+            let mut otherwise = x
+                .if_opt
+                .as_ref()
+                .map(|branch| block(&branch.else_block.block).map(Box::new))
+                .transpose()?;
+            for branch in x.if_list.iter().rev() {
+                let branch = &branch.else_if;
+                otherwise = Some(Box::new(Stmt::If(
+                    condition(&branch.condition)?,
+                    Box::new(block(&branch.block)?),
+                    otherwise,
+                )));
+            }
             let statement = Stmt::If(
-                condition(&x.r#if.condition)?,
-                Box::new(block(&x.r#if.block)?),
-                x.r#if
-                    .if_opt
-                    .as_ref()
-                    .map(|x| block(&x.block).map(Box::new))
-                    .transpose()?,
+                condition(&x.condition)?,
+                Box::new(block(&x.block)?),
+                otherwise,
             );
-            if x.r#if.if_opt0.is_some() {
+            if x.if_opt0.is_some() {
                 Stmt::Expr(Expr {
-                    span: condition(&x.r#if.condition)?.span().clone(),
+                    span: Span::token(&x.r#if),
                     kind: ExprKind::Block(vec![statement], None),
                 })
             } else {
@@ -930,7 +996,9 @@ fn simple_stmt(s: &g::SimpleStatement<'_>) -> Result<Stmt, String> {
             }
         }
         g::SimpleStatement::For(x) => for_stmt(&x.r#for)?,
+        g::SimpleStatement::Rep(x) => rep_stmt(&x.rep)?,
         g::SimpleStatement::While(x) => while_stmt(&x.r#while)?,
+        g::SimpleStatement::DoWhile(x) => do_while_stmt(&x.do_while)?,
         g::SimpleStatement::Loop(x) => Stmt::Loop(Box::new(block(&x.r#loop.block)?)),
         g::SimpleStatement::Break(x) => Stmt::Break(
             Span::token(&x.r#break.r#break),
@@ -947,7 +1015,9 @@ fn simple_stmt(s: &g::SimpleStatement<'_>) -> Result<Stmt, String> {
             loop_label(&x.labeled_loop.loop_label)?,
             Box::new(match x.labeled_loop.loop_statement.as_ref() {
                 g::LoopStatement::For(x) => for_stmt(&x.r#for)?,
+                g::LoopStatement::Rep(x) => rep_stmt(&x.rep)?,
                 g::LoopStatement::While(x) => while_stmt(&x.r#while)?,
+                g::LoopStatement::DoWhile(x) => do_while_stmt(&x.do_while)?,
                 g::LoopStatement::Loop(x) => Stmt::Loop(Box::new(block(&x.r#loop.block)?)),
             }),
         ),
@@ -984,7 +1054,10 @@ fn loop_label(label: &g::LoopLabel<'_>) -> Result<Name, String> {
             | "if"
             | "else"
             | "for"
+            | "rep"
+            | "rrep"
             | "while"
+            | "do"
             | "loop"
             | "break"
             | "continue"
@@ -1006,6 +1079,61 @@ fn for_stmt(x: &g::For<'_>) -> Result<Stmt, String> {
             .transpose()?,
     ))
 }
+fn rep_stmt(x: &g::Rep<'_>) -> Result<Stmt, String> {
+    let indexed = |bounds: &g::IndexedRep<'_>| -> Result<_, String> {
+        let first = expr(&bounds.expr)?;
+        let (start, end) = if let Some(end) = &bounds.indexed_rep_opt {
+            (Some(first), expr(&end.rep_end.expr)?)
+        } else {
+            (None, first)
+        };
+        Ok((Some(name(&bounds.identifier)), start, end))
+    };
+    let (span, (index, start, end), reversed) = match x.rep_head.as_ref() {
+        g::RepHead::ForwardRep(head) => {
+            let head = &head.forward_rep;
+            let bounds = match head.rep_bounds.as_ref() {
+                g::RepBounds::IndexedRep(bounds) => indexed(&bounds.indexed_rep)?,
+                g::RepBounds::Expr(bounds) => (None, None, expr(&bounds.expr)?),
+            };
+            (Span::token(&head.rep), bounds, false)
+        }
+        g::RepHead::ReverseRep(head) => {
+            let head = &head.reverse_rep;
+            (Span::token(&head.rrep), indexed(&head.indexed_rep)?, true)
+        }
+    };
+    let index = index.unwrap_or_else(|| Name {
+        constant: None,
+        text: "_".into(),
+        span: span.clone(),
+    });
+    let start = start.unwrap_or_else(|| Expr {
+        kind: ExprKind::Literal("Int".into(), "0".into()),
+        span,
+    });
+    let range = Expr {
+        span: end.span.clone(),
+        kind: ExprKind::Range(Box::new(start), Box::new(end)),
+    };
+    let source = if reversed {
+        Expr {
+            span: range.span.clone(),
+            kind: ExprKind::ReverseRange(Box::new(range)),
+        }
+    } else {
+        range
+    };
+    Ok(Stmt::For(
+        Binding::Name(DeclaredName::plain(index)),
+        source,
+        Box::new(block(&x.block)?),
+        x.rep_opt
+            .as_ref()
+            .map(|otherwise| block(&otherwise.else_block.block).map(Box::new))
+            .transpose()?,
+    ))
+}
 fn while_stmt(x: &g::While<'_>) -> Result<Stmt, String> {
     Ok(Stmt::While(
         condition(&x.condition)?,
@@ -1014,6 +1142,17 @@ fn while_stmt(x: &g::While<'_>) -> Result<Stmt, String> {
             .as_ref()
             .map(|x| block(&x.block).map(Box::new))
             .transpose()?,
+    ))
+}
+fn do_while_stmt(x: &g::DoWhile<'_>) -> Result<Stmt, String> {
+    let otherwise = match x.do_while_end.as_ref() {
+        g::DoWhileEnd::ElseBlock(otherwise) => Some(Box::new(block(&otherwise.else_block.block)?)),
+        g::DoWhileEnd::Semicolon(_) => None,
+    };
+    Ok(Stmt::DoWhile(
+        Box::new(block(&x.block)?),
+        expr(&x.expr)?,
+        otherwise,
     ))
 }
 fn block_statement(b: &g::BlockStatement<'_>) -> Result<Stmt, String> {
@@ -1061,19 +1200,8 @@ fn block_value(statement: Stmt, span: Span) -> Expr {
     };
     if tail.is_none() {
         match statements.last() {
-            Some(Stmt::If(_, _, Some(_))) => {
-                let Stmt::If(condition, yes, Some(no)) = statements.pop().unwrap() else {
-                    unreachable!()
-                };
-                let position = condition.span().clone();
-                tail = Some(Box::new(Expr {
-                    span: position.clone(),
-                    kind: ExprKind::If(
-                        Box::new(condition),
-                        Box::new(block_value(*yes, position.clone())),
-                        Box::new(block_value(*no, position)),
-                    ),
-                }));
+            Some(statement @ Stmt::If(..)) if if_ends_in_else(statement) => {
+                tail = Some(Box::new(if_statement_value(statements.pop().unwrap())));
             }
             Some(Stmt::Match(_)) => {
                 let Stmt::Match(value) = statements.pop().unwrap() else {
@@ -1092,6 +1220,32 @@ fn block_value(statement: Stmt, span: Span) -> Expr {
     }
     Expr {
         kind: ExprKind::Block(statements, tail),
+        span,
+    }
+}
+
+fn if_ends_in_else(mut statement: &Stmt) -> bool {
+    while let Stmt::If(_, _, otherwise) = statement {
+        let Some(otherwise) = otherwise else {
+            return false;
+        };
+        statement = otherwise;
+    }
+    true
+}
+
+fn if_statement_value(statement: Stmt) -> Expr {
+    let Stmt::If(condition, yes, Some(no)) = statement else {
+        unreachable!();
+    };
+    let span = condition.span().clone();
+    let yes = block_value(*yes, span.clone());
+    let no = match *no {
+        branch @ Stmt::If(..) => if_statement_value(branch),
+        branch => block_value(branch, span.clone()),
+    };
+    Expr {
+        kind: ExprKind::If(Box::new(condition), Box::new(yes), Box::new(no)),
         span,
     }
 }
@@ -1619,8 +1773,31 @@ fn condition(c: &g::Condition<'_>) -> Result<Condition, String> {
         g::Condition::LetCondition(x) => Condition::Let(
             pattern(&x.let_condition.pattern)?,
             expr(&x.let_condition.expr)?,
+            x.let_condition
+                .let_condition_opt
+                .as_ref()
+                .map(|guard| guard_expr(&guard.guard.guard_expr).map(Box::new))
+                .transpose()?,
         ),
     })
+}
+
+fn let_binding(pattern: Pattern) -> Result<Binding, String> {
+    match pattern.kind {
+        PatternKind::Named(name, None) if !name.text.contains([':', '<']) => {
+            Ok(Binding::Name(DeclaredName::plain(name)))
+        }
+        PatternKind::Tuple(items) if items.len() >= 2 => Ok(Binding::Tuple(
+            items
+                .into_iter()
+                .map(let_binding)
+                .collect::<Result<_, _>>()?,
+            pattern.span,
+        )),
+        _ => Err(pattern
+            .span
+            .error("this pattern requires a let ... else declaration")),
+    }
 }
 fn pattern(p: &g::Pattern<'_>) -> Result<Pattern, String> {
     let first = pattern_atom(&p.pattern_atom)?;
@@ -1742,14 +1919,36 @@ fn pattern_atom(p: &g::PatternAtom<'_>) -> Result<Pattern, String> {
 }
 
 fn if_expr(x: &g::IfExpr<'_>) -> Result<Expr, String> {
+    check_if_chain_depth(x.if_expr_list.len(), &x.r#if)?;
+    let mut otherwise = block_expr(&x.else_block.block)?;
+    for branch in x.if_expr_list.iter().rev() {
+        let branch = &branch.else_if;
+        otherwise = Expr {
+            span: Span::token(&branch.r#if),
+            kind: ExprKind::If(
+                Box::new(condition(&branch.condition)?),
+                Box::new(block_expr(&branch.block)?),
+                Box::new(otherwise),
+            ),
+        };
+    }
     Ok(Expr {
         span: Span::token(&x.r#if),
         kind: ExprKind::If(
             Box::new(condition(&x.condition)?),
             Box::new(block_expr(&x.block)?),
-            Box::new(block_expr(&x.block0)?),
+            Box::new(otherwise),
         ),
     })
+}
+
+fn check_if_chain_depth(branches: usize, token: &Token<'_>) -> Result<(), String> {
+    if branches >= MAX_EXPRESSION_DEPTH {
+        return Err(Span::token(token).error(format!(
+            "else if nesting limit ({MAX_EXPRESSION_DEPTH}) exceeded"
+        )));
+    }
+    Ok(())
 }
 
 // Type text is canonical in the AST; consumers may render readonly wrappers.

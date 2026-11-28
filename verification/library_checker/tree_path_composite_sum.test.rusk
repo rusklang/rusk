@@ -1,0 +1,26 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/tree_path_composite_sum
+
+type Mint = ModInt998244353;
+type State = (Mint, Int);
+
+fn combine(a: State, b: State) -> State {
+    return (a[0] + b[0], a[1] + b[1]);
+}
+
+in n: Int;
+in values(n): Vec<Int>;
+let graph := Graph(n);
+let factors: Vec<(Mint, Mint)> := [];
+for edge in 1 .. n {
+    in u, v, b, c: Int;
+    graph.add_edge(u, v);
+    factors.push_back((ModInt998244353(b), ModInt998244353(c)));
+}
+let along := (value: State, weight: Int, edge: Int) => {
+    let (b, c) := factors[edge];
+    (b * value[0] + c * value[1], value[1])
+};
+let at_vertex := (value: State, vertex: Int) => (value[0] + values[vertex], value[1] + 1);
+let initial := (ModInt998244353(), 0);
+let answers := rerooting_dp(Tree(graph), initial, initial, combine, along, at_vertex);
+wt answers.map((value: State) => value[0]).to_vec();

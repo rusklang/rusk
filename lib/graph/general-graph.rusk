@@ -113,19 +113,27 @@ fn dijkstra(n: Int, edges: Vec<(Int, Int, Int)>, source: Int) -> Vec<Option<Int1
         assert(weight >= 0);
         rows[from].push_back((copy(to), copy(weight)));
     }
-    return __dijkstra_rows__(rows, source);
+    return __dijkstra_rows__(rows, source, false).distances();
 }
 
 /// グラフの隣接リストを使い、非負重みに対する始点からの距離を返します。
 fn dijkstra(graph: Graph, source: Int) -> Vec<Option<Int128>> {
     __graph_check_vertex__(graph.len(), source);
     assert(!graph.has_negative_weight);
-    return __dijkstra_rows__(graph.adjacency, source);
+    return __dijkstra_rows__(graph.adjacency, source, false).distances();
 }
 
-fn __dijkstra_rows__(rows: Vec<Vec<(Int, Int)>>, source: Int) -> Vec<Option<Int128>> {
+fn __dijkstra_rows__(rows: Vec<Vec<(Int, Int)>>, source: Int, restore: Bool) -> ShortestPaths {
     let n := rows.len();
     let distances := [-1i128; n];
+    let parents := IntArray(
+        if restore {
+            n
+        } else {
+            0
+        },
+        -1
+    );
     distances[source] = 0i128;
     let queue := PriorityQueue([(0i128, copy(source))], __graph_distance_before__);
     while !queue.is_empty() {
@@ -135,20 +143,18 @@ fn __dijkstra_rows__(rows: Vec<Vec<(Int, Int)>>, source: Int) -> Vec<Option<Int1
                 let candidate := length + Int128(weight);
                 if distances[to] < 0i128 || candidate < distances[to] {
                     distances[to] = candidate;
+                    if restore {
+                        parents.set(to, vertex);
+                    }
                     queue.push((candidate, to));
                 }
             }
         }
     }
-    let result: Vec<Option<Int128>> := [];
-    for distance in distances {
-        if distance < 0i128 {
-            result.push_back(Option::<Int128>::None);
-        } else {
-            result.push_back(Option::<Int128>::Some(copy(distance)));
-        }
-    }
-    return result;
+    return ShortestPaths {
+        lengths: distances,
+        predecessors: parents
+    };
 }
 
 fn __graph_edge_order__(a: (Int, Int), b: (Int, Int)) -> Bool {

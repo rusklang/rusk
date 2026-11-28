@@ -1620,7 +1620,9 @@ fn substitute_expr(expr: &mut Expr, bindings: &BTreeMap<String, String>) {
             substitute_expr(a, bindings);
             substitute_expr(b, bindings);
         }
-        ExprKind::Field(value, _) | ExprKind::Unary(_, value) => substitute_expr(value, bindings),
+        ExprKind::Field(value, _) | ExprKind::Unary(_, value) | ExprKind::ReverseRange(value) => {
+            substitute_expr(value, bindings);
+        }
         ExprKind::Record(name, fields) => {
             substitute_name(name, bindings);
             for (_, value) in fields {
@@ -1706,6 +1708,15 @@ fn substitute_statement(stmt: &mut Stmt, bindings: &BTreeMap<String, String>) {
                 substitute_expr(expr, bindings);
             }
         }
+        Stmt::LetElse(binding) => {
+            if let Some(ty) = &mut binding.ty {
+                substitute_name(ty, bindings);
+            }
+            substitute_pattern(&mut binding.pattern, bindings);
+            let (Initializer::Shared(expr) | Initializer::Copied(expr)) = &mut binding.initializer;
+            substitute_expr(expr, bindings);
+            substitute_statement(&mut binding.otherwise, bindings);
+        }
         Stmt::Return(_, Some(value)) => substitute_expr(value, bindings),
         Stmt::Input(items) => {
             for item in items {
@@ -1748,6 +1759,13 @@ fn substitute_statement(stmt: &mut Stmt, bindings: &BTreeMap<String, String>) {
             }
         }
         Stmt::Loop(body) => substitute_statement(body, bindings),
+        Stmt::DoWhile(body, condition, otherwise) => {
+            substitute_statement(body, bindings);
+            substitute_expr(condition, bindings);
+            if let Some(otherwise) = otherwise {
+                substitute_statement(otherwise, bindings);
+            }
+        }
         _ => {}
     }
 }
@@ -1781,9 +1799,12 @@ fn substitute_pattern(p: &mut Pattern, bindings: &BTreeMap<String, String>) {
 fn substitute_condition(c: &mut Condition, bindings: &BTreeMap<String, String>) {
     match c {
         Condition::Expr(e) => substitute_expr(e, bindings),
-        Condition::Let(p, e) => {
+        Condition::Let(p, e, guard) => {
             substitute_pattern(p, bindings);
             substitute_expr(e, bindings);
+            if let Some(guard) = guard {
+                substitute_expr(guard, bindings);
+            }
         }
     }
 }

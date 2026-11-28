@@ -1,0 +1,5 @@
+// verification-helper: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_5_D
+
+in n: Int;
+in values(n): Vec<Int>;
+wt inversion_number(values);

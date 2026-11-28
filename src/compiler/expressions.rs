@@ -97,11 +97,11 @@ impl Compiler {
         expected: Option<&str>,
         span: &Span,
     ) -> Result<Value, String> {
-        let (condition, bindings) = self.pattern_condition(condition)?;
+        let condition = self.pattern_condition(condition)?;
         self.conditional(
-            condition,
+            condition.value.clone(),
             expected,
-            |c, hint| c.scoped_pattern_values(&bindings, |c| c.expr(yes, hint)),
+            |c, hint| c.pattern_expression(&condition, yes, hint),
             |c, ty| c.expr(no, ty),
             span,
         )

@@ -20,6 +20,26 @@ pub(super) struct LoopContext {
     pub(super) broken: Option<Value>,
     pub(super) break_seen: bool,
     pub(super) break_states: Vec<Vec<BTreeMap<String, Variable>>>,
+    pub(super) do_while_body: Option<DoWhileBody>,
+}
+
+impl LoopContext {
+    pub(super) fn new(id: usize, label: Option<Name>, broken: Option<Value>) -> Self {
+        Self {
+            id,
+            label,
+            broken,
+            break_seen: false,
+            break_states: vec![],
+            do_while_body: None,
+        }
+    }
+}
+
+#[derive(Clone)]
+pub(super) struct DoWhileBody {
+    pub(super) id: usize,
+    pub(super) continue_states: Vec<Vec<BTreeMap<String, Variable>>>,
 }
 
 #[derive(Clone, Default)]

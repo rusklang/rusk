@@ -350,9 +350,13 @@ impl Compiler {
     ) -> Result<(), String> {
         match condition {
             Condition::Expr(value) => self.resolve_expression_types(value, bound),
-            Condition::Let(pattern, value) => {
+            Condition::Let(pattern, value, guard) => {
                 self.resolve_expression_types(value, bound)?;
-                self.resolve_pattern_types(pattern, bound)
+                self.resolve_pattern_types(pattern, bound)?;
+                if let Some(guard) = guard {
+                    self.resolve_expression_types(guard, bound)?;
+                }
+                Ok(())
             }
         }
     }
@@ -401,7 +405,7 @@ impl Compiler {
                 self.resolve_expression_types(value, bound)?;
                 self.resolve_value_reference(name, bound)?;
             }
-            ExprKind::Unary(_, value) | ExprKind::Unwrap(value) => {
+            ExprKind::Unary(_, value) | ExprKind::Unwrap(value) | ExprKind::ReverseRange(value) => {
                 self.resolve_expression_types(value, bound)?;
             }
             ExprKind::Repeat(a, b)
@@ -526,6 +530,15 @@ impl Compiler {
                     self.resolve_expression_types(value, bound)?;
                 }
             }
+            Stmt::LetElse(binding) => {
+                if let Some(ty) = &mut binding.ty {
+                    self.resolve_type_reference(ty, bound)?;
+                }
+                self.resolve_pattern_types(&mut binding.pattern, bound)?;
+                let (Initializer::Shared(value) | Initializer::Copied(value)) =
+                    &mut binding.initializer;
+                self.resolve_expression_types(value, bound)?;
+            }
             Stmt::Input(items) => {
                 for item in items {
                     if let Some(ty) = &mut item.declared_type {
@@ -560,6 +573,13 @@ impl Compiler {
             }
             Stmt::Labeled(_, body) | Stmt::Loop(body) => {
                 self.resolve_statement_types(body, bound)?
+            }
+            Stmt::DoWhile(body, condition, otherwise) => {
+                self.resolve_statement_types(body, bound)?;
+                self.resolve_expression_types(condition, bound)?;
+                if let Some(otherwise) = otherwise {
+                    self.resolve_statement_types(otherwise, bound)?;
+                }
             }
             _ => {}
         }

@@ -1,0 +1,42 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/unionfind_with_potential_non_commutative_group
+
+type Mint = ModInt998244353;
+type Matrix = (Mint, Mint, Mint, Mint);
+
+fn multiply(a: Matrix, b: Matrix) -> Matrix {
+    return (
+        a[0] * b[0] + a[1] * b[2],
+        a[0] * b[1] + a[1] * b[3],
+        a[2] * b[0] + a[3] * b[2],
+        a[2] * b[1] + a[3] * b[3]
+    );
+}
+
+fn inverse(a: Matrix) -> Matrix {
+    let scale := (a[0] * a[3] - a[1] * a[2]).inv();
+    return (a[3] * scale, -a[1] * scale, -a[2] * scale, a[0] * scale);
+}
+
+in n, q: Int;
+let one := ModInt998244353(1);
+let zero := ModInt998244353();
+let uf := PotentializedUnionFind(n, (one, zero, zero, one), multiply, inverse);
+for query in 0 .. q {
+    in kind, u, v: Int;
+    if kind == 0 {
+        in a, b, c, d: Int;
+        let delta := (
+            ModInt998244353(a),
+            ModInt998244353(b),
+            ModInt998244353(c),
+            ModInt998244353(d)
+        );
+        wt Int(uf.constrain(v, u, delta) != PotentialMerge::Contradiction);
+    } else {
+        if let Some(delta) = uf.diff(v, u) {
+            wt delta;
+        } else {
+            wt -1;
+        }
+    }
+}

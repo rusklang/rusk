@@ -1,0 +1,13 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/lca
+
+in n, q: Int;
+let edges: Vec<(Int, Int)> := [];
+for vertex in 1 .. n {
+    in parent: Int;
+    edges.push_back((parent, copy(vertex)));
+}
+let table := Lca(RootedTree(n, edges, 0));
+for query in 0 .. q {
+    in u, v: Int;
+    wt table.lca(u, v);
+}

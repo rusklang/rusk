@@ -19,6 +19,7 @@ REFERENCE_TESTS = (
     'enums', 'test_support', 'patterns', 'minmax', 'effects', 'bindings', 'readonly',
     'readonly_routes', 'documentation', 'api', 'noescape', 'noescape_routes',
     'heap_aliases', 'numeric', 'overloads', 'metadata', 'value_arguments', 'readonly_types', 'hash_reentry',
+    'contest_algorithms',
 )
 
 
