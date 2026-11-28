@@ -1,7 +1,7 @@
 #[path = "../src/stdlib/test_source.rs"]
 mod library;
 mod support;
-use support::Case;
+use support::{Case, optimization_options};
 
 fn renamed_algorithm_declarations() -> String {
     [
@@ -54,8 +54,8 @@ let values:=[3,1,2,1];let view:=sorted(values);wt values,view;
 view[0]=9;wt values;sort(values);wt values;
 "#,
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -70,8 +70,8 @@ view[0]=9;wt values;sort(values);wt values;
         "let values:Vec<Int>:=[];let cursor:=values.map((x:Int)=>x);wt \"before\";sort(values);wt cursor.to_vec();",
         "struct Row{key:Int;visits:Vec<Int>;} fn __cmp__(a:Row,b:Row)->Ordering{a.visits[0]+=1;return a.key<=>b.key;} let visits:=[0];let values:=[Row{key:2,visits:visits},Row{key:1,visits:visits}];let cursor:=values.map((x:Row)=>x.key);wt \"before\";sort(values);wt cursor.to_vec();",
     ] {
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = Case::new(source).run_with_options("", &options);
+        for options in optimization_options() {
+            let out = Case::new(source).run_with_options("", options);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\n");
             assert!(
@@ -119,8 +119,8 @@ fn __cmp__(a:Vec<Int>,b:Vec<Int>)->Ordering { __lt__(a,b); return Ordering::Equa
             "{} let a:Vec<Vec<Int>>:=[[],inner()];let needle:Vec<Int>:=[];watch(a);wt \"before\";{operation}",
             definitions.replace("ACTION", action)
         );
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = Case::new(&source).run_with_options("", &options);
+        for options in optimization_options() {
+            let out = Case::new(&source).run_with_options("", options);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\n");
             let error = String::from_utf8_lossy(&out.stderr);
@@ -151,8 +151,8 @@ wt nested_a<nested_b,nested_a==nested_c;
 let empty:Vec<Key>:=[];wt empty==empty,empty<empty,log.len();
 "#,
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -181,8 +181,8 @@ fn __eq__(a:Key,b:Key)->Bool{return a.value==b.value;}
 fn compare(readonly noescape a:Vec<Key>,readonly noescape b:Vec<Key>)->Bool{return a==b;}
 wt compare([Key{value:1}],[Key{value:1}]);
 "#;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(pure).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(pure).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -222,8 +222,8 @@ extern fn __lt__(a:Vec<Int>,b:Vec<Int>)->Bool {cpp_name:"compare_less",code:"Obj
                 "{} let a:=[inner()];let b:Vec<Vec<Int>>:=[[]];watch(a);wt \"before\";wt a{operation}b;",
                 definitions.replace("ACTION", action)
             );
-            for options in [vec![], vec!["--no-opt"]] {
-                let out = Case::new(&source).run_with_options("", &options);
+            for options in optimization_options() {
+                let out = Case::new(&source).run_with_options("", options);
                 assert!(!out.status.success());
                 assert_eq!(out.stdout, b"before\n");
                 let error = String::from_utf8_lossy(&out.stderr);
@@ -317,8 +317,8 @@ wt migrated___eq__([1,2],[1,2]),migrated___ne__([1],[2]),migrated___lt__([1],[2]
 let ordered:=migrated_sorted([3,1,2]);migrated_sort(ordered);wt ordered,migrated_bisect_left(ordered,2),migrated_bisect_right(ordered,2),migrated_contains(ordered,2);
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("4 5\n", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("4 5\n", options);
         assert!(
             out.status.success(),
             "{}",
@@ -366,8 +366,8 @@ let values:=VALUES;wt "before";sort_by_key(values,(x:Int)=>make_key(values,x));
                 .replace("KEY_OBJECT", key)
                 .replace("VALUES", values),
         );
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options("", &options);
+        for options in optimization_options() {
+            let out = case.run_with_options("", options);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\n");
             let error = String::from_utf8_lossy(&out.stderr);
@@ -396,8 +396,8 @@ for value in values{{wt value.id;}}
 let tuples:=[(1,2),(0,4),(1,0)];order_keys(tuples,(x:(Int,Int))=>x);wt tuples;
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -420,11 +420,11 @@ fn first_true(a:Int,b:Int,flag:Bool)->Int{{return if flag{{a}}else{{b}};}}
 wt first_true(2,9,false);
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
+    for options in optimization_options() {
         let out = if options.is_empty() {
             case.run("")
         } else {
-            case.run_with_options("", &options)
+            case.run_with_options("", options)
         };
         assert!(
             out.status.success(),
@@ -439,8 +439,8 @@ wt first_true(2,9,false);
 fn library_search_preserves_empty_interval_failures_and_prior_output() {
     let case = Case::new("wt \"before\";first_true(5,2,(x:Int)=>true);");
     let mut previous = None;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         let error = String::from_utf8_lossy(&out.stderr).into_owned();
         assert!(!out.status.success());
         assert_eq!(out.stdout, b"before\n");
@@ -476,8 +476,8 @@ wt all(0..4,(x:Int)=>x<4),any([1,2,3].map((x:Int)=>x*2),(x:Int)=>x==4);
 wt collect_items(source),reduce_items(source,0,(a:Int,b:Int)=>a+b),prefixes(source,0,(a:Int,b:Int)=>a+b);
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -497,8 +497,8 @@ fn predicates_keep_structural_mutation_guards_even_when_they_short_circuit() {
         let source = format!(
             r#"let source:=[1,2];wt "before";{operation}(source,(x:Int)=>{{source.push_back(3);{accepted}}});"#
         );
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = Case::new(&source).run_with_options("", &options);
+        for options in optimization_options() {
+            let out = Case::new(&source).run_with_options("", options);
             let error = String::from_utf8_lossy(&out.stderr);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\n");
@@ -516,8 +516,8 @@ fn reductions_keep_structural_mutation_guards_after_the_callback() {
         let source = format!(
             r#"let source:=[1,2];wt "before";{operation}(source,0,(sum:Int,x:Int)=>{{source.push_back(3);sum+x}});"#
         );
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = Case::new(&source).run_with_options("", &options);
+        for options in optimization_options() {
+            let out = Case::new(&source).run_with_options("", options);
             let error = String::from_utf8_lossy(&out.stderr);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\n");
@@ -550,8 +550,8 @@ let input:=[[3],[4]];let collected:=to_vec(input);collected[0][0]=8;wt input[0][
 let folded:=fold([1,2],initial,(a:Vec<Int>,x:Int)=>{a.push_back(x);a});wt initial,folded;
 "#,
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -566,8 +566,8 @@ fn fold_return_preserves_empty_copies_shared_results_and_unit_cleanup() {
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/fold_return_abi.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -588,8 +588,8 @@ order_items(values,(a:Row,b:Row)=>a.key<b.key);
 for value in values{{wt value.id;}}
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -597,11 +597,11 @@ for value in values{{wt value.id;}}
         );
         assert_eq!(out.stdout, b"1\n0\n2\n");
     }
-    for options in [vec![], vec!["--no-opt"]] {
+    for options in optimization_options() {
         let out = Case::new(
             "let values:=[2,1];sort_by_comp(values,(a:Int,b:Int)=>{values.push_back(3);a<b});",
         )
-        .run_with_options("", &options);
+        .run_with_options("", options);
         assert!(!out.status.success());
         assert!(String::from_utf8_lossy(&out.stderr).contains("container changed during callback"));
     }
@@ -623,8 +623,8 @@ let n:=2;watch(n);in rows(n):Vec<Row>;wt rows.len(),rows[0].value,rows[1].value,
 in tail:Int;wt tail;
 "#,
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("7 8 9", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("7 8 9", options);
         assert!(
             out.status.success(),
             "{}",
@@ -656,8 +656,8 @@ let count:=0;watch(count);
 wt count;
 "#
         ));
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options("3 4 5", &options);
+        for options in optimization_options() {
+            let out = case.run_with_options("3 4 5", options);
             assert!(
                 out.status.success(),
                 "{}",
@@ -692,10 +692,10 @@ fn vector_input_reports_scalar_reader_errors_at_the_input_site() {
         let case = Case::new(&format!(
             "wt \"before\";\nin values(1):Vec<{ty}>;\nwt \"after\";"
         ));
-        for options in [vec![], vec!["--no-opt"]] {
+        for options in optimization_options() {
             for (index, (input, message)) in inputs.iter().enumerate() {
                 let out = if index == 0 {
-                    case.run_with_options(input, &options)
+                    case.run_with_options(input, options)
                 } else {
                     case.execute(input)
                 };
@@ -736,8 +736,8 @@ let rows:=[Row{value:1},Row{value:2}];wt rows;wt rows;
         (changing, "1 2\n2 3\n"),
     ] {
         let case = Case::new(source);
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options("", &options);
+        for options in optimization_options() {
+            let out = case.run_with_options("", options);
             assert!(
                 out.status.success(),
                 "{}",
@@ -779,8 +779,8 @@ let rows:=[inner(),[2]];watch(rows);wt "before";wt rows;
         "(*watched)[0]=make_obj<RuskVec<std::int64_t>>(RuskVec<std::int64_t>{});return make_obj<Unit>(Unit{});",
     ] {
         let case = Case::new(&definitions.replace("ACTION", action));
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options("", &options);
+        for options in optimization_options() {
+            let out = case.run_with_options("", options);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\nx");
             let error = String::from_utf8_lossy(&out.stderr);
@@ -821,8 +821,8 @@ let count:=0;for item in repeated{if same(item,repeated[0]){count+=1;}}wt count;
         (unit, "Yes\nNo\nNo\nYes No\nYes 0\n1\n"),
     ] {
         let case = Case::new(source);
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options("", &options);
+        for options in optimization_options() {
+            let out = case.run_with_options("", options);
             assert!(
                 out.status.success(),
                 "{}",
@@ -855,8 +855,8 @@ let rows:=[risky(),2];watch(rows);wt "before";rows=[3,4];
         (assigning, "container changed during assignment"),
     ] {
         let case = Case::new(source);
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options("", &options);
+        for options in optimization_options() {
+            let out = case.run_with_options("", options);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\n");
             let error = String::from_utf8_lossy(&out.stderr);
@@ -911,8 +911,8 @@ fn __read__()->Unit{{in n:Int;}}
 let unit:=migrated_try_read::<Unit>();wt migrated_is_some(unit),migrated_try_read::<Unit>().is_none();
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("4 hi 7 8", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("4 hi 7 8", options);
         assert!(
             out.status.success(),
             "{}",
@@ -937,8 +937,8 @@ fn inspect(readonly noescape option:Option<Int>)->Int{return copy(option.unwrap(
 wt inspect(Some(7));
 "#;
     let case = Case::new(source);
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -958,8 +958,8 @@ blocked(Some({}));
         "wt \"before\";\nlet empty:=Option::<Int>();empty?!;",
     ] {
         let case = Case::new(source);
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options("", &options);
+        for options in optimization_options() {
+            let out = case.run_with_options("", options);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\n");
             let error = String::from_utf8_lossy(&out.stderr);
@@ -981,14 +981,14 @@ let first:=try_read::<Unit>();wt first.is_some();let second:=try_read::<Unit>();
     );
     let structured =
         Case::new("wt \"before\";\nlet pair:=try_read::<(Int,Str)>();wt pair.is_some();");
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = custom.run_with_options("3", &options);
+    for options in optimization_options() {
+        let out = custom.run_with_options("3", options);
         assert!(out.status.success());
         assert_eq!(out.stdout, b"reader\nYes\nYes\n");
         let out = custom.execute("");
         assert!(out.status.success());
         assert_eq!(out.stdout, b"No\nYes\n");
-        let out = structured.run_with_options("3 hi", &options);
+        let out = structured.run_with_options("3 hi", options);
         assert!(out.status.success());
         assert_eq!(out.stdout, b"before\nYes\n");
         let out = structured.execute("");
@@ -1018,8 +1018,8 @@ extern fn same(a:Unit,b:Unit)->Bool{cpp_name:"same",code:"Obj<bool> same(Obj<Uni
 let source:=Some({});let copied:=optional(source);wt same(source.unwrap(),copied.unwrap());
 "#,
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1061,8 +1061,8 @@ wt match source{Pair(x,n)=>false,Empty=>true,};
 wt match copied{Pair(x,n)=>(value(x),n),Empty=>(0,0),};
 "#;
     let case = Case::new(source);
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1098,8 +1098,8 @@ wt counts(),rows.len(),match copied{Pair(x,n)=>n,Empty=>0,};
         ),
     ] {
         let case = Case::new(&source);
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options("", &options);
+        for options in optimization_options() {
+            let out = case.run_with_options("", options);
             assert!(
                 out.status.success(),
                 "{}",
@@ -1143,8 +1143,8 @@ let n:=Reversed::Present(7);let m:=Reversed::Present(9);set_enum(n,m);m:=Reverse
 match n{{Present(v)=>{{wt v;}},_=>{{}},}};
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1177,8 +1177,8 @@ let target:=Row{first:1,token:token(),last:3};let source:=Row{first:7,token:{},l
 watch(target);target=source;wt observed(),target.first,target.last;
 "#,
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1209,9 +1209,8 @@ extern fn __copy__(x:Leaf)->Leaf {cpp_name:"assignment_copy",code:"Obj<std::int6
         "struct Row{n:Leaf;}let a:=Row{n:leaf()};let b:=Row{n:leaf()};wt \"before\";a=b;",
         "enum E{Value(Leaf),Empty}let a:=E::Empty;let b:=E::Value(leaf());wt \"before\";a=b;",
     ] {
-        for options in [vec![], vec!["--no-opt"]] {
-            let out =
-                Case::new(&format!("{definitions}{operation}")).run_with_options("", &options);
+        for options in optimization_options() {
+            let out = Case::new(&format!("{definitions}{operation}")).run_with_options("", options);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\n");
             let error = String::from_utf8_lossy(&out.stderr);
@@ -1242,8 +1241,8 @@ let pair:=(original,handle());wt number(pair[1]);
 let value:=Choice::Value(original);match value{Value(x)=>{wt number(x.inner.value);},Empty=>{},};
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1291,8 +1290,8 @@ in pair:(Handle,(Int,Str));wt number(pair[0]),pair[1];
 in units:((Unit,Int),Str);wt units[0][1],units[1];
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("1 2 hello 3 4 world 5 6 end", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("1 2 hello 3 4 world 5 6 end", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1318,8 +1317,8 @@ fn __read__()->(Step,Step){in value:Step;return (value,step(9));}
 in nested:((Step,Step),Step,(Step,Step));wt number(nested[0][0]),number(nested[0][1]),number(nested[1]),number(nested[2][0]),number(nested[2][1]),order();
 "#,
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("1 2 3", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("1 2 3", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1332,9 +1331,9 @@ in nested:((Step,Step),Step,(Step,Step));wt number(nested[0][0]),number(nested[0
 #[test]
 fn tuple_reader_failures_keep_partial_output_and_user_locations() {
     for input in ["1", "1 not-an-integer"] {
-        for options in [vec![], vec!["--no-opt"]] {
+        for options in optimization_options() {
             let out = Case::new("wt \"before\";in value:(Int,(Int,Int));wt value;")
-                .run_with_options(input, &options);
+                .run_with_options(input, options);
             assert!(!out.status.success());
             assert_eq!(out.stdout, b"before\n");
             assert!(String::from_utf8_lossy(&out.stderr).contains("main.rusk:"));
@@ -1355,8 +1354,8 @@ fn tuple_reader_failures_keep_partial_output_and_user_locations() {
 fn tuple_reader_effect_queries_validate_fields_without_consuming_input() {
     let query = r#"extern fn reader_writes<T>()->Bool{code:"Obj<@{Bool}> @{fn}(Loc){return make_obj<@{Bool}>(@{writes __read__()->T});}",}"#;
     let case = Case::new(&format!("{query}wt reader_writes::<(Int,Str)>();"));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1382,8 +1381,8 @@ fn multidimensional_input_preserves_length_snapshots_order_and_unit_objects() {
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/dimensions_input.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("1 2 3 4 5 6 7 8 a b c d", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("1 2 3 4 5 6 7 8 a b c d", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1394,8 +1393,8 @@ fn multidimensional_input_preserves_length_snapshots_order_and_unit_objects() {
     let case = Case::new(
         "fn __read__()->Unit{in ignored:Int;}in units(2,2):Vec<Vec<Unit>>;wt units.len(),units[0].len();",
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("1 2 3 4", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("1 2 3 4", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1410,8 +1409,8 @@ in rows(2,3):Vec<Vec<Int>>,cube(2,4,5):Vec<Vec<Vec<Int>>>;
 wt rows,cube;
 "#,
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1465,8 +1464,8 @@ fn multidimensional_reader_validation_precedes_input_and_keeps_caller_locations(
             "array length out of range",
         ),
     ] {
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = Case::new(source).run_with_options(input, &options);
+        for options in optimization_options() {
+            let out = Case::new(source).run_with_options(input, options);
             assert!(!out.status.success(), "{source}");
             assert_eq!(out.stdout, b"before\n");
             let error = String::from_utf8_lossy(&out.stderr);
@@ -1496,8 +1495,8 @@ fn dimensions_template_works_as_an_unrelated_fixed_arity_user_extern() {
         .collect::<Vec<_>>()
         .join("\n");
     let case = Case::new(&format!("{declaration} wt unrelated::<Vec<Int>>(2,2);"));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("1 2 3 4", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("1 2 3 4", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1512,8 +1511,8 @@ fn tuple_output_resolves_logical_writers_and_preserves_unknown_cleanup_order() {
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/tuple_output_lifetime.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1533,8 +1532,8 @@ struct Other{value:Int;}
 fn __write__<T>(pair:(T,Other)){__write__(pair[1].value);}
 wt (Row{value:4},Other{value:5});
 "#;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1580,8 +1579,8 @@ let text:="ab";{let rows:=[(Row{ch:text[0]},Row{ch:text[1]})];show(rows);}
 text.push_back('!');wt text;
 "#;
     let case = Case::new(source);
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1616,8 +1615,8 @@ fn __write__(value:Row){{__write__(value.value+1);}}
 unrelated_output((Row{{value:2}},[3,4]));wt "";
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1632,8 +1631,8 @@ fn tuple_comparisons_use_logical_fields_and_preserve_boolean_sequence_order() {
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/tuple_comparisons.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1651,8 +1650,8 @@ fn tuple_comparisons_hold_fields_and_roots_across_unknown_operations() {
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/tuple_comparison_lifetime.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1671,8 +1670,8 @@ fn __eq__<T>(a:(T,Row),b:(T,Row))->Bool{return a[1].value==b[1].value;}
 wt (Row{value:1},Row{value:3})<(Row{value:9},Row{value:2});
 wt (1,Row{value:2})==(7,Row{value:2});
 "#;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1730,8 +1729,8 @@ fn tuple_comparison_templates_are_usable_under_unrelated_user_names() {
     let case = Case::new(&format!(
         "{declarations} wt user_equal((1,2),(1,2)),user_less((false,[false,true]),(false,[true,false]));"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1754,8 +1753,8 @@ fn hash_collection_declarations_keep_context_defaults_copy_and_value_lifetimes()
         ),
     ] {
         let case = Case::new(source);
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options("", &options);
+        for options in optimization_options() {
+            let out = case.run_with_options("", options);
             assert!(
                 out.status.success(),
                 "{}",
@@ -1808,8 +1807,8 @@ members=replacement;replacement.clear();wt alias.contains("new"),replacement.con
 let tuples:=Store::<(Int,(Str,Bool)),Int>();tuples.set((1,("x",true)),8);wt tuples.get((1,("x",true)))?!;
 "#
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1837,8 +1836,8 @@ extern fn number(value:Value)->Int{cpp_name:"default_value_number",code:"Obj<std
 let values:=Dict::<Str,Value>();let key:="before";watch(key);wt number(values[key]),key;
 wt values.contains("before"),values.contains("changed"),values.len();
 "#;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1859,8 +1858,8 @@ extern fn __getitem__<T>(slot:Slot,index:Int)->T{
 
 let value:=slot();let number:Int:=value[4];let flag:Bool:=value[-3];wt number,flag;
 "#;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1875,8 +1874,8 @@ fn hash_iterators_preserve_keys_values_positions_and_exhaustion() {
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/hash_collection_iterators.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1902,10 +1901,10 @@ fn hash_iterator_copy_checks_mutation_before_copying_saved_positions() {
             "let cursor:=__iter__(owner);owner.clear();wt __iter_has_next__(cursor);",
             "let cursor:=__iter__(owner);owner.clear();let value:=__iter_next__(cursor);",
         ] {
-            for options in [vec![], vec!["--no-opt"]] {
+            for options in optimization_options() {
                 let operation = operation.replace(":E", &format!(":{element}"));
                 let source = format!("{setup}wt \"before\";{operation}");
-                let out = Case::new(&source).run_with_options("", &options);
+                let out = Case::new(&source).run_with_options("", options);
                 assert!(!out.status.success(), "{source}");
                 assert_eq!(out.stdout, b"before\n");
                 let error = String::from_utf8_lossy(&out.stderr);
@@ -1924,8 +1923,8 @@ fn lazy_iterator_copy_uses_declared_vector_and_range_state_copies() {
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/iterator_state_copies.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1940,8 +1939,8 @@ fn hash_copies_and_assignments_preserve_deep_values_outer_aliases_and_unit() {
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/hash_collection_copies.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1959,8 +1958,8 @@ extern fn token()->Token{cpp_name:"uncopyable_token",code:"Obj<std::int64_t> unc
 extern fn number(x:Token)->Int{cpp_name:"token_number",code:"Obj<std::int64_t> token_number(Obj<std::int64_t> x,Loc){return x;}",}
 let d:=Dict::<Int,Token>();d.set(1,token());wt d.len(),number(d.get(1)?!);
 "#;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1981,8 +1980,8 @@ extern fn __copy__(x:Token)->Token{{cpp_name:"shared_token_copy",code:"Obj<std::
 let duplicate=d;let shared:=number(duplicate.get(1)?!);shared=9;wt number(d.get(1)?!);
 "#
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(&sharing).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(&sharing).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -1999,8 +1998,8 @@ fn clone(readonly noescape source:Dict<Int,Vec<Int>>)->Dict<Int,Vec<Int>>{return
 let d:=Dict::<Int,Vec<Int>>();d.set(1,[4]);let independent:=clone(d);
 independent.get(1)?![0]=9;wt d.get(1)?!,independent.get(1)?!;
 "#;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2031,8 +2030,8 @@ fn hash_copy_guards_user_calls_and_deferred_source_value_cleanup() {
         let source = include_str!("../tests/fixtures/runtime/hash_copy_invalidation.rusk")
             .replace("let duplicate=d;", operation);
         for input in ["No", "Yes"] {
-            for options in [vec![], vec!["--no-opt"]] {
-                let out = Case::new(&source).run_with_options(input, &options);
+            for options in optimization_options() {
+                let out = Case::new(&source).run_with_options(input, options);
                 assert!(!out.status.success());
                 assert_eq!(out.stdout, b"before\n");
                 let error = String::from_utf8_lossy(&out.stderr);
@@ -2051,8 +2050,8 @@ fn hash_assignment_publishes_snapshot_before_cleanup_and_checks_reentry() {
         "../tests/fixtures/runtime/hash_assignment_lifetime.rusk"
     ));
     for mutate in [false, true] {
-        for options in [vec![], vec!["--no-opt"]] {
-            let out = case.run_with_options(if mutate { "Yes" } else { "No" }, &options);
+        for options in optimization_options() {
+            let out = case.run_with_options(if mutate { "Yes" } else { "No" }, options);
             if mutate {
                 assert!(!out.status.success());
                 assert_eq!(out.stdout, b"before\n");
@@ -2079,8 +2078,8 @@ fn hash_policies_use_logical_keys_and_preserve_basic_and_nested_key_behavior() {
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/hash_key_policies.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2116,8 +2115,8 @@ let unused:Dict<{key},Int>;
 #[test]
 fn hash_constructor_functions_allow_ordinary_user_overloads() {
     let source = "fn Dict(value:Int)->Int{return value+1;}fn Set(value:Int)->Int{return value+2;}let dictionary:=Dict::<Int,Int>();let members:=Set::<Int>();wt Dict(4),Set(4),dictionary.len(),members.len();";
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2141,8 +2140,8 @@ fn lazy_declarations_preserve_cached_values_captures_assignment_and_unit_inputs(
     let case = Case::new(include_str!(
         "../tests/fixtures/runtime/lazy_iterators.rusk"
     ));
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2196,8 +2195,8 @@ let mapped:=convert_values(filtered,(x:Int)=>x*3);let snapshot=mapped;
 wt visits,mapped.to_vec(),visits,snapshot.to_vec(),visits;
 "#
     );
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(&source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(&source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2216,8 +2215,8 @@ extern fn number(x:Token)->Int{cpp_name:"lazy_token_number",code:"Obj<std::int64
 let values:=[token()];let mapped:=values.map((x:Token)=>x);
 wt number(mapped.to_vec()[0]);
 "#;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2242,8 +2241,8 @@ wt number(mapped.to_vec()[0]);
 #[test]
 fn iterator_copies_keep_owner_restrictions_without_retaining_them_outside_the_result() {
     let source = include_str!("../tests/fixtures/runtime/iterator_shared_owners.rusk");
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2268,8 +2267,8 @@ fn iterator_copies_keep_owner_restrictions_without_retaining_them_outside_the_re
 #[test]
 fn lazy_copy_composes_shared_sources_and_preserves_readonly_noescape_boundaries() {
     let source = include_str!("../tests/fixtures/runtime/lazy_copy_sharing.rusk");
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2294,8 +2293,8 @@ fn lazy_copy_composes_shared_sources_and_preserves_readonly_noescape_boundaries(
 #[test]
 fn lazy_copy_holds_the_source_state_when_captured_copy_releases_its_container() {
     let source = include_str!("../tests/fixtures/runtime/lazy_copy_lifetime.rusk");
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2308,8 +2307,8 @@ fn lazy_copy_holds_the_source_state_when_captured_copy_releases_its_container() 
 #[test]
 fn lazy_assignment_retains_shared_owners_but_not_independent_state_copies() {
     let source = include_str!("../tests/fixtures/runtime/lazy_assignment_retention.rusk");
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2334,8 +2333,8 @@ fn lazy_assignment_retains_shared_owners_but_not_independent_state_copies() {
 #[test]
 fn coalesce_and_unwrap_resolve_ordinary_operations_for_unrelated_types() {
     let source = include_str!("../tests/fixtures/runtime/coalesce_protocols.rusk");
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2349,8 +2348,8 @@ fn coalesce_and_unwrap_resolve_ordinary_operations_for_unrelated_types() {
 fn coalesce_protocols_preserve_readonly_noescape_and_validate_unselected_paths() {
     let accepted =
         "fn local(readonly noescape x:Option<Int>)->Int{return (x??1)+0;}wt local(Some(3));";
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(accepted).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(accepted).run_with_options("", options);
         assert!(out.status.success());
         assert_eq!(out.stdout, b"3\n");
     }
@@ -2391,8 +2390,8 @@ wt Some(7)??0;
 }
 let absent:Option<Int>:=None;wt absent??12,None::<Int>()??13,Option::<Int>()??14;
 "#;
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -2432,8 +2431,8 @@ let absent:Option<Int>:=None;wt absent??12,None::<Int>()??13,Option::<Int>()??14
 #[test]
 fn bare_values_use_declared_calls_and_unmarked_functions_remain_callable_values() {
     let source = include_str!("../examples/extern/implicit_calls.rusk");
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(source).run_with_options("", &options);
+    for options in optimization_options() {
+        let out = Case::new(source).run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",

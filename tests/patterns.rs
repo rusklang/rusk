@@ -1,5 +1,5 @@
 mod support;
-use support::Case;
+use support::{Case, optimization_options};
 
 fn output(source: &str, expected: &str) {
     let out = Case::new(source).run("");
@@ -130,8 +130,8 @@ wt update(items);
 for let 9 in [1, 2] {} else { wt "skipped"; }
 "#;
     let case = Case::new(source);
-    for options in [vec![], vec!["--no-opt"]] {
-        let out = case.run_with_options("", &options);
+    for options in optimization_options() {
+        let out = case.run_with_options("", options);
         assert!(
             out.status.success(),
             "{}",
@@ -208,60 +208,6 @@ text.push_back('!');wt text,n;
     );
 }
 #[test]
-fn finite_product_coverage_agrees_with_an_independent_enumeration() {
-    let masks = [
-        (
-            "(A(false),_)",
-            (0..9).filter(|i| i / 3 == 0).fold(0u16, |m, i| m | 1 << i),
-        ),
-        (
-            "(_,A(true))",
-            (0..9).filter(|i| i % 3 == 1).fold(0, |m, i| m | 1 << i),
-        ),
-        ("(A(_),B)", (1 << 2) | (1 << 5)),
-        ("(B,A(_))", (1 << 6) | (1 << 7)),
-        ("(A(true),A(false))", 1 << 3),
-        ("(B,B)", 1 << 8),
-        (
-            "(A(true)|B,_)",
-            (0..9).filter(|i| i / 3 != 0).fold(0, |m, i| m | 1 << i),
-        ),
-        ("_", 511),
-    ];
-    for subset in 0..256u16 {
-        let mut covered = 0u16;
-        let mut unreachable = false;
-        let mut arms = String::new();
-        for (i, (pattern, mask)) in masks.iter().enumerate() {
-            if subset & (1 << i) != 0 {
-                unreachable |= mask & !covered == 0;
-                covered |= mask;
-                arms += &format!("{pattern}=>0,");
-            }
-        }
-        let source =
-            format!("enum E{{A(Bool),B}}let value:=(E::A(true),E::B);wt match value{{{arms}}};");
-        let out = Case::new(&source).compile();
-        assert_eq!(
-            out.status.success(),
-            covered == 511 && !unreachable,
-            "subset={subset}: {}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        if !out.status.success() {
-            let err = String::from_utf8_lossy(&out.stderr);
-            assert!(
-                err.contains(if unreachable {
-                    "unreachable"
-                } else {
-                    "non-exhaustive"
-                }),
-                "{source}\n{err}"
-            );
-        }
-    }
-}
-#[test]
 fn invalid_patterns_and_guards_report_source_errors() {
     for (source, message) in [
         ("wt match true{true=>1,};", "false"),
@@ -270,6 +216,14 @@ fn invalid_patterns_and_guards_report_source_errors() {
             "Some(None)",
         ),
         ("wt match 1{0=>0,};", "non-exhaustive"),
+        (
+            "enum E{A(Bool),B} wt match (E::B,E::B){(A(false),_)=>0,};",
+            "non-exhaustive match",
+        ),
+        (
+            "enum E{A(Bool),B} wt match (E::B,E::B){_=>0,(B,B)=>1,};",
+            "unreachable match arm",
+        ),
         ("wt match true{_ if true=>1,};", "non-exhaustive"),
         ("wt match 1{0|-0=>1,_=>0,};", "unreachable or-pattern"),
         (

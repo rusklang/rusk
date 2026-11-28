@@ -1,5 +1,5 @@
 use super::*;
-use crate::frontend::ast::LetElse;
+use crate::frontend::ast::{LetElse, MatchArm};
 
 #[derive(Clone)]
 struct Probe {
@@ -430,7 +430,7 @@ impl Compiler {
     pub(in crate::compiler) fn match_expression(
         &mut self,
         source: &Expr,
-        arms: &[crate::frontend::ast::MatchArm],
+        arms: &[MatchArm],
         expected: Option<&str>,
         span: &Span,
     ) -> Result<Value, String> {
@@ -438,10 +438,24 @@ impl Compiler {
         if self.context.diverged {
             return Ok(Value::never());
         }
+        let typed = self.check_match_patterns(arms, &value.ty, span)?;
+        let probes = typed
+            .iter()
+            .map(|p| self.pattern_probe(p, value.clone()))
+            .collect::<Result<Vec<_>, _>>()?;
+        self.pattern_arms(arms, &probes, expected, span)
+    }
+
+    pub(super) fn check_match_patterns(
+        &mut self,
+        arms: &[MatchArm],
+        ty: &str,
+        span: &Span,
+    ) -> Result<Vec<TypedPattern>, String> {
         let mut coverage = vec![];
         let mut typed = vec![];
         for arm in arms {
-            let pattern = self.resolve_pattern(&arm.pattern, &value.ty)?;
+            let pattern = self.resolve_pattern(&arm.pattern, ty)?;
             if self
                 .pattern_witness(&coverage, std::slice::from_ref(&pattern))?
                 .is_none()
@@ -455,18 +469,14 @@ impl Compiler {
             }
             typed.push(pattern);
         }
-        let wildcard = TypedPattern::wild(&value.ty, span);
+        let wildcard = TypedPattern::wild(ty, span);
         if let Some(missing) = self.pattern_witness(&coverage, &[wildcard])? {
             return Err(span.error(format!(
                 "non-exhaustive match; missing: {}",
                 missing.join(", ")
             )));
         }
-        let probes = typed
-            .iter()
-            .map(|p| self.pattern_probe(p, value.clone()))
-            .collect::<Result<Vec<_>, _>>()?;
-        self.pattern_arms(arms, &probes, expected, span)
+        Ok(typed)
     }
     fn pattern_arms(
         &mut self,

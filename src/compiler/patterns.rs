@@ -1,6 +1,8 @@
 use super::*;
 mod coverage;
 mod lower;
+#[cfg(test)]
+mod tests;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Atom {

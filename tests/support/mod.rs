@@ -6,6 +6,20 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 static NEXT: AtomicUsize = AtomicUsize::new(0);
+
+fn reference_backend() -> bool {
+    std::env::var_os("RUSK_TEST_NO_OPT").is_some()
+}
+
+#[allow(dead_code)]
+pub(crate) fn optimization_options() -> impl Iterator<Item = &'static [&'static str]> {
+    // The reference suite already adds --no-opt to the default options.
+    let modes: [&[&str]; 2] = [&[], &["--no-opt"]];
+    modes
+        .into_iter()
+        .take(if reference_backend() { 1 } else { 2 })
+}
+
 pub(crate) struct Case(pub(crate) PathBuf);
 impl Case {
     pub(crate) fn new(source: &str) -> Self {
@@ -38,7 +52,7 @@ impl Case {
             .arg("compile")
             .arg(self.0.join("main.rusk"))
             .args(options)
-            .args(std::env::var_os("RUSK_TEST_NO_OPT").map(|_| "--no-opt"))
+            .args(reference_backend().then_some("--no-opt"))
             .arg("-o")
             .arg(self.0.join("main.cpp"))
             .output()
