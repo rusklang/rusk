@@ -99,6 +99,49 @@ while let Some(row)=current{held:=row;current=None;}else{wt held;}
     );
 }
 #[test]
+fn for_let_filters_elements_and_preserves_sharing_and_loop_exits() {
+    let source = r#"
+fn values(calls: Int) -> Vec<Option<Int>> {
+    calls += 1;
+    return [Some(1), None, Some(2), Some(3)];
+}
+let calls := 0;
+let guards := 0;
+outer: for let Some(n) in values(calls) if {
+    guards += 1;
+    if n == 1 { continue outer; }
+    n > 2
+} {
+    wt n;
+} else {
+    wt calls, guards;
+}
+let items: Vec<Option<Int>> := [Some(4), None];
+fn update(items: Vec<Option<Int>>) -> Int {
+    outer: for let Some(n) in items {
+        n += 10;
+        loop { break outer; }
+    } else {
+        return 0;
+    }
+    return items[0]?!;
+}
+wt update(items);
+for let 9 in [1, 2] {} else { wt "skipped"; }
+"#;
+    let case = Case::new(source);
+    for options in [vec![], vec!["--no-opt"]] {
+        let out = case.run_with_options("", &options);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(out.stdout, b"3\n1 3\n14\nskipped\n");
+    }
+}
+
+#[test]
 fn closures_capture_resolved_references_and_not_shadowed_pattern_names() {
     output(
         r#"
@@ -260,6 +303,9 @@ fn invalid_patterns_and_guards_report_source_errors() {
         ),
         ("while let Some(x)=Some(1){break;}wt x;", "unknown"),
         ("while let Some(x)=Some(1){break;}else{wt x;}", "unknown"),
+        ("for let Some(x) in [Some(1)] {} wt x;", "unknown"),
+        ("for let Some(x) in [Some(1)] {} else { wt x; }", "unknown"),
+        ("for let Some(x) in [1] {}", "unknown enum variant"),
         ("wt match Some(1){Some(x) if true=>x,_=>x,};", "unknown"),
     ] {
         let out = Case::new(source).compile();

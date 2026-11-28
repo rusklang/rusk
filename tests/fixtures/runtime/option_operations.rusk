@@ -2,10 +2,10 @@ let text := "ab";
 let held: Option<Char> := None;
 {
     let original := Some(text[0]);
-    held := Some(original.value());
+    held := Some(original.unwrap());
     original = None;
 }
-held.value() = 'Z';
+held.unwrap() = 'Z';
 wt text, held.is_some(), !held;
 held = None;
 text.push_back('!');
@@ -15,7 +15,7 @@ fn __read__() -> (Int, Str) {
     return (number, word);
 }
 let pair := try_read::<(Int, Str)>();
-wt pair.value(), try_read::<(Int, Str)>().is_none();
+wt pair.unwrap(), try_read::<(Int, Str)>().is_none();
 extern fn token(n: Int) -> Unit {
     return_abi: "object",
     cpp_name: "unit_token",
@@ -29,7 +29,7 @@ let count := 0;
 {
     let original := token(count);
     let option := Some(original);
-    let saved := option.value();
+    let saved := option.unwrap();
     option = None;
     wt same(original, saved), count;
 }

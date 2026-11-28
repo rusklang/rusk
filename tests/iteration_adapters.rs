@@ -27,6 +27,51 @@ fn adapters_share_values_and_copy_positions() {
 }
 
 #[test]
+fn stepped_ranges_compose_and_keep_independent_positions() {
+    runs(
+        r#"
+let step:=3;
+let range:SteppedRange:=(2..10).step_by(step);
+step=4;
+let detached=range;
+wt range.to_vec(),detached.reversed().to_vec();
+wt range.enumerate().to_vec();
+let cursor:=range.reversed();
+wt __iter_next__(cursor);
+let copied=cursor;
+wt cursor.to_vec();
+wt copied.to_vec();
+wt (2..2).step_by(1).to_vec().len(),(3..0).step_by(2).reversed().to_vec().len();
+wt step_by((-2..2),1).to_vec(),(2..10).step_by(50).to_vec();
+let wide:=(-9223372036854775808..9223372036854775807).step_by(9223372036854775807);
+wt wide.to_vec();
+wt wide.reversed().to_vec();
+wt (9223372036854775806..9223372036854775807).step_by(9223372036854775807).to_vec();
+wt (-9223372036854775808..-9223372036854775807).step_by(9223372036854775807).reversed().to_vec();
+"#,
+        "2 5 8 8 5 2\n0 2 1 5 2 8\n8\n5 2\n5 2\n0 0\n-2 -1 0 1 2\n-9223372036854775808 -1 9223372036854775806\n9223372036854775806 -1 -9223372036854775808\n9223372036854775806\n-9223372036854775808\n",
+    );
+}
+
+#[test]
+fn step_by_and_stepped_loops_reject_nonpositive_steps() {
+    for source in [
+        "(0..0).step_by(0);",
+        "rep i, 0, 3, -1 { wt i; }",
+        "rrep i, 3, 0, 0 { wt i; } else { wt 99; }",
+    ] {
+        let out = Case::new(source).run("");
+        assert_eq!(out.status.code(), Some(1), "{source}");
+        assert!(out.stdout.is_empty(), "{source}");
+        let error = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            error.contains("main.rusk:1:") && error.contains("step_by requires a positive step"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn zip_checks_left_then_right_and_caches_readiness() {
     runs(
         r#"

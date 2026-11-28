@@ -131,6 +131,8 @@ Boolはfalseがtrueより先です。Floatの通常の比較ではNaNを扱う�
 |---|---|---|
 | `Range` | `start..end` | 開始を含み終了を含まない、刻み幅1の整数範囲 |
 | `RangeIter` | Rangeの`__iter__` | 整数範囲の進行状態 |
+| `SteppedRange` | `step_by(Range, step)` | 整数範囲を先頭から一定間隔で走査 |
+| `SteppedRangeIter` | SteppedRangeの`__iter__`・`reversed` | 刻み付き整数範囲の残りを走査 |
 | `Iter<Vec<T>>` | 配列の`__iter__` | 元の配列を保持し、要素を共有して取り出す |
 | `Iter<Dict<K,V>>` | 辞書の`__iter__` | コピーしたキーと共有する値のタプルを取り出す |
 | `Iter<Set<T>>` | 集合の`__iter__` | コピーしたキーを取り出す |
@@ -143,6 +145,8 @@ Boolはfalseがtrueより先です。Floatの通常の比較ではNaNを扱う�
 | 値の型 | 標準のforの入力 | 標準のコピー |
 |---|---|---|
 | Range | 対応 | 提供しない。必要なら端点から範囲を作る |
+| SteppedRange | 対応。毎回先頭から走査 | 範囲と刻み幅をコピー |
+| SteppedRangeIter | 対応。残りを走査 | 進行状態をコピー |
 | RangeIter・Iter<Vec<T>> | 対応。現在の位置から走査 | 進行状態をコピー。配列の所有元は共有 |
 | Iter<Dict<K,V>>・Iter<Set<T>> | 対応。現在の位置から走査 | 進行状態をコピー。コンテナの所有元は共有 |
 | Mapped・Filtered | 対応。残りを走査 | 元の反復・関数・保持値のコピー操作が必要 |

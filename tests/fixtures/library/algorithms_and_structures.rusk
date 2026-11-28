@@ -27,8 +27,8 @@ let handle = changed;
 wt base.prod(0, 4), handle.prod(0, 4), branched.prod(0, 4);
 
 let distances := dijkstra(4, [(0, 1, 2), (1, 2, 5)], 0);
-wt distances[2].value(), distances[3].is_none();
-wt topological_sort(3, [(0, 1), (1, 2)]).value();
+wt distances[2].unwrap(), distances[3].is_none();
+wt topological_sort(3, [(0, 1), (1, 2)]).unwrap();
 wt strongly_connected_components(3, [(0, 1), (1, 0), (1, 2)]).len();
 let (weight, edges) := minimum_spanning_forest(3, [(0, 1, 3), (1, 2, 4), (0, 2, 9)]);
 wt weight, edges;
@@ -38,5 +38,5 @@ wt suffixes;
 wt lcp_array("banana", suffixes);
 
 let (g, x, y) := extended_gcd(-15, 21);
-let (r, m) := crt([(-2, 6), (4, 8)]).value();
+let (r, m) := crt([(-2, 6), (4, 8)]).unwrap();
 wt g, -15i128 * x + 21i128 * y, r, m, isqrt(15);

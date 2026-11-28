@@ -321,7 +321,7 @@ extern type<T> Sequence {
 
 標準宣言の`effects:"variant_constructor:N"`はenumのvariant Nを構築し、各引数を対応するpayloadへ共有して格納することを表す。結果がenumであることと、variantの存在・payloadの個数・論理型を照合し、返却した各フィールドの別名を記録する。`Some`という名前やvariant 0に固定した契約ではない。
 
-`effects:"checked_variant_field:N:I"`は、enumである第一引数のvariant N・フィールドIへの共有を返し、取り出し時に失敗し得ることを表す。variant・フィールドの存在と返却型を検査する。Optionのvalueはこの契約を通常のジェネリックexternに付け、Unitの場合も`return_abi:"object"`で格納されている共有値を返す。これらの信頼契約は、他のeffectsと同じく埋め込み標準宣言だけが指定できる。
+`effects:"checked_variant_field:N:I"`は、enumである第一引数のvariant N・フィールドIへの共有を返し、取り出し時に失敗し得ることを表す。variant・フィールドの存在と返却型を検査する。Option の `unwrap` と `__unwrap__` はこの契約を通常のジェネリックexternに付け、Unitの場合も`return_abi:"object"`で格納されている共有値を返す。これらの信頼契約は、他のeffectsと同じく埋め込み標準宣言だけが指定できる。
 
 Optionの構築・検査・値取得・try_readは、通常のジェネリック宣言から解決する。try_readの型付き入力参照は通常のRusk関数・extern・構造化入力を選び、参照先の効果が契約を満たすまでは外側も不透明にする。言語構文の`??`・`?!`も、後述の通常の操作とenumの意味情報へ接続する。
 
@@ -490,7 +490,7 @@ Vec・Dict/Setの反復子はowner、Mapped/Filteredはsource・callback・cache
 
 ## 短絡演算から通常のenum操作へ接続する
 
-`a ?? b`は、左辺を一度評価し、`__coalesce_test__(a)->Bool`と、存在する分岐内の`__coalesce_value__(a)`を通常の候補から解決する。もう一方の分岐でだけbを評価する。bの型は値取得の返却型と一致し、取得した値を暗黙にコピーしない。`a?!`も型名を検査せず、`value(a)`を通常の候補から解決する。標準のOptionはこれらの操作を宣言する。利用者のenum・構造体・externにも通常の関数で対応できる。
+`a ?? b`は、左辺を一度評価し、`__coalesce_test__(a)->Bool`と、存在する分岐内の`__coalesce_value__(a)`を通常の候補から解決する。もう一方の分岐でだけbを評価する。bの型は値取得の返却型と一致し、取得した値を暗黙にコピーしない。`a?!` は `__unwrap__(a)` を通常の候補から解決する。標準のOptionはこれらの操作を宣言する。利用者のenum・構造体・externにも通常の関数で対応できる。
 
 標準の検査と取得には`operation:"enum_test:V"`・`operation:"enum_field:V:F"`を付けられる。1引数のenum、variantとpayloadの範囲、Boolの検査結果とpayloadの論理型を検査する。検査は`read_fresh`、取得は対応する`checked_variant_field:V:F`が必要で、独自のaliasesとの併用を拒否する。Unitのpayload取得は実オブジェクトの返却ABIを必要とする。属性の記法は未使用でも検査し、型・範囲は具体化した宣言で検査する。利用者由来の属性指定を拒否する。
 

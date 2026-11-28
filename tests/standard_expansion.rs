@@ -541,10 +541,10 @@ wt d, -15i128*u+21i128*v;
 let (zero,_,_) := extended_gcd(0,0);
 wt zero;
 let compatible := crt([(-2,6),(4,8),(0,1)]);
-let (r,m) := compatible.value();
+let (r,m) := compatible.unwrap();
 wt r,m,crt([(3,4),(4,6)]).is_none();
 let empty: Vec<(Int,Int)> := [];
-let (r0,m0) := crt(empty).value();
+let (r0,m0) := crt(empty).unwrap();
 wt r0,m0;
 wt isqrt(0),isqrt(1),isqrt(15),isqrt(16),isqrt(9223372036854775807);
 "#;
@@ -596,10 +596,10 @@ fn graph_algorithms_cover_disconnected_vertices_cycles_and_wide_weights() {
     let source = r#"
 let maximum := 9223372036854775807;
 let distance := dijkstra(5, [(0,1,maximum),(1,2,maximum),(0,3,10),(0,3,0),(3,3,0)], 0);
-wt distance[0].value(), distance[1].value(), distance[2].value(), distance[3].value(), distance[4].is_none();
-let order := topological_sort(5,[(0,2),(0,2),(1,2),(2,3)]).value();
+wt distance[0].unwrap(), distance[1].unwrap(), distance[2].unwrap(), distance[3].unwrap(), distance[4].is_none();
+let order := topological_sort(5,[(0,2),(0,2),(1,2),(2,3)]).unwrap();
 wt order[0],order[1],order[2],order[3],order[4];
-wt topological_sort(1,[(0,0)]).is_none(),topological_sort(0,[]).value().len();
+wt topological_sort(1,[(0,0)]).is_none(),topological_sort(0,[]).unwrap().len();
 let scc := strongly_connected_components(5,[(0,1),(1,0),(1,2),(2,3),(3,2),(3,4)]);
 wt scc.len(),scc[0][0],scc[0][1],scc[1][0],scc[1][1],scc[2][0];
 wt strongly_connected_components(0,[]).len();
@@ -637,16 +637,16 @@ let edges := g.edges();
 edges[0][2] = 40;
 wt g.len(), g.edge_count(), g.neighbors(0), g.neighbors(1), g.edges()[0];
 let d := dijkstra(g, 0);
-wt d[1].value(), d[2].value(), d[3].is_none();
+wt d[1].unwrap(), d[2].unwrap(), d[3].is_none();
 wt dijkstra(g, 2)[1].is_none(), topological_sort(g).is_none();
 let detached = g;
 detached.add_edge(2, 3);
-wt g.edge_count(), detached.edge_count(), dijkstra(detached, 0)[3].value();
+wt g.edge_count(), detached.edge_count(), dijkstra(detached, 0)[3].unwrap();
 
 let input := [(0, 1, 3), (1, 2, 5)];
 let dag := Graph(3, input, directed: true);
 input[0][2] = 50;
-wt topological_sort(dag).value(), strongly_connected_components(dag).len(), dijkstra(dag, 0)[2].value();
+wt topological_sort(dag).unwrap(), strongly_connected_components(dag).len(), dijkstra(dag, 0)[2].unwrap();
 let tree := Graph(3, input);
 wt minimum_spanning_forest(tree), RootedTree(tree, 2).postorder();
 readonly let empty := Graph(0);
@@ -847,7 +847,7 @@ fn modint_mixes_with_int_and_combinations_return_detached_values() {
         dp[1] += 10;
         wt dp, alias, detached, dp[1] - 5, 1 - dp[1], 8 * dp[1], dp[1] * -1;
         wt -dp[1], dp[1] / 2, 6 / dp[1], dp[1].pow(3), dp[1] ** 3, dp[1].inv();
-        wt ModInt::<12>(5).inv(), ModInt::<7>(-8).value();
+        wt ModInt::<12>(5).inv(), ModInt::<7>(-8).value(), ModInt::<7>(-8)?!;
         wt ModInt::<9223372036854775807>(-1) * 9223372036854775806;
         let table := Combinations::<7>(5);
         let chosen := table.choose(5, 2);
@@ -856,7 +856,7 @@ fn modint_mixes_with_int_and_combinations_return_detached_values() {
            table.choose(5, 6), table.choose(0, 0), Combinations::<2>(0).permute(0, 0);
         "#,
         "",
-        "1 3 1 0 5 5 3 4\n4 5 2 6 6 5\n5 6\n1\n4 3 6 0 0 1 1\n",
+        "1 3 1 0 5 5 3 4\n4 5 2 6 6 5\n5 6 6\n1\n4 3 6 0 0 1 1\n",
     );
     let out = Case::new("wt ModInt::<7>(1) + ModInt::<11>(1);").compile();
     assert!(!out.status.success());

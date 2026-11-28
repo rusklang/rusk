@@ -17,6 +17,10 @@ template<class E,std::size_t I,class S> decltype(auto) rusk_enum_payload(S& valu
         return RuskEnumPayloadView<S>{value};
     }else return (std::get<I>(value));
 }
+template<class E> auto rusk_unwrap_option(const Obj<E>& option, Loc loc) {
+    if (rusk_enum_index<E>(option->value) != 0) fail(loc, "absent Option value");
+    return rusk_enum_payload<E, 0>(option->value).field_0;
+}
 template<class E,std::size_t I,class... A> Obj<E> rusk_enum_make(A&&... args){
     if constexpr(E::nullable){
         if constexpr(I==E::present){

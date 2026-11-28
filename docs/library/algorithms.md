@@ -52,13 +52,14 @@ for doubled in values.map((readonly x: Int) => x * 2) {
 
 `to_vec` は新しい配列を作り、走査から受け取った要素を共有します。新しい配列に要素を追加できますが、元の要素を読み取り専用で受け取った場合は、配列化した後もその要素や別名を通じて更新できません。`map` が新しく計算した独立の値なら、その要素は更新できます。
 
-## 添字付き・同時・逆向き走査 { #iteration-adapters }
+## 添字付き・同時・逆向き・刻み付き走査 { #iteration-adapters }
 
 | API | 結果 |
 |---|---|
 | `enumerate(source)`・`enumerate(source, start: n)` | 各要素を`(Int, T)`で返す。既定の開始値は0 |
 | `zip(left, right)` | 左右2列の要素を`(A, B)`で返す |
-| `reversed(source)` | 配列、文字列、整数範囲を末尾から走査 |
+| `reversed(source)` | 配列、文字列、整数範囲、刻み付き範囲を末尾から走査 |
+| `step_by(source, step)` | 整数範囲の先頭から正の `step` ずつ進む `SteppedRange` を返す |
 
 ```rusk
 let a := [2, 4];
@@ -73,6 +74,14 @@ for pair in zip(a.reversed(), 0 .. 2) {
 出力は`6 0`、`3 1`です。取り出した配列要素と文字は元の値を共有します。範囲から取り出す整数とenumerateの添字はその都度作ります。Intの最大値を添字として返した後、さらに要素があれば実行時エラーです。
 
 開始添字を位置引数で渡す従来の `a.enumerate(1)` も使えます。
+
+```rusk
+let range := (2..10).step_by(3);
+wt range.to_vec();             // 2 5 8
+wt range.reversed().to_vec();  // 8 5 2
+```
+
+`step_by` は最初と最後に通る値、刻み幅を保持し、必要な値を順に生成します。空区間は空のままです。刻み幅が `0` 以下なら実行時エラーです。作成・逆順化・1回の反復にかかる時間と、走査状態の領域はそれぞれ O(1) です。`SteppedRange` から走査を始めるたびに先頭を使い、`reversed()` は独立した逆順の走査状態を返します。
 
 zipは各位置で左、右の順に次の要素の有無を調べ、片方だけ終われば実行時エラーにします。両方に要素があれば左、右の順に取り出します。filterは有無の確認中にも候補を消費できます。短絡した走査では到達していない位置の長さを確認しません。左右には独立して進む走査状態を渡します。同じ配列を左右へ渡すと、配列を共有する別々の走査状態が作られます。
 
@@ -226,7 +235,7 @@ let graph := Graph(4);
 graph.add_edge(0, 1, 3);
 graph.add_directed_edge(1, 2);
 let distances := dijkstra(graph, 0);
-wt graph.neighbors(1), distances[2].value(), distances[3].is_none();
+wt graph.neighbors(1), distances[2].unwrap(), distances[3].is_none();
 ```
 
 出力は `0 3 2 1 4 Yes` です。
@@ -256,7 +265,7 @@ wt graph.neighbors(1), distances[2].value(), distances[3].is_none();
 
 ```rusk
 in n, m: Int, g(n, m, directed: true, weighted: true): Graph;
-wt dijkstra(g, 0)[n - 1].value();
+wt dijkstra(g, 0)[n - 1].unwrap();
 ```
 
 入力が `3 2 1 2 3 2 3 4` なら、出力は `7` です。位置引数で指定するときは shogo-library と同じ `padding, weighted, directed` の順で、末尾から省略できます。辺は入力順で、構築後の頂点番号は0始まりです。宣言済みの変数への `rd g(n, m, weighted: true);` でも同じ引数を使えます。辺数が負の場合や、補正した端点が `[0, n)` の範囲外の場合は実行時エラーです。
@@ -277,10 +286,10 @@ wt dijkstra(g, 0)[n - 1].value();
 ```rusk
 let routes := Graph(4, [(0, 1, 3), (1, 2, 4)], directed: true);
 let paths := dijkstra(routes, 0);
-wt paths[2].value(), paths[3].is_none(); // 7 Yes
+wt paths[2].unwrap(), paths[3].is_none(); // 7 Yes
 
 let directed := Graph(3, [(0, 1, 1), (1, 2, 1)], directed: true);
-wt topological_sort(directed).value(); // 0 1 2
+wt topological_sort(directed).unwrap(); // 0 1 2
 directed.add_directed_edge(1, 0);
 wt strongly_connected_components(directed).len(); // 2
 
@@ -310,7 +319,7 @@ wt lcp_array("banana", sa);   // 1 3 0 0 2
 ```rusk
 let (g, x, y) := extended_gcd(-15, 21);
 wt g, -15i128 * x + 21i128 * y;      // 3 3
-let (r, m) := crt([(-2, 6), (4, 8)]).value();
+let (r, m) := crt([(-2, 6), (4, 8)]).unwrap();
 wt r, m, isqrt(15);                 // 4 24 3
 ```
 

@@ -93,7 +93,7 @@ let value := Some(12);
 wt match value { Some(n) => n, None => 0, };
 ```
 
-標準のOptionは`value`・`is_some`・`is_none`・真偽値変換を提供します。`??`は通常の存在検査・値取得操作、`?!`は通常の`value`呼び出しへ接続するため、利用者の型でも対応する関数を定義できます。`Dict.get`・`Set.get`・`Vec.find`・`try_read` が返すOptionも同じenum表現です。[OptionのAPI](expressions.md)を参照してください。
+標準のOptionは `unwrap`・`is_some`・`is_none`・真偽値変換を提供します。`??` は通常の存在検査・値取得操作、`?!` は `__unwrap__` の呼び出しへ接続するため、利用者の型でも対応する関数を定義できます。`Dict.get`・`Set.get`・`Vec.find`・`try_read` が返すOptionも同じenum表現です。[OptionのAPI](expressions.md)を参照してください。
 
 ## パターンの拡張と制限
 

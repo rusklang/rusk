@@ -181,12 +181,12 @@ fn option_updates_keep_outer_identity_and_old_payload_alive() {
     support::assert_output(
         r#"
 let row:=[1,2];let o:=Some(row);let alias:=o;let held:=o?!;
-let detached=o;row[0]=7;wt detached.value(),o.value();
+let detached=o;row[0]=7;wt detached.unwrap(),o.unwrap();
 o=None;wt alias.is_none(),held;
-o=Some([9]);wt alias.value(),held;
-let source:=Some([4]);o=source;source.value()[0]=8;wt o.value(),source.value();
-let nested:=Some(Some([3]));let copied=nested;copied.value().value()[0]=6;
-wt nested.value().value(),copied.value().value();
+o=Some([9]);wt alias.unwrap(),held;
+let source:=Some([4]);o=source;source.unwrap()[0]=8;wt o.unwrap(),source.unwrap();
+let nested:=Some(Some([3]));let copied=nested;copied.unwrap().unwrap()[0]=6;
+wt nested.unwrap().unwrap(),copied.unwrap().unwrap();
 "#,
         "",
         "1 2 7 2\nYes 7 2\n9 7 2\n4 8\n3 6\n",

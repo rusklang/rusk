@@ -168,8 +168,11 @@ impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
                     self.statement(otherwise, file);
                 }
             }
-            Stmt::For(_, source, body, otherwise) => {
+            Stmt::For(binding, source, body, otherwise) => {
                 self.expression(source);
+                if let Some(guard) = binding.guard() {
+                    self.expression(guard);
+                }
                 self.statement(body, file);
                 if let Some(otherwise) = otherwise {
                     self.statement(otherwise, file);
@@ -299,6 +302,7 @@ impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
             }
             ExprKind::Repeat(a, b)
             | ExprKind::Range(a, b)
+            | ExprKind::SteppedRange(a, b)
             | ExprKind::Coalesce(a, b)
             | ExprKind::Index(a, b)
             | ExprKind::Logical(_, a, b)
@@ -331,7 +335,8 @@ fn statement_file(statement: &Stmt) -> Option<&str> {
             .iter()
             .find_map(statement_file)
             .or_else(|| tail.as_ref().map(|e| e.span.file.as_str())),
-        Stmt::Let(binding, _, _) | Stmt::For(binding, _, _, _) => Some(&binding.span().file),
+        Stmt::Let(binding, _, _) => Some(&binding.span().file),
+        Stmt::For(binding, _, _, _) => Some(&binding.span().file),
         Stmt::LetElse(binding) => Some(&binding.pattern.span.file),
         Stmt::If(condition, _, _) | Stmt::While(condition, _, _) => Some(&condition.span().file),
         Stmt::DoWhile(_, condition, _) => Some(&condition.span.file),

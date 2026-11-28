@@ -478,6 +478,7 @@ impl Expr {
             | ExprKind::Index(a, b)
             | ExprKind::Logical(_, a, b)
             | ExprKind::Range(a, b)
+            | ExprKind::SteppedRange(a, b)
             | ExprKind::Repeat(a, b) => {
                 check(a)?;
                 check(b)?;
@@ -538,6 +539,26 @@ pub enum Condition {
     Expr(Expr),
     Let(Pattern, Expr, Option<Box<Expr>>),
 }
+#[derive(Clone, Debug)]
+pub enum ForBinding {
+    Plain(Binding),
+    Pattern(Pattern, Option<Box<Expr>>),
+}
+impl ForBinding {
+    pub fn span(&self) -> &Span {
+        match self {
+            Self::Plain(binding) => binding.span(),
+            Self::Pattern(pattern, _) => &pattern.span,
+        }
+    }
+
+    pub fn guard(&self) -> Option<&Expr> {
+        match self {
+            Self::Plain(_) => None,
+            Self::Pattern(_, guard) => guard.as_deref(),
+        }
+    }
+}
 impl Condition {
     pub(crate) fn expression(&self) -> &Expr {
         match self {
@@ -581,6 +602,7 @@ pub enum ExprKind {
     Tuple(Vec<Expr>),
     Repeat(Box<Expr>, Box<Expr>),
     Range(Box<Expr>, Box<Expr>),
+    SteppedRange(Box<Expr>, Box<Expr>),
     ReverseRange(Box<Expr>),
     Logical(String, Box<Expr>, Box<Expr>),
     If(Box<Condition>, Box<Expr>, Box<Expr>),
@@ -664,7 +686,7 @@ pub enum Stmt {
     If(Condition, Box<Stmt>, Option<Box<Stmt>>),
     While(Condition, Box<Stmt>, Option<Box<Stmt>>),
     DoWhile(Box<Stmt>, Expr, Option<Box<Stmt>>),
-    For(Binding, Expr, Box<Stmt>, Option<Box<Stmt>>),
+    For(ForBinding, Expr, Box<Stmt>, Option<Box<Stmt>>),
     Loop(Box<Stmt>),
     Break(Span, Option<Name>),
     Continue(Span, Option<Name>),
@@ -705,8 +727,9 @@ impl Stmt {
                     otherwise.check_expr_depth(depth)?;
                 }
             }
-            Stmt::For(_, source, body, otherwise) => {
+            Stmt::For(binding, source, body, otherwise) => {
                 check(source)?;
+                binding.guard().into_iter().try_for_each(check)?;
                 body.check_expr_depth(depth)?;
                 if let Some(otherwise) = otherwise {
                     otherwise.check_expr_depth(depth)?;
@@ -1069,32 +1092,57 @@ fn loop_label(label: &g::LoopLabel<'_>) -> Result<Name, String> {
     Ok(name)
 }
 fn for_stmt(x: &g::For<'_>) -> Result<Stmt, String> {
+    let (binding, source) = match x.for_head.as_ref() {
+        g::ForHead::ForBindingHead(head) => {
+            let head = &head.for_binding_head;
+            (ForBinding::Plain(binding(&head.binding)), expr(&head.expr)?)
+        }
+        g::ForHead::ForLetHead(head) => {
+            let head = &head.for_let_head;
+            let guard = head
+                .for_let_head_opt
+                .as_ref()
+                .map(|guard| guard_expr(&guard.guard.guard_expr).map(Box::new))
+                .transpose()?;
+            (
+                ForBinding::Pattern(pattern(&head.pattern)?, guard),
+                expr(&head.expr)?,
+            )
+        }
+    };
     Ok(Stmt::For(
-        binding(&x.binding),
-        expr(&x.expr)?,
+        binding,
+        source,
         Box::new(block(&x.block)?),
         x.for_opt
             .as_ref()
-            .map(|x| block(&x.block).map(Box::new))
+            .map(|x| block(&x.else_block.block).map(Box::new))
             .transpose()?,
     ))
 }
 fn rep_stmt(x: &g::Rep<'_>) -> Result<Stmt, String> {
     let indexed = |bounds: &g::IndexedRep<'_>| -> Result<_, String> {
         let first = expr(&bounds.expr)?;
-        let (start, end) = if let Some(end) = &bounds.indexed_rep_opt {
-            (Some(first), expr(&end.rep_end.expr)?)
+        let (start, end, step) = if let Some(end) = &bounds.indexed_rep_opt {
+            let tail = &end.rep_end;
+            let end = expr(&tail.expr)?;
+            let step = tail
+                .rep_end_opt
+                .as_ref()
+                .map(|step| expr(&step.rep_step.expr))
+                .transpose()?;
+            (Some(first), end, step)
         } else {
-            (None, first)
+            (None, first, None)
         };
-        Ok((Some(name(&bounds.identifier)), start, end))
+        Ok((Some(name(&bounds.identifier)), start, end, step))
     };
-    let (span, (index, start, end), reversed) = match x.rep_head.as_ref() {
+    let (span, (index, start, end, step), reversed) = match x.rep_head.as_ref() {
         g::RepHead::ForwardRep(head) => {
             let head = &head.forward_rep;
             let bounds = match head.rep_bounds.as_ref() {
                 g::RepBounds::IndexedRep(bounds) => indexed(&bounds.indexed_rep)?,
-                g::RepBounds::Expr(bounds) => (None, None, expr(&bounds.expr)?),
+                g::RepBounds::Expr(bounds) => (None, None, expr(&bounds.expr)?, None),
             };
             (Span::token(&head.rep), bounds, false)
         }
@@ -1116,6 +1164,14 @@ fn rep_stmt(x: &g::Rep<'_>) -> Result<Stmt, String> {
         span: end.span.clone(),
         kind: ExprKind::Range(Box::new(start), Box::new(end)),
     };
+    let range = if let Some(step) = step {
+        Expr {
+            span: step.span.clone(),
+            kind: ExprKind::SteppedRange(Box::new(range), Box::new(step)),
+        }
+    } else {
+        range
+    };
     let source = if reversed {
         Expr {
             span: range.span.clone(),
@@ -1125,7 +1181,7 @@ fn rep_stmt(x: &g::Rep<'_>) -> Result<Stmt, String> {
         range
     };
     Ok(Stmt::For(
-        Binding::Name(DeclaredName::plain(index)),
+        ForBinding::Plain(Binding::Name(DeclaredName::plain(index))),
         source,
         Box::new(block(&x.block)?),
         x.rep_opt
@@ -1307,6 +1363,12 @@ fn assignment_operator<'a, 't>(op: &'a g::AssignOp<'t>) -> (&'static str, &'a To
         g::AssignOp::StarEqu(x) => ("*=", &x.star_equ),
         g::AssignOp::SlashEqu(x) => ("/=", &x.slash_equ),
         g::AssignOp::PercentEqu(x) => ("%=", &x.percent_equ),
+        g::AssignOp::StarStarEqu(x) => ("**=", &x.star_star_equ),
+        g::AssignOp::AmpEqu(x) => ("&=", &x.amp_equ),
+        g::AssignOp::OrEqu(x) => ("|=", &x.or_equ),
+        g::AssignOp::CircumflexEqu(x) => ("^=", &x.circumflex_equ),
+        g::AssignOp::LeftShiftAssign(x) => ("<<=", &x.left_shift_assign.l_t),
+        g::AssignOp::RightShiftAssign(x) => (">>=", &x.right_shift_assign.g_t),
         g::AssignOp::LTQuestEqu(x) => ("<?=", &x.l_t_quest_equ),
         g::AssignOp::GTQuestEqu(x) => (">?=", &x.g_t_quest_equ),
     }

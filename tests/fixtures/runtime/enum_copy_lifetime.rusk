@@ -24,4 +24,4 @@ fn duplicate(readonly noescape value: Option<Unit>) -> Option<Unit> {
 }
 let source := Some({});
 let result := duplicate(source);
-wt same(source.value(), result.value());
+wt same(source.unwrap(), result.unwrap());

@@ -63,6 +63,14 @@ impl<'t> RuskGrammarTrait<'t> for RuskGrammar<'t> {
         }
         Ok(())
     }
+    fn left_shift_assign(&mut self, arg: &g::LeftShiftAssign<'t>) -> parol_runtime::Result<()> {
+        self.shift_operator(&arg.l_t, &arg.l_t_equ);
+        Ok(())
+    }
+    fn right_shift_assign(&mut self, arg: &g::RightShiftAssign<'t>) -> parol_runtime::Result<()> {
+        self.shift_operator(&arg.g_t, &arg.g_t_equ);
+        Ok(())
+    }
     fn negative_int_argument(
         &mut self,
         arg: &g::NegativeIntArgument<'t>,
@@ -185,8 +193,8 @@ impl RuskGrammar<'_> {
         first: &parol_runtime::Token<'_>,
         second: &parol_runtime::Token<'_>,
     ) {
-        // Lex the two angle brackets separately so nested type arguments
-        // keep the same closing tokens.
+        // Separate the angle tokens so nested type arguments and a following
+        // comparison keep their usual token boundaries.
         if first.location.end() != second.location.start() {
             self.syntax_error.get_or_insert_with(|| {
                 super::ast::Span::token(first)

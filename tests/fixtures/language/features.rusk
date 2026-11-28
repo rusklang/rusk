@@ -16,7 +16,7 @@ let selected := if payload.is_some() {
     [0]
 };
 selected[0] = 9;
-wt payload.value();
+wt payload.unwrap();
 payload = None;
 wt payload.is_none(), selected;
 

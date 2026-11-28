@@ -243,8 +243,76 @@ wt is_nan((-1.0) ** 0.5), (~ ~7), (~ ~7i128);
 }
 
 #[test]
+fn bitwise_shift_and_power_assignments_share_the_target() {
+    runs(
+        r#"
+let mask := 6;
+let alias := mask;
+mask |= 1 << 3;
+mask &= 12;
+mask ^= 5;
+mask <<= 1;
+mask >>= 2;
+mask **= 3;
+wt mask, alias;
+let wide := 1i128;
+wide <<= 100;
+wide >>= 98;
+wide |= 2;
+wide ^= 1;
+wide &= 6;
+wide **= 2;
+wt wide;
+let decimal := 16.0;
+decimal **= 0.5;
+wt decimal == 4.0;
+let big := BigInt(3);
+big **= 3;
+big <<= 2;
+big >>= 1;
+wt big;
+let lhs := 1;
+let rhs := 2;
+lhs |= rhs <<= 1;
+wt lhs, rhs;
+"#,
+        "",
+        "64 64\n36\nYes\n54\n5 4\n",
+    );
+}
+
+#[test]
+fn compound_assignments_evaluate_the_target_once_and_prefer_update_hooks() {
+    runs(
+        r#"
+fn index(log: Int) -> Int { log = 10 * log + 1; return 0; }
+let order := 0;
+let items := [2];
+let held := items[0];
+let result := (items[index(order)] <<= { order = 10 * order + 2; items[0] := 7; 2 });
+result ^= 1;
+wt order, items, held, result;
+struct Mask { bits: Int; }
+fn __bitor__(a: Mask, b: Int) -> Mask { return Mask { bits: a.bits | b }; }
+fn __ibitor__(a: Mask, b: Int) { a.bits = 100 + b; }
+let custom := Mask { bits: 2 };
+wt (custom | 1).bits;
+custom |= 1;
+wt custom.bits;
+"#,
+        "",
+        "12 7 9 9\n3\n101\n",
+    );
+}
+
+#[test]
 fn invalid_shift_spelling_and_checked_powers_report_locations() {
-    for source in ["wt 1 < < 2;", "wt 1 > // gap\n> 2;"] {
+    for source in [
+        "wt 1 < < 2;",
+        "wt 1 > // gap\n> 2;",
+        "let n:=1;n < <= 2;",
+        "let n:=1;n > // gap\n>= 2;",
+    ] {
         let output = Case::new(source).compile();
         assert_eq!(output.status.code(), Some(1));
         let error = String::from_utf8(output.stderr).unwrap();
@@ -258,6 +326,7 @@ fn invalid_shift_spelling_and_checked_powers_report_locations() {
         ("wt 2i128 ** -1;", "negative integer exponent"),
         ("wt 2 ** 63;", "integer overflow"),
         ("wt 2i128 ** 127;", "Int128 overflow"),
+        ("let n:=2;n **= 63;", "integer overflow"),
     ] {
         let output = Case::new(source).run("");
         assert_eq!(output.status.code(), Some(1));

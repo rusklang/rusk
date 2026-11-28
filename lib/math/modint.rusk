@@ -50,6 +50,10 @@ extern fn value<M: Int>(x: ModInt<M>) -> Int {
     effects: "read_fresh",
 }
 
+fn __unwrap__<M: Int>(x: ModInt<M>) -> Int {
+    return x.value();
+}
+
 /// 独立した剰余整数を返します。
 extern fn __copy__<M: Int>(x: ModInt<M>) -> ModInt<M> {
     code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> x, Loc) { return make_obj<@{ModInt<M>}>(*x); }",

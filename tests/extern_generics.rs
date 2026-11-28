@@ -1173,7 +1173,7 @@ text+="!";match detached{{Text(c)=>{{wt text,c;}},_=>{{}},}};
 enum Reversed<T>{{Missing,Present(T),}}
 let a:=external_enum_clone(Reversed::Present(9));match a{{Present(n)=>{{wt n;}},_=>{{}},}};
 let b:Reversed<Int>:=external_enum_clone(Reversed::Missing);match b{{Missing=>{{wt "empty";}},_=>{{}},}};
-let optional:=external_enum_clone(Some(unit));wt same_unit(optional.value(),unit);
+let optional:=external_enum_clone(Some(unit));wt same_unit(optional.unwrap(),unit);
 "#
     ));
     for options in [vec![], vec!["--no-opt"]] {
@@ -1689,9 +1689,10 @@ struct Row{value:Int;}
 
 #[test]
 fn native_nonunit_references_check_logical_types_when_instantiated() {
-    let definitions = r#"extern fn value<T>(x:T)->T{code:"Obj<@{nonunit T}> @{fn}(Obj<@{T}> x,Loc){return x;}",}"#;
+    let definitions = r#"extern fn nonunit_identity<T>(x:T)->T{code:"Obj<@{nonunit T}> @{fn}(Obj<@{T}> x,Loc){return x;}",}"#;
     for options in [vec![], vec!["--no-opt"]] {
-        let out = Case::new(&format!("{definitions}wt value(3);")).run_with_options("", &options);
+        let out = Case::new(&format!("{definitions}wt nonunit_identity(3);"))
+            .run_with_options("", &options);
         assert!(
             out.status.success(),
             "{}",
@@ -1700,7 +1701,7 @@ fn native_nonunit_references_check_logical_types_when_instantiated() {
         assert_eq!(out.stdout, b"3\n");
     }
     for source in [
-        format!("{definitions}value(wt_unit());fn wt_unit(){{}}"),
+        format!("{definitions}nonunit_identity(wt_unit());fn wt_unit(){{}}"),
         "extern fn bad<T>(x:T){code:\"@{nonunit Unknown}\",}".into(),
         "extern type<T> Bad{cpp_name:\"@{nonunit T}\",}".into(),
     ] {

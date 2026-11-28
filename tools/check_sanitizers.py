@@ -327,6 +327,14 @@ fn run(flag:Bool){let text:="ab";let chars:=[text[0]];
 run(true);run(false);
 ''', b'', b'8\n4 9\na\na\nab!?\na\nab!\na\nab!\n'),
     ((ROOT/'examples/algorithms/grid_bfs.rusk').read_text(), b'3 4\n....\n.##.\n....\n', b'5\n'),
+    ('''let low := -9223372036854775808;
+let high := 9223372036854775807;
+let range := (low..high).step_by(high);
+wt range.to_vec();
+rrep i, low, high, high { wt i; }
+rep i, high-1, high, high { wt i; }
+rrep i, low, low+1, high { wt i; }
+''', b'', b'-9223372036854775808 -1 9223372036854775806\n9223372036854775806\n-1\n-9223372036854775808\n9223372036854775806\n-9223372036854775808\n'),
 ]
 
 def main():

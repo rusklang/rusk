@@ -1613,6 +1613,7 @@ fn substitute_expr(expr: &mut Expr, bindings: &BTreeMap<String, String>) {
         }
         ExprKind::Repeat(a, b)
         | ExprKind::Range(a, b)
+        | ExprKind::SteppedRange(a, b)
         | ExprKind::Index(a, b)
         | ExprKind::Logical(_, a, b)
         | ExprKind::Binary(_, a, b)
@@ -1751,8 +1752,14 @@ fn substitute_statement(stmt: &mut Stmt, bindings: &BTreeMap<String, String>) {
                 substitute_statement(other, bindings);
             }
         }
-        Stmt::For(_, source, body, other) => {
+        Stmt::For(binding, source, body, other) => {
             substitute_expr(source, bindings);
+            if let ForBinding::Pattern(pattern, guard) = binding {
+                substitute_pattern(pattern, bindings);
+                if let Some(guard) = guard {
+                    substitute_expr(guard, bindings);
+                }
+            }
             substitute_statement(body, bindings);
             if let Some(other) = other {
                 substitute_statement(other, bindings);

@@ -156,8 +156,8 @@ fn nested_containers_and_option_callbacks_copy_recursively() {
 struct Box<T>{value:T;}
 let d:=Dict::<Str,Option<Vec<Int>>>();d.set("a",Some([1]));
 let all:=[Box::<Dict<Str,Option<Vec<Int>>>>{value:d}];let detached=all;
-all[0].value.get("a")?!.value()[0]=5;
-wt all[0].value.get("a")?!.value(),detached[0].value.get("a")?!.value();
+all[0].value.get("a")?!.unwrap()[0]=5;
+wt all[0].value.get("a")?!.unwrap(),detached[0].value.get("a")?!.unwrap();
 let state:=0;let callback:=()=>(state+=1);let o:=Some(callback);let copied=o;
 wt o?!(),copied?!(),state;
 "#,

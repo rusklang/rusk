@@ -175,22 +175,30 @@ impl Compiler {
                 if self.context.diverged {
                     return Ok(plain(Value::never()));
                 }
-                let pattern = self.resolve_pattern(pattern, &value.ty)?;
-                let probe = self.pattern_probe(&pattern, value)?;
-                let (value, guard) = if let Some(guard) = guard {
-                    let (value, success) =
-                        self.evaluate_pattern_guard(&probe, guard, &guard.span)?;
-                    (value, Some(success))
-                } else {
-                    (probe.matched, None)
-                };
-                Ok(PatternCondition {
-                    value,
-                    bindings: probe.bindings,
-                    guard,
-                })
+                self.pattern_value_condition(pattern, value, guard.as_deref())
             }
         }
+    }
+
+    pub(in crate::compiler) fn pattern_value_condition(
+        &mut self,
+        pattern: &Pattern,
+        value: Value,
+        guard: Option<&Expr>,
+    ) -> Result<PatternCondition, String> {
+        let pattern = self.resolve_pattern(pattern, &value.ty)?;
+        let probe = self.pattern_probe(&pattern, value)?;
+        let (value, guard) = if let Some(guard) = guard {
+            let (value, success) = self.evaluate_pattern_guard(&probe, guard, &guard.span)?;
+            (value, Some(success))
+        } else {
+            (probe.matched, None)
+        };
+        Ok(PatternCondition {
+            value,
+            bindings: probe.bindings,
+            guard,
+        })
     }
 
     pub(in crate::compiler) fn let_else(&mut self, declaration: &LetElse) -> Result<(), String> {

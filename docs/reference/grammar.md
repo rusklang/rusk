@@ -150,10 +150,11 @@ wt;                            // 改行のみ
 
 ```ebnf
 if_statement    = "if" condition block { "else" "if" condition block } [ "else" block ] [ ";" ] ;
-for_statement   = "for" binding "in" expression block [ "else" block ] ;
+for_statement   = "for" for_header block [ "else" block ] ;
+for_header      = binding "in" expression | "let" pattern "in" expression [ guard ] ;
 rep_statement   = "rep" (expression | indexed_rep_bounds) block [ "else" block ] ;
 rrep_statement  = "rrep" indexed_rep_bounds block [ "else" block ] ;
-indexed_rep_bounds = identifier "," expression [ "," expression ] ;
+indexed_rep_bounds = identifier "," expression [ "," expression [ "," expression ] ] ;
 while_statement = "while" condition block [ "else" block ] ;
 do_while_statement = "do" block "while" expression (";" | "else" block) ;
 loop_statement  = "loop" block ;
@@ -195,7 +196,8 @@ postfix    = primary { "[" expression "]"
                     | "." identifier | "(" arguments ")" | "?!" } ;
 arguments  = [ argument { "," argument } ] ;
 argument   = [ identifier ":" ] expression ;
-assignment_operator = ":=" | "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "<?=" | ">?=" ;
+assignment_operator = ":=" | "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "**="
+                    | "&=" | "|=" | "^=" | "<<=" | ">>=" | "<?=" | ">?=" ;
 comparison_operator = "==" | "!=" | "<" | "<=" | ">" | ">=" ;
 ```
 
@@ -297,8 +299,8 @@ match_arm = pattern [ guard ] "=>"
             (block [ "," ] | expression ",") ;
 ```
 
-if文・if式・while文では、`let pattern = expression` を条件にしてガードを追加できます。`..`は構造体パターンの最後にのみ使えます。単独の`()`はUnit、単独パターンの括弧はグループです。宣言で一般のパターンを使う場合は `let ... else` と書きます。詳しいスコープ、評価順、ガード、網羅性は[パターン分岐](patterns.md)を参照してください。
+if文・if式・while文では、`let pattern = expression` を条件にしてガードを追加できます。`for let` では、各要素に対してパターンを照合し、ガードも満たす要素だけを処理します。`..`は構造体パターンの最後にのみ使えます。単独の`()`はUnit、単独パターンの括弧はグループです。宣言で一般のパターンを使う場合は `let ... else` と書きます。詳しいスコープ、評価順、ガード、網羅性は[パターン分岐](patterns.md)を参照してください。
 
 最小・最大演算子`<?`・`>?`と更新`<?=`・`>?=`のコピー・共有・評価順は[演算子の最小・最大](operators.md#minmax)を参照してください。
 
-`+=`や`<?=`などの複合代入は一つの演算子です。途中に空白を入れて`+ =`や`<? =`とは書けません。演算子の前後の空白は自由です。
+`+=`・`<<=`・`<?=` などの複合代入は空白を挟まず続けて書きます。演算子の前後の空白は自由です。

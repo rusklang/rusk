@@ -231,13 +231,15 @@ fn embedded_standard_resources_work_from_an_unrelated_directory_and_keep_user_co
     file(
         &case,
         "lib/fake.rusk",
-        r#"extern symbol Fake{code_file:"native.hpp",}extern type Counter{cpp_name:"int",representation:"i64",}"#,
+        r#"extern symbol Fake{code_file:"native.hpp",}extern type UntrustedScalar{cpp_name:"int",representation:"i64",}"#,
     );
-    file(&case, "lib/native.hpp", "inline int native_counter;\n");
+    file(&case, "lib/native.hpp", "inline int native_placeholder;\n");
     let out = case.compile();
     let error = String::from_utf8_lossy(&out.stderr);
     assert!(
-        !out.status.success() && error.contains("type representations are reserved"),
+        !out.status.success()
+            && error.contains("fake.rusk:1:")
+            && error.contains("type representations are reserved"),
         "{error}"
     );
 }

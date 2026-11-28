@@ -25,6 +25,20 @@ fn output_keywords_keep_tuple_arguments_and_empty_statements() {
 }
 
 #[test]
+fn compound_shifts_stay_joined_and_type_arguments_keep_their_closing_tokens() {
+    let input = "let x:=1;x<<=2;x>>=1;x&=3;x|=4;x^=1;x**=2;wt f::<Int>>=f::<Int>;";
+    let formatted = source(input, "test.rusk").unwrap();
+    assert_eq!(
+        formatted,
+        "let x := 1;\nx <<= 2;\nx >>= 1;\nx &= 3;\nx |= 4;\nx ^= 1;\nx **= 2;\nwt f::<Int> >= f::<Int>;\n"
+    );
+    assert_eq!(
+        ast_without_spans(input, "test.rusk"),
+        ast_without_spans(&formatted, "test.rusk")
+    );
+}
+
+#[test]
 fn literals_comments_semicolons_and_loop_labels_survive() {
     let input = "//! file\n/// function\nfn f(){outer // label\n :loop{let x:={1};wt \"// \\\"\", '\\n';// tail\nbreak outer;}}\n";
     let formatted = source(input, "test.rusk").unwrap();
@@ -111,9 +125,11 @@ fn expressions_patterns_and_comments_keep_their_syntax() {
         "fn f(a:Int,*,start:Int=a+1,enabled:Bool=true)->Int{return start;}wt f(2,enabled:false,start:3);",
         "let a:=[1,2];wt a.map(x=>x+1).fold(0,(total,x)=>total+x);match true{ok if (ok)=>{wt ok;}}",
         "fn f(x:Vec<Int>){for (i,v) in [(0,1)]{if v>0{continue;}else{break;}}while let Some(x)=None{wt x;}}",
+        "outer:for let Some((x,-1)) in [Some((2,-1)),None] if x>0{wt x;continue outer;}else{wt 0;}",
         "let n:=2;outer:rep i,n{rep (n+1){break outer;}}else{wt 0;}rep n{wt n;}",
         "let n:=2;outer:rrep i,{n+1}{wt i;if i==1{continue outer;}}else{wt 0;}",
         "outer:rrep i,first(1,2),{3}{rep j,i,i+2{wt i,j;}}else{wt 0;}",
+        "rrep i,2,10,step(3,4){rep j,0,i,2{wt i,j;}}else{wt 0;}",
         "fn f(o:Option<Int>)->Int{let Some(x):=o else{return 0;};if x>1{return x;}else if let Some(y)=o if y==1{return y;}return -1;}",
         "let a:=1;let b:={a};(a,b)=(b,a);wt {a}+{b},({a},[b;2]);",
     ] {

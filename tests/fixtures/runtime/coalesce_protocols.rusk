@@ -17,7 +17,7 @@ fn __coalesce_value__<T>(x: Choice<T>) -> T {
         },
     };
 }
-fn value<T>(x: Choice<T>) -> T {
+fn __unwrap__<T>(x: Choice<T>) -> T {
     return __coalesce_value__(x);
 }
 fn empty_choice<T>() -> Choice<T> {
@@ -53,7 +53,7 @@ wt saved, text;
 struct Envelope<T> {
     item: T;
 }
-fn value<T>(x: Envelope<T>) -> T {
+fn __unwrap__<T>(x: Envelope<T>) -> T {
     return x.item;
 }
 let wrapper := Envelope::<Vec<Int>> {

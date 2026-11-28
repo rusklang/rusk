@@ -189,7 +189,7 @@ sum_mutable_elements();
 fn shared_aggregation_results_keep_readonly_and_noescape() {
     for (source, diagnostic) in [
         (
-            "readonly let a:=[1,2]; let selected:=a.min(); let alias:=selected.value(); alias=3;",
+            "readonly let a:=[1,2]; let selected:=a.min(); let alias:=selected.unwrap(); alias=3;",
             "cannot modify readonly access",
         ),
         (

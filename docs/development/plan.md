@@ -140,10 +140,16 @@ AWCなどで実際に書きにくかった例や、既存のコードが動か�
 
 BFS・0–1 BFS・Dijkstraの経路復元、LCA・祖先・木の直径・全方位木DP、LIS・転倒数を利用できます。区間と個数を扱う型には `PrefixSum2D`、`Imos2D`、`PotentializedUnionFind`、`Counter`、`MexUpdate` が加わりました。[標準ライブラリ](../library/index.md)
 
+## gamma.4 の Option API
+
+Option の `value(o)` と `o.value()` は、それぞれ `unwrap(o)` と `o.unwrap()` に移行します。独自型で `?!` を提供する関数は `__unwrap__` と宣言します。[Option の操作](../reference/expressions.md)
+
 ## gamma.4 の制御構文
 
-if文とif式に `else if` を書けます。`if let` と `while let` では、パターン一致後に判定するガードを指定できます。`let ... else` は、不一致時に脱出し、一致した値を後続の文に束縛します。[制御構文](../reference/control-flow.md)・[パターン分岐](../reference/patterns.md)
+if文とif式に `else if` を書けます。`if let` と `while let` では、パターン一致後に判定するガードを指定できます。`for let` はパターンと任意のガードを使って走査対象の要素を絞れます。`let ... else` は、不一致時に脱出し、一致した値を後続の文に束縛します。[制御構文](../reference/control-flow.md)・[パターン分岐](../reference/patterns.md)
 
 `do { ... } while 条件;` は本体を先に実行し、各反復の末尾で条件を評価します。自然終了時の処理は `do { ... } while 条件 else { ... }` と書けます。[do while](../reference/control-flow.md#do-while)
 
 回数指定ループは `rep i, n { ... }` と `rep n { ... }` で書けます。回数は開始時に一度評価し、添字は `0` から `n` 未満まで進みます。`rrep i, n { ... }` は同じ範囲を逆順に走査します。`rep i, a, b` と `rrep i, a, b` では `a` 以上 `b` 未満の範囲を指定します。[回数・範囲指定ループ](../reference/control-flow.md#rep)
+
+`(a..b).step_by(step)` で刻み付き範囲を作れます。`rep i, a, b, step` はその範囲を昇順に走査し、`rrep i, a, b, step` は刻んでから逆順に走査します。[走査 API](../library/algorithms.md#iteration-adapters)

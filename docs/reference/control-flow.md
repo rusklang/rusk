@@ -37,6 +37,8 @@ for i in 0..a.len() { wt i, a[i]; }
 
 `for x in a`は要素を共有します。`x = value`は元の要素を更新しますが、`x := value`はループ変数の共有先だけを変えます。配列の構造を走査中に変更すると、次の反復検査でエラーになります。
 
+`for let pattern in iterable { ... }` はパターンに一致した要素だけを処理します。`in` の式の後ろに `if 条件` を付けると、一致した要素をさらに絞れます。[for let の評価順と束縛](patterns.md#for-let)を参照してください。
+
 `while condition { ... }`は毎回条件を評価し、`loop { ... }`は`break`などで抜けるまで反復します。`break;`と`continue;`は最も内側のループに作用します。
 
 ## 回数・範囲指定ループ rep・rrep { #rep }
@@ -68,6 +70,17 @@ rep i, 2, 5 {
 }
 rrep i, 2, 5 {
     wt i;  // 4、3、2
+}
+```
+
+`rep i, a, b, step` と `rrep i, a, b, step` では、`a`、`b`、`step` を開始時に左から一度ずつ評価します。`rep` は `(a..b).step_by(step)` を走査します。`rrep` は刻んだ列を逆順に走査します。`step` は正の整数です。
+
+```rusk
+rep i, 2, 10, 3 {
+    wt i;  // 2、5、8
+}
+rrep i, 2, 10, 3 {
+    wt i;  // 8、5、2
 }
 ```
 

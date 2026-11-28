@@ -888,7 +888,8 @@ fn option_operations_and_constructors_are_independent_generic_declarations() {
         "is_none",
         "__bool__",
         "__not__",
-        "value",
+        "unwrap",
+        "__unwrap__",
         "try_read",
         "__coalesce_test__",
         "__coalesce_value__",
@@ -898,14 +899,14 @@ fn option_operations_and_constructors_are_independent_generic_declarations() {
     }
     let case = Case::new(&format!(
         r#"{declarations}
-let x:=3;let present:=migrated_Some(x);migrated_value(present)=8;
+let x:=3;let present:=migrated_Some(x);migrated_unwrap(present)=8;
 wt x,migrated_is_some(present),migrated_is_none(present),migrated___bool__(present),migrated___not__(present);
 let absent:Option<Int>:=migrated_None();let empty:=migrated_Option::<Int>();wt migrated_is_none(absent),migrated_is_none(empty);
-let array:Option<Vec<Int>>:=migrated_Some([]);wt migrated_value(array).len();
-let pair:=migrated_try_read::<(Int,Str)>();wt migrated_value(pair);
+let array:Option<Vec<Int>>:=migrated_Some([]);wt migrated_unwrap(array).len();
+let pair:=migrated_try_read::<(Int,Str)>();wt migrated_unwrap(pair);
 struct Row{{value:Int;}}
 fn __read__()->Row{{in n:Int;return Row{{value:n}};}}
-let row:=migrated_try_read::<Row>();wt migrated_value(row).value;
+let row:=migrated_try_read::<Row>();wt migrated_unwrap(row).value;
 fn __read__()->Unit{{in n:Int;}}
 let unit:=migrated_try_read::<Unit>();wt migrated_is_some(unit),migrated_try_read::<Unit>().is_none();
 "#
@@ -930,9 +931,9 @@ fn option_unit_values_keep_identity_and_tokens_and_checked_access_locations() {
 extern fn token(n:Int)->Unit{return_abi:"object",cpp_name:"token",code:"Obj<Unit> token(Obj<std::int64_t> n,Loc){return Obj<Unit>(new Unit{},[n](auto* p){++*n;delete p;});}",}
 extern fn same(a:Unit,b:Unit)->Bool{cpp_name:"same",code:"Obj<bool> same(Obj<Unit> a,Obj<Unit> b,Loc){return make_obj<bool>(a==b);}",}
 let count:=0;
-{let original:=token(count);let option:=Some(original);let held:=option.value();wt same(original,held),count;option=None::<Unit>();wt same(original,held),count;}
+{let original:=token(count);let option:=Some(original);let held:=option.unwrap();wt same(original,held),count;option=None::<Unit>();wt same(original,held),count;}
 wt count;
-fn inspect(readonly noescape option:Option<Int>)->Int{return copy(option.value());}
+fn inspect(readonly noescape option:Option<Int>)->Int{return copy(option.unwrap());}
 wt inspect(Some(7));
 "#;
     let case = Case::new(source);
@@ -947,13 +948,13 @@ wt inspect(Some(7));
     }
     let escaped=Case::new(r#"
 extern fn retain(x:Unit){cpp_name:"retain_unit",code:"Obj<Unit> saved_unit;void retain_unit(Obj<Unit> x,Loc){saved_unit=x;}",}
-fn blocked(noescape option:Option<Unit>){retain(option.value());}
+fn blocked(noescape option:Option<Unit>){retain(option.unwrap());}
 blocked(Some({}));
 "#).compile();
     assert!(!escaped.status.success());
     assert!(String::from_utf8_lossy(&escaped.stderr).contains("noescape"));
     for source in [
-        "wt \"before\";\nlet empty:=None::<Unit>();empty.value();",
+        "wt \"before\";\nlet empty:=None::<Unit>();empty.unwrap();",
         "wt \"before\";\nlet empty:=Option::<Int>();empty?!;",
     ] {
         let case = Case::new(source);
@@ -1014,7 +1015,7 @@ let values:=[1,2];let first:=Choice::Pair(3,values);let second:=detached(first);
 wt match second{Pair(n,v)=>(n,v[0]),Empty=>(0,0),};
 fn optional(readonly noescape value:Option<Unit>)->Option<Unit>{return copy(value);}
 extern fn same(a:Unit,b:Unit)->Bool{cpp_name:"same",code:"Obj<bool> same(Obj<Unit> a,Obj<Unit> b,Loc){return make_obj<bool>(a==b);}",}
-let source:=Some({});let copied:=optional(source);wt same(source.value(),copied.value());
+let source:=Some({});let copied:=optional(source);wt same(source.unwrap(),copied.unwrap());
 "#,
     );
     for options in [vec![], vec!["--no-opt"]] {
@@ -2373,25 +2374,22 @@ fn coalesce_protocols_preserve_readonly_noescape_and_validate_unselected_paths()
 
 #[test]
 fn option_constructor_names_follow_ordinary_function_overload_rules() {
-    for options in [vec![], vec!["--no-opt"]] {
-        let out =
-            Case::new("fn Some(x:Int)->Int{return x;}wt Some(1);").run_with_options("", &options);
-        assert!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        assert_eq!(out.stdout, b"1\n");
-    }
     let source = r#"
-fn Some(x:Str)->Int{return x.len();}
-fn Some<T>(x:T,unused:Int)->T{return x;}
-fn None(x:Int)->Int{return x+1;}
-fn Option(x:Int)->Int{return x+2;}
-fn try_read(x:Int)->Int{return x+3;}
-wt Some("abc"),Some(7)??0,Some(8,0),None(9),Option(10),try_read(11);
+{
+    fn Some(x:Int)->Int{return x;}
+    wt Some(1),Option::<Int>::Some(2)??0;
+}
+wt Some(7)??0;
+{
+    fn Some(x:Str)->Int{return x.len();}
+    fn Some<T>(x:T,unused:Int)->T{return x;}
+    fn None(x:Int)->Int{return x+1;}
+    fn Option(x:Int)->Int{return x+2;}
+    fn try_read(x:Int)->Int{return x+3;}
+    wt Some("abc"),Some(8,0),None(9),Option(10),try_read(11);
+    let values:=[1];let held:=Some(values,0);held[0]=4;wt values;
+}
 let absent:Option<Int>:=None;wt absent??12,None::<Int>()??13,Option::<Int>()??14;
-let values:=[1];let held:=Some(values,0);held[0]=4;wt values;
 "#;
     for options in [vec![], vec!["--no-opt"]] {
         let out = Case::new(source).run_with_options("", &options);
@@ -2400,19 +2398,32 @@ let values:=[1];let held:=Some(values,0);held[0]=4;wt values;
             "{}",
             String::from_utf8_lossy(&out.stderr)
         );
-        assert_eq!(out.stdout, b"3 7 8 10 12 14\n12 13 14\n4\n");
+        assert_eq!(out.stdout, b"1 2\n7\n3 8 10 12 14\n4\n12 13 14\n");
     }
-    for source in [
-        "fn Some<T>(x:T)->Option<T>{return Option::Some(x);} let x:=Some(1);",
-        "fn None<T>()->Option<T>{return Option::None;} let x:=None::<Int>();",
-        "fn Option<T>()->Option<T>{return Option::None;} let x:=Option::<Int>();",
-        "fn try_read<T>()->Option<T>{return Option::None;} let x:=try_read::<Int>();",
+    for (declaration, call) in [
+        (
+            "fn Some<T>(x:T)->Option<T>{return Option::Some(x);}",
+            "Some(1)",
+        ),
+        (
+            "fn None<T>()->Option<T>{return Option::None;}",
+            "None::<Int>()",
+        ),
+        (
+            "fn Option<T>()->Option<T>{return Option::None;}",
+            "Option::<Int>()",
+        ),
+        (
+            "fn try_read<T>()->Option<T>{return Option::None;}",
+            "try_read::<Int>()",
+        ),
     ] {
-        let out = Case::new(source).compile();
+        let source = format!("{{\n{declaration}\n{declaration}\nlet x:={call};\n}}");
+        let out = Case::new(&source).compile();
         assert!(!out.status.success());
         let error = String::from_utf8_lossy(&out.stderr);
         assert!(
-            error.contains("main.rusk:") && error.contains("ambiguous generic call"),
+            error.contains("main.rusk:4:") && error.contains("ambiguous generic call"),
             "{error}"
         );
     }

@@ -410,6 +410,7 @@ impl Compiler {
             }
             ExprKind::Repeat(a, b)
             | ExprKind::Range(a, b)
+            | ExprKind::SteppedRange(a, b)
             | ExprKind::Logical(_, a, b)
             | ExprKind::Coalesce(a, b)
             | ExprKind::Index(a, b)
@@ -564,8 +565,14 @@ impl Compiler {
                     self.resolve_statement_types(no, bound)?;
                 }
             }
-            Stmt::For(_, value, body, otherwise) => {
+            Stmt::For(binding, value, body, otherwise) => {
                 self.resolve_expression_types(value, bound)?;
+                if let ForBinding::Pattern(pattern, guard) = binding {
+                    self.resolve_pattern_types(pattern, bound)?;
+                    if let Some(guard) = guard {
+                        self.resolve_expression_types(guard, bound)?;
+                    }
+                }
                 self.resolve_statement_types(body, bound)?;
                 if let Some(otherwise) = otherwise {
                     self.resolve_statement_types(otherwise, bound)?;

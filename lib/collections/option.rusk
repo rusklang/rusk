@@ -39,11 +39,16 @@ extern fn __not__<T>(x: Option<T>) -> Bool {
     lower: "rusk_enum_index<@{Option<T>}>($0->value)!=0",
     code: "Obj<@{Bool}> @{fn}(Obj<@{Option<T>}> x,Loc){return make_obj<@{Bool}>(rusk_enum_index<@{Option<T>}>(x->value)!=0);}",
 }
-/// 格納されている値を共有して返します。値がなければ実行時エラーです。
-extern fn value<T>(x: Option<T>) -> T {
+extern fn __unwrap__<T>(x: Option<T>) -> T {
     return_abi: "object",
     effects: "checked_variant_field:0:0",
-    code: "Obj<@{T}> @{fn}(Obj<@{Option<T>}> x,Loc loc){if(rusk_enum_index<@{Option<T>}>(x->value)!=0)fail(loc,\"absent Option value\");return rusk_enum_payload<@{Option<T>},0>(x->value).field_0;}",
+    code: "Obj<@{T}> @{fn}(Obj<@{Option<T>}> x, Loc loc) { return rusk_unwrap_option(x, loc); }",
+}
+/// 格納されている値を共有して返します。値がなければ実行時エラーです。
+extern fn unwrap<T>(x: Option<T>) -> T {
+    return_abi: "object",
+    effects: "checked_variant_field:0:0",
+    code: "Obj<@{T}> @{fn}(Obj<@{Option<T>}> x, Loc loc) { return rusk_unwrap_option(x, loc); }",
 }
 /// 次の値を読み取ります。先頭の空白を読み飛ばした後に入力が尽きていれば `None` を返します。不正な入力は実行時エラーです。
 extern fn try_read<T>() -> Option<T> {
@@ -63,5 +68,5 @@ extern fn __coalesce_value__<T>(x: Option<T>) -> T {
     operation: "enum_field:0:0",
     return_abi: "object",
     effects: "checked_variant_field:0:0",
-    code: "Obj<@{T}> @{fn}(Obj<@{Option<T>}> x,Loc loc){if(rusk_enum_index<@{Option<T>}>(x->value)!=0)fail(loc,\"absent Option value\");return rusk_enum_payload<@{Option<T>},0>(x->value).field_0;}",
+    code: "Obj<@{T}> @{fn}(Obj<@{Option<T>}> x, Loc loc) { return rusk_unwrap_option(x, loc); }",
 }

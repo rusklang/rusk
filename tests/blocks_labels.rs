@@ -338,12 +338,46 @@ outer: rrep i, 2, 6 {
 "#,
         "4 5\n4 6\n8\n",
     );
-    for source in ["rep 1, 2 {}", "rrep i, 0, 1, 2 {}"] {
+    for source in ["rep 1, 2 {}", "rrep i, 0, 1, 2, 3 {}"] {
         let out = Case::new(source).compile();
         assert!(!out.status.success(), "{source}");
         let error = String::from_utf8_lossy(&out.stderr);
         assert!(error.contains("syntax"), "{source}\n{error}");
     }
+}
+
+#[test]
+fn rep_and_rrep_use_the_same_stepped_values_in_opposite_order() {
+    output(
+        r#"
+fn mark(log:Vec<Int>, value:Int)->Int {
+    log.push_back(value);
+    return value;
+}
+let log:Vec<Int>:=[];
+let values:Vec<Int>:=[];
+readonly let step:readonly Int:=3;
+rep i, mark(log,2), mark(log,10), mark(log,3) { values.push_back(i); }
+wt values,log;
+values=[];
+log=[];
+rrep i, mark(log,2), mark(log,10), mark(log,3) { values.push_back(i); }
+wt values,log;
+rep i, 4, 4, 2 { wt i; } else { wt 0; }
+rrep i, 5, 4, 2 { wt i; } else { wt 1; }
+outer: rrep i, 2, 10, step {
+    if i==8 { continue outer; }
+    wt i;
+    if i==5 { break outer; }
+} else { wt 99; }
+{
+    fn step_by(source:Range, step:Int)->Range { return 90..91; }
+    fn reversed(source:SteppedRange)->Range { return 90..91; }
+    rrep i, 2, 10, 3 { wt i; break; }
+}
+"#,
+        "2 5 8 2 10 3\n8 5 2 2 10 3\n0\n1\n5\n8\n",
+    );
 }
 
 #[test]

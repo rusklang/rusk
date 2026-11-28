@@ -1,6 +1,6 @@
 use crate::frontend::ast::{
-    Argument, Binding, BindingMode, Condition, DeclaredName, Expr, ExprKind, Initializer, Name,
-    OutputEnding, ParameterDefault, Pattern, PatternKind, Span, Stmt,
+    Argument, Binding, BindingMode, Condition, DeclaredName, Expr, ExprKind, ForBinding,
+    Initializer, Name, OutputEnding, ParameterDefault, Pattern, PatternKind, Span, Stmt,
 };
 use crate::ir::hir::{Body, Call, Instruction, Literal, Place, Rvalue, Value, ValueId};
 use context::{FunctionContext, LoopContext, Variable};
@@ -540,6 +540,40 @@ impl Compiler {
         Ok(result)
     }
 
+    fn call_standard_range_operation(
+        &mut self,
+        name: &str,
+        parameters: &[&str],
+        arguments: Vec<Value>,
+        span: &Span,
+    ) -> Result<Value, String> {
+        if self.context.diverged {
+            return Ok(Value::never());
+        }
+        // Loop syntax uses the standard overload even when its name is shadowed.
+        let function = self
+            .functions
+            .iter()
+            .position(|f| {
+                f.origin == Origin::StandardLibrary
+                    && f.name.text == name
+                    && f.params
+                        .iter()
+                        .map(String::as_str)
+                        .eq(parameters.iter().copied())
+            })
+            .ok_or_else(|| {
+                span.error(format!(
+                    "loop requires the standard '{name}' range operation"
+                ))
+            })?;
+        let arguments = arguments
+            .into_iter()
+            .map(|value| self.readonly_view(value, span))
+            .collect();
+        self.emit_call(function, arguments, span)
+    }
+
     fn literal(&mut self, ty: &str, text: &str, s: &Span) -> Result<Value, String> {
         if self.context.diverged {
             return Ok(Value::never());
@@ -904,28 +938,27 @@ impl Compiler {
             Stmt::DoWhile(body, condition, otherwise) => {
                 self.do_while(body, condition, otherwise.as_deref(), label)?;
             }
-            Stmt::For(name, source, body, otherwise) => {
+            Stmt::For(binding, source, body, otherwise) => {
+                let span = binding.span();
                 let source = self.expr(source, None)?;
                 if self.context.diverged {
                     return Ok(());
                 }
-                let iterator = self.call("__iter__", vec![source], None, name.span())?;
+                let iterator = self.call("__iter__", vec![source], None, span)?;
                 let id = self.loop_id();
                 let before = self.context.scopes.clone();
                 let flag = if otherwise.is_some() {
-                    Some(self.literal("Bool", "false", name.span())?)
+                    Some(self.literal("Bool", "false", span)?)
                 } else {
                     None
                 };
                 let outer = std::mem::take(&mut self.context.pending_temps);
+                self.context
+                    .loops
+                    .push(LoopContext::new(id, label, flag.clone()));
                 let loop_body = self.capture(|c| {
-                    let has = c.call(
-                        "__iter_has_next__",
-                        vec![iterator.clone()],
-                        None,
-                        name.span(),
-                    )?;
-                    c.same("Bool", &has.ty, name.span())?;
+                    let has = c.call("__iter_has_next__", vec![iterator.clone()], None, span)?;
+                    c.same("Bool", &has.ty, span)?;
                     c.context.body.push(Instruction::If {
                         condition: has,
                         yes: Body::default(),
@@ -933,26 +966,38 @@ impl Compiler {
                             instructions: vec![Instruction::Break(id)],
                         },
                     });
-                    c.context.scopes.push(BTreeMap::new());
-                    let value = c.call("__iter_next__", vec![iterator], None, name.span())?;
-                    c.declare_binding(name, value)?;
-                    c.release_temps();
-                    c.context
-                        .loops
-                        .push(LoopContext::new(id, label, flag.clone()));
-                    let Stmt::Block(statements, tail) = body.as_ref() else {
-                        unreachable!()
-                    };
-                    for statement in statements {
-                        c.statement(statement)?;
+                    let value = c.call("__iter_next__", vec![iterator], None, span)?;
+                    match binding {
+                        ForBinding::Plain(binding) => {
+                            c.context.scopes.push(BTreeMap::new());
+                            c.declare_binding(binding, value)?;
+                            c.release_temps();
+                            let Stmt::Block(statements, tail) = body.as_ref() else {
+                                unreachable!()
+                            };
+                            for statement in statements {
+                                c.statement(statement)?;
+                            }
+                            if let Some(tail) = tail {
+                                c.statement(&Stmt::Expr((**tail).clone()))?;
+                            }
+                            c.context.scopes.pop();
+                        }
+                        ForBinding::Pattern(pattern, guard) => {
+                            let condition =
+                                c.pattern_value_condition(pattern, value, guard.as_deref())?;
+                            let yes = c.capture(|c| c.pattern_statement(&condition, body))?;
+                            c.context.body.push(Instruction::If {
+                                condition: condition.value,
+                                yes,
+                                no: Body::default(),
+                            });
+                            c.release_temps();
+                        }
                     }
-                    if let Some(tail) = tail {
-                        c.statement(&Stmt::Expr((**tail).clone()))?;
-                    }
-                    c.context.loops.pop();
-                    c.context.scopes.pop();
                     Ok(())
                 })?;
+                let context = self.context.loops.pop().unwrap();
                 self.context.diverged = false;
                 self.context.pending_temps = outer;
                 self.context.scopes = before;
@@ -964,6 +1009,7 @@ impl Compiler {
                     let before = self.context.scopes.clone();
                     let otherwise = self.capture(|c| c.statement(otherwise))?;
                     self.context.scopes = before;
+                    self.context.diverged &= !context.break_seen;
                     self.context.body.push(Instruction::If {
                         condition: flag.unwrap(),
                         yes: Body::default(),
@@ -1096,7 +1142,7 @@ impl Compiler {
                 if self.context.diverged {
                     return Ok(Value::never());
                 }
-                self.call("value", vec![value], None, &e.span)
+                self.call("__unwrap__", vec![value], None, &e.span)
             }
             ExprKind::CompareChain(first, rest) => self.comparison_chain(first, rest, &e.span),
             ExprKind::Lambda(parameters, body) => {
@@ -1195,25 +1241,27 @@ impl Compiler {
                 let end = self.expr(end, Some("Int"))?;
                 self.call("__range__", vec![start, end], None, &e.span)
             }
-            ExprKind::ReverseRange(source) => {
+            ExprKind::SteppedRange(source, step) => {
                 let range = self.expr(source, None)?;
                 if self.context.diverged {
                     return Ok(Value::never());
                 }
-                // Use the standard iterator even when `reversed` is shadowed.
-                let reverse = self
-                    .functions
-                    .iter()
-                    .position(|f| {
-                        f.origin == Origin::StandardLibrary
-                            && f.name.text == "reversed"
-                            && f.params == ["Range"]
-                    })
-                    .ok_or_else(|| {
-                        e.span
-                            .error("rrep requires the standard reverse range iterator")
-                    })?;
-                self.emit_call(reverse, vec![range], &e.span)
+                let step = self.expr(step, Some("Int"))?;
+                self.call_standard_range_operation(
+                    "step_by",
+                    &["Range", "Int"],
+                    vec![range, step],
+                    &e.span,
+                )
+            }
+            ExprKind::ReverseRange(source) => {
+                let source_type = if matches!(source.kind, ExprKind::SteppedRange(..)) {
+                    "SteppedRange"
+                } else {
+                    "Range"
+                };
+                let range = self.expr(source, None)?;
+                self.call_standard_range_operation("reversed", &[source_type], vec![range], &e.span)
             }
             ExprKind::Logical(op, left, right) => {
                 let left = self.condition(left)?;
@@ -1414,7 +1462,12 @@ impl Compiler {
                     ));
                 }
                 let target = self.expr(left, None)?;
-                let rhs = self.expr(right, Some(&target.ty))?;
+                // A shift amount or exponent follows the binary operator's type rules.
+                let rhs_hint = match op.as_str() {
+                    "<<=" | ">>=" | "**=" => None,
+                    _ => Some(target.ty.as_str()),
+                };
+                let rhs = self.expr(right, rhs_hint)?;
                 if op == "=" {
                     self.call("__assign__", vec![target.clone(), rhs], None, &e.span)?;
                 } else {
