@@ -18,7 +18,7 @@ class TestPartitions(unittest.TestCase):
         self.assertIn(('bin', 'rusk'), expected)
         for name in ('atcoder', 'library_migration', 'standard_expansion'):
             self.assertIn(('test', name), expected)
-        for count in (1, 3, len(expected)):
+        for count in (1, 3, 6, len(expected)):
             actual = [target for index in range(1, count + 1)
                       for target in runner.selected_targets('tests', (index, count))]
             self.assertEqual(Counter(actual), Counter(expected))
