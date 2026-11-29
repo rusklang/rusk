@@ -1,7 +1,8 @@
-name: Gamma release
+name: Release
 on:
   push:
-    tags: ['v*-gamma.*']
+    branches: ['release/**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v*-gamma.*']
 
 permissions:
   contents: write
@@ -14,32 +15,56 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
-      - name: Check tag against package version
+      - name: Read package version
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "rusk") | .version')
-          test "$GITHUB_REF_NAME" = "v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+          fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - run: cargo build --release --locked --bin rusk
       - name: Package and test the distributed executable
         run: |
           archive="rusk-$VERSION-x86_64-unknown-linux-gnu.tar.gz"
-          tar -czf "$RUNNER_TEMP/$archive" -C target/release rusk
+          python3 tools/release_licenses.py "$RUNNER_TEMP/THIRD-PARTY-LICENSES"
+          tar -czf "$RUNNER_TEMP/$archive" -C target/release rusk \
+            -C "$GITHUB_WORKSPACE" LICENSE LICENSE-MIT-0 \
+            -C "$RUNNER_TEMP" THIRD-PARTY-LICENSES
           cd "$RUNNER_TEMP"
           sha256sum "$archive" > "$archive.sha256"
           sha256sum --check "$archive.sha256"
           mkdir smoke
           cd smoke
           tar -xzf "../$archive"
+          cmp LICENSE "$GITHUB_WORKSPACE/LICENSE"
+          cmp LICENSE-MIT-0 "$GITHUB_WORKSPACE/LICENSE-MIT-0"
+          diff -r THIRD-PARTY-LICENSES "$RUNNER_TEMP/THIRD-PARTY-LICENSES"
           test "$(./rusk --version)" = "rusk $VERSION"
           cp "$GITHUB_WORKSPACE/examples/aplusb.rusk" main.rusk
           ./rusk compile main.rusk -o main.cpp
+          grep -Fx "// Rusk-provided code: MIT-0" main.cpp
           grep -Fx "// Revision: $(git -C "$GITHUB_WORKSPACE" rev-parse HEAD); modified: false; optimize: true" main.cpp
           g++ -std=c++20 -O2 main.cpp -o main
           test "$(echo '10 32' | ./main)" = 42
+          python3 "$GITHUB_WORKSPACE/tools/check_release_examples.py" ./rusk
           echo "ARCHIVE=$RUNNER_TEMP/$archive" >> "$GITHUB_ENV"
-      - name: Publish prerelease
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'branch'
+        with:
+          name: rusk-linux-x86-64
+          path: |
+            ${{ env.ARCHIVE }}
+            ${{ env.ARCHIVE }}.sha256
+          if-no-files-found: error
+      - name: Publish release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ "$VERSION" == *-* ]]; then
+            flags=(--prerelease)
+          else
+            flags=(--latest)
+          fi
           gh release create "$GITHUB_REF_NAME" "$ARCHIVE" "$ARCHIVE.sha256" \
-            --verify-tag --prerelease --title "Rusk $VERSION" --notes-from-tag
+            --verify-tag "${flags[@]}" --title "Rusk $VERSION" --notes-from-tag

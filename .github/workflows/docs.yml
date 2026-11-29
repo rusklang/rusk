@@ -8,8 +8,9 @@ on:
     paths: ['docs/**', 'lib/**', 'src/**', 'tests/api.rs', 'tests/test_mkdocs_api.py', 'tools/mkdocs_api.py', 'tools/build_versioned_docs.py', 'Cargo.*', 'build.rs', 'rusk.par', 'mkdocs.yml', 'requirements-docs.txt', '.github/workflows/docs.yml']
   workflow_dispatch:
   workflow_run:
-    workflows: ['Gamma release']
+    workflows: ['Release']
     types: [completed]
+    branches: ['v*']
 
 concurrency:
   group: docs-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}

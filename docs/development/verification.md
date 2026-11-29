@@ -83,7 +83,7 @@ ASan・UBSan・リーク検査で、文字・配列要素・捕捉環境・外�
 
 AtCoderの解答113問は保存済み公式サンプル334件と照合します。解答と大会ごとの `samples.json` は `verification/atcoder/<シリーズ>/<大会ID>/` に置きます。追加時は `tests/atcoder.rs` の大会に問題IDを登録します。テストはディレクトリごとに解答・サンプル一覧・登録の対応を検査します。各解答を一度C++へコンパイルし、サンプル出力を空白区切りのトークンで比較します。
 
-AOJの53解答とLibrary Checkerの18解答は、`verification/`以下の`*.test.rusk`を共通入口が自動列挙します。shogo-libraryと共通の問題で、最短経路・LISの復元、LCA・直径・全方位木DP、加法群と非可換群のポテンシャル付きUnion-Find、転倒数・頻度集計・いもす法を検証します。[AOJの一覧](https://github.com/shogo314/rusk_c/tree/main/verification/aoj)・[Library Checkerの一覧](https://github.com/shogo314/rusk_c/tree/main/verification/library_checker)
+AOJの53解答とLibrary Checkerの18解答は、`verification/`以下の`*.test.rusk`を共通入口が自動列挙します。shogo-libraryと共通の問題で、最短経路・LISの復元、LCA・直径・全方位木DP、加法群と非可換群のポテンシャル付きUnion-Find、転倒数・頻度集計・いもす法を検証します。[AOJの一覧](https://github.com/rusklang/rusk/tree/main/verification/aoj)・[Library Checkerの一覧](https://github.com/rusklang/rusk/tree/main/verification/library_checker)
 
 `tests/fixtures/`には共有・寿命・エラー時の挙動などを再現する入力を置きます。教材と検証専用の入力は、統合テストやサニタイザーから明示的に読み込みます。`examples/`内のすべてのファイルを自動で実行する仕組みではありません。通常の実例を追加する場合は、対応する検証への登録も確認してください。過去の全ソース一括変換比較は一時的な監査であり、恒常的な全件実行を意味しません。
 

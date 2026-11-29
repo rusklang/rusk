@@ -16,7 +16,7 @@ wt a.sum(), best;
 
 1. [導入と実行](getting-started/index.md)で処理系を導入し、C++を生成する。
 2. [チュートリアル](getting-started/tutorial.md)で入力、配列、共有、関数、Optionを試す。
-3. [実行例の一覧](https://github.com/shogo314/rusk_c/blob/main/examples/README.md)から共有・配列走査・探索などのプログラムを選んで実行する。
+3. [実行例の一覧](https://github.com/rusklang/rusk/blob/main/examples/README.md)から共有・配列走査・探索などのプログラムを選んで実行する。
 4. [言語リファレンス](reference/index.md)と[標準ライブラリ](library/index.md)で規則とAPIを調べる。
 
 ## Ruskの基本

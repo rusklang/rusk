@@ -52,13 +52,13 @@ cargo test --locked --test documentation --test extern_generics --test api
 
 | URL | 内容 |
 |---|---|
-| `/rusk_c/`、`/rusk_c/latest/` | 最新の正式版。正式版の公開前は最新のプレリリース |
-| `/rusk_c/v0.0.1-gamma.1/` など | タグに対応する本文・標準ライブラリのAPI・ソースへのリンク |
-| `/rusk_c/dev/` | `main` で開発中の仕様 |
+| `/rusk/`、`/rusk/latest/` | 最新の正式版。正式版の公開前は最新のプレリリース |
+| `/rusk/v0.1.0/` など | タグに対応する本文・標準ライブラリのAPI・ソースへのリンク |
+| `/rusk/dev/` | `main` で開発中の仕様 |
 
 以前の版名を含まないページURLからも、対応するページを開けます。開発中のページには `dev`、特定のリリースの仕様にはタグを含むURLを使ってください。
 
-`.github/workflows/docs.yml` はmainの更新時とγ版リリースの成功後に、mainからタグ一覧を取得して全版を再構築し、一つの成果物をGitHub Pagesへ公開します。公開元はGitHub Actionsです。手動での再公開にも対応します。各版の本文とAPIを確認するときは、Gitタグを取得済みのリポジトリで次を実行します。
+`.github/workflows/docs.yml` はmainの更新時とリリースの成功後に、mainからタグ一覧を取得して全版を再構築し、一つの成果物をGitHub Pagesへ公開します。公開元はGitHub Actionsです。手動での再公開にも対応します。各版の本文とAPIを確認するときは、Gitタグを取得済みのリポジトリで次を実行します。
 
 ```bash
 python3 tools/build_versioned_docs.py

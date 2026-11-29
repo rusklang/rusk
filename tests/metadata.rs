@@ -27,6 +27,11 @@ fn metadata_identifies_the_compiler_and_source_comments_preserve_loaded_inputs()
         env!("CARGO_PKG_VERSION")
     )));
     let (header, body) = cpp.split_once("\n// Generated C++\n").unwrap();
+    assert!(
+        header
+            .lines()
+            .any(|line| line == "// Rusk-provided code: MIT-0")
+    );
     assert!(header.find("// Revision: ").unwrap() < header.find("\n// Rusk source: ").unwrap());
     assert!(!body.contains("\n// Rusk source JSON: "));
     assert!(body.contains("#include"));

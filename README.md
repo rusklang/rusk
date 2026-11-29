@@ -1,10 +1,10 @@
 # Rusk
 
-Ruskは競技プログラミング向けの言語です。Rustで実装した処理系がRuskのソースを単一のC++20ソースへ変換します。作者自身の書きやすさと、競技プログラミングで十分な実行速度を目指しています。このリポジトリでγ版を開発しています。現在の仕様と制限は文書に、これから取り組む範囲は[作業計画](docs/development/plan.md)に記載しています。
+Ruskは競技プログラミング向けの言語です。Rustで実装した処理系がRuskのソースを単一のC++20ソースへ変換します。作者自身の書きやすさと、競技プログラミングで十分な実行速度を目指しています。Rusk の処理系と標準ライブラリをこのリポジトリで開発しています。現在の仕様と制限は文書に、これから取り組む範囲は[作業計画](docs/development/plan.md)に記載しています。
 
 ## 試す
 
-Linux x86-64用のバイナリは[GitHub Releases](https://github.com/shogo314/rusk_c/releases)から入手できます。[導入と実行](docs/getting-started/index.md)に版を指定してインストールする手順があります。
+Linux x86-64用のバイナリは[GitHub Releases](https://github.com/rusklang/rusk/releases)から入手できます。[導入と実行](docs/getting-started/index.md)に版を指定してインストールする手順があります。
 
 ソースから試す場合はRust stableと、`__int128`に対応したGCCまたはClangのC++20環境を用意します。
 
@@ -40,7 +40,7 @@ wt total;
 
 ## ドキュメント
 
-- [公開サイト](https://shogo314.github.io/rusk_c/)／[ドキュメントの入口](docs/index.md)
+- [公開サイト](https://rusklang.github.io/rusk/)／[ドキュメントの入口](docs/index.md)
 - [チュートリアル](docs/getting-started/tutorial.md)／[型の一覧](docs/reference/types.md)／[演算子](docs/reference/operators.md)／[言語リファレンス](docs/reference/index.md)／[標準ライブラリ](docs/library/index.md)
 - [ソースの整形](docs/getting-started/formatting.md)／[文書コメント](docs/development/doc-comments.md)
 - [開発ガイド](docs/development/index.md)／[変換パイプライン](docs/development/pipeline.md)／[externの規則](docs/development/extern.md)
@@ -60,3 +60,7 @@ python3 tools/test.py
 後者はサニタイザーと公開問題の検証も含みます。依存ツール、対象の絞り方、文書例・examplesの検証範囲は[テストの実行](docs/development/verification.md)を参照してください。
 
 文書サイトはMkDocs Materialで生成します。[編集と公開](docs/development/documentation.md)に準備とstrictビルドの手順があります。
+
+## ライセンス
+
+Rusk 本体は [MIT](LICENSE) です。生成 C++ に組み込まれる Rusk 提供コードは [MIT-0](LICENSE-MIT-0) でも利用できます。
