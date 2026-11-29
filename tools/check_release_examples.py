@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTEST = ROOT / 'verification/atcoder/awc/awc0210'
+CONTEST = ROOT / 'examples/atcoder/awc/awc0210'
 ATCODER_SOURCE_LIMIT = 512 * 1024
 
 

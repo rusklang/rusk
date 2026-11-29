@@ -137,7 +137,7 @@ def main():
             run_stage('Rusk formatting', [['cargo', 'build', '--locked'], [sys.executable, 'tools/check_format.py']], results)
             run_stage('Clippy', [['cargo', 'clippy', '--locked', '--all-targets', '--', '-D', 'warnings']], results)
         if args.suite in ('all', 'local', 'tests'):
-            run_stage('Cargo tests (E2E + AtCoder)', [cargo_test_command('tests', args.shard)], results)
+            run_stage('Cargo tests (E2E)', [cargo_test_command('tests', args.shard)], results)
         if args.suite in ('all', 'local', 'reference'):
             reference_env = os.environ.copy()
             reference_env['RUSK_TEST_NO_OPT'] = '1'

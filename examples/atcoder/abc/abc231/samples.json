@@ -1,0 +1,19 @@
+{
+  "abc231_f": {
+    "url": "https://atcoder.jp/contests/abc231/tasks/abc231_f",
+    "samples": [
+      {
+        "input": "3\n50 100 150\n1 3 2\n",
+        "output": "4\n"
+      },
+      {
+        "input": "3\n123456789 123456 123\n987 987654 987654321\n",
+        "output": "6\n"
+      },
+      {
+        "input": "10\n3 1 4 1 5 9 2 6 5 3\n2 7 1 8 2 8 1 8 2 8\n",
+        "output": "37\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "abc120_d": {
+    "url": "https://atcoder.jp/contests/abc120/tasks/abc120_d",
+    "samples": [
+      {
+        "input": "4 5\n1 2\n3 4\n1 3\n2 3\n1 4\n",
+        "output": "0\n0\n4\n5\n6\n"
+      },
+      {
+        "input": "6 5\n2 3\n1 2\n5 6\n3 4\n4 5\n",
+        "output": "8\n9\n12\n14\n15\n"
+      },
+      {
+        "input": "2 1\n1 2\n",
+        "output": "1\n"
+      }
+    ]
+  }
+}

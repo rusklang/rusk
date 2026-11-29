@@ -1,0 +1,30 @@
+// F - Pay or Receive
+// https://atcoder.jp/contests/abc280/tasks/abc280_f
+in n, m, q: Int;
+let points := PotentializedUnionFind(n, 0, (a: Int, b: Int) => a + b, (x: Int) => -x);
+let contradictions: Vec<Int> := [];
+rep m {
+    in a, b, change: Int;
+    if points.constrain(a - 1, b - 1, change) == PotentialMerge::Contradiction {
+        contradictions.push_back(a - 1);
+    }
+}
+
+// 矛盾が見つかった頂点を、全ての道路を処理した後の連結成分に対応させる。
+let unbounded := [false; n];
+for vertex in contradictions {
+    unbounded[points.leader(vertex)] = true;
+}
+rep q {
+    in x, y: Int;
+    let from := x - 1;
+    let to := y - 1;
+    let root := points.leader(from);
+    if root != points.leader(to) {
+        wt "nan";
+    } else if unbounded[root] {
+        wt "inf";
+    } else {
+        wt points.diff(from, to)?!;
+    }
+}

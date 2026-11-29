@@ -1,0 +1,19 @@
+{
+  "abc141_e": {
+    "url": "https://atcoder.jp/contests/abc141/tasks/abc141_e",
+    "samples": [
+      {
+        "input": "5\nababa\n",
+        "output": "2\n"
+      },
+      {
+        "input": "2\nxy\n",
+        "output": "0\n"
+      },
+      {
+        "input": "13\nstrangeorange\n",
+        "output": "5\n"
+      }
+    ]
+  }
+}

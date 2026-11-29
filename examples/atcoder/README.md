@@ -1,16 +1,16 @@
 # AtCoder の解答例
 
-Ruskの実装済み機能で解いた113問です。公式問題ページを確認し、各問題の制約に対応する解法を書いています。AtCoderへの提出・AC確認は行っていません。
+Ruskの実装済み機能で解いた128問です。公式問題ページを確認し、各問題の制約に対応する解法を書いています。AtCoderへの提出・AC確認は行っていません。
 
-問題文そのものは収録せず、リンクと自作の解答、公式の入出力サンプルを置いています。解答と `samples.json` はシリーズ名と大会IDでまとめます。たとえば `abc/abc240/` に `abc240_c.rusk` と `samples.json`、`awc/awc0210/` に A〜E の解答と `samples.json` があります。テストは各解答をC++20に変換してコンパイルし、すべての公式サンプル334件で出力トークンを照合します。サンプル一致は全入力での正しさや制限時間内の実行を保証しません。
+問題文そのものは収録せず、リンクと自作の解答、公式の入出力サンプルを置いています。解答と `samples.json` は大会ごとにまとめます。たとえば `abc/abc240/` に `abc240_c.rusk` と `samples.json`、`awc/awc0210/` に A〜E の解答と `samples.json` があります。テストは各解答をC++20に変換してコンパイルし、すべての公式サンプル377件で出力トークンを照合します。サンプル一致は全入力での正しさや制限時間内の実行を保証しません。
 
-全テストの共通入口は `python3 tools/test.py`、E2EとAtCoderサンプルを含む手元の確認は `python3 tools/test.py --suite local` です。AtCoderだけ・問題単位の実行は次のコマンドで行えます。
+サンプルとの照合は手動で実行します。リポジトリのルートから、全件、大会単位、問題単位で実行できます。個別の解答を C++ に変換することもできます。
 
 ```bash
-cargo test --locked --test atcoder
-cargo test --locked --test atcoder awc0210
-cargo test --locked --test atcoder abc240_c
-cargo run --locked -- compile verification/atcoder/abc/abc240/abc240_c.rusk -o /tmp/abc240_c.cpp
+cargo test --locked --test atcoder -- --ignored
+cargo test --locked --test atcoder awc0210 -- --ignored
+cargo test --locked --test atcoder abc240_c -- --ignored
+cargo run --locked -- compile examples/atcoder/abc/abc240/abc240_c.rusk -o /tmp/abc240_c.cpp
 g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 ```
 
@@ -49,11 +49,14 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC099 B](https://atcoder.jp/contests/abc099/tasks/abc099_b) | B - Stone Monument | 等差数列 | [abc099_b.rusk](abc/abc099/abc099_b.rusk) | 2 |
 | [ABC100 B](https://atcoder.jp/contests/abc100/tasks/abc100_b) | B - Ringo's Favorite Numbers | 整数演算 | [abc100_b.rusk](abc/abc100/abc100_b.rusk) | 3 |
 | [ABC111 B](https://atcoder.jp/contests/abc111/tasks/abc111_b) | B - AtCoder Beginner Contest 111 | 整数の切り上げ | [abc111_b.rusk](abc/abc111/abc111_b.rusk) | 3 |
+| [ABC120 D](https://atcoder.jp/contests/abc120/tasks/abc120_d) | D - Decayed Bridges | Union-Find と辺の逆順追加 | [abc120_d.rusk](abc/abc120/abc120_d.rusk) | 3 |
 | [ABC125 A](https://atcoder.jp/contests/abc125/tasks/abc125_a) | A - Biscuit Generator | 整数除算 | [abc125_a.rusk](abc/abc125/abc125_a.rusk) | 3 |
 | [ABC132 D](https://atcoder.jp/contests/abc132/tasks/abc132_d) | D - Blue and Red Balls | 組合せ表とModInt | [abc132_d.rusk](abc/abc132/abc132_d.rusk) | 2 |
 | [ABC134 C](https://atcoder.jp/contests/abc134/tasks/abc134_c) | C - Exception Handling | ソートと最大値 | [abc134_c.rusk](abc/abc134/abc134_c.rusk) | 2 |
 | [ABC136 B](https://atcoder.jp/contests/abc136/tasks/abc136_b) | B - Uneven Numbers | 桁数の計数 | [abc136_b.rusk](abc/abc136/abc136_b.rusk) | 3 |
+| [ABC141 E](https://atcoder.jp/contests/abc141/tasks/abc141_e) | E - Who Says a Pun? | 接尾辞配列・LCP・二分探索 | [abc141_e.rusk](abc/abc141/abc141_e.rusk) | 3 |
 | [ABC143 D](https://atcoder.jp/contests/abc143/tasks/abc143_d) | D - Triangles | ソートと尺取り法 | [abc143_d.rusk](abc/abc143/abc143_d.rusk) | 3 |
+| [ABC145 D](https://atcoder.jp/contests/abc145/tasks/abc145_d) | D - Knight | Combinations による移動列の数え上げ | [abc145_d.rusk](abc/abc145/abc145_d.rusk) | 3 |
 | [ABC146 C](https://atcoder.jp/contests/abc146/tasks/abc146_c) | C - Buy an Integer | 単調述語の境界探索 | [abc146_c.rusk](abc/abc146/abc146_c.rusk) | 4 |
 | [ABC163 B](https://atcoder.jp/contests/abc163/tasks/abc163_b) | B - Homework | 配列の合計 | [abc163_b.rusk](abc/abc163/abc163_b.rusk) | 4 |
 | [ABC163 C](https://atcoder.jp/contests/abc163/tasks/abc163_c) | C - management | 頻度配列 | [abc163_c.rusk](abc/abc163/abc163_c.rusk) | 3 |
@@ -67,6 +70,7 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC180 C](https://atcoder.jp/contests/abc180/tasks/abc180_c) | C - Cream puff | 約数列挙 | [abc180_c.rusk](abc/abc180/abc180_c.rusk) | 3 |
 | [ABC181 C](https://atcoder.jp/contests/abc181/tasks/abc181_c) | C - Collinearity | 外積と全探索 | [abc181_c.rusk](abc/abc181/abc181_c.rusk) | 3 |
 | [ABC184 B](https://atcoder.jp/contests/abc184/tasks/abc184_b) | B - Quizzes | シミュレーション | [abc184_b.rusk](abc/abc184/abc184_b.rusk) | 3 |
+| [ABC185 F](https://atcoder.jp/contests/abc185/tasks/abc185_f) | F - Range Xor Query | XOR を集計する SegTree | [abc185_f.rusk](abc/abc185/abc185_f.rusk) | 2 |
 | [ABC186 B](https://atcoder.jp/contests/abc186/tasks/abc186_b) | B - Blocks on Grid | 合計と最小値 | [abc186_b.rusk](abc/abc186/abc186_b.rusk) | 3 |
 | [ABC186 C](https://atcoder.jp/contests/abc186/tasks/abc186_c) | C - Unlucky 7 | 基数ごとの桁の検査 | [abc186_c.rusk](abc/abc186/abc186_c.rusk) | 2 |
 | [ABC187 B](https://atcoder.jp/contests/abc187/tasks/abc187_b) | B - Gentle Pairs | 整数での傾き判定 | [abc187_b.rusk](abc/abc187/abc187_b.rusk) | 3 |
@@ -91,11 +95,15 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC214 B](https://atcoder.jp/contests/abc214/tasks/abc214_b) | B - How many? | 三重ループの全探索 | [abc214_b.rusk](abc/abc214/abc214_b.rusk) | 4 |
 | [ABC215 B](https://atcoder.jp/contests/abc215/tasks/abc215_b) | B - log2(N) | 整数の対数 | [abc215_b.rusk](abc/abc215/abc215_b.rusk) | 3 |
 | [ABC217 B](https://atcoder.jp/contests/abc217/tasks/abc217_b) | B - AtCoder Quiz | 配列の検索 | [abc217_b.rusk](abc/abc217/abc217_b.rusk) | 2 |
+| [ABC217 D](https://atcoder.jp/contests/abc217/tasks/abc217_d) | D - Cutting Woods | OrderedDict による区間の探索と分割 | [abc217_d.rusk](abc/abc217/abc217_d.rusk) | 3 |
+| [ABC217 E](https://atcoder.jp/contests/abc217/tasks/abc217_e) | E - Sorting Queries | Deque と PriorityQueue | [abc217_e.rusk](abc/abc217/abc217_e.rusk) | 2 |
+| [ABC220 F](https://atcoder.jp/contests/abc220/tasks/abc220_f) | F - Distance Sums 2 | 全方位木 DP による距離和 | [abc220_f.rusk](abc/abc220/abc220_f.rusk) | 3 |
 | [ABC221 B](https://atcoder.jp/contests/abc221/tasks/abc221_b) | B - typo | 隣接交換の全探索 | [abc221_b.rusk](abc/abc221/abc221_b.rusk) | 3 |
 | [ABC226 B](https://atcoder.jp/contests/abc226/tasks/abc226_b) | B - Counting Arrays | 配列のソートと重複除去 | [abc226_b.rusk](abc/abc226/abc226_b.rusk) | 3 |
 | [ABC227 B](https://atcoder.jp/contests/abc227/tasks/abc227_b) | B - KEYENCE building | 候補の前計算 | [abc227_b.rusk](abc/abc227/abc227_b.rusk) | 2 |
 | [ABC228 B](https://atcoder.jp/contests/abc228/tasks/abc228_b) | B - Takahashi's Secret | 訪問済み配列 | [abc228_b.rusk](abc/abc228/abc228_b.rusk) | 2 |
 | [ABC229 B](https://atcoder.jp/contests/abc229/tasks/abc229_b) | B - Hard Calculation | 桁ごとの計算 | [abc229_b.rusk](abc/abc229/abc229_b.rusk) | 2 |
+| [ABC231 F](https://atcoder.jp/contests/abc231/tasks/abc231_f) | F - Jealous Two | 座標圧縮と Fenwick 木による順序対の数え上げ | [abc231_f.rusk](abc/abc231/abc231_f.rusk) | 3 |
 | [ABC232 B](https://atcoder.jp/contests/abc232/tasks/abc232_b) | B - Caesar Cipher | 文字コードと剰余 | [abc232_b.rusk](abc/abc232/abc232_b.rusk) | 4 |
 | [ABC233 B](https://atcoder.jp/contests/abc233/tasks/abc233_b) | B - A Reverse | 両端からの交換 | [abc233_b.rusk](abc/abc233/abc233_b.rusk) | 3 |
 | [ABC235 B](https://atcoder.jp/contests/abc235/tasks/abc235_b) | B - Climbing Takahashi | 単調な区間 | [abc235_b.rusk](abc/abc235/abc235_b.rusk) | 3 |
@@ -106,6 +114,7 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC240 C](https://atcoder.jp/contests/abc240/tasks/abc240_c) | C - Jumping Takahashi | ビット列による到達可能性のDP | [abc240_c.rusk](abc/abc240/abc240_c.rusk) | 3 |
 | [ABC241 B](https://atcoder.jp/contests/abc241/tasks/abc241_b) | B - Pasta | ソートと二つのポインター | [abc241_b.rusk](abc/abc241/abc241_b.rusk) | 3 |
 | [ABC244 B](https://atcoder.jp/contests/abc244/tasks/abc244_b) | B - Go Straight and Turn Right | 方向とシミュレーション | [abc244_b.rusk](abc/abc244/abc244_b.rusk) | 2 |
+| [ABC247 D](https://atcoder.jp/contests/abc247/tasks/abc247_d) | D - Cylinder | Deque で同じ値のボールをまとめて管理 | [abc247_d.rusk](abc/abc247/abc247_d.rusk) | 3 |
 | [ABC248 B](https://atcoder.jp/contests/abc248/tasks/abc248_b) | B - Slimes | 乗算の反復 | [abc248_b.rusk](abc/abc248/abc248_b.rusk) | 3 |
 | [ABC249 B](https://atcoder.jp/contests/abc249/tasks/abc249_b) | B - Perfect String | 文字の頻度配列 | [abc249_b.rusk](abc/abc249/abc249_b.rusk) | 4 |
 | [ABC250 B](https://atcoder.jp/contests/abc250/tasks/abc250_b) | B - Enlarged Checker Board | グリッドの生成 | [abc250_b.rusk](abc/abc250/abc250_b.rusk) | 4 |
@@ -118,11 +127,16 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [ABC265 B](https://atcoder.jp/contests/abc265/tasks/abc265_b) | B - Explore | シミュレーションとボーナス配列 | [abc265_b.rusk](abc/abc265/abc265_b.rusk) | 2 |
 | [ABC271 B](https://atcoder.jp/contests/abc271/tasks/abc271_b) | B - Maintain Multiple Sequences | 多次元配列とクエリ | [abc271_b.rusk](abc/abc271/abc271_b.rusk) | 2 |
 | [ABC272 B](https://atcoder.jp/contests/abc272/tasks/abc272_b) | B - Everyone is Friends | 隣接行列 | [abc272_b.rusk](abc/abc272/abc272_b.rusk) | 2 |
+| [ABC280 F](https://atcoder.jp/contests/abc280/tasks/abc280_f) | F - Pay or Receive | ポテンシャル付き Union-Find と矛盾の検出 | [abc280_f.rusk](abc/abc280/abc280_f.rusk) | 3 |
+| [ABC285 D](https://atcoder.jp/contests/abc285/tasks/abc285_d) | D - Change Usernames | トポロジカルソートによる閉路の判定 | [abc285_d.rusk](abc/abc285/abc285_d.rusk) | 3 |
 | [ABC289 B](https://atcoder.jp/contests/abc289/tasks/abc289_b) | B - V | 連結区間の反転 | [abc289_b.rusk](abc/abc289/abc289_b.rusk) | 3 |
 | [ABC293 B](https://atcoder.jp/contests/abc293/tasks/abc293_b) | B - Call the ID Number | 状態配列 | [abc293_b.rusk](abc/abc293/abc293_b.rusk) | 2 |
+| [ABC294 G](https://atcoder.jp/contests/abc294/tasks/abc294_g) | G - Distance Queries on a Tree | LCA と Fenwick 木による重み付き木の距離 | [abc294_g.rusk](abc/abc294/abc294_g.rusk) | 4 |
 | [ABC305 C](https://atcoder.jp/contests/abc305/tasks/abc305_c) | C - Snuke the Cookie Picker | グリッドの境界 | [abc305_c.rusk](abc/abc305/abc305_c.rusk) | 3 |
 | [ABC320 B](https://atcoder.jp/contests/abc320/tasks/abc320_b) | B - Longest Palindrome | 関数と回文判定 | [abc320_b.rusk](abc/abc320/abc320_b.rusk) | 3 |
+| [ABC330 E](https://atcoder.jp/contests/abc330/tasks/abc330_e) | E - Mex and Update | MexUpdate による点更新と mex | [abc330_e.rusk](abc/abc330/abc330_e.rusk) | 1 |
 | [ABC332 B](https://atcoder.jp/contests/abc332/tasks/abc332_b) | B - Glass and Mug | シミュレーション | [abc332_b.rusk](abc/abc332/abc332_b.rusk) | 2 |
+| [ABC340 D](https://atcoder.jp/contests/abc340/tasks/abc340_d) | D - Super Takahashi Bros. | 有向グラフと Dijkstra | [abc340_d.rusk](abc/abc340/abc340_d.rusk) | 3 |
 | [ABC373 B](https://atcoder.jp/contests/abc373/tasks/abc373_b) | B - 1D Keyboard | 文字の位置配列 | [abc373_b.rusk](abc/abc373/abc373_b.rusk) | 2 |
 | [ABC373 C](https://atcoder.jp/contests/abc373/tasks/abc373_c) | C - Max Ai+Bj | 最大値 | [abc373_c.rusk](abc/abc373/abc373_c.rusk) | 2 |
 
@@ -140,3 +154,9 @@ g++ -std=c++20 -O2 /tmp/abc240_c.cpp -o /tmp/abc240_c
 | [AWC0210 C](https://atcoder.jp/contests/awc0210/tasks/awc0210_c) | C - Card Concatenation | 数字の頻度と降順の貪欲法 | [awc0210_c.rusk](awc/awc0210/awc0210_c.rusk) | 5 |
 | [AWC0210 D](https://atcoder.jp/contests/awc0210/tasks/awc0210_d) | D - Operation Log of the Rotating Stage | 円周上の位置を状態とするDP | [awc0210_d.rusk](awc/awc0210/awc0210_d.rusk) | 5 |
 | [AWC0210 E](https://atcoder.jp/contests/awc0210/tasks/awc0210_e) | E - Relief Stations Supporting from Two Directions | 木DPと追加費用の最小2件 | [awc0210_e.rusk](awc/awc0210/awc0210_e.rusk) | 5 |
+
+## 競プロ典型90問
+
+| 問題 | 題名 | 解法 | 解答 | サンプル数 |
+|---|---|---|---|---|
+| [典型90 029](https://atcoder.jp/contests/typical90/tasks/typical90_ac) | 029 - Long Bricks | OrderedDict による高さ区間の分割と統合 | [typical90_ac.rusk](typical90/typical90_ac.rusk) | 4 |

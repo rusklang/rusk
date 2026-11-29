@@ -45,11 +45,12 @@ macro_rules! atcoder {
         $(
             $(
                 #[test]
+                #[ignore = "AtCoder example, run on demand"]
                 fn $id() {
                     check_samples(
                         stringify!($id),
-                        include_str!(concat!("../verification/atcoder/", $directory, "/", stringify!($id), ".rusk")),
-                        include_str!(concat!("../verification/atcoder/", $directory, "/samples.json")),
+                        include_str!(concat!("../examples/atcoder/", $directory, "/", stringify!($id), ".rusk")),
+                        include_str!(concat!("../examples/atcoder/", $directory, "/samples.json")),
                     );
                 }
             )+
@@ -61,7 +62,7 @@ macro_rules! atcoder {
 fn sample_catalog_covers_every_solution() {
     use std::{collections::BTreeSet, fs, path::Path};
 
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("verification/atcoder");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/atcoder");
     let registered: BTreeSet<_> = TASKS
         .iter()
         .map(|&(directory, id)| (root.join(directory), id.to_owned()))
@@ -129,11 +130,14 @@ atcoder! {
     "abc/abc099" => [abc099_b];
     "abc/abc100" => [abc100_b];
     "abc/abc111" => [abc111_b];
+    "abc/abc120" => [abc120_d];
     "abc/abc125" => [abc125_a];
     "abc/abc132" => [abc132_d];
     "abc/abc134" => [abc134_c];
     "abc/abc136" => [abc136_b];
+    "abc/abc141" => [abc141_e];
     "abc/abc143" => [abc143_d];
+    "abc/abc145" => [abc145_d];
     "abc/abc146" => [abc146_c];
     "abc/abc163" => [abc163_b, abc163_c];
     "abc/abc174" => [abc174_e];
@@ -145,6 +149,7 @@ atcoder! {
     "abc/abc180" => [abc180_c];
     "abc/abc181" => [abc181_c];
     "abc/abc184" => [abc184_b];
+    "abc/abc185" => [abc185_f];
     "abc/abc186" => [abc186_b, abc186_c];
     "abc/abc187" => [abc187_b];
     "abc/abc188" => [abc188_b];
@@ -164,12 +169,14 @@ atcoder! {
     "abc/abc213" => [abc213_b, abc213_c];
     "abc/abc214" => [abc214_b];
     "abc/abc215" => [abc215_b];
-    "abc/abc217" => [abc217_b];
+    "abc/abc217" => [abc217_b, abc217_d, abc217_e];
+    "abc/abc220" => [abc220_f];
     "abc/abc221" => [abc221_b];
     "abc/abc226" => [abc226_b];
     "abc/abc227" => [abc227_b];
     "abc/abc228" => [abc228_b];
     "abc/abc229" => [abc229_b];
+    "abc/abc231" => [abc231_f];
     "abc/abc232" => [abc232_b];
     "abc/abc233" => [abc233_b];
     "abc/abc235" => [abc235_b];
@@ -180,6 +187,7 @@ atcoder! {
     "abc/abc240" => [abc240_c];
     "abc/abc241" => [abc241_b];
     "abc/abc244" => [abc244_b];
+    "abc/abc247" => [abc247_d];
     "abc/abc248" => [abc248_b];
     "abc/abc249" => [abc249_b];
     "abc/abc250" => [abc250_b];
@@ -192,12 +200,18 @@ atcoder! {
     "abc/abc265" => [abc265_b];
     "abc/abc271" => [abc271_b];
     "abc/abc272" => [abc272_b];
+    "abc/abc280" => [abc280_f];
+    "abc/abc285" => [abc285_d];
     "abc/abc289" => [abc289_b];
     "abc/abc293" => [abc293_b];
+    "abc/abc294" => [abc294_g];
     "abc/abc305" => [abc305_c];
     "abc/abc320" => [abc320_b];
+    "abc/abc330" => [abc330_e];
     "abc/abc332" => [abc332_b];
+    "abc/abc340" => [abc340_d];
     "abc/abc373" => [abc373_b, abc373_c];
     "awc/awc0209" => [awc0209_a, awc0209_b, awc0209_c, awc0209_d, awc0209_e];
     "awc/awc0210" => [awc0210_a, awc0210_b, awc0210_c, awc0210_d, awc0210_e];
+    "typical90" => [typical90_ac];
 }

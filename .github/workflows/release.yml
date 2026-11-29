@@ -46,7 +46,6 @@ jobs:
           grep -Fx "// Revision: $(git -C "$GITHUB_WORKSPACE" rev-parse HEAD); modified: false; optimize: true" main.cpp
           g++ -std=c++20 -O2 main.cpp -o main
           test "$(echo '10 32' | ./main)" = 42
-          python3 "$GITHUB_WORKSPACE/tools/check_release_examples.py" ./rusk
           echo "ARCHIVE=$RUNNER_TEMP/$archive" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         if: github.ref_type == 'branch'

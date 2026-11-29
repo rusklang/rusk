@@ -18,4 +18,8 @@ printf '10 32\n' | /tmp/example
 | 標準ライブラリ | [走査を組み合わせる](library/iteration_adapters.rusk)、[集計](library/aggregation.rusk)、[順序と比較](library/ordering.rusk)、[浮動小数点](library/float.rusk)、[128ビット整数](library/int128.rusk) |
 | C++との接続 | [externの契約](extern/extern_contracts.rusk)、[関数参照](extern/native_type_function_references.rusk)、[暗黙の呼び出し](extern/implicit_calls.rusk)、[別ファイルのC++を使う](extern/runtime_resources/example.rusk) |
 
-実際の問題での使い方は、[Graphを使う最短路](../verification/aoj/grl_1_a_standard.test.rusk)、[Treeを使う木DP](../verification/atcoder/awc/awc0210/awc0210_e.rusk)、[Fenwick木](../verification/library_checker/point_add_range_sum.test.rusk)を参照してください。[検証用の解答一覧](../verification/README.md)
+## AtCoder の解答例
+
+[AtCoder の解答例一覧](atcoder/README.md)では、問題と解法を大会ごとに探せます。[ModInt を使う数え上げ DP](atcoder/awc/awc0209/awc0209_d.rusk)、[優先度キューを使う整列クエリ](atcoder/abc/abc217/abc217_e.rusk)、[LCA と Fenwick 木を使う木の距離](atcoder/abc/abc294/abc294_g.rusk)、[OrderedDict を使う区間の分割と統合](atcoder/typical90/typical90_ac.rusk)などがあります。
+
+[公開ケースによる検証](../verification/README.md)には、[Graph を使う最短路](../verification/aoj/grl_1_a_standard.test.rusk)や[Fenwick 木](../verification/library_checker/point_add_range_sum.test.rusk)の解答があります。

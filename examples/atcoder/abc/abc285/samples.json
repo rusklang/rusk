@@ -1,0 +1,19 @@
+{
+  "abc285_d": {
+    "url": "https://atcoder.jp/contests/abc285/tasks/abc285_d",
+    "samples": [
+      {
+        "input": "2\nb m\nm d\n",
+        "output": "Yes\n"
+      },
+      {
+        "input": "3\na b\nb c\nc a\n",
+        "output": "No\n"
+      },
+      {
+        "input": "5\naaa bbb\nyyy zzz\nccc ddd\nxxx yyy\nbbb ccc\n",
+        "output": "Yes\n"
+      }
+    ]
+  }
+}

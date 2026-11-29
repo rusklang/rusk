@@ -50,7 +50,7 @@ wt total;
 
 ## 実例と検証
 
-[AtCoderの113問](verification/atcoder/README.md)は保存済み公式サンプル334件と照合します。[AOJの53解答](verification/aoj/README.md)と[Library Checkerの18解答](verification/library_checker/README.md)は公開ケースで検証します。これらはローカル検証で、オンライン提出のAC確認を意味しません。
+[AtCoderの解答例128問](examples/atcoder/README.md)は、必要に応じて保存済みの公式サンプル377件と照合できます。[AOJの53解答](verification/aoj/README.md)と[Library Checkerの18解答](verification/library_checker/README.md)は公開ケースで検証します。
 
 ```bash
 python3 tools/test.py --suite local

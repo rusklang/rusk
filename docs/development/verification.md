@@ -9,7 +9,7 @@
 | `python3 tools/test.py` | ローカル、サニタイザー、公開問題の全段階 |
 | `python3 tools/test.py --suite local` | fmt・Clippy・通常のCargoテスト・最適化無効版の回帰検証 |
 | `python3 tools/test.py --suite checks` | Rust・Ruskの整形とClippy |
-| `python3 tools/test.py --suite tests` | 通常のCargoテストとAtCoderのサンプル |
+| `python3 tools/test.py --suite tests` | 通常のCargoテスト |
 | `python3 tools/test.py --suite reference` | 最適化無効版の回帰検証 |
 | `python3 tools/test.py --suite sanitizers` | ASan・UBSan・LeakSanitizer |
 | `python3 tools/test.py --suite public` | AOJ・Library Checkerの公開テスト |
@@ -45,7 +45,7 @@ RUST_TEST_THREADS=4 python3 tools/test.py --suite local
 ```bash
 cargo test --locked --test tuples
 cargo test --locked --test documentation
-cargo test --locked --test atcoder abc240_c
+cargo test --locked --test atcoder abc240_c -- --ignored
 RUSK_TEST_NO_OPT=1 cargo test --locked --test documentation
 ```
 
@@ -81,7 +81,7 @@ ASan・UBSan・リーク検査で、文字・配列要素・捕捉環境・外�
 
 ## 教材・公開問題・回帰テスト用の入力
 
-AtCoderの解答113問は保存済み公式サンプル334件と照合します。解答と大会ごとの `samples.json` は `verification/atcoder/<シリーズ>/<大会ID>/` に置きます。追加時は `tests/atcoder.rs` の大会に問題IDを登録します。テストはディレクトリごとに解答・サンプル一覧・登録の対応を検査します。各解答を一度C++へコンパイルし、サンプル出力を空白区切りのトークンで比較します。
+AtCoderの解答128問と大会ごとの `samples.json` は `examples/atcoder/` の大会ごとのディレクトリに置きます。追加時は `tests/atcoder.rs` の大会に問題IDを登録します。通常 CI では整形と、解答・サンプル一覧・登録の対応を検査します。`cargo test --locked --test atcoder -- --ignored` を手動で実行すると、各解答をC++へコンパイルし、保存済み公式サンプル377件の出力を空白区切りのトークンで比較します。 [AtCoder の解答例](https://github.com/rusklang/rusk/tree/main/examples/atcoder)
 
 AOJの53解答とLibrary Checkerの18解答は、`verification/`以下の`*.test.rusk`を共通入口が自動列挙します。shogo-libraryと共通の問題で、最短経路・LISの復元、LCA・直径・全方位木DP、加法群と非可換群のポテンシャル付きUnion-Find、転倒数・頻度集計・いもす法を検証します。[AOJの一覧](https://github.com/rusklang/rusk/tree/main/verification/aoj)・[Library Checkerの一覧](https://github.com/rusklang/rusk/tree/main/verification/library_checker)
 

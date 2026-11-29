@@ -6,7 +6,7 @@
 
 - γ版では、Linux x86-64用の実行ファイルとSHA-256チェックサムを配布しています。公開時にはアーカイブを展開し、版表示、生成C++のリビジョン、A+Bの実行結果を検査しています。[配布手順](release.md)
 - ドキュメントはリリース版と開発版 `dev` を切り替えられます。各版の標準APIも、その版のソースから生成します。[文書の公開](documentation.md)
-- `gamma.3` では宣言済み変数に入力する `rd` が入り、`gamma.4` では型エイリアス、名前付き引数、制御構文、標準ライブラリを拡充しました。AWC0209とAWC0210の公式サンプルで解答を検証しています。[AtCoderの検証一覧](https://github.com/shogo314/rusk_c/tree/main/verification/atcoder)
+- `gamma.3` では宣言済み変数に入力する `rd` が入り、`gamma.4` では型エイリアス、名前付き引数、制御構文、標準ライブラリを拡充しました。AWC0209とAWC0210の公式サンプルで解答を検証しました。 [AtCoder の解答例](https://github.com/rusklang/rusk/tree/main/examples/atcoder)
 
 ## `0.1.0` の検証と公開
 
