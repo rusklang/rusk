@@ -4,28 +4,33 @@ RuskはソースをC++20へ変換する処理系です。生成したC++のコ�
 
 ## GitHub Releasesから導入する
 
-[GitHub Releases](https://github.com/rusklang/rusk/releases)でLinux x86-64用バイナリを配布します。Ubuntu 22.04でビルドしています。次の例は空の作業ディレクトリで実行してください。
+[GitHub Releases](https://github.com/rusklang/rusk/releases)でLinux x86-64用バイナリを配布します。Ubuntu 22.04でビルドしています。次の手順は一時ディレクトリでダウンロード・検証・展開を行い、終了時に一時ファイルを片づけます。実行ファイルは `~/.local/bin/rusk` に入ります。
 
 ```bash
-version=0.1.0
-archive="rusk-$version-x86_64-unknown-linux-gnu.tar.gz"
-url="https://github.com/rusklang/rusk/releases/download/v$version"
-curl -fLO "$url/$archive" &&
-  curl -fLO "$url/$archive.sha256" &&
-  sha256sum --check "$archive.sha256" &&
-  tar -xzf "$archive" &&
+(
+  set -eu
+  version=0.1.0
+  archive="rusk-$version-x86_64-unknown-linux-gnu.tar.gz"
+  url="https://github.com/rusklang/rusk/releases/download/v$version"
+  work_dir=$(mktemp -d)
+  trap 'rm -rf -- "$work_dir"' EXIT
+  cd -- "$work_dir"
+  curl -fLO "$url/$archive"
+  curl -fLO "$url/$archive.sha256"
+  sha256sum --check "$archive.sha256"
+  tar -xzf "$archive" rusk
   install -Dm755 rusk "$HOME/.local/bin/rusk"
-export PATH="$HOME/.local/bin:$PATH"
-rusk --version
+  "$HOME/.local/bin/rusk" --version
+)
 ```
 
-GitHub CLIで配布ファイルを取得することもできます。上の `version` と `archive` を設定してから次を実行し、同じチェックサム検証・展開・インストールの手順に進んでください。
+GitHub CLIで配布ファイルを取得する場合は、上の2つの `curl` の行を次のコマンドに置き換えます。
 
 ```bash
 gh release download "v$version" --repo rusklang/rusk --pattern "$archive" --pattern "$archive.sha256"
 ```
 
-版の表示は `rusk 0.1.0` です。新しいシェルでも使うには、シェルの設定で `~/.local/bin` を `PATH` に加えます。別の版を使うときは、その版を `version` に指定して同じ手順を実行します。
+版の表示は `rusk 0.1.0` です。今のシェルで `rusk` コマンドを使うには、必要に応じて `export PATH="$HOME/.local/bin:$PATH"` を実行します。新しいシェルでも使うには、シェルの設定で `~/.local/bin` を `PATH` に加えます。別の版を使うときは、その版を `version` に指定して同じ手順を実行します。
 
 ## ソースからビルドする
 
