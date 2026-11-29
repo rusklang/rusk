@@ -34,4 +34,4 @@
 - 不在を示す `None`、成否を示す `Bool`、実行時エラーになる条件。
 - 計算量。償却計算量や、要素の比較・コピーなどにかかる費用を別に数える場合は、その前提。
 
-公開済みの名前や戻り値を変えるときは、API文書と利用例を更新し、既存コードの置き換え方を記録します。[文書コメント](doc-comments.md) · [文書例の検証](documentation.md) · [β13の移行案内](https://github.com/shogo314/rusk_b_17/blob/d87b5008358f8233597fb72f615b3dcb99a36653/docs/development/plan.md#標準ライブラリapiの変更)
+公開済みの名前や戻り値を変えるときは、API文書と利用例を更新し、既存コードの置き換え方を記録します。[文書コメント](doc-comments.md) · [文書例の検証](documentation.md) · [β13の移行案内](https://github.com/rusklang/rusk/blob/d87b5008358f8233597fb72f615b3dcb99a36653/docs/development/plan.md#標準ライブラリapiの変更)

@@ -10,6 +10,6 @@
 
 配布アーカイブには、処理系の `LICENSE`、生成 C++ の Rusk 提供部分に対する `LICENSE-MIT-0`、バイナリに関係する第三者のライセンスを集めた `THIRD-PARTY-LICENSES/` を同梱します。
 
-γ版の配布物は、当時の [shogo314/rusk_c の Releases](https://github.com/shogo314/rusk_c/releases) にあります。
+γ版の履歴は[開発記録](history.md)を参照してください。
 
 利用者向けの手順は[導入と実行](../getting-started/index.md)を参照してください。

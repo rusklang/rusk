@@ -18,8 +18,30 @@ RELEASE = re.compile(r'v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?')
 
 
 class ReleaseLinks(BasePlugin):
-    def __init__(self, revision):
+    def __init__(self, revision, version):
         self.revision = revision
+        self.version = version
+
+    def on_page_markdown(self, markdown, *, page, config, files):
+        if self.version != 'v0.1.0':
+            return markdown
+
+        # Retarget references in the published guide without changing the source tag.
+        gamma_archive = 'https://github.com/shogo314/rusk_c'
+        gamma_tip = '4e74541bd859a9cce38a61ee97b5f641bcb63daa'
+        substitutions = {
+            'https://github.com/shogo314/rusk_b_17/': f'{config.repo_url}/',
+            f'{gamma_archive}/tree/main/verification/atcoder':
+                f'{config.repo_url}/tree/{self.revision}/verification/atcoder',
+            f'γ版の公開履歴と各版の配布物は[GitHub Releases]({gamma_archive}/releases)で確認できます。':
+                f'γ版の開発履歴は[γ4 のリリース時点のコミット]({config.repo_url}/commit/{gamma_tip})からたどれます。',
+            f'γ版の配布物は、当時の [shogo314/rusk_c の Releases]({gamma_archive}/releases) にあります。':
+                'γ版の履歴は[開発記録](history.md)を参照してください。',
+            '`shogo314/rusk_c` で公開候補': '公開前の検証ブランチで公開候補',
+        }
+        for original, replacement in substitutions.items():
+            markdown = markdown.replace(original, replacement)
+        return markdown
 
     def on_page_content(self, html, *, page, config, files):
         for view in ('blob', 'tree'):
@@ -36,7 +58,7 @@ def build_version(source, version, output):
     config.extra['version'] = {'provider': 'mike'}
     if version != 'dev':
         config.edit_uri = f'blob/{revision}/docs/'
-        config.plugins['release-links'] = ReleaseLinks(revision)
+        config.plugins['release-links'] = ReleaseLinks(revision, version)
     print(f'Building {version} ({revision[:8]})', flush=True)
     config.plugins.on_startup(command='build', dirty=False)
     try:
