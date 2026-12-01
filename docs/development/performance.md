@@ -31,7 +31,7 @@ python3 tools/benchmark.py --compiler target/release/rusk --repeats 7 --output /
 
 同じ入力でRusk・手書きC++、利用可能ならPyPyの出力を照合し、実行時間と環境情報をJSONへ記録します。C++のコンパイル時間は実行時間に含めません。`--baseline-compiler PATH`で保存済みの処理系、`--compare-no-opt`で最適化無効版とも比較できます。比較元が全項目を実行できる場合だけ`--baseline-all-cases`を使います。
 
-Library Checker の Range Affine Range Sum では、公式の入力・期待出力・参照C++解答を使えます。Library Checker の問題リポジトリで `python3 generate.py -p range_affine_range_sum` を実行し、生成した問題ディレクトリを指定します。`--library-checker-input` で公式ケースを選べます。 [Ruskの解答例](https://github.com/rusklang/rusk/blob/delta/examples/library_checker/range_affine_range_sum.rusk)
+Library Checker の Range Affine Range Sum では、公式の入力・期待出力・参照C++解答を使えます。Library Checker の問題リポジトリで `python3 generate.py -p range_affine_range_sum` を実行し、生成した問題ディレクトリを指定します。`--library-checker-input` で公式ケースを選べます。 [Ruskの解答例](https://github.com/rusklang/rusk/blob/v0.1.1/examples/library_checker/range_affine_range_sum.rusk)
 
 ```bash
 python3 tools/benchmark.py --compiler target/release/rusk \

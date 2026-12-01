@@ -9,7 +9,7 @@ RuskはソースをC++20へ変換する処理系です。生成したC++のコ�
 ```bash
 (
   set -eu
-  version=0.1.0
+  version=0.1.1
   archive="rusk-$version-x86_64-unknown-linux-gnu.tar.gz"
   url="https://github.com/rusklang/rusk/releases/download/v$version"
   work_dir=$(mktemp -d)
@@ -30,14 +30,14 @@ GitHub CLIで配布ファイルを取得する場合は、上の2つの `curl` �
 gh release download "v$version" --repo rusklang/rusk --pattern "$archive" --pattern "$archive.sha256"
 ```
 
-版の表示は `rusk 0.1.0` です。今のシェルで `rusk` コマンドを使うには、必要に応じて `export PATH="$HOME/.local/bin:$PATH"` を実行します。新しいシェルでも使うには、シェルの設定で `~/.local/bin` を `PATH` に加えます。別の版を使うときは、その版を `version` に指定して同じ手順を実行します。
+版の表示は `rusk 0.1.1` です。今のシェルで `rusk` コマンドを使うには、必要に応じて `export PATH="$HOME/.local/bin:$PATH"` を実行します。新しいシェルでも使うには、シェルの設定で `~/.local/bin` を `PATH` に加えます。別の版を使うときは、その版を `version` に指定して同じ手順を実行します。
 
 ## ソースからビルドする
 
 Rust stableとGitを用意し、使いたい版のタグを指定します。
 
 ```bash
-git clone --branch v0.1.0 https://github.com/rusklang/rusk.git
+git clone --branch v0.1.1 https://github.com/rusklang/rusk.git
 cd rusk
 cargo install --path . --locked
 ```
