@@ -849,6 +849,11 @@ fn modint_mixes_with_int_and_combinations_return_detached_values() {
         wt -dp[1], dp[1] / 2, 6 / dp[1], dp[1].pow(3), dp[1] ** 3, dp[1].inv();
         wt ModInt::<12>(5).inv(), ModInt::<7>(-8).value(), ModInt::<7>(-8)?!;
         wt ModInt::<9223372036854775807>(-1) * 9223372036854775806;
+        let large := ModInt::<9223372036854775807>(-1);
+        wt large + large, large - 9223372036854775807, 0 - large;
+        let word := ModInt::<4294967296>(-1);
+        let wider := ModInt::<4294967297>(-1);
+        wt word * word, wider * wider, word * -9223372036854775808, word + 9223372036854775807;
         let table := Combinations::<7>(5);
         let chosen := table.choose(5, 2);
         chosen += 1;
@@ -856,7 +861,7 @@ fn modint_mixes_with_int_and_combinations_return_detached_values() {
            table.choose(5, 6), table.choose(0, 0), Combinations::<2>(0).permute(0, 0);
         "#,
         "",
-        "1 3 1 0 5 5 3 4\n4 5 2 6 6 5\n5 6 6\n1\n4 3 6 0 0 1 1\n",
+        "1 3 1 0 5 5 3 4\n4 5 2 6 6 5\n5 6 6\n1\n9223372036854775805 9223372036854775806 1\n1 1 0 4294967294\n4 3 6 0 0 1 1\n",
     );
     let out = Case::new("wt ModInt::<7>(1) + ModInt::<11>(1);").compile();
     assert!(!out.status.success());

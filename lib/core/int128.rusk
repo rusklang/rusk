@@ -2,6 +2,7 @@
 
 /// −2¹²⁷から2¹²⁷−1までの符号付き128ビット整数です。
 extern type Int128 {
+    depends: "__runtime_int128__",
     cpp_name: "RuskI128",
     representation: "i128",
 }
@@ -228,6 +229,7 @@ extern fn __not__(x: Int128) -> Bool {
 }
 
 extern fn __read__() -> Int128 {
+    depends: "__runtime_token_io__",
     effects: "io_read_fresh",
     cpp_name: "rusk_native_i128_read",
     code: "inline Obj<RuskI128> rusk_native_i128_read(Loc loc) { return make_obj<RuskI128>(rusk_parse_i128(read_token(loc), loc)); }",

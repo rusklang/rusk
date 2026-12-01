@@ -18,6 +18,7 @@ public:
     T& operator*() { return value; }
     const T& operator*() const { return value; }
     operator Obj<T>() const { return make_obj<T>(value); }
+    Obj<T> borrow_obj() { return Obj<T>(Obj<T>{}, &value); }
     void reset() {}
 };
 
@@ -38,6 +39,7 @@ public:
         if (!shared) shared = make_obj<T>(value);
         return shared;
     }
+    Obj<T> borrow_obj() { return shared ? shared : Obj<T>(Obj<T>{}, &value); }
     T& operator*() { return shared ? *shared : value; }
     const T& operator*() const { return shared ? *shared : value; }
     void reset() { shared.reset(); }
@@ -57,9 +59,28 @@ inline std::int64_t rusk_mod_int(std::int64_t a, std::int64_t b, Loc loc) {
     return checked_int(r, loc);
 }
 inline std::int64_t rusk_read_int(Loc loc) {
-    auto token = read_token(loc);
-    const char* first = token.data();
-    const char* last = first + token.size();
+    while (ascii_space(rusk_peek())) rusk_get();
+    const auto eof = std::char_traits<char>::eof();
+    auto next = rusk_peek();
+    if (next == eof) fail(loc, "unexpected end of input");
+
+    char token[32];
+    std::size_t length = 0;
+    while (length < sizeof(token) && next != eof && !ascii_space(next)) {
+        token[length++] = static_cast<char>(rusk_get());
+        next = rusk_peek();
+    }
+    // Tokens with redundant leading zeroes can exceed the width of an Int.
+    std::string long_token;
+    if (next != eof && !ascii_space(next)) {
+        long_token.assign(token, length);
+        do {
+            long_token.push_back(static_cast<char>(rusk_get()));
+            next = rusk_peek();
+        } while (next != eof && !ascii_space(next));
+    }
+    const char* first = long_token.empty() ? token : long_token.data();
+    const char* last = first + (long_token.empty() ? length : long_token.size());
     if (first != last && *first == '+') {
         ++first;
         if (first == last || *first < '0' || *first > '9') fail(loc, "invalid integer input");

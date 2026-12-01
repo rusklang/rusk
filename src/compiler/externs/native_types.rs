@@ -10,6 +10,7 @@ pub(in crate::compiler) struct Binding {
     pub request: Span,
     pub native: Option<String>,
     pub references: BTreeSet<usize>,
+    pub packed_element: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]

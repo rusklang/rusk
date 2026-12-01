@@ -1,6 +1,7 @@
 //! 累乗、シフト、ビット反転の演算フックです。
 
 extern fn __pow__(x: Int, amount: Int) -> Int {
+    depends: "__runtime_numeric_ops__",
     lower: "rusk_pow_i64(*$0, *$1, $loc)",
     effects: "checked_read_fresh",
     cpp_name: "rusk_native_pow_i64",
@@ -8,6 +9,7 @@ extern fn __pow__(x: Int, amount: Int) -> Int {
 }
 
 extern fn __shl__(x: Int, amount: Int) -> Int {
+    depends: "__runtime_numeric_ops__",
     lower: "rusk_shift<std::int64_t, std::uint64_t>(*$0, *$1, true)",
     effects: "read_fresh",
     cpp_name: "rusk_native_shl_i64",
@@ -15,6 +17,7 @@ extern fn __shl__(x: Int, amount: Int) -> Int {
 }
 
 extern fn __shr__(x: Int, amount: Int) -> Int {
+    depends: "__runtime_numeric_ops__",
     lower: "rusk_shift<std::int64_t, std::uint64_t>(*$0, *$1, false)",
     effects: "read_fresh",
     cpp_name: "rusk_native_shr_i64",
@@ -36,6 +39,7 @@ extern fn __pow__(x: Int128, amount: Int) -> Int128 {
 }
 
 extern fn __shl__(x: Int128, amount: Int) -> Int128 {
+    depends: "__runtime_numeric_ops__",
     lower: "rusk_shift<RuskI128, RuskU128>(*$0, *$1, true)",
     effects: "read_fresh",
     cpp_name: "rusk_native_shl_i128",
@@ -43,6 +47,7 @@ extern fn __shl__(x: Int128, amount: Int) -> Int128 {
 }
 
 extern fn __shr__(x: Int128, amount: Int) -> Int128 {
+    depends: "__runtime_numeric_ops__",
     lower: "rusk_shift<RuskI128, RuskU128>(*$0, *$1, false)",
     effects: "read_fresh",
     cpp_name: "rusk_native_shr_i128",

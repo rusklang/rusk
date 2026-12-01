@@ -1,0 +1,121 @@
+/// 取得と格納に要素型のコピーを使う可変長配列です。
+extern type<T> ValueArray {
+    depends: "__runtime_extended_sequences__",
+    cpp_name: "RuskValueArray<{T}>",
+    packed_element: "T",
+    representation: "vector<T>",
+}
+
+/// 空の値配列を作ります。
+extern fn ValueArray<T>() -> ValueArray<T> {
+    effects: "read_fresh",
+    code: "Obj<@{ValueArray<T>}> @{fn}([[maybe_unused]] Loc loc) { return make_obj<@{ValueArray<T>}>(@{ValueArray<T>}{}); }",
+}
+
+/// 各位置へ初期値をコピーします。
+extern fn ValueArray<T>(n: Int, value: T) -> ValueArray<T> {
+    code: "Obj<@{ValueArray<T>}> @{fn}(Obj<std::int64_t> n, Obj<@{T}> value, Loc loc) {\n    const auto length = *n;\n    auto result = make_obj<@{ValueArray<T>}>(@{ValueArray<T>}{});\n    if (length < 0 || static_cast<std::uint64_t>(length) > result->values.max_size()) fail(loc, \"invalid array length\");\n    result->values.reserve(length);\n    for (std::int64_t i = 0; i < length; ++i) {\n        rusk_value_array_append(*result, value, @{owned_call __copy__(T)->T}, loc);\n    }\n    return result;\n}",
+}
+
+/// 各位置へ同じ整数値を格納します。
+fn ValueArray(n: Int, value: Int) -> ValueArray<Int> {
+    return IntArray(n, value);
+}
+
+/// 元の配列の各要素をコピーします。
+extern fn ValueArray<T>(values: Vec<T>) -> ValueArray<T> {
+    code: "Obj<@{ValueArray<T>}> @{fn}(Obj<@{Vec<T>}> values, Loc loc) {\n    auto result = make_obj<@{ValueArray<T>}>(@{ValueArray<T>}{});\n    const auto length = values->size();\n    const auto version = values->version;\n    result->values.reserve(length);\n    for (std::size_t i = 0; i < length; ++i) {\n        { auto item = (*values)[i]; rusk_value_array_append(*result, item, @{owned_call __copy__(T)->T}, loc); }\n        if (values->version != version) fail(loc, \"container changed during copy\");\n    }\n    return result;\n}",
+}
+
+/// 元の配列の整数値を連続格納します。
+fn ValueArray(values: Vec<Int>) -> ValueArray<Int> {
+    return IntArray(values);
+}
+
+/// 格納されている要素数を返します。
+extern fn len<T>(a: ValueArray<T>) -> Int {
+    effects: "checked_read_fresh",
+    lower: "checked_int($0->size(),$loc)",
+    code: "Obj<std::int64_t> @{fn}(Obj<@{ValueArray<T>}> a, Loc loc) { return make_obj<std::int64_t>(checked_int(a->size(), loc)); }",
+}
+
+/// 配列が空ならtrueです。
+extern fn is_empty<T>(a: ValueArray<T>) -> Bool {
+    effects: "read_fresh",
+    lower: "$0->values.empty()",
+    code: "Obj<bool> @{fn}(Obj<@{ValueArray<T>}> a, Loc) { return make_obj<bool>(a->values.empty()); }",
+}
+
+/// 要素をコピーして返します。負の添字は末尾から数えます。
+extern fn get<T>(a: ValueArray<T>, i: Int) -> T {
+    effects: "checked_read_fresh",
+    operation: "packed_array_get",
+    return_abi: "object",
+    code: "Obj<@{T}> @{fn}(Obj<@{ValueArray<T>}> a, Obj<std::int64_t> i, Loc loc) {\n    auto item = a->boxed_at(checked_index(a->size(), *i, loc));\n    return rusk_value_array_copy_item<@{ValueArray<T>}>(item, @{owned_call __copy__(T)->T}, loc);\n}",
+}
+
+/// 読み取り専用のコピーを返します。
+fn __getitem__<T>(a: ValueArray<T>, i: Int) -> readonly T {
+    return a.get(i);
+}
+
+/// 指定位置に値をコピーして格納します。
+extern fn set<T>(a: ValueArray<T>, i: Int, value: T) -> Unit {
+    effects: "checked_write_first",
+    operation: "packed_array_set",
+    code: "void @{fn}(Obj<@{ValueArray<T>}> a, Obj<std::int64_t> i, Obj<@{T}> value, Loc loc) {\n    const auto index = checked_index(a->size(), *i, loc);\n    rusk_value_array_replace(*a, index, value, @{owned_call __copy__(T)->T}, loc);\n}",
+}
+
+fn __setitem__<T>(a: ValueArray<T>, i: Int, value: T) -> T {
+    a.set(i, value);
+    return copy(value);
+}
+
+/// 末尾へ値をコピーして追加します。
+extern fn push_back<T>(a: ValueArray<T>, value: T) -> Unit {
+    code: "void @{fn}(Obj<@{ValueArray<T>}> a, Obj<@{T}> value, Loc loc) {\n    rusk_value_array_append(*a, value, @{owned_call __copy__(T)->T}, loc);\n    ++a->version;\n}",
+}
+
+/// 末尾の値を取り出します。空なら失敗します。
+extern fn pop_back<T>(a: ValueArray<T>) -> T {
+    return_abi: "object",
+    code: "Obj<@{T}> @{fn}(Obj<@{ValueArray<T>}> a, Loc loc) {\n    if (a->values.empty()) fail(loc, \"empty array\");\n    auto item = a->boxed_at(a->size()-1);\n    a->values.pop_back();\n    ++a->version;\n    return item;\n}",
+}
+
+/// 全要素を削除します。
+extern fn clear<T>(a: ValueArray<T>) -> Unit {
+    code: "void @{fn}(Obj<@{ValueArray<T>}> a, Loc) {\n    decltype(a->values) removed;\n    a->values.swap(removed);\n    ++a->version;\n}",
+}
+
+/// 各要素をコピーした配列を作ります。
+extern fn __copy__<T>(a: ValueArray<T>) -> ValueArray<T> {
+    code: "Obj<@{ValueArray<T>}> @{fn}(Obj<@{ValueArray<T>}> a, Loc loc) {\n    auto result = make_obj<@{ValueArray<T>}>(@{ValueArray<T>}{});\n    rusk_value_array_copy(*result, *a, @{owned_call __copy__(T)->T}, loc);\n    return result;\n}",
+}
+
+/// 配列の共有を保ち、要素をコピーして更新します。
+extern fn __assign__<T>(a: ValueArray<T>, b: ValueArray<T>) -> Unit {
+    code: "void @{fn}(Obj<@{ValueArray<T>}> a, Obj<@{ValueArray<T>}> b, Loc loc) {\n    auto snapshot = @{boxed_call __copy__(ValueArray<T>)->ValueArray<T>}(b, loc);\n    auto next = snapshot->values;\n    a->values.swap(next);\n    ++a->version;\n}",
+}
+
+/// 値をコピーして返す走査状態です。
+extern type<T> ValueArrayIter {
+    depends: "__runtime_extended_sequences__",
+    cpp_name: "RuskLinearIter<@{ValueArray<T>}>",
+    representation: "iterator<T>",
+    retains: "owner:ValueArray<T>",
+}
+
+extern fn __iter__<T>(a: ValueArray<T>) -> ValueArrayIter<T> {
+    effects: "read_fresh",
+    aliases: "return.owner=0",
+    code: "Obj<@{ValueArrayIter<T>}> @{fn}(Obj<@{ValueArray<T>}> a, Loc) { return make_obj<@{ValueArrayIter<T>}>(@{ValueArrayIter<T>}(a)); }",
+}
+
+extern fn __iter_has_next__<T>(it: ValueArrayIter<T>) -> Bool {
+    code: "Obj<bool> @{fn}(Obj<@{ValueArrayIter<T>}> it, Loc loc) { rusk_guard_iter(it, loc); return make_obj<bool>(it->index < it->owner->size()); }",
+}
+
+extern fn __iter_next__<T>(it: ValueArrayIter<T>) -> T {
+    return_abi: "object",
+    code: "Obj<@{T}> @{fn}(Obj<@{ValueArrayIter<T>}> it, Loc loc) {\n    rusk_guard_iter(it, loc);\n    if (it->index >= it->owner->size()) fail(loc, \"iterator exhausted\");\n    auto item = it->owner->boxed_at(it->index++);\n    auto result = rusk_value_array_copy_item<@{ValueArray<T>}>(item, @{owned_call __copy__(T)->T}, loc);\n    rusk_guard_iter(it, loc);\n    return result;\n}",
+}

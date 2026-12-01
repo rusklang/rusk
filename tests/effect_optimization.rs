@@ -23,6 +23,53 @@ fn equivalent(source: &str, expected: &str) {
     assert_eq!(fast.stdout, plain.stdout);
     assert_eq!(fast.stderr, plain.stderr);
 }
+
+#[test]
+fn compact_forward_ranges_snapshot_bounds_and_keep_each_iteration_binding() {
+    let case = Case::new(
+        r#"
+fn mark(log:Vec<Int>, value:Int)->Int {
+    log.push_back(copy(value));
+    return value;
+}
+let log:Vec<Int>:=[];
+let saved:Vec<Int>:=[];
+let start:=0;
+let end:=4;
+outer: for i in mark(log,start)..{start=1;mark(log,end)} {
+    end=0;
+    if i==2 { continue outer; }
+    saved.push_back(i);
+    i+=10;
+} else { wt 80; }
+for i in 9223372036854775806..9223372036854775807 { wt i; }
+for i in -9223372036854775808..-9223372036854775808 { wt i; } else { wt 81; }
+for i in 7..9 { wt i; break; } else { wt 82; }
+wt log;
+wt saved;
+"#,
+    );
+    let reference = case.run_with_options("", &["--no-opt"]);
+    let compact = case.run_with_options("", &["--compact"]);
+    assert!(reference.status.success() && compact.status.success());
+    assert_eq!(compact.stdout, reference.stdout);
+    assert_eq!(compact.stderr, reference.stderr);
+    assert_eq!(
+        compact.stdout,
+        b"80\n9223372036854775806\n81\n7\n0 4\n11 13\n"
+    );
+    if std::env::var_os("RUSK_TEST_NO_OPT").is_none() {
+        let cpp = generated_code(&case);
+        assert!(!cpp.contains("struct Rg{"));
+        assert!(!cpp.contains("struct RgI{"));
+    }
+
+    let named = Case::new("let range:=2..4;for i in range{wt i;}for i in reversed(range){wt i;}");
+    let result = named.run_with_options("", &["--compact"]);
+    assert!(result.status.success());
+    assert_eq!(result.stdout, b"2\n3\n3\n2\n");
+}
+
 fn signature<'a>(cpp: &'a str, name: &str) -> &'a str {
     let lines: Vec<_> = cpp.lines().collect();
     let index = lines
@@ -244,8 +291,7 @@ let a:=[3];let old:=a[0];let alias:=old;a[0]:=7;wt alias,a;
 
 #[test]
 fn mutable_inline_scalars_keep_alias_updates_and_promote_on_return() {
-    equivalent(
-        r#"
+    let source = r#"
 fn total(n:Int)->Int{
  let value:=0;let alias:=value;
  for i in 0..n{alias+=i;}return value;
@@ -259,8 +305,23 @@ let x:=1;let alias:=x;x:=2;alias=3;wt x,alias;
 let captured:=1;let read:=()=>captured;captured+=1;wt read();
 let stored:=1;let values:=[stored];stored+=2;wt values;
 let numbers:=[1,2];for x in numbers{x+=10;}wt numbers;
-"#,
-        "99 99 No z\n3 5\n2 3\n2\n3\n11 12\n",
+fn change_then_read(observed:Int, changed:Int)->Int {
+    changed+=1;
+    return observed+0;
+}
+let shared:=10;let observed:=shared;let changed:=observed;
+wt change_then_read(observed,changed),shared;
+"#;
+    let expected = "99 99 No z\n3 5\n2 3\n2\n3\n11 12\n11 11\n";
+    equivalent(source, expected);
+    let compact = Case::new(source);
+    let output = compact.run_with_options("", &["--compact"]);
+    assert!(output.status.success());
+    assert_eq!(output.stdout, expected.as_bytes());
+    let cpp = generated_code(&compact);
+    assert!(
+        !cpp.lines()
+            .any(|line| { line.starts_with("[[maybe_unused]]Sc<") && line.contains(">&") })
     );
     let case =
         Case::new("fn sum()->Int{let total:=0;for i in 0..10{total+=i;}return total;}wt sum();");
@@ -279,7 +340,7 @@ let numbers:=[1,2];for x in numbers{x+=10;}wt numbers;
         })
         .unwrap();
     let returned = body
-        .split("Obj<std::int64_t> rusk_return=")
+        .split("std::int64_t rusk_return=*")
         .nth(1)
         .unwrap()
         .split(';')
@@ -289,6 +350,55 @@ let numbers:=[1,2];for x in numbers{x+=10;}wt numbers;
         cpp.contains(&format!("RuskInlineScalar<std::int64_t>& {returned}=")),
         "{cpp}"
     );
+}
+
+#[test]
+fn scalar_value_returns_follow_recursive_calls_and_preserve_published_aliases() {
+    let source = r#"
+type Mint = ModInt<17>;
+fn even(n: Int) -> Mint {
+    if n <= 0 { return ModInt::<17>(1); }
+    let previous := odd(n - 1);
+    return previous + ModInt::<17>(2);
+}
+fn odd(n: Int) -> Mint {
+    if n <= 0 { return ModInt::<17>(1); }
+    return even(n - 1);
+}
+fn publish(out: Vec<Int>) -> Int {
+    let value := 4;
+    out.push_back(value);
+    return value;
+}
+fn choose(out: Vec<Int>, use_alias: Bool) -> Int {
+    if use_alias { return publish(out); }
+    return 1;
+}
+fn share(out: Vec<Int>) -> Int {
+    let value := out[0];
+    return value;
+}
+let current := even(4);
+let alias := current;
+current += 1;
+let out: Vec<Int> := [];
+let saved := choose(out, true);
+saved += 3;
+let shared := share(out);
+shared += 2;
+wt current, alias, out[0], choose(out, false);
+"#;
+    equivalent(source, "6 6 9 1\n");
+    let case = Case::new(source);
+    assert!(case.compile().status.success());
+    let cpp = generated_code(&case);
+    for name in ["even", "odd"] {
+        assert!(signature(&cpp, name).contains("RuskModInt<17> rusk_value_return_"));
+    }
+    for name in ["publish", "choose", "share"] {
+        assert!(signature(&cpp, name).contains("Obj<std::int64_t>"));
+        assert!(!signature(&cpp, name).contains("rusk_value_return_"));
+    }
 }
 
 #[test]
@@ -472,8 +582,383 @@ let a:=[1];for x in a{wt use_value(x);}"#,
         );
         let cpp = generated_code(&case);
         let main = cpp.split_once("int main() {").unwrap().1;
-        assert!(!main.contains("const Obj<std::int64_t>& rusk_v"), "{main}");
+        let getter = main
+            .lines()
+            .find(|line| line.contains("iterator exhausted"))
+            .unwrap();
+        assert!(getter.starts_with("Obj<std::int64_t> "), "{getter}");
     }
+}
+
+#[test]
+fn local_shared_copies_borrow_stable_slots_and_preserve_rebinding() {
+    let source = r#"
+struct BorrowCounter { value:Int; }
+fn increment(counter:BorrowCounter, delta:Int)->Int{
+    let alias:=counter;
+    alias.value+=delta;
+    return counter.value+0;
+}
+let owner:=BorrowCounter{value:1};
+let saved:=owner;
+wt increment(owner,{owner:=BorrowCounter{value:90};2}),owner.value,saved.value;
+let first:=owner;
+let second:=first;
+first:=BorrowCounter{value:7};
+second.value=100;
+wt first.value,second.value,owner.value;
+let escaped := { let local:=BorrowCounter{value:11}; let alias:=local; alias };
+wt escaped.value;
+"#;
+    let expected = "3 90 3\n7 100 100\n11\n";
+    equivalent(source, expected);
+    let compact = Case::new(source).run_with_options("", &["--compact"]);
+    assert!(
+        compact.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compact.stderr)
+    );
+    assert_eq!(compact.stdout, expected.as_bytes());
+
+    let case = Case::new(
+        "struct BorrowCounter{value:Int;}fn get(c:BorrowCounter)->Int{return c.value+1;}wt get(BorrowCounter{value:2});",
+    );
+    assert!(case.compile().status.success());
+    let fast = generated_code(&case);
+    let borrowed = fast
+        .lines()
+        .find(|line| {
+            line.starts_with("[[maybe_unused]] const Obj<RuskRecord")
+                && line
+                    .split_once('=')
+                    .is_some_and(|(_, src)| src.starts_with("rusk_v"))
+        })
+        .expect("an owning record slot should back a local C++ reference");
+    let id = borrowed
+        .split_once("& ")
+        .unwrap()
+        .1
+        .split_once('=')
+        .unwrap()
+        .0;
+    assert!(!fast.contains(&format!("{id}.reset()")));
+    assert!(case.compile_with_options(&["--no-opt"]).status.success());
+    assert!(!generated_code(&case).contains(borrowed));
+    assert!(case.compile_with_options(&["--compact"]).status.success());
+    assert!(!generated_code(&case).lines().any(|line| {
+        let line = line.strip_prefix("[[maybe_unused]]").unwrap_or(line);
+        line.strip_prefix("const O<R")
+            .or_else(|| line.strip_prefix("C<R"))
+            .and_then(|binding| binding.split_once('='))
+            .and_then(|(_, source)| source.strip_prefix('v')?.strip_suffix(';'))
+            .is_some_and(|slot| slot.bytes().all(|b| b.is_ascii_alphanumeric()))
+    }));
+}
+
+#[test]
+fn local_shared_copies_preserve_reference_counts_visible_to_extern() {
+    let source = r#"
+extern fn count_refs(x:Int)->Int{
+    cpp_name:"count_refs",
+    code:"Obj<std::int64_t> count_refs(Obj<std::int64_t> x,Loc){return make_obj<std::int64_t>(x.use_count());}",
+}
+let value:=copy(1);
+let alias:=value;
+wt count_refs(alias);
+struct Pair { a:Int; b:Int; }
+let pair := Pair { a:1, b:2 };
+pair = Pair { a:7, b:8 };
+wt pair.a;
+"#;
+    equivalent(source, "4\n7\n");
+    let case = Case::new(source);
+    let compact = case.run_with_options("", &["--compact"]);
+    assert!(compact.status.success());
+    assert_eq!(compact.stdout, b"4\n7\n");
+    assert!(case.compile().status.success());
+    let cpp = generated_code(&case);
+    assert!(!cpp.contains("store_into"), "{cpp}");
+}
+
+#[test]
+fn record_pointer_copies_keep_field_snapshots_and_parameter_rebinding() {
+    let source = r#"
+struct Entry { value: ModInt998244353; }
+fn increment(entry: Entry) {
+    entry.value += ModInt998244353(1);
+}
+fn replace(entry: Entry) -> Entry {
+    entry := Entry { value: ModInt998244353(8) };
+    return entry;
+}
+fn next(entry: Entry, delta: ModInt998244353) -> ModInt998244353 {
+    return entry.value + delta;
+}
+fn wrap(value: ModInt998244353) -> Entry {
+    return Entry { value: value };
+}
+fn replace_value(entry: Entry) -> ModInt998244353 {
+    entry.value := ModInt998244353(9);
+    return entry.value;
+}
+let entry := wrap(ModInt998244353(2));
+increment(entry);
+let alternative := replace(entry);
+wt entry.value.value(), next(entry, alternative.value).value();
+wt next(entry, replace_value(entry)).value(), entry.value.value();
+wt (entry.value + { entry.value := ModInt998244353(40); ModInt998244353(1) }).value();
+let previous := entry.value;
+entry = alternative;
+wt entry.value.value(), previous.value();
+increment(entry);
+wt entry.value.value(), alternative.value.value();
+"#;
+    equivalent(source, "3 11\n18 9\n10\n8 40\n9 8\n");
+
+    let case = Case::new(source);
+    assert!(case.compile().status.success());
+    let cpp = generated_code(&case);
+    let function = |name: &str| {
+        cpp.split("// Rusk function ")
+            .find(|body| body.lines().next().is_some_and(|line| line.ends_with(name)))
+            .unwrap()
+    };
+    let increment = function(": increment");
+    let binding = increment
+        .lines()
+        .find(|line| line.contains("const Obj<RuskRecord") && line.ends_with("=rusk_p0;"))
+        .unwrap()
+        .split_once("& ")
+        .unwrap()
+        .1
+        .strip_suffix("=rusk_p0;")
+        .unwrap();
+    assert!(increment.lines().any(|line| {
+        line.contains("const Obj<RuskRecord") && line.ends_with(&format!("={binding};"))
+    }));
+    assert!(
+        function(": replace")
+            .lines()
+            .any(|line| { line.starts_with("Obj<RuskRecord") && line.ends_with("=rusk_p0;") })
+    );
+    let next = function(": next");
+    assert!(next.lines().any(|line| {
+        line.contains("const Obj<RuskModInt<998244353>>&") && line.ends_with("->field_0;")
+    }));
+    assert!(function(": wrap").contains("rusk_return=std::move("));
+    assert!(cpp.contains("Obj<RuskModInt<998244353>> replacement_0;"));
+}
+
+#[test]
+fn native_value_wrappers_keep_temporaries_inline_and_preserve_shared_arguments() {
+    let source = r#"
+type Mint = ModInt<17>;
+fn reverse_sub(a: Mint, b: Mint) -> Mint {
+    let left := a;
+    return b - left;
+}
+fn subtract(a: Int, b: Int) -> Int { return b - a; }
+fn change(a: Mint, b: Mint) -> Mint {
+    a += b;
+    return a;
+}
+fn identity(a: Mint) -> Mint { return a; }
+let a := ModInt::<17>(4);
+let m := (reverse_sub(a, { a := ModInt::<17>(10); ModInt::<17>(8) })
+    * ModInt::<17>(3) + 2).value();
+wt m, subtract(2, 6), a.value();
+let held := identity(a);
+let updated := change(a, ModInt::<17>(5));
+wt held.value(), updated.value();
+"#;
+    equivalent(source, "14 4 10\n15 15\n");
+
+    let case = Case::new(source);
+    assert!(case.compile().status.success());
+    let cpp = generated_code(&case);
+    let main = cpp.split_once("int main() {").unwrap().1;
+    assert!(
+        main.lines()
+            .any(|line| { line.contains("=RuskTemporary<RuskModInt<17>>(RuskModInt<17>::sub(") })
+    );
+    assert!(
+        main.lines()
+            .any(|line| { line.contains("=RuskTemporary<std::int64_t>(checked_int(") })
+    );
+    assert!(case.compile_with_options(&["--no-opt"]).status.success());
+    assert!(!generated_code(&case).contains("=RuskTemporary<RuskModInt<17>>("));
+}
+
+#[test]
+fn forwarded_native_value_keeps_the_original_diagnostic_location() {
+    let case = Case::new(
+        "fn divide(a:Int,b:Int)->Int { return a / b; }\nfn forward(a:Int,b:Int)->Int { return divide(a,b); }\nwt forward(4,0);",
+    );
+    let fast = case.run("");
+    let plain = case.run_with_options("", &["--no-opt"]);
+    assert_eq!(fast.status.code(), Some(1));
+    assert_eq!(fast.status.code(), plain.status.code());
+    assert_eq!(fast.stderr, plain.stderr);
+    assert!(String::from_utf8_lossy(&fast.stderr).contains("division by zero"));
+}
+
+#[test]
+fn scalar_checks_comparisons_and_hash_policies_use_value_expressions() {
+    let source = r#"
+fn before(a:(Int,Int),b:(Int,Int))->Bool { return a[0] < b[0]; }
+let queue := PriorityQueue([(4,1),(1,3)],before);
+let dict := Dict::<Int,Int>();
+dict.set(7,8);
+let found := dict.get(7)??0;
+assert(found==8);
+wt queue.pop()[0],found;
+"#;
+    equivalent(source, "1 8\n");
+    let case = Case::new(source);
+    assert!(case.compile().status.success());
+    let cpp = generated_code(&case);
+    assert!(
+        cpp.lines()
+            .any(|line| line.contains("RuskTemporary<bool>") && line.contains("->field_0) < *("))
+    );
+    assert!(cpp.lines().any(|line| line.contains("rusk_value_ref_")
+        && line.contains("return static_cast<std::int64_t>(std::hash")));
+    assert!(
+        cpp.lines()
+            .any(|line| line.contains("? void() : fail(") && line.contains("assertion failed"))
+    );
+}
+
+#[test]
+fn derived_assignment_preserves_shared_fields_and_unboxes_private_results() {
+    let source = r#"
+struct Pair { a:Int; b:Int; }
+fn fresh(n:Int)->Pair { return Pair { a:n+1, b:n+2 }; }
+fn shared(n:Int)->Pair { return Pair { a:n, b:n }; }
+fn internally_shared(n:Int)->Pair {
+    let field := n+1;
+    return Pair { a:field, b:field };
+}
+fn replace_and_read(target:Pair, previous:Int) {
+    target = Pair { a:5, b:6 };
+    wt previous,target.a;
+}
+let target := Pair { a:0, b:0 };
+let previous := target.a;
+target = fresh(3);
+wt target.a,target.b,previous;
+let n := 8;
+target = shared(n);
+target.a = 9;
+wt target.a,target.b,n;
+target = internally_shared(7);
+target.a = 10;
+wt target.a,target.b;
+let shared_fields := Pair { a:target.b, b:target.a };
+let old_a := target.a;
+target = shared_fields;
+target.b = 30;
+wt target.a,target.b,shared_fields.a,shared_fields.b,old_a;
+let old_b := target.b;
+target = target;
+target.b = 40;
+wt target.a,target.b,old_b;
+replace_and_read(target,target.a);
+"#;
+    equivalent(source, "4 5 0\n9 8 8\n10 8\n8 30 8 10 10\n8 40 30\n8 5\n");
+    let case = Case::new(source);
+    assert!(case.compile().status.success());
+    let cpp = generated_code(&case);
+    let main = cpp.split_once("int main() {").unwrap().1;
+    let (boxed, direct): (Vec<_>, Vec<_>) = main
+        .lines()
+        .filter(|line| line.contains(".store_into("))
+        .partition(|line| line.contains("::load("));
+    assert_eq!(direct.len(), 1, "{main}");
+    assert_eq!(boxed.len(), 4, "{main}");
+    assert!(cpp.contains(".use_count()!=1"));
+}
+
+#[test]
+fn private_record_accumulation_carries_values_across_rebinding() {
+    let source = r#"
+struct State { total:Int; odd:Bool; }
+fn step(state:State, add:Int)->State {
+    return State { total:state.total+add, odd:state.odd!=true };
+}
+fn accumulate(initial:State)->State {
+    let current := copy(initial);
+    for i in 1..6 { current := step(current,i); }
+    return current;
+}
+fn shared(initial:State)->State {
+    let current := copy(initial);
+    let alias := current;
+    alias.total = 20;
+    return step(current,1);
+}
+let start := State { total:1, odd:false };
+let a := accumulate(start);
+let b := shared(start);
+wt a.total,a.odd,b.total,b.odd,start.total,start.odd;
+"#;
+    equivalent(source, "16 Yes 21 Yes 1 No\n");
+    let case = Case::new(source);
+    assert!(case.compile().status.success());
+    let cpp = generated_code(&case);
+    let body = cpp
+        .split("// Rusk function ")
+        .find(|body| {
+            body.lines()
+                .next()
+                .is_some_and(|line| line.ends_with(": accumulate"))
+        })
+        .unwrap();
+    assert!(body.contains("RuskValue_RuskRecord"), "{body}");
+    assert!(body.contains("=rusk_value_record_"), "{body}");
+    assert_eq!(body.matches(".fields()").count(), 1, "{body}");
+}
+
+#[test]
+fn inline_arguments_borrow_through_recursion_without_splitting_mutable_aliases() {
+    let source = r#"
+fn sum(n:Int,x:Int)->Int {
+    if n==0 { return x+0; }
+    let next := x+2;
+    return x+sum(n-1,next);
+}
+fn change_then_read(observed:Int, changed:Int)->Int {
+    changed += 1;
+    return observed+0;
+}
+fn hold(x:Int)->(Int,Int) { return (x,x); }
+fn keep_and_update(kept:Int, changed:Int)->Int { changed += 1; return kept; }
+let x := 4;
+let held := hold(2+x);
+wt sum(3,1+x), change_then_read(x,x), x, held;
+let y := 8;
+let same := keep_and_update(y,y);
+wt same,y;
+y = 11;
+wt same,y;
+"#;
+    equivalent(source, "32 5 5 6 6\n9 9\n11 11\n");
+    let case = Case::new(source);
+    assert!(case.compile().status.success());
+    let cpp = generated_code(&case);
+    let body = cpp
+        .split("// Rusk function ")
+        .find(|body| {
+            body.lines()
+                .next()
+                .is_some_and(|line| line.ends_with(": sum"))
+        })
+        .unwrap();
+    assert!(
+        body.lines()
+            .any(|line| line.matches(".borrow_obj()").count() == 2),
+        "{body}"
+    );
 }
 
 #[test]

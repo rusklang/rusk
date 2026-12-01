@@ -1,21 +1,35 @@
 //! Closed fresh scalar aliases share inline storage; element aliases borrow one
 //! owning Obj. Fresh groups stay in generated scalar operations, with mutation
-//! and return promotion. Owned groups stay readonly and may also be passed to
-//! ordinary functions with an inferred borrowed parameter. Foreign calls,
+//! and return promotion. Inferred non-escaping arguments can also borrow them.
+//! Owned groups stay readonly. Foreign calls,
 //! member storage and rebinding keep ordinary ownership. Stable borrowed scalar
 //! parameters can also back local aliases across blocks for the whole call.
-use super::{FunctionInfo, intrinsics};
+use super::{FunctionInfo, intrinsics, value_returns};
 use crate::{
     analysis::effects::Effect,
-    ir::hir::{Place, Rvalue, ValueId},
+    ir::hir::{Place, Rvalue, Type, ValueId},
     ir::lir::{Function, Operation, ProgramFunction, Terminator},
 };
 use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Copy)]
 enum Source<'a> {
-    Fresh,
+    Fresh {
+        borrow_arguments: bool,
+        values: &'a value_returns::Plan<'a>,
+    },
     Element,
     Parameter(&'a BTreeSet<ValueId>),
+}
+impl Source<'_> {
+    fn supports(self, ty: &Type) -> bool {
+        match self {
+            Self::Fresh {
+                borrow_arguments: true,
+                ..
+            } => ty.leaf(),
+            _ => ty.scalar_value(),
+        }
+    }
 }
 fn root(parents: &BTreeMap<ValueId, ValueId>, id: &ValueId) -> ValueId {
     let mut id = id.clone();
@@ -32,8 +46,19 @@ pub(super) fn plan(
     kinds: &BTreeMap<String, crate::ir::hir::Type>,
     functions: &[FunctionInfo],
     summaries: &[ProgramFunction],
+    values: &value_returns::Plan<'_>,
+    borrow_arguments: bool,
 ) -> BTreeMap<ValueId, ValueId> {
-    groups(body, kinds, functions, summaries, Source::Fresh)
+    groups(
+        body,
+        kinds,
+        functions,
+        summaries,
+        Source::Fresh {
+            borrow_arguments,
+            values,
+        },
+    )
 }
 pub(super) fn owned_plan(
     body: &Function,
@@ -80,7 +105,8 @@ fn groups(
     summaries: &[ProgramFunction],
     source: Source<'_>,
 ) -> BTreeMap<ValueId, ValueId> {
-    let readonly = !matches!(source, Source::Fresh);
+    let readonly = !matches!(source, Source::Fresh { .. });
+    let scalar = |ty: &str| ty != "Unit" && kinds.get(ty).is_some_and(|ty| source.supports(ty));
     let mut parents = BTreeMap::new();
     let mut origins = BTreeSet::new();
     let mut aliases = BTreeSet::new();
@@ -92,10 +118,7 @@ fn groups(
         }
     }
     for slot in &body.slots {
-        if kinds
-            .get(&slot.ty)
-            .is_some_and(crate::ir::hir::Type::scalar_value)
-        {
+        if scalar(&slot.ty) {
             parents.insert(slot.id.clone(), slot.id.clone());
         }
     }
@@ -105,21 +128,11 @@ fn groups(
                 Operation::Declare {
                     result,
                     initial: Some(value),
-                } if kinds
-                    .get(&result.ty)
-                    .is_some_and(crate::ir::hir::Type::scalar_value) =>
-                {
-                    Some((result, value))
-                }
+                } if scalar(&result.ty) => Some((result, value)),
                 Operation::Object {
                     result,
                     expression: Rvalue::Share(value),
-                } if kinds
-                    .get(&result.ty)
-                    .is_some_and(crate::ir::hir::Type::scalar_value) =>
-                {
-                    Some((result, value))
-                }
+                } if scalar(&result.ty) => Some((result, value)),
                 _ => None,
             };
             if let Some((result, value)) = pair {
@@ -138,23 +151,17 @@ fn groups(
                 | Operation::Object {
                     result,
                     expression: Rvalue::BoolCopy(_) | Rvalue::VariantTest { .. },
-                } if !readonly
-                    && kinds
-                        .get(&result.ty)
-                        .is_some_and(crate::ir::hir::Type::scalar_value) =>
-                {
+                } if !readonly && scalar(&result.ty) => {
                     origins.insert(result.id.clone());
                 }
                 Operation::Call(call)
-                    if kinds
-                        .get(&call.result.ty)
-                        .is_some_and(crate::ir::hir::Type::scalar_value)
+                    if scalar(&call.result.ty)
                         && (match source {
                             Source::Element => {
-                                intrinsics::lower_owned(call, &functions[call.function]).is_some()
+                                intrinsics::owned(&functions[call.function]).is_some()
                             }
-                            Source::Fresh => {
-                                intrinsics::lower(call, &functions[call.function]).is_some()
+                            Source::Fresh { values, .. } => {
+                                values.scalar_call(call, &functions[call.function])
                             }
                             Source::Parameter(_) => false,
                         }) =>
@@ -194,12 +201,20 @@ fn groups(
         for op in &block.instructions {
             match op {
                 Operation::Call(call) => {
-                    let lowered = intrinsics::lower(call, &functions[call.function]).is_some();
+                    let lowered = intrinsics::scalar(&functions[call.function]).is_some();
                     for (index, arg) in call.args.iter().enumerate() {
-                        let effect = &summaries[call.function].effects.parameters[index];
-                        if (!lowered
-                            && !(readonly
-                                && super::borrows_parameter(&summaries[call.function], index)))
+                        let callee = &summaries[call.function];
+                        let effect = &callee.effects.parameters[index];
+                        let borrowed = match source {
+                            Source::Fresh {
+                                borrow_arguments, ..
+                            } => borrow_arguments && super::borrows_inline_argument(callee, index),
+                            _ => super::borrows_parameter(callee, index),
+                        };
+                        if !readonly && borrowed {
+                            continue;
+                        }
+                        if (!lowered && !borrowed)
                             || (effect.write != Effect::No
                                 && (readonly
                                     || functions[call.function]

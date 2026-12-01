@@ -163,6 +163,7 @@ pub(crate) enum Scalar {
     Bool,
     Char,
     Unit,
+    Trivial,
 }
 
 #[derive(Clone, Debug)]

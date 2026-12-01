@@ -335,6 +335,17 @@ rrep i, low, high, high { wt i; }
 rep i, high-1, high, high { wt i; }
 rrep i, low, low+1, high { wt i; }
 ''', b'', b'-9223372036854775808 -1 9223372036854775806\n9223372036854775806\n-1\n-9223372036854775808\n9223372036854775806\n-9223372036854775808\n'),
+    ('''fn sum(a:Int,b:Int)->Int{return a+b;}
+fn mapping(action:Int,value:Int,length:Int)->Int{return value+action*length;}
+let tree:=LazySegTree(ValueArray([1,2,3,4]),0,0,sum,mapping,sum);
+tree.apply_range(0,4,2);
+tree.set(1,0);
+tree.apply_range(2,4,-3);
+let saved:=tree.get(2);
+wt tree.prod(1,4),saved;
+tree.set(2,9);
+wt tree.get(2),saved;
+''', b'', b'5 2\n9 2\n'),
 ]
 
 def main():

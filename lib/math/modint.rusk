@@ -4,6 +4,7 @@
 extern type<M: Int> ModInt {
     depends: "__runtime_modint__",
     cpp_name: "RuskModInt<@{M}>",
+    representation: "trivial",
 }
 
 /// 法998244353の剰余整数です。
@@ -34,18 +35,21 @@ fn ModInt1000000007() -> ModInt1000000007 {
 
 /// 整数を0以上M未満の代表値に正規化します。
 extern fn ModInt<M: Int>(value: Int) -> ModInt<M> {
+    lower: "@{ModInt<M>}::from(*$0, $loc)",
     code: "Obj<@{ModInt<M>}> @{fn}(Obj<std::int64_t> value, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(*value, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 0を作ります。
 extern fn ModInt<M: Int>() -> ModInt<M> {
+    lower: "@{ModInt<M>}::from(0, $loc)",
     code: "Obj<@{ModInt<M>}> @{fn}(Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(0, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 0以上M未満の代表値を返します。
 extern fn value<M: Int>(x: ModInt<M>) -> Int {
+    lower: "(*$0).value",
     code: "Obj<std::int64_t> @{fn}(Obj<@{ModInt<M>}> x, Loc) { return make_obj<std::int64_t>(x->value); }",
     effects: "read_fresh",
 }
@@ -56,78 +60,92 @@ fn __unwrap__<M: Int>(x: ModInt<M>) -> Int {
 
 /// 独立した剰余整数を返します。
 extern fn __copy__<M: Int>(x: ModInt<M>) -> ModInt<M> {
+    lower: "*$0",
     code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> x, Loc) { return make_obj<@{ModInt<M>}>(*x); }",
     effects: "read_fresh",
 }
 
 /// 同じ法の値を代入します。
 extern fn __assign__<M: Int>(a: ModInt<M>, b: ModInt<M>) {
+    lower: "*$0 = *$1",
+    operation: "assign",
     code: "void @{fn}(Obj<@{ModInt<M>}> a, Obj<@{ModInt<M>}> b, Loc) { *a = *b; }",
     effects: "write_first",
 }
 
 /// 法Mで和を返します。
 extern fn __add__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(static_cast<__int128>(a->value) + b->value, loc)); }",
+    lower: "@{ModInt<M>}::add((*$0).value, (*$1).value, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::add(a->value, b->value, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 法Mで和を返します。
 extern fn __add__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<std::int64_t> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(static_cast<__int128>(a->value) + *b, loc)); }",
+    lower: "@{ModInt<M>}::add((*$0).value, *$1, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<std::int64_t> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::add(a->value, *b, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 法Mで和を返します。
 extern fn __add__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<std::int64_t> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(static_cast<__int128>(*a) + b->value, loc)); }",
+    lower: "@{ModInt<M>}::add(*$0, (*$1).value, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<std::int64_t> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::add(*a, b->value, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 法Mで差を返します。
 extern fn __sub__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(static_cast<__int128>(a->value) - b->value, loc)); }",
+    lower: "@{ModInt<M>}::sub((*$0).value, (*$1).value, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::sub(a->value, b->value, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 法Mで差を返します。
 extern fn __sub__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<std::int64_t> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(static_cast<__int128>(a->value) - *b, loc)); }",
+    lower: "@{ModInt<M>}::sub((*$0).value, *$1, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<std::int64_t> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::sub(a->value, *b, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 法Mで差を返します。
 extern fn __sub__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<std::int64_t> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(static_cast<__int128>(*a) - b->value, loc)); }",
+    lower: "@{ModInt<M>}::sub(*$0, (*$1).value, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<std::int64_t> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::sub(*a, b->value, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 法Mで積を返します。
 extern fn __mul__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(static_cast<__int128>(a->value) * b->value, loc)); }",
+    lower: "@{ModInt<M>}::mul((*$0).value, (*$1).value, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::mul(a->value, b->value, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 法Mで積を返します。
 extern fn __mul__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<std::int64_t> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(static_cast<__int128>(a->value) * *b, loc)); }",
+    lower: "@{ModInt<M>}::mul((*$0).value, *$1, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> a, Obj<std::int64_t> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::mul(a->value, *b, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 法Mで積を返します。
 extern fn __mul__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<std::int64_t> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(static_cast<__int128>(*a) * b->value, loc)); }",
+    lower: "@{ModInt<M>}::mul(*$0, (*$1).value, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<std::int64_t> a, Obj<@{ModInt<M>}> b, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::mul(*a, b->value, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 加法逆元を返します。
 extern fn __neg__<M: Int>(x: ModInt<M>) -> ModInt<M> {
-    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> x, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::from(-static_cast<__int128>(x->value), loc)); }",
+    lower: "@{ModInt<M>}::sub(0, (*$0).value, $loc)",
+    code: "Obj<@{ModInt<M>}> @{fn}(Obj<@{ModInt<M>}> x, Loc loc) { return make_obj<@{ModInt<M>}>(@{ModInt<M>}::sub(0, x->value, loc)); }",
     effects: "checked_read_fresh",
 }
 
 /// 同じ法の値の等しさを判定します。
 extern fn __eq__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> Bool {
+    lower: "(*$0).value == (*$1).value",
     code: "Obj<bool> @{fn}(Obj<@{ModInt<M>}> a, Obj<@{ModInt<M>}> b, Loc) { return make_obj<bool>(a->value == b->value); }",
     effects: "read_fresh",
 }

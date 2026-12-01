@@ -11,7 +11,7 @@ fn compose(f: Affine, g: Affine) -> Affine {
     };
 }
 in n, q: Int;
-let functions: Vec<Affine> := [];
+let functions := ValueArray::<Affine>();
 for i in 0 .. n {
     in a, b: Int;
     functions.push_back(

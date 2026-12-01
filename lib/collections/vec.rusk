@@ -3,11 +3,13 @@
 // Ordinary generic extern declarations for vector types and operations.
 /// 要素を順番に保持する可変長配列です。
 extern type<T> Vec {
+    depends: "__runtime_basic_collections__",
     cpp_name: "RuskVec<{T}>",
     representation: "vector<T>",
 }
 /// 配列を共有して現在の走査位置を保持します。走査中の構造変更は実行時エラーです。
 extern type<T> Iter<Vec<T>> {
+    depends: "__runtime_basic_collections__",
     cpp_name: "RuskIter<{T}>",
     representation: "iterator<T>",
     retains: "owner:Vec<T>",

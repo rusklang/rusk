@@ -99,7 +99,7 @@ impl Compiler {
                 break;
             }
         }
-        Ok(())
+        self.prepare_record_assignment_effects()
     }
     pub(super) fn build_hir(&mut self) -> Result<crate::ir::hir::Program, String> {
         let types = self.ir_types();

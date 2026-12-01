@@ -23,3 +23,5 @@ printf '10 32\n' | /tmp/example
 [AtCoder の解答例一覧](atcoder/README.md)では、問題と解法を大会ごとに探せます。[ModInt を使う数え上げ DP](atcoder/awc/awc0209/awc0209_d.rusk)、[優先度キューを使う整列クエリ](atcoder/abc/abc217/abc217_e.rusk)、[LCA と Fenwick 木を使う木の距離](atcoder/abc/abc294/abc294_g.rusk)、[OrderedDict を使う区間の分割と統合](atcoder/typical90/typical90_ac.rusk)などがあります。
 
 [公開ケースによる検証](../verification/README.md)には、[Graph を使う最短路](../verification/aoj/grl_1_a_standard.test.rusk)や[Fenwick 木](../verification/library_checker/point_add_range_sum.test.rusk)の解答があります。
+
+Library Checker の Range Affine Range Sum では、`ModInt` と構造体を使う汎用 `LazySegTree` の性能を公式入力で測れます。 [解答例](library_checker/range_affine_range_sum.rusk) [測定手順](../docs/development/performance.md#測定する)

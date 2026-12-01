@@ -58,6 +58,7 @@ extern fn dimensions_read_body<T>() -> Vec<T> {
 // The derive role registers automatic operations; the function name is arbitrary.
 extern fn aggregate_copy_body<T>(value: T) -> T {
     derive: "record_copy",
+    move_copy: "true",
     code: "Obj<@{T}> @{fn}(const Obj<@{T}>& value,Loc loc){return make_obj<@{T}>(@{T}{@{fields T as F,I}@{boxed_call __copy__(F)->F}(value->field_@{index I},loc),@{end}});}",
 }
 
@@ -68,6 +69,7 @@ extern fn sum_copy_body<T>(value: T) -> T {
 
 extern fn aggregate_assign_body<T>(target: T, source: T) -> Unit {
     derive: "record_assign",
+    move_copy: "true",
     code: "void @{fn}(Obj<@{T}> target,Obj<@{T}> source,Loc loc){auto snapshot=@{rooted_call __copy__(T)->T}(source,loc);auto replacement=*snapshot;*target=std::move(replacement);}",
 }
 extern fn sum_assign_body<T>(target: T, source: T) -> Unit {

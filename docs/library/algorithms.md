@@ -192,6 +192,8 @@ wt seg.max_right(0, (sum: Int) => sum <= 4); // 2
 wt seg.min_left(4, (sum: Int) => sum <= 14); // 2
 ```
 
+初期配列に `ValueArray<Int>` を渡すと、整数値を直接格納する `IntSegTree` を作ります。`SegTree(ValueArray([1, 2, 3, 4]), 0, (a: Int, b: Int) => a + b)` と書けます。点更新・区間集計・境界探索の呼び方は共通です。
+
 | API | 内容 |
 |---|---|
 | `SegTree(values, identity, operation) -> SegTree<T,F>` | 初期配列からO(N)で構築 |

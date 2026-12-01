@@ -3,11 +3,13 @@
 // Types and hash policies use ordinary generic native type references.
 /// キーと値の組を保持する辞書です。格納時にキーをコピーします。
 extern type<K, V> Dict {
+    depends: "__runtime_hash_collections__",
     cpp_name: "RuskDict<{K},{V},@{value_call __hash_key__<K>(K)->Int},@{value_call __equal_key__<K>(K,K)->Bool}>",
     representation: "dict<K,V>",
 }
 /// 重複しないキーの集合です。格納時にキーをコピーします。
 extern type<K> Set {
+    depends: "__runtime_hash_collections__",
     cpp_name: "RuskSet<{K},@{value_call __hash_key__<K>(K)->Int},@{value_call __equal_key__<K>(K,K)->Bool}>",
     representation: "set<K>",
 }
@@ -167,6 +169,7 @@ extern fn values<K>(x: Set<K>) -> Vec<K> {
 // Iterator state and operations use the same generic extern path as Vec.
 /// 辞書を走査する状態です。各要素はキーのコピーと値の共有からなるタプルです。
 extern type<K, V> Iter<Dict<K, V>> {
+    depends: "__runtime_hash_collections__",
     cpp_name: "RuskHashIterator<{Dict<K,V>}>",
     representation: "iterator<Tuple<K,V>>",
     retains: "owner:Dict<K,V>",
@@ -206,6 +209,7 @@ extern fn __copy__<K, V>(it: Iter<Dict<K, V>>) -> Iter<Dict<K, V>> {
 
 /// 集合を走査する状態です。走査で得る各キーはコピーです。
 extern type<K> Iter<Set<K>> {
+    depends: "__runtime_hash_collections__",
     cpp_name: "RuskHashIterator<{Set<K>}>",
     representation: "iterator<K>",
     retains: "owner:Set<K>",

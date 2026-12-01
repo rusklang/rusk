@@ -2,6 +2,7 @@
 
 /// 条件が偽なら実行時エラーにします。
 extern fn assert(condition: Bool) {
+    lower: "(*$0 ? void() : fail($loc,\"assertion failed\"))",
     effects: "checked_read_fresh",
     cpp_name: "rusk_assert",
     code: "void rusk_assert(Obj<bool> condition, Loc loc) { if (!*condition) fail(loc,\"assertion failed\"); }",

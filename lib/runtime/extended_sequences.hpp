@@ -1,12 +1,83 @@
 #include <deque>
 #include <bit>
+#include <type_traits>
 struct RuskIntArray {
+    static constexpr bool packed = false; // Generic operations still call their resolved copier.
     using value_type=std::int64_t;
     std::vector<std::int64_t> values;
     std::uint64_t version=0;
     std::size_t size()const{return values.size();}
     std::int64_t at(std::size_t i)const{return values[i];}
+    Obj<std::int64_t> boxed_at(std::size_t i) const { return make_obj<std::int64_t>(values[i]); }
+    void append_boxed(Obj<std::int64_t> value) { values.push_back(*value); }
+    void replace_boxed(std::size_t i, Obj<std::int64_t> value) { values[i] = *value; }
 };
+template<class T> struct RuskValueArray {
+    static constexpr bool packed = false;
+    std::vector<Obj<T>> values;
+    std::uint64_t version = 0;
+    std::size_t size() const { return values.size(); }
+    Obj<T> boxed_at(std::size_t i) const { return values[i]; }
+    void append_boxed(Obj<T> value) { values.push_back(std::move(value)); }
+    void replace_boxed(std::size_t i, Obj<T> value) {
+        auto displaced = std::move(values[i]);
+        values[i] = std::move(value);
+        displaced.reset();
+    }
+};
+template<class T> struct RuskDirectArrayCodec {
+    using value_type = T;
+    static T load(const Obj<T>& value) { return *value; }
+    static Obj<T> box(T value) { return make_obj<T>(value); }
+};
+template<class T, class Codec> struct RuskPackedValueArray {
+    static constexpr bool packed = true;
+    using value_type = typename Codec::value_type;
+    using Slot = std::conditional_t<std::is_same_v<value_type, bool>, std::uint8_t, value_type>;
+    std::vector<Slot> values;
+    std::uint64_t version = 0;
+    std::size_t size() const { return values.size(); }
+    value_type at(std::size_t i) const { return static_cast<value_type>(values[i]); }
+    Obj<T> boxed_at(std::size_t i) const { return Codec::box(at(i)); }
+    void append_value(value_type value) { values.push_back(static_cast<Slot>(value)); }
+    void set_value(std::size_t i, value_type value) { values[i] = static_cast<Slot>(value); }
+    void append_boxed(const Obj<T>& value) { append_value(Codec::load(value)); }
+    void replace_boxed(std::size_t i, const Obj<T>& value) { set_value(i, Codec::load(value)); }
+};
+
+template<class Array, class T, class Copy>
+Obj<T> rusk_value_array_copy_item(const Obj<T>& item, Copy copy, Loc loc) {
+    if constexpr (Array::packed) return item;
+    else return copy(item, loc);
+}
+template<class Array, class T, class Copy>
+void rusk_value_array_append(Array& array, const Obj<T>& value, Copy copy, Loc loc) {
+    if constexpr (Array::packed) array.append_boxed(value);
+    else array.append_boxed(copy(value, loc));
+}
+template<class Array, class T, class Copy>
+void rusk_value_array_replace(Array& array, std::size_t index, const Obj<T>& value, Copy copy, Loc loc) {
+    if constexpr (Array::packed) array.replace_boxed(index, value);
+    else {
+        const auto version = array.version;
+        auto next = copy(value, loc);
+        if (array.version != version) fail(loc, "container changed during assignment");
+        array.replace_boxed(index, std::move(next));
+    }
+}
+template<class Array, class Copy>
+void rusk_value_array_copy(Array& target, const Array& source, Copy copy, Loc loc) {
+    if constexpr (Array::packed) target.values = source.values;
+    else {
+        const auto length = source.size();
+        const auto version = source.version;
+        target.values.reserve(length);
+        for (std::size_t i = 0; i < length; ++i) {
+            { auto item = source.boxed_at(i); target.append_boxed(copy(item, loc)); }
+            if (source.version != version) fail(loc, "container changed during copy");
+        }
+    }
+}
 struct RuskBitVec {
     using value_type=bool;
     std::vector<std::uint64_t> words;

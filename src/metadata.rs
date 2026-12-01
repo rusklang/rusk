@@ -43,22 +43,25 @@ pub(crate) fn cpp_constants() -> String {
     output
 }
 
-pub(crate) fn append_sources(output: &mut String, sources: &[SourceFile]) {
+pub(crate) fn append_sources(output: &mut String, sources: &[SourceFile], readable: bool) {
     for source in sources {
-        writeln!(
-            output,
-            "\n// Rusk source: {}",
-            serde_json::to_string(&source.name).unwrap()
-        )
-        .unwrap();
-        for line in source.text.lines() {
-            let line = line.replace('\r', "\\r").replace('\0', "\\0");
-            // C++ can splice a trailing backslash even through trailing whitespace.
-            let trimmed = line.trim_end();
-            if let Some(prefix) = trimmed.strip_suffix('\\') {
-                writeln!(output, "//| {prefix}\\x5c{}", &line[trimmed.len()..]).unwrap();
-            } else {
-                writeln!(output, "//| {line}").unwrap();
+        output.push('\n');
+        if readable {
+            writeln!(
+                output,
+                "// Rusk source: {}",
+                serde_json::to_string(&source.name).unwrap()
+            )
+            .unwrap();
+            for line in source.text.lines() {
+                let line = line.replace('\r', "\\r").replace('\0', "\\0");
+                // C++ can splice a trailing backslash even through trailing whitespace.
+                let trimmed = line.trim_end();
+                if let Some(prefix) = trimmed.strip_suffix('\\') {
+                    writeln!(output, "//| {prefix}\\x5c{}", &line[trimmed.len()..]).unwrap();
+                } else {
+                    writeln!(output, "//| {line}").unwrap();
+                }
             }
         }
         let exact = serde_json::json!({"name": source.name, "text": source.text});
@@ -79,6 +82,7 @@ mod tests {
                 name: "main\n.rusk".into(),
                 text: text.into(),
             }],
+            true,
         );
         assert!(output.contains("//| // comment */ \\x5c\n//| // padded \\x5c \t\n//| wt 1;\n"));
         for line in output.lines() {

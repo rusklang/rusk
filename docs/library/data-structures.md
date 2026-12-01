@@ -90,6 +90,10 @@ wt words.prod(0, 3); // abXef
 
 構築はO(n)、点更新・区間集計はO(log n)、コピーと保存領域はO(n)。文字列の連結などは要素の長さに応じた演算・コピーのコストが加わります。
 
+## 値配列を使うセグメント木
+
+`SegTree(ValueArray(values), identity, operation)` は、各ノードの集計値を値配列に格納する `ValueSegTree<T, F>` を構築します。整数配列には `IntSegTree<F>` も使えます。構築、`get`、`set`、`prod`、`max_right`、`min_left` は各要素型のコピー規則に従います。
+
 ## 遅延セグメント木
 
 `LazySegTree` は集計演算に加え、区間へ作用を適用する写像と作用の合成関数を受け取ります。次の例では区間加算と区間和を扱います。
@@ -108,6 +112,12 @@ wt seg.prod(0, 4); // 25
 seg.set(2, 0);
 wt seg.get(2), seg.prod(0, 4); // 0 17
 ```
+
+初期配列に `ValueArray<Int>` を渡し、集計値と作用がともに `Int` の場合は、`IntLazySegTree` を作ります。たとえば `LazySegTree(ValueArray([1, 2, 3, 4]), 0, 0, sum_op, add_mapping, add_composition)` と書きます。演算には各ノードから取り出した独立した整数値を渡します。
+
+一般の `ValueArray<S>` を渡す形式では、集計値、作用、遅延フラグを値配列に格納する `ValueLazySegTree<S, F, Op, Map, Compose>` を構築できます。集計値に `ModInt`、作用に小さな構造体を使う場合も、この形式で同じ区間操作を利用できます。
+
+演算・写像・合成に書き込みの効果がないと確認できる場合、整数版は内部の区間境界と添字を C++ の整数値として処理します。書き込みの可能性があるコールバックでは Rusk で定義した区間処理を使い、同じ評価順と共有を保ちます。
 
 | 呼び出し | 結果・内容 |
 |---|---|

@@ -1,8 +1,5 @@
 /// Intを連続格納する可変長配列です。要素の取得は共有ではなく値のコピーです。
-extern type IntArray {
-    depends: "__runtime_extended_sequences__",
-    cpp_name: "RuskIntArray",
-}
+type IntArray = ValueArray<Int>;
 
 /// 空の整数配列を作ります。
 extern fn IntArray() -> IntArray {
@@ -46,6 +43,7 @@ extern fn __assign__(a: IntArray, b: IntArray) -> Unit {
 
 /// 要素数を返します。
 extern fn len(a: IntArray) -> Int {
+    lower: "checked_int($0->size(),$loc)",
     depends: "__runtime_extended_sequences__",
     code: "Obj<std::int64_t> rusk_std_int_array_6(Obj<RuskIntArray> a,[[maybe_unused]] Loc loc){return make_obj<std::int64_t>(checked_int(a->size(),loc));}",
     cpp_name: "rusk_std_int_array_6",
@@ -62,6 +60,7 @@ extern fn is_empty(a: IntArray) -> Bool {
 
 /// 独立した値を取得します。添字式は読み取り専用で、更新にはsetまたは:=を使います。
 extern fn get(a: IntArray, i: Int) -> Int {
+    lower: "$0->values[checked_index($0->size(),*$1,$loc)]",
     depends: "__runtime_extended_sequences__",
     code: "Obj<std::int64_t> rusk_std_int_array_8(Obj<RuskIntArray> a,Obj<std::int64_t> i,[[maybe_unused]] Loc loc){return make_obj<std::int64_t>(a->values[checked_index(a->size(),*i,loc)]);}",
     cpp_name: "rusk_std_int_array_8",
@@ -70,6 +69,7 @@ extern fn get(a: IntArray, i: Int) -> Int {
 
 /// 独立した値を取得します。添字式は読み取り専用で、更新にはsetまたは:=を使います。
 extern fn __getitem__(a: IntArray, i: Int) -> readonly Int {
+    lower: "$0->values[checked_index($0->size(),*$1,$loc)]",
     depends: "__runtime_extended_sequences__",
     code: "Obj<std::int64_t> rusk_std_int_array_9(Obj<RuskIntArray> a,Obj<std::int64_t> i,[[maybe_unused]] Loc loc){return make_obj<std::int64_t>(a->values[checked_index(a->size(),*i,loc)]);}",
     cpp_name: "rusk_std_int_array_9",
@@ -78,6 +78,7 @@ extern fn __getitem__(a: IntArray, i: Int) -> readonly Int {
 
 /// 指定位置の値を置き換えます。負の添字も末尾から数えます。
 extern fn set(a: IntArray, i: Int, value: Int) -> Unit {
+    lower: "$0->values[checked_index($0->size(),*$1,$loc)] = *$2",
     depends: "__runtime_extended_sequences__",
     code: "void rusk_std_int_array_10(Obj<RuskIntArray> a,Obj<std::int64_t> i,Obj<std::int64_t> value,[[maybe_unused]] Loc loc){a->values[checked_index(a->size(),*i,loc)]=*value;}",
     cpp_name: "rusk_std_int_array_10",
@@ -185,7 +186,7 @@ extern type IntArrayIter {
     depends: "__runtime_extended_sequences__",
     cpp_name: "RuskLinearIter<RuskIntArray>",
     representation: "iterator<Int>",
-    retains: "owner:IntArray",
+    retains: "owner:ValueArray<Int>",
 }
 
 /// 所有元を共有する新しい走査状態を作ります。

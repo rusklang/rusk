@@ -90,6 +90,7 @@ impl Compiler {
             "lower_owned",
             "lower_borrowed",
             "lower_rooted",
+            "move_copy",
             "operation",
         ]
         .iter()
@@ -155,6 +156,34 @@ impl Compiler {
                         .is_some_and(|e| e == "write_first") =>
             {
                 true
+            }
+            Some(role @ ("packed_array_get" | "packed_array_set"))
+                if let Some(element) = params
+                    .first()
+                    .and_then(|ty| self.native_type_bindings.get(ty))
+                    .and_then(|binding| binding.packed_element.as_deref()) =>
+            {
+                use crate::backend::ArrayAccess;
+                let access = match role {
+                    "packed_array_get"
+                        if params.len() == 2
+                            && params[1] == "Int"
+                            && access_types::underlying(result) == element =>
+                    {
+                        ArrayAccess::Get
+                    }
+                    "packed_array_set"
+                        if params.len() == 3
+                            && params[1] == "Int"
+                            && access_types::underlying(&params[2]) == element
+                            && result == "Unit" =>
+                    {
+                        ArrayAccess::Set
+                    }
+                    _ => return Err(name.span.error("invalid packed array access signature")),
+                };
+                self.native_info_mut(index).array_access = Some(access);
+                false
             }
             Some(descriptor) if descriptor.starts_with("enum_") => {
                 self.register_enum_operation(index, name, descriptor, params, result, properties)?;

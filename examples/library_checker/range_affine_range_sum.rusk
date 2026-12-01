@@ -1,0 +1,58 @@
+// Problem: https://judge.yosupo.jp/problem/range_affine_range_sum
+// Source: https://github.com/yosupo06/library-checker-problems/tree/master/data_structure/range_affine_range_sum
+type Mint = ModInt998244353;
+
+struct Affine {
+    scale: Mint;
+    shift: Mint;
+}
+
+fn sum(left: Mint, right: Mint) -> Mint {
+    return left + right;
+}
+
+fn apply_affine(action: Affine, total: Mint, length: Int) -> Mint {
+    return action.scale * total + action.shift * ModInt998244353(length);
+}
+
+fn compose_affine(newer: Affine, older: Affine) -> Affine {
+    return Affine {
+        scale: newer.scale * older.scale,
+        shift: newer.scale * older.shift + newer.shift
+    };
+}
+
+in n, q: Int;
+let values := ValueArray::<Mint>();
+for i in 0 .. n {
+    in a: Int;
+    values.push_back(ModInt998244353(a));
+}
+let tree := LazySegTree(
+    values,
+    ModInt998244353(),
+    Affine {
+        scale: ModInt998244353(1),
+        shift: ModInt998244353()
+    },
+    sum,
+    apply_affine,
+    compose_affine
+);
+
+for i in 0 .. q {
+    in kind, l, r: Int;
+    if kind == 0 {
+        in b, c: Int;
+        tree.apply_range(
+            l,
+            r,
+            Affine {
+                scale: ModInt998244353(b),
+                shift: ModInt998244353(c)
+            }
+        );
+    } else {
+        wt tree.prod(l, r).value();
+    }
+}

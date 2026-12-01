@@ -44,6 +44,7 @@ fn compile(args: CompileArgs) -> Result<(), String> {
         file,
         output,
         no_opt,
+        compact,
         emit,
     } = args;
     if matches!(emit, EmitStage::Cst | EmitStage::Ast) {
@@ -67,10 +68,11 @@ fn compile(args: CompileArgs) -> Result<(), String> {
     let loaded = source::load(&file)?;
     let source = loaded.statements;
     let mut cpp = compiler::Compiler::with_optimization(!no_opt)
+        .with_compact_cpp(compact)
         .compile(&[stdlib::load()?, compiler::Source::user(source)], emit)?;
     if matches!(emit, backend::Emit::Cpp) {
         let mut header = metadata::cpp_header(!no_opt);
-        metadata::append_sources(&mut header, &loaded.sources);
+        metadata::append_sources(&mut header, &loaded.sources, !compact);
         header.push_str("\n// Generated C++\n");
         cpp.insert_str(0, &header);
     }

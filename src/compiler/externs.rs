@@ -12,6 +12,7 @@ pub(super) struct ExternalType {
     native: String,
     span: Span,
     representation: Option<crate::ir::hir::Type>,
+    packed_element: Option<String>,
     origin: Origin,
 }
 
@@ -106,10 +107,27 @@ impl Compiler {
         validate(
             name,
             properties,
-            &["cpp_name", "representation", "retains", "depends"],
+            &[
+                "cpp_name",
+                "representation",
+                "retains",
+                "depends",
+                "packed_element",
+            ],
         )?;
         self.register_native_resource_requirements(name, properties)?;
         let representation = type_metadata::parse_properties(name, properties, origin)?;
+        let packed_element = properties.get("packed_element").cloned();
+        if let Some(element) = &packed_element
+            && (origin != Origin::StandardLibrary
+                || parameters.len() != 1
+                || parameters[0].text != *element
+                || !matches!(&representation, Some(crate::ir::hir::Type::Vector(t)) if t == element))
+        {
+            return Err(name.span.error(
+                "packed storage requires a standard vector with one element type parameter",
+            ));
+        }
         let pattern = type_patterns::pattern(name, parameters);
         let mut bound = BTreeMap::new();
         generics::unify(&pattern, &pattern, parameters, &mut bound);
@@ -128,6 +146,7 @@ impl Compiler {
                 native: property(name, properties, "cpp_name")?,
                 span: name.span.clone(),
                 representation,
+                packed_element,
                 origin,
             },
         );
@@ -207,6 +226,7 @@ impl Compiler {
                 "operation",
                 "return_abi",
                 "derive",
+                "move_copy",
                 "implicit_call",
                 "depends",
             ],
@@ -384,6 +404,9 @@ impl Compiler {
                 || (hashing && parameters[0].text == "Int")
                 || properties.keys().any(|key| {
                     !matches!(key.as_str(), "code" | "derive")
+                        && !(key == "move_copy"
+                            && matches!(kind.as_str(), "record_copy" | "record_assign")
+                            && properties[key] == "true")
                         && !((output || comparison || hashing)
                             && matches!(
                                 key.as_str(),
@@ -422,6 +445,11 @@ impl Compiler {
             }
             Ok(())
         } else {
+            if properties.contains_key("move_copy") {
+                return Err(name
+                    .span
+                    .error("move_copy requires a record copy or assignment derivation"));
+            }
             self.register_generic_function(definition)
         }
     }
@@ -469,7 +497,13 @@ impl Compiler {
             }
             let parts =
                 template::parse_type(&template.native).map_err(|e| template.span.error(e))?;
-            let native = if parts.iter().any(|part| matches!(part, Part::Call { .. })) {
+            let packed_element = template
+                .packed_element
+                .as_ref()
+                .map(|element| bindings[element].clone());
+            let native = if packed_element.is_some()
+                || parts.iter().any(|part| matches!(part, Part::Call { .. }))
+            {
                 if self.native_type_bindings.len() >= 512 {
                     return Err(name
                         .span
@@ -486,6 +520,7 @@ impl Compiler {
                         request: name.span.clone(),
                         native: None,
                         references: BTreeSet::new(),
+                        packed_element,
                     },
                 );
                 alias

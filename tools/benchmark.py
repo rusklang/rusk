@@ -81,6 +81,7 @@ OPTION_RUSK = 'in n:Int;let total:=0;for i in 0..n{let value:=if i%3==0{None::<I
 OPTION_CPP = '#include <iostream>\nint main(){long long n,total=0;std::cin>>n;for(long long i=0;i<n;++i)total+=(i%3==0?7:i);std::cout<<total<<"\\n";}'
 OPTION_PY = 'n=int(input());total=0\nfor i in range(n):total+=7 if i%3==0 else i\nprint(total)\n'
 BETA05_CASES = {'dictionary', 'tuple_set', 'option'}
+AFFINE_CASE = 'range_affine_range_sum'
 
 def version(command):
     result = subprocess.run(command, capture_output=True, text=True, check=True)
@@ -96,12 +97,16 @@ def main():
     parser.add_argument('--compare-no-opt', action='store_true', help='also check and measure the same compiler with --no-opt')
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--output', type=Path)
-    parser.add_argument('--case', action='append', choices=['range_sum','integer_input','integer_output','sort_search','grid_bfs','fenwick','callback_fold','callback_sort','dictionary','tuple_set','option'], help='run only selected cases (repeatable)')
+    parser.add_argument('--case', action='append', choices=['range_sum','integer_input','integer_output','sort_search','grid_bfs','fenwick','callback_fold','callback_sort','dictionary','tuple_set','option',AFFINE_CASE], help='run only selected cases (repeatable)')
+    parser.add_argument('--library-checker-dir', type=Path, help='generated Library Checker problem directory for range_affine_range_sum')
+    parser.add_argument('--library-checker-input', default='max_random_00', help='Library Checker case name without its extension')
     args = parser.parse_args()
     if args.baseline_all_cases and not args.baseline_compiler:
         parser.error('--baseline-all-cases requires --baseline-compiler')
     if args.repeats < 1:
         parser.error('--repeats must be positive')
+    if AFFINE_CASE in (args.case or []) and not args.library_checker_dir:
+        parser.error(f'--case {AFFINE_CASE} requires --library-checker-dir')
     pypy = shutil.which('pypy3')
     n, q, h, w = 200_000, 2_000, 200, 200
     values = [(i*7919)%1_000_003 for i in range(n)]
@@ -128,6 +133,19 @@ def main():
         ('grid_bfs', (ROOT/'examples/algorithms/grid_bfs.rusk').read_text(), GRID_CPP, GRID_PY,
          (f'{h} {w}\n'+('.'*w+'\n')*h).encode(), '200×200 open grid'),
     ]
+    expected_outputs = {}
+    if args.library_checker_dir and (not args.case or AFFINE_CASE in args.case):
+        problem = args.library_checker_dir
+        case = args.library_checker_input
+        try:
+            data = (problem/'in'/f'{case}.in').read_bytes()
+            expected_outputs[AFFINE_CASE] = (problem/'out'/f'{case}.out').read_bytes()
+            cpp = (problem/'sol'/'correct.cpp').read_text()
+        except OSError as error:
+            parser.error(str(error))
+        n, q = map(int, data.split(b'\n', 1)[0].split())
+        source = ROOT/'examples'/'library_checker'/f'{AFFINE_CASE}.rusk'
+        jobs.append((AFFINE_CASE, source.read_text(), cpp, None, data, f'{case}; N={n:,}; Q={q:,}'))
     if args.case:
         jobs = [job for job in jobs if job[0] in args.case]
     results = []
@@ -137,7 +155,6 @@ def main():
             (temp/'main.rusk').write_text(rusk)
             subprocess.run([str(args.compiler.resolve()),'compile',str(temp/'main.rusk'),'-o',str(temp/'rusk.cpp')],check=True)
             (temp/'native.cpp').write_text(cpp)
-            (temp/'baseline.py').write_text(python)
             for label in ['rusk','native']:
                 subprocess.run(['g++','-std=c++20','-O2',str(temp/f'{label}.cpp'),'-o',str(temp/label)],check=True)
             commands = {'C++':[str(temp/'native')], 'Rusk':[str(temp/'rusk')]}
@@ -154,9 +171,10 @@ def main():
                 subprocess.run([str(args.baseline_compiler.resolve()),'compile',str(temp/'main.rusk'),'-o',str(temp/'previous.cpp')],check=True)
                 subprocess.run(['g++','-std=c++20','-O2',str(temp/'previous.cpp'),'-o',str(temp/'previous')],check=True)
                 commands['Rusk baseline']=[str(temp/'previous')]
-            if pypy:
+            if pypy and python is not None:
+                (temp/'baseline.py').write_text(python)
                 commands['PyPy']=[pypy,str(temp/'baseline.py')]
-            reference = None
+            reference = expected_outputs.get(name)
             row = {'name':name, 'size':size, 'input_sha256':hashlib.sha256(data).hexdigest(), 'source_sha256':hashlib.sha256(rusk.encode()).hexdigest(), 'seconds':{}, 'samples':{}}
             samples = {label: [] for label in commands}
             sources = {'Rusk': 'rusk.cpp', 'Rusk baseline': 'previous.cpp',
@@ -165,7 +183,7 @@ def main():
                                  for label, source in sources.items() if label in commands}
             if args.reference_copies:
                 from benchmark_effects import checked, measure_counters
-                reference_output = checked(commands['C++'], data).stdout
+                reference_output = reference if reference is not None else checked(commands['C++'], data).stdout
                 row['counters'] = {}
                 for label, source in sources.items():
                     if label in commands:

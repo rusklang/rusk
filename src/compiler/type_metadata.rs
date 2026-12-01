@@ -55,6 +55,7 @@ pub(super) fn parse_properties(
         "bool" => Some(Scalar::Bool),
         "char" => Some(Scalar::Char),
         "unit" => Some(Scalar::Unit),
+        "trivial" => Some(Scalar::Trivial),
         _ => None,
     };
     if let Some(s) = scalar {
@@ -133,9 +134,12 @@ pub(super) fn substitute(kind: &Type, bindings: &BTreeMap<String, String>) -> Ty
 }
 
 impl Compiler {
-    pub(super) fn scalar_representation_checks(&self) -> String {
+    pub(super) fn scalar_representation_checks(&self, types: &BTreeSet<&str>) -> String {
         let mut checks = String::new();
         for (name, meta) in &self.native_types {
+            if !types.contains(name.as_str()) {
+                continue;
+            }
             let Type::Scalar(kind) = meta.kind else {
                 continue;
             };
@@ -156,6 +160,9 @@ impl Compiler {
                 Scalar::Unit => {
                     format!("std::is_empty_v<{native}> && std::is_trivial_v<{native}> && {plain}")
                 }
+                Scalar::Trivial => format!(
+                    "std::is_trivial_v<{native}> && std::is_copy_constructible_v<{native}> && std::is_copy_assignable_v<{native}> && {plain}"
+                ),
             };
             let message =
                 serde_json::to_string(&format!("native representation mismatch for {name}"))

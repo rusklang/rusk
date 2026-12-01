@@ -4,13 +4,14 @@ use super::*;
 #[derive(Clone)]
 pub(super) struct Symbol {
     pub code: String,
+    pub compact_optional: BTreeSet<String>,
     dependencies: BTreeSet<String>,
     optional: bool,
     opaque: bool,
     span: Span,
 }
 
-fn symbol_dependencies(name: &Name, text: Option<&str>) -> Result<BTreeSet<String>, String> {
+fn symbol_names(name: &Name, text: Option<&str>, kind: &str) -> Result<BTreeSet<String>, String> {
     let mut dependencies = BTreeSet::new();
     if let Some(text) = text {
         for dependency in text.split(',').map(str::trim) {
@@ -20,10 +21,10 @@ fn symbol_dependencies(name: &Name, text: Option<&str>) -> Result<BTreeSet<Strin
                 .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
                 || !chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
             {
-                return Err(name.span.error("invalid native symbol dependency"));
+                return Err(name.span.error(format!("invalid {kind}")));
             }
             if !dependencies.insert(dependency.to_string()) {
-                return Err(name.span.error("duplicate native symbol dependency"));
+                return Err(name.span.error(format!("duplicate {kind}")));
             }
         }
     }
@@ -37,7 +38,11 @@ impl Compiler {
         properties: &BTreeMap<String, String>,
         origin: Origin,
     ) -> Result<(), String> {
-        validate(name, properties, &["code", "depends", "optional"])?;
+        validate(
+            name,
+            properties,
+            &["code", "depends", "optional", "compact_optional"],
+        )?;
         let optional = match properties.get("optional").map(String::as_str) {
             None => false,
             Some("true") if origin == Origin::StandardLibrary => true,
@@ -47,10 +52,25 @@ impl Compiler {
                     .error("optional native symbols require the embedded standard library"));
             }
         };
-        let dependencies =
-            symbol_dependencies(name, properties.get("depends").map(String::as_str))?;
+        let dependencies = symbol_names(
+            name,
+            properties.get("depends").map(String::as_str),
+            "native symbol dependency",
+        )?;
+        let compact_optional = properties.get("compact_optional");
+        if compact_optional.is_some() && origin != Origin::StandardLibrary {
+            return Err(name
+                .span
+                .error("compact optional definitions require the embedded standard library"));
+        }
+        let compact_optional = symbol_names(
+            name,
+            compact_optional.map(String::as_str),
+            "compact optional definition",
+        )?;
         let symbol = Symbol {
             code: property(name, properties, "code")?,
+            compact_optional,
             dependencies,
             optional,
             opaque: origin == Origin::User,
@@ -68,7 +88,7 @@ impl Compiler {
         properties: &BTreeMap<String, String>,
     ) -> Result<(), String> {
         if let Some(text) = properties.get("depends") {
-            let dependencies = symbol_dependencies(name, Some(text))?;
+            let dependencies = symbol_names(name, Some(text), "native symbol dependency")?;
             self.native_resource_requirements
                 .insert(name.span.clone(), dependencies);
         }
@@ -94,6 +114,7 @@ impl Compiler {
     pub(super) fn required_native_symbols<'a>(
         &'a self,
         declarations: impl Iterator<Item = (Origin, &'a Span)>,
+        backend_symbols: impl IntoIterator<Item = &'a str>,
     ) -> BTreeSet<&'a str> {
         // Ordinary user symbols may initialize state. Their bodies, like legacy
         // user externs, can reference any of the historically available runtime.
@@ -106,7 +127,16 @@ impl Compiler {
             .filter(|(_, symbol)| !symbol.optional)
             .map(|(name, _)| name.as_str())
             .collect();
+        pending.extend(
+            backend_symbols
+                .into_iter()
+                .filter(|name| self.symbols.contains_key(*name)),
+        );
         for (origin, span) in declarations {
+            if origin == Origin::User && self.symbols.contains_key("__runtime_collections__") {
+                // User externs used to receive this runtime group implicitly.
+                pending.push("__runtime_collections__");
+            }
             if let Some(dependencies) = self.native_resource_requirements.get(span) {
                 pending.extend(dependencies.iter().map(String::as_str));
             } else if origin == Origin::User {

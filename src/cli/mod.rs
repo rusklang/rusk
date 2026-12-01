@@ -102,6 +102,9 @@ pub(crate) struct CompileArgs {
     /// Disable backend optimizations for comparison
     #[arg(long)]
     pub no_opt: bool,
+    /// Generate shorter C++ for submission with recoverable Rusk source
+    #[arg(long)]
+    pub compact: bool,
     /// Representation to emit
     #[arg(long, value_enum, value_name = "STAGE", default_value = "cpp")]
     pub emit: EmitStage,

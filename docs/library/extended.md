@@ -24,11 +24,22 @@ for row in permutations([2, 1, 1]) {
 
 実装は32ビット桁の符号付き整数で、外部ライブラリへの依存はありません。乗算は通常の筆算、除算は2進の長除算です。巨大整数向けの高速乗算はまだありません。サイズは利用可能なメモリに制限されます。
 
-## IntArray・BitVec・Bits
+## ValueArray・IntArray・BitVec・Bits
+
+`ValueArray<T>` は要素の格納・取得に型ごとの `copy` を使う可変長配列です。元の配列から作る `ValueArray(values)`、初期値を各位置へコピーする `ValueArray(n, initial)`、空の `ValueArray::<T>()` が使えます。
+
+```rusk
+let names := ValueArray(["red", "blue"]);
+let before := names.get(0);
+names[0] := "green";
+wt before, names[0]; // red green
+```
+
+`set` と添字への `:=` で値を格納します。添字の読み出しはreadonlyで、`get` と走査は要素をコピーします。利用者が定義した `copy` の内部共有もその型のコピー規則に従います。標準のコピーが独立した値を作る場合は、`ModInt` や `Bool`、独立した基本値だけを持つ小さな構造体でも連続格納を使えます。独自のコピー処理がある型では、その処理で得たオブジェクトを格納します。
 
 | 型 | 構築例 | 格納 |
 |---|---|---|
-| `IntArray` | `IntArray([3,1,2])`、`IntArray(5,0)` | 64ビット整数を連続格納 |
+| `IntArray`（`ValueArray<Int>` の別名） | `IntArray([3,1,2])`、`IntArray(5,0)` | 64ビット整数を連続格納 |
 | `BitVec` | `BitVec("10101")`、`BitVec(5,false)` | 64ビット単位で圧縮格納 |
 | `Bits<N>` | `Bits::<5>("10101")`、`Bits::<5>(false)` | 型で長さを区別する圧縮ビット列 |
 

@@ -69,6 +69,8 @@ printf '10 32\n' | /tmp/main
 
 オンラインジャッジには生成した`/tmp/main.cpp`を提出します。実行時にRuskの処理系は必要ありません。
 
+提出サイズを抑える場合は `rusk compile main.rusk --compact -o /tmp/main.cpp` を使えます。元のRuskソースと `include` 先は、復元用の `// Rusk source JSON:` コメントに格納されます。診断には元のファイル名と位置が表示されます。
+
 ## 配列を入力する
 
 ```rusk

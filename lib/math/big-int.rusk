@@ -256,7 +256,7 @@ extern fn __write__(a: BigInt) -> Unit {
 
 /// 符号付き十進整数を入力します。
 extern fn __read__() -> BigInt {
-    depends: "__runtime_big_int__",
+    depends: "__runtime_big_int__,__runtime_token_io__",
     code: "Obj<RuskBigInt> rusk_std_big_int_32([[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::parse(read_token(loc),loc));}",
     cpp_name: "rusk_std_big_int_32",
     effects: "io_read_fresh",

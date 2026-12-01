@@ -59,6 +59,25 @@ fn input_tokens_and_output_cross_buffer_boundaries() {
 }
 
 #[test]
+fn integer_tokens_can_exceed_the_stack_buffer() {
+    let case = Case::new("in a:Int,b:Int; wt a,b;");
+    let input = format!(
+        "{}+{}42 -{}7",
+        " ".repeat(65529),
+        "0".repeat(40),
+        "0".repeat(40)
+    );
+    for options in [&[][..], &["--no-opt"][..]] {
+        let out = case.run_with_options(&input, options);
+        assert!(out.status.success());
+        assert_eq!(out.stdout, b"42 -7\n");
+        let invalid = case.execute(&format!("{}x", "0".repeat(40)));
+        assert!(!invalid.status.success());
+        assert!(String::from_utf8_lossy(&invalid.stderr).contains("invalid integer input"));
+    }
+}
+
+#[test]
 fn token_character_and_line_input_share_one_buffer() {
     let case = Case::new(
         "in n:Int; let rest:=read_line(); in c:Char; let tail:=read_line(); let last:=read_line(); wt n,rest,c,tail,last;",

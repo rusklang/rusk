@@ -19,6 +19,7 @@ include "math/prime.rusk";
 include "math/prime-sieve.rusk";
 include "math/big-int.rusk";
 include "collections/int-array.rusk";
+include "collections/value-array.rusk";
 include "data_structures/bit-vector.rusk";
 include "data_structures/deque.rusk";
 include "data_structures/array.rusk";

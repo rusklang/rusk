@@ -141,6 +141,7 @@ pub struct Compiler {
     native_resource_requirements: BTreeMap<Span, BTreeSet<String>>,
     native_type_resource_origins: BTreeMap<String, (Origin, Span)>,
     no_optimization: bool,
+    compact_cpp: bool,
     counter: usize,
     used: BTreeSet<usize>,
 }
@@ -185,6 +186,10 @@ impl Compiler {
             ..Self::default()
         }
     }
+    pub fn with_compact_cpp(mut self, enabled: bool) -> Self {
+        self.compact_cpp = enabled;
+        self
+    }
     pub fn compile(
         mut self,
         sources: &[Source],
@@ -215,7 +220,26 @@ impl Compiler {
         let _stage = enter(Stage::Cpp);
         let context = self.cpp_context(&lir);
         let output = crate::backend::emit_program(&lir, &context, !self.no_optimization);
-        Ok(self.finalize_native_references(&output, &context.native_requests))
+        // Placeholder substitution can shift byte offsets in the runtime prefix.
+        let runtime = if let Some(last) = context.runtime_resources.last()
+            && !output[..last.source.end].contains("rusk_pending_reference_")
+        {
+            context.runtime_resources.as_slice()
+        } else {
+            &[]
+        };
+        let output = self.finalize_native_references(&output, &context.native_requests);
+        // Native templates can refer to the same names as emitted Rusk bodies.
+        // Resolve their placeholders before shortening any identifier.
+        if context.compact {
+            Ok(crate::backend::compact_cpp(
+                output,
+                !self.no_optimization,
+                runtime,
+            ))
+        } else {
+            Ok(output)
+        }
     }
     fn compile_function(&mut self, index: usize) -> Result<(), String> {
         if self.functions[index].checked.is_some() {

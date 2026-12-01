@@ -66,12 +66,20 @@ impl Compiler {
             requests: NativeRequests::default(),
         };
         let mut functions = Vec::new();
-        // Scalar representations are checked by C++ static assertions, even
-        // when Rusk code never reads a value of the declared type.
+        // Scalars declared without runtime dependencies have unconditional
+        // representation checks. Optional resources are checked when emitted.
         let mut types: Vec<_> = self
             .native_types
             .iter()
-            .filter(|(_, meta)| matches!(meta.kind, crate::ir::hir::Type::Scalar(_)))
+            .filter(|(name, meta)| {
+                matches!(meta.kind, crate::ir::hir::Type::Scalar(_))
+                    && !self
+                        .native_type_resource_origins
+                        .get(*name)
+                        .is_some_and(|(_, span)| {
+                            self.native_resource_requirements.contains_key(span)
+                        })
+            })
             .map(|(ty, _)| ty.as_str())
             .collect();
         body_dependencies(&program.main, &mut functions, &mut types);
@@ -152,6 +160,7 @@ impl Compiler {
     }
 
     pub(super) fn cpp_functions(&self, reachable: &[bool]) -> Vec<crate::backend::FunctionInfo> {
+        use crate::backend::RangeOperation;
         self.functions
             .iter()
             .enumerate()
@@ -175,6 +184,20 @@ impl Compiler {
                     && reachable[id]
                     && !self.capture_parameters(id).is_empty())
                 .then(|| f.cpp.clone()),
+                movable_assignment: reachable[id] && self.movable_record_assignment(id),
+                value_record_copy: reachable[id] && self.value_record_copy(id),
+                array_access: self.native_info.get(&id).and_then(|info| info.array_access),
+                range_operation: if f.origin == Origin::StandardLibrary && f.body.is_none() {
+                    match (f.name.text.as_str(), f.cpp.as_str()) {
+                        ("__range__", "basic_function_0") => Some(RangeOperation::Create),
+                        ("__iter__", "basic_function_1") => Some(RangeOperation::Iterate),
+                        ("__iter_has_next__", "basic_function_2") => Some(RangeOperation::HasNext),
+                        ("__iter_next__", "basic_function_3") => Some(RangeOperation::Next),
+                        _ => None,
+                    }
+                } else {
+                    None
+                },
             })
             .collect()
     }
@@ -186,7 +209,7 @@ impl Compiler {
             types,
             requests: mut native_requests,
         } = self.cpp_reachability(program);
-        let functions = self.cpp_functions(&reachable);
+        let mut functions = self.cpp_functions(&reachable);
         let mut prelude = String::new();
         let native_functions = self
             .functions
@@ -198,19 +221,137 @@ impl Compiler {
             .iter()
             .filter_map(|ty| self.native_type_resource_origins.get(*ty))
             .map(|(origin, span)| (*origin, span));
-        let symbols = self.required_native_symbols(native_functions.chain(native_types));
+        // A user C++ fragment can observe Obj reference counts, including
+        // counts of objects reached through globals, callbacks or allocators.
+        let observable_ownership = self.has_opaque_symbols()
+            || native_functions
+                .clone()
+                .chain(native_types.clone())
+                .any(|(origin, _)| origin == Origin::User);
+        let compact = self.compact_cpp && !observable_ownership;
+        let mut packed_arrays = BTreeMap::new();
+        if !observable_ownership && !self.no_optimization {
+            for (ty, binding) in &self.native_type_bindings {
+                if !types.contains(ty.as_str()) {
+                    continue;
+                }
+                let Some(element) = &binding.packed_element else {
+                    continue;
+                };
+                let Some(kind) = program.types.get(element) else {
+                    continue;
+                };
+                // Check the copies that can actually be called for this logical
+                // type. An identical C++ type name alone proves nothing.
+                let mut copies = self
+                    .functions
+                    .iter()
+                    .enumerate()
+                    .filter(|(id, f)| {
+                        reachable[*id]
+                            && f.name.text == "__copy__"
+                            && f.params.len() == 1
+                            && access_types::underlying(&f.params[0]) == element
+                            && access_types::underlying(&f.result) == element
+                    })
+                    .peekable();
+                if element != "Int"
+                    && copies.peek().is_some()
+                    && copies.all(|(id, _)| {
+                        (kind.leaf() && self.identity_leaf_copy(id))
+                            || (matches!(kind, crate::ir::hir::Type::Record(_))
+                                && functions[id].value_record_copy)
+                    })
+                {
+                    packed_arrays.insert(ty.clone(), element.clone());
+                }
+            }
+        }
+        for (id, f) in self.functions.iter().enumerate() {
+            let Some(element) = f.params.first().and_then(|ty| packed_arrays.get(ty)) else {
+                continue;
+            };
+            if !program.types[element].leaf() {
+                continue;
+            }
+            let expression = match functions[id].array_access {
+                Some(crate::backend::ArrayAccess::Get) => {
+                    "$0->at(checked_index($0->size(),*$1,$loc))"
+                }
+                Some(crate::backend::ArrayAccess::Set) => {
+                    "$0->set_value(checked_index($0->size(),*$1,$loc),*$2)"
+                }
+                None => continue,
+            };
+            functions[id].lowering = Some(crate::native::lowering::Lowering {
+                scalar: Some(
+                    crate::native::lowering::Template::parse(expression, f.params.len())
+                        .expect("packed array access expression"),
+                ),
+                ..Default::default()
+            });
+        }
+        let has_enum = types
+            .iter()
+            .any(|ty| matches!(program.types[*ty], crate::ir::hir::Type::Enum(_)));
+        let symbols = self.required_native_symbols(
+            native_functions.chain(native_types),
+            has_enum.then_some("__runtime_enums__"),
+        );
+        let mut runtime_resources = Vec::new();
         for name in self
             .symbol_order
             .iter()
             .filter(|name| symbols.contains(name.as_str()))
         {
-            prelude += &self.symbols[name].code;
+            let symbol = &self.symbols[name];
+            let start = prelude.len();
+            prelude += &symbol.code;
+            if compact && !self.no_optimization && !symbol.compact_optional.is_empty() {
+                runtime_resources.push(crate::backend::RuntimeResource {
+                    source: start..prelude.len(),
+                    names: symbol.compact_optional.clone(),
+                });
+            }
             prelude += "\n";
         }
         prelude += &crate::metadata::cpp_constants();
         prelude += &self.enum_forwards(&types);
         prelude += &self.record_forwards(&types);
+        let packed_records: BTreeSet<_> = packed_arrays
+            .values()
+            .filter(|ty| {
+                matches!(
+                    program.types.get(*ty),
+                    Some(crate::ir::hir::Type::Record(_))
+                )
+            })
+            .collect();
+        for ty in &packed_records {
+            prelude += &format!("struct RuskValue_{};\n", self.types[*ty]);
+        }
         for (declaration, code) in &self.native_type_prelude {
+            if let Declaration::Type(ty) = declaration
+                && types.contains(ty.as_str())
+            {
+                if self.native_type_bindings[ty].packed_element.as_deref() == Some("Int") {
+                    prelude += &format!("using {}=RuskIntArray;\n", self.types[ty]);
+                    continue;
+                }
+                if let Some(element) = packed_arrays.get(ty) {
+                    let native = &self.types[element];
+                    let codec = if packed_records.contains(element) {
+                        format!("RuskValue_{native}")
+                    } else {
+                        format!("RuskDirectArrayCodec<{native}>")
+                    };
+                    prelude += &format!(
+                        "using {}=RuskPackedValueArray<{native},{codec}>;\n",
+                        self.types[ty]
+                    );
+                    continue;
+                }
+            }
             if match declaration {
                 Declaration::Type(ty) => types.contains(ty.as_str()),
                 Declaration::Value(id) => native_requests.values.contains(id),
@@ -220,7 +361,7 @@ impl Compiler {
         }
         prelude += &self.enum_cpp(&types);
         prelude += &self.record_cpp(&types);
-        prelude += &self.scalar_representation_checks();
+        prelude += &self.scalar_representation_checks(&types);
         let (concrete_foreign_definitions, foreign_definitions): (Vec<_>, Vec<_>) =
             (0..self.functions.len())
                 .filter(|&id| reachable[id] && self.functions[id].checked.is_none())
@@ -232,10 +373,15 @@ impl Compiler {
                 });
         let definitions = |ids: Vec<usize>| {
             ids.into_iter()
-                .map(|id| self.functions[id].code.clone())
+                .map(|id| (id, self.functions[id].code.clone()))
                 .collect()
         };
         let epilogue = self.enum_copy_cpp(&reachable) + &self.record_copy_cpp(&reachable);
+        let locations = if compact {
+            crate::backend::Locations::new(program, &reachable)
+        } else {
+            crate::backend::Locations::default()
+        };
         native_requests.declarations.extend(
             self.generic_instances
                 .values()
@@ -248,10 +394,15 @@ impl Compiler {
             functions,
             reachable,
             prelude,
+            runtime_resources,
             concrete_foreign_definitions: definitions(concrete_foreign_definitions),
             foreign_definitions: definitions(foreign_definitions),
             native_requests,
             epilogue,
+            observable_ownership,
+            packed_arrays,
+            compact,
+            locations,
         }
     }
 }

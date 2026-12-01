@@ -84,6 +84,7 @@ extern fn __copy__(x: Str) -> Str {
 }
 
 extern fn __assign__(x: Str, y: Str) {
+    depends: "__runtime_basic_collections__",
     effects: "checked_resize_first",
     cpp_name: "assign_Str",
     code: "inline void assign_Str(Obj<std::string> x, Obj<std::string> y, Loc loc) { if(x->size()!=y->size()) { check_string_resize(x,loc); *x=*y; } else { std::copy(y->begin(),y->end(),x->begin()); } }",

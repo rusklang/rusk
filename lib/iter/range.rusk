@@ -2,10 +2,12 @@
 
 /// `start..end` で作る、終端を含まない整数範囲です。
 extern type Range {
+    depends: "__runtime_basic_collections__",
     cpp_name: "RuskRange",
 }
 /// 整数範囲の次の位置と終端を保持する走査状態です。
 extern type RangeIter {
+    depends: "__runtime_basic_collections__",
     cpp_name: "RuskRangeIter",
     representation: "iterator<Int>",
 }

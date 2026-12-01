@@ -36,7 +36,3 @@ inline std::int64_t rusk_pow_i64(std::int64_t base, std::int64_t exponent, Loc l
         return checked_int(static_cast<__int128>(a) * b, loc);
     });
 }
-
-inline RuskI128 rusk_pow_i128(RuskI128 base, std::int64_t exponent, Loc loc) {
-    return rusk_integer_pow(base, exponent, loc, rusk_mul_i128);
-}

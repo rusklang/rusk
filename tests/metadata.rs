@@ -4,7 +4,7 @@ use support::Case;
 #[test]
 fn metadata_identifies_the_compiler_and_source_comments_preserve_loaded_inputs() {
     let source = "include \"extra.rusk\";\ninclude \"extra.rusk\";\n// */ trailing backslash \\\nwt compiler_version(),compiler_source_url(),value;\n";
-    let extra = "let value := 42;\r\n// extra */ \\\r\n";
+    let extra = "let value := 42;\r\n// 日本語のコメント */ \\ \t";
     let case = Case::new(source);
     std::fs::write(case.0.join("extra.rusk"), extra).unwrap();
     let out = case.run("");
@@ -14,7 +14,7 @@ fn metadata_identifies_the_compiler_and_source_comments_preserve_loaded_inputs()
         String::from_utf8_lossy(&out.stderr)
     );
     assert_eq!(
-        String::from_utf8(out.stdout).unwrap(),
+        std::str::from_utf8(&out.stdout).unwrap(),
         format!(
             "{} {} 42\n",
             env!("CARGO_PKG_VERSION"),
@@ -35,11 +35,14 @@ fn metadata_identifies_the_compiler_and_source_comments_preserve_loaded_inputs()
     assert!(header.find("// Revision: ").unwrap() < header.find("\n// Rusk source: ").unwrap());
     assert!(!body.contains("\n// Rusk source JSON: "));
     assert!(body.contains("#include"));
-    let sources = header
-        .lines()
-        .filter_map(|line| line.strip_prefix("// Rusk source JSON: "))
-        .map(|json| serde_json::from_str::<serde_json::Value>(json).unwrap())
-        .collect::<Vec<_>>();
+    let embedded_sources = |header: &str| {
+        header
+            .lines()
+            .filter_map(|line| line.strip_prefix("// Rusk source JSON: "))
+            .map(|json| serde_json::from_str::<serde_json::Value>(json).unwrap())
+            .collect::<Vec<_>>()
+    };
+    let sources = embedded_sources(header);
     assert_eq!(sources.len(), 2);
     assert_eq!(
         cpp.lines()
@@ -60,6 +63,22 @@ fn metadata_identifies_the_compiler_and_source_comments_preserve_loaded_inputs()
         std::fs::read_to_string(case.0.join("main.cpp")).unwrap(),
         cpp
     );
+
+    let compact = case.run_with_options("", &["--compact"]);
+    assert!(
+        compact.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compact.stderr)
+    );
+    assert_eq!(compact.stdout, out.stdout);
+    let cpp = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
+    let (header, body) = cpp.split_once("\n// Generated C++\n").unwrap();
+    assert_eq!(embedded_sources(header), sources);
+    assert!(!header.lines().any(|line| line.starts_with("//|")));
+    assert!(
+        header.find("// Revision: ").unwrap() < header.find("\n// Rusk source JSON: ").unwrap()
+    );
+    assert!(!body.contains("\n// Rusk source JSON: "));
 }
 
 #[test]
@@ -72,4 +91,94 @@ fn revision_availability_and_modified_state_are_consistent() {
         String::from_utf8_lossy(&out.stderr)
     );
     assert_eq!(out.stdout, b"Yes\n");
+}
+
+#[test]
+fn compact_cpp_keeps_provenance_and_locations() {
+    let case = Case::new("in x: Int; if x > 0 { wt x; } else { wt 0; } assert(x > 0);");
+    let ordinary = case.run("-1\n");
+    let compact = case.run_with_options("-1\n", &["--compact"]);
+    assert!(!ordinary.status.success());
+    assert_eq!(ordinary.status.code(), compact.status.code());
+    assert_eq!(ordinary.stdout, b"0\n");
+    assert_eq!(ordinary.stdout, compact.stdout);
+    assert_eq!(ordinary.stderr, compact.stderr);
+    let cpp = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
+    assert!(cpp.contains("// Rusk-provided code: MIT-0"));
+    assert!(cpp.contains("// Rusk source JSON:"));
+    assert!(cpp.contains("constexpr Loc L0("));
+    assert!(cpp.contains("goto rb"));
+    assert!(!cpp.contains("struct Mod"));
+    assert!(!cpp.contains("struct RuskDict"));
+    assert!(!cpp.contains("rusk_parse_i128"));
+}
+
+#[test]
+fn internal_names_are_shortened_only_for_compact_cpp() {
+    let case = Case::new("let option:=Some(2); wt option.is_some();");
+    let ordinary = case.run("");
+    assert!(ordinary.status.success());
+    let cpp = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
+    assert!(cpp.contains("using Obj = std::shared_ptr<T>"));
+    assert!(cpp.contains("struct RuskEnum"));
+    let compact = case.run_with_options("", &["--compact"]);
+    assert!(compact.status.success());
+    assert_eq!(ordinary.stdout, b"Yes\n");
+    assert_eq!(compact.stdout, ordinary.stdout);
+    let cpp = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
+    assert!(cpp.contains("using O=std::shared_ptr<T>"));
+    assert!(!cpp.contains("struct RuskEnum"));
+}
+
+#[test]
+fn compact_cpp_discards_only_native_definitions_unneeded_after_lowering() {
+    let direct = Case::new(r#"in n: Int; wt n + 1, "rusk_v3961 std::int64_t";"#);
+    let output = direct.run_with_options("41\n", &["--compact"]);
+    assert_eq!(output.stdout, b"42 rusk_v3961 std::int64_t\n");
+    let cpp = std::fs::read_to_string(direct.0.join("main.cpp")).unwrap();
+    assert!(cpp.contains("using RkI=std::int64_t;"));
+    assert!(
+        cpp.lines()
+            .any(|line| line.starts_with("RkI v") && line.contains("=checked_int("))
+    );
+    assert!(!cpp.contains(" read_Int("));
+
+    let through_native =
+        Case::new("in n: Int; in a(n): Vec<Int>; wt a.map((x:Int)=>x+1).to_vec();");
+    let output = through_native.run_with_options("2 7 8\n", &["--compact"]);
+    assert_eq!(output.stdout, b"8 9\n");
+    let cpp = std::fs::read_to_string(through_native.0.join("main.cpp")).unwrap();
+    assert!(cpp.contains("read_Int(Loc loc)"));
+    assert!(cpp.contains("read_Int(loc)"));
+}
+
+#[test]
+fn compact_scalar_expressions_preserve_boxed_results_and_release_points() {
+    let case = Case::new(
+        r#"
+in a, b: Int;
+if a < b { wt a + 4; }
+let values := [a + b];
+let alias := values[0];
+alias += 10;
+let text := "ab";
+{ let c := text[0]; c = 'z'; }
+text.push_back('!');
+wt values, text;
+"#,
+    );
+    let ordinary = case.run("2 3\n");
+    assert!(ordinary.status.success());
+    assert_eq!(ordinary.stdout, b"6\n15 zb!\n");
+    let original = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
+    let compact = case.run_with_options("2 3\n", &["--compact"]);
+    assert!(compact.status.success());
+    assert_eq!(ordinary.stdout, compact.stdout);
+    assert_eq!(ordinary.stderr, compact.stderr);
+    let shortened = std::fs::read_to_string(case.0.join("main.cpp")).unwrap();
+    let original = original.split_once("int main()").unwrap().1;
+    let shortened = shortened.split_once("int main()").unwrap().1;
+    assert!(shortened.contains("Sc<RkI>(RkI(4))"));
+    assert!(shortened.contains("bool v"));
+    assert!(shortened.matches(".reset();").count() < original.matches(".reset();").count());
 }

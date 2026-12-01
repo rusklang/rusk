@@ -1,5 +1,5 @@
 //! Assemble the C++ target from LIR and its separate native runtime bindings.
-use super::{FunctionInfo, cpp};
+use super::{FunctionInfo, cpp, value_returns};
 use crate::ir::lir::{Program, ProgramFunction};
 use std::collections::BTreeMap;
 pub(crate) struct Context {
@@ -7,10 +7,15 @@ pub(crate) struct Context {
     pub functions: Vec<FunctionInfo>,
     pub reachable: Vec<bool>,
     pub prelude: String,
-    pub concrete_foreign_definitions: Vec<String>,
-    pub foreign_definitions: Vec<String>,
+    pub runtime_resources: Vec<super::RuntimeResource>,
+    pub concrete_foreign_definitions: Vec<(usize, String)>,
+    pub foreign_definitions: Vec<(usize, String)>,
     pub native_requests: crate::native::NativeRequests,
     pub epilogue: String,
+    pub observable_ownership: bool,
+    pub packed_arrays: BTreeMap<String, String>,
+    pub compact: bool,
+    pub locations: super::Locations,
 }
 pub(super) fn signature(function: &ProgramFunction, context: &Context, optimize: bool) -> String {
     let result = if function.result == "Unit" && !context.functions[function.id].unit_object {
@@ -18,6 +23,30 @@ pub(super) fn signature(function: &ProgramFunction, context: &Context, optimize:
     } else {
         format!("Obj<{}>", context.types[&function.result])
     };
+    signature_with_result(
+        function,
+        context,
+        optimize,
+        &result,
+        &context.functions[function.id].cpp,
+    )
+}
+fn value_signature(function: &ProgramFunction, context: &Context, optimize: bool) -> String {
+    signature_with_result(
+        function,
+        context,
+        optimize,
+        &context.types[&function.result],
+        &value_returns::name(function.id),
+    )
+}
+fn signature_with_result(
+    function: &ProgramFunction,
+    context: &Context,
+    optimize: bool,
+    result: &str,
+    name: &str,
+) -> String {
     let mut params = function
         .params
         .iter()
@@ -38,34 +67,29 @@ pub(super) fn signature(function: &ProgramFunction, context: &Context, optimize:
     } else {
         ""
     };
-    format!(
-        "{linkage}{result} {}({})",
-        context.functions[function.id].cpp,
-        params.join(",")
-    )
+    format!("{linkage}{result} {name}({})", params.join(","))
 }
 pub(crate) fn emit(program: &Program, context: &Context, optimize: bool) -> String {
-    let mut out = context.prelude.clone();
-    out += &super::native_environments::prelude(context);
-    for f in &program.functions {
-        if (context.reachable[f.id] && f.body.is_some())
-            || context.native_requests.declarations.contains(&f.id)
-            || context.functions[f.id].native_entry.is_some()
-        {
-            out += &signature(f, context, optimize);
-            out += ";\n";
-        }
-    }
-    out += &super::native_environments::declarations(program, context);
-    // Concrete externs may define qualified C++ names which cannot be declared
-    // by a global prototype. Their definitions precede references and bridges.
-    for native in &context.concrete_foreign_definitions {
-        out += native;
-        out += "\n";
-    }
-    out += &super::native_environments::definitions(program, context, optimize);
-    // Native bodies may call these value-returning adapters, including adapters
-    // to Rusk bodies defined later. All ordinary prototypes precede them.
+    let values = if optimize && !context.observable_ownership {
+        value_returns::Plan::new(program, context)
+    } else {
+        value_returns::Plan::default()
+    };
+    let records = if optimize && !context.observable_ownership {
+        super::inline_records::Plan::new(program, context)
+    } else {
+        super::inline_records::Plan::default()
+    };
+    let native_targets: std::collections::BTreeSet<_> = context.native_requests.targets().collect();
+    let needs_boxed_entry = |id| !values.returns_value(id) || native_targets.contains(&id);
+    let mut prelude = context.prelude.clone();
+    prelude += &context.locations.declarations();
+    prelude += &records.declarations(program, context);
+    prelude += &super::native_environments::prelude(context);
+    let environment_declarations = super::native_environments::declarations(program, context);
+    let environment_definitions =
+        super::native_environments::definitions(program, context, optimize);
+    let mut out = String::new();
     for (id, query) in &context.native_requests.effects {
         out += &format!(
             "constexpr bool rusk_{}_{id} = {};\n",
@@ -169,6 +193,20 @@ pub(crate) fn emit(program: &Program, context: &Context, optimize: bool) -> Stri
             .filter(|_| info.trusted)
             .and_then(|l| l.scalar.as_ref())
             .map(|t| t.render(&args, "rusk_loc"))
+            .or_else(|| {
+                info.captures.is_empty().then_some(())?;
+                values.forwarded.get(id).map(|wrapper| {
+                    wrapper.render_with_args(&args, &[], "rusk_loc", &context.locations)
+                })
+            })
+            .or_else(|| {
+                values.returns_value(*id).then(|| {
+                    let mut actual =
+                        super::native_environments::arguments(f, context, args.clone());
+                    actual.push("rusk_loc".into());
+                    format!("{}({})", value_returns::name(*id), actual.join(","))
+                })
+            })
             .unwrap_or_else(|| {
                 let mut call_args = super::native_environments::arguments(f, context, args.clone());
                 call_args.push("rusk_loc".into());
@@ -271,28 +309,42 @@ pub(crate) fn emit(program: &Program, context: &Context, optimize: bool) -> Stri
             params.join(",")
         );
     }
-    for native in &context.foreign_definitions {
-        out += native;
-        out += "\n";
-    }
+    let adapters = std::mem::take(&mut out);
+    out += &records.definitions(program, context);
     for f in &program.functions {
         if context.reachable[f.id]
             && let Some(body) = &f.body
         {
+            let body_signature = if values.returns_value(f.id) {
+                if needs_boxed_entry(f.id) {
+                    let mut args: Vec<_> = (0..f.params.len())
+                        .map(|index| {
+                            if super::borrows_parameter(f, index) {
+                                format!("rusk_p{index}")
+                            } else {
+                                format!("std::move(rusk_p{index})")
+                            }
+                        })
+                        .collect();
+                    args.push("rusk_call_loc".into());
+                    out += &format!(
+                        "{} {{return make_obj<{}>({}({}));}}\n",
+                        signature(f, context, optimize),
+                        context.types[&f.result],
+                        value_returns::name(f.id),
+                        args.join(",")
+                    );
+                }
+                value_signature(f, context, optimize)
+            } else {
+                signature(f, context, optimize)
+            };
             out += &format!(
                 "// Rusk function {}: {}\n{} {{\n{}\n}}\n",
                 f.id,
                 f.name,
-                signature(f, context, optimize),
-                cpp(
-                    body,
-                    &context.types,
-                    &program.types,
-                    &context.functions,
-                    &program.functions,
-                    optimize,
-                    Some(f)
-                )
+                body_signature,
+                cpp(body, program, context, optimize, Some(f), &values, &records)
             );
         }
     }
@@ -300,13 +352,64 @@ pub(crate) fn emit(program: &Program, context: &Context, optimize: bool) -> Stri
     out += "int main() {\n";
     out += &cpp(
         &program.main,
-        &context.types,
-        &program.types,
-        &context.functions,
-        &program.functions,
+        program,
+        context,
         optimize,
         None,
+        &values,
+        &records,
     );
     out += "}\n";
+    let bodies = out;
+    let mut out = prelude;
+    let unused = if context.compact && optimize {
+        super::native_reachability::unused(
+            context,
+            &[
+                &out,
+                &environment_declarations,
+                &environment_definitions,
+                &adapters,
+                &bodies,
+            ],
+        )
+    } else {
+        std::collections::BTreeSet::new()
+    };
+    for f in &program.functions {
+        if unused.contains(&f.id) {
+            continue;
+        }
+        if (context.reachable[f.id] && f.body.is_some())
+            || context.native_requests.declarations.contains(&f.id)
+            || context.functions[f.id].native_entry.is_some()
+        {
+            if needs_boxed_entry(f.id) {
+                out += &signature(f, context, optimize);
+                out += ";\n";
+            }
+            if values.returns_value(f.id) {
+                out += &value_signature(f, context, optimize);
+                out += ";\n";
+            }
+        }
+    }
+    out += &environment_declarations;
+    // Concrete externs may declare qualified names and precede their adapters.
+    for (id, native) in &context.concrete_foreign_definitions {
+        if !unused.contains(id) {
+            out += native;
+            out += "\n";
+        }
+    }
+    out += &environment_definitions;
+    out += &adapters;
+    for (id, native) in &context.foreign_definitions {
+        if !unused.contains(id) {
+            out += native;
+            out += "\n";
+        }
+    }
+    out += &bodies;
     out
 }

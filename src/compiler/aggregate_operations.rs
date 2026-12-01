@@ -262,6 +262,119 @@ impl Compiler {
             ..Default::default()
         });
     }
+
+    /// The derivations opt in to moving a private record. The actual resolved
+    /// field copies must be trusted copies of independent native values.
+    pub(super) fn movable_record_assignment(&self, id: usize) -> bool {
+        let Some((kind, ty)) = self.native_derivation_tasks.get(&id) else {
+            return false;
+        };
+        if kind != "record_assign"
+            || ["record_assign", "record_copy"].iter().any(|role| {
+                self.native_derivations
+                    .get(*role)
+                    .and_then(|d| d.foreign.as_ref())
+                    .and_then(|p| p.get("move_copy"))
+                    .is_none_or(|value| value != "true")
+            })
+        {
+            return false;
+        }
+        let Some(&copy) = self.record_copy_functions.get(ty) else {
+            return false;
+        };
+        if !self
+            .native_dependencies(id)
+            .is_some_and(|deps| deps.len() == 1 && deps.contains(&copy))
+        {
+            return false;
+        }
+        self.value_record_copy(copy)
+    }
+
+    pub(super) fn value_record_copy(&self, copy: usize) -> bool {
+        let ty = &self.functions[copy].result;
+        if self.record_copy_functions.get(ty) != Some(&copy)
+            || self
+                .native_derivations
+                .get("record_copy")
+                .and_then(|d| d.foreign.as_ref())
+                .and_then(|p| p.get("move_copy"))
+                .is_none_or(|value| value != "true")
+        {
+            return false;
+        }
+        let Some(dependencies) = self.native_dependencies(copy) else {
+            return false;
+        };
+        let field_types: BTreeSet<_> = self.records[ty]
+            .fields
+            .iter()
+            .map(|(_, ty)| ty.text.as_str())
+            .collect();
+        let mut copied_types = BTreeSet::new();
+        for &dep in dependencies {
+            if !self.identity_leaf_copy(dep) {
+                return false;
+            }
+            copied_types.insert(self.functions[dep].result.as_str());
+        }
+        field_types == copied_types
+    }
+
+    pub(super) fn identity_leaf_copy(&self, id: usize) -> bool {
+        use crate::analysis::effects::Effect;
+        let f = &self.functions[id];
+        let Some(summary) = self.native_contract(id) else {
+            return false;
+        };
+        f.origin == Origin::StandardLibrary
+            && f.body.is_none()
+            && f.params.as_slice() == [f.result.as_str()]
+            && self
+                .native_lowering(id)
+                .and_then(|l| l.scalar.as_ref())
+                .is_some_and(crate::native::lowering::Template::is_value_copy)
+            && self.native_dependencies(id).is_none_or(BTreeSet::is_empty)
+            && self.native_mappings(id).is_empty()
+            && summary.io == Effect::No
+            && summary.external_write == Effect::No
+            && summary.may_fail == Effect::No
+            && summary.may_diverge == Effect::No
+            && summary.returned.fresh
+            && !summary.returned.unknown
+            && summary.returned.aliases.is_empty()
+            && summary.parameters.iter().all(|p| {
+                p.write == Effect::No
+                    && p.structural == Effect::No
+                    && p.escape == Effect::No
+                    && p.retained == Effect::No
+            })
+    }
+
+    pub(super) fn prepare_record_assignment_effects(&mut self) -> Result<(), String> {
+        let assignments: Vec<_> = self
+            .native_derivation_tasks
+            .keys()
+            .copied()
+            .filter(|id| self.movable_record_assignment(*id))
+            .collect();
+        if !assignments.is_empty() {
+            let types = self.ir_types();
+            for id in assignments {
+                // The verified copy creates independent fields. Replacing the
+                // target cannot retain or mutate anything reachable from source.
+                let summary = crate::native::effects::contract(
+                    "checked_write_first",
+                    &self.functions[id].params,
+                    "Unit",
+                    &types,
+                )?;
+                self.native_info_mut(id).contract = Some(summary);
+            }
+        }
+        Ok(())
+    }
     pub(super) fn set_derived_copy_dependencies(
         &mut self,
         index: usize,

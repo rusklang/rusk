@@ -2,6 +2,7 @@
 
 /// IEEE 754の64ビット浮動小数点型です。
 extern type Float {
+    depends: "__runtime_float__",
     cpp_name: "double",
     representation: "f64",
 }
@@ -217,6 +218,7 @@ extern fn format_fixed(x: Float, digits: Int) -> Str {
 }
 
 extern fn __read__() -> Float {
+    depends: "__runtime_token_io__",
     effects: "io_read_fresh",
     cpp_name: "rusk_float_read",
     code: "inline Obj<double> rusk_float_read(Loc loc) { return make_obj<double>(rusk_parse_float(read_token(loc), loc)); }",

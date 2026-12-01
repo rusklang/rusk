@@ -13,6 +13,7 @@ pub(super) struct NativeFunctionInfo {
     pub(super) lowering: Option<Lowering>,
     pub(super) enum_operation: Option<enum_operations::Operation>,
     pub(super) unit_object: bool,
+    pub(super) array_access: Option<crate::backend::ArrayAccess>,
 }
 impl Compiler {
     pub(super) fn native_requests_for(

@@ -74,3 +74,7 @@ inline RuskI128 rusk_float_to_i128(double value, Loc loc) {
     if (!(value >= -0x1p127 && value < 0x1p127)) fail(loc, "Float cannot be converted to Int128");
     return static_cast<RuskI128>(value);
 }
+
+inline RuskI128 rusk_pow_i128(RuskI128 base, std::int64_t exponent, Loc loc) {
+    return rusk_integer_pow(base, exponent, loc, rusk_mul_i128);
+}

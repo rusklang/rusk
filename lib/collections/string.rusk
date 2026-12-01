@@ -17,6 +17,7 @@ extern fn is_empty(s: Str) -> Bool {
 }
 
 extern fn __getitem__(s: Str, i: Int) -> Char {
+    depends: "__runtime_basic_collections__",
     effects: "element",
     cpp_name: "basic_function_25",
     code: "Obj<char> basic_function_25(Obj<std::string> s, Obj<std::int64_t> i, [[maybe_unused]] Loc loc) { return string_get(s,*i,loc); }",
@@ -27,12 +28,14 @@ extern fn __add__(a: Str, b: Str) -> Str {
     code: "Obj<std::string> basic_function_26(Obj<std::string> a, Obj<std::string> b, [[maybe_unused]] Loc loc) { return make_obj<std::string>(*a+*b); }",
 }
 extern fn __iadd__(a: Str, b: Str) {
+    depends: "__runtime_basic_collections__",
     effects: "checked_resize_first",
     cpp_name: "basic_function_27",
     code: "void basic_function_27(Obj<std::string> a, Obj<std::string> b, [[maybe_unused]] Loc loc) { if(!b->empty()) { check_string_resize(a,loc); *a+=*b; } }",
 }
 /// 文字の値を文字列の末尾に追加します。文字を共有中の長さ変更は実行時エラーです。
 extern fn push_back(s: Str, c: Char) {
+    depends: "__runtime_basic_collections__",
     effects: "checked_resize_first",
     cpp_name: "basic_function_28",
     code: "void basic_function_28(Obj<std::string> s, Obj<char> c, [[maybe_unused]] Loc loc) { char value=*c; check_string_resize(s,loc); s->push_back(value); }",

@@ -3,7 +3,8 @@
 mod flow;
 use super::{FunctionInfo, intrinsics, scalar_aliases, storage};
 use crate::{
-    ir::hir::{Rvalue, ValueId},
+    analysis::effects::Query,
+    ir::hir::{Place, Rvalue, ValueId},
     ir::lir::{Function, Operation, ProgramFunction, Terminator},
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -110,6 +111,187 @@ pub(super) fn plan(
     result
 }
 
+/// By-value C++ parameters own their object through the entire call. A
+/// parameter binding needs a separate slot only if it can be rebound.
+pub(super) fn parameter_copies(
+    body: &Function,
+    owns_parameter: impl Fn(usize) -> bool,
+) -> BTreeMap<ValueId, ValueId> {
+    let mut unstable = BTreeSet::new();
+    for block in &body.blocks {
+        for op in &block.instructions {
+            match op {
+                Operation::Rebind {
+                    target: Place::Local(id),
+                    ..
+                } => {
+                    unstable.insert(id);
+                }
+                Operation::Release(ids) => {
+                    unstable.extend(ids.iter().filter(|id| matches!(id, ValueId::Parameter(_))))
+                }
+                _ => {}
+            }
+        }
+        if let Terminator::Return { cleanup, .. } = &block.terminator {
+            unstable.extend(
+                cleanup
+                    .iter()
+                    .filter(|id| matches!(id, ValueId::Parameter(_))),
+            );
+        }
+    }
+    body.blocks[0]
+        .instructions
+        .iter()
+        .filter_map(|op| {
+            let Operation::Declare {
+                result,
+                initial: Some(source),
+            } = op
+            else {
+                return None;
+            };
+            let ValueId::Parameter(index) = source.id else {
+                return None;
+            };
+            (owns_parameter(index)
+                && !unstable.contains(&result.id)
+                && !unstable.contains(&source.id))
+            .then(|| (result.id.clone(), source.id.clone()))
+        })
+        .collect()
+}
+
+fn track_releases<'a>(
+    next_change: &mut BTreeMap<&'a ValueId, (usize, usize)>,
+    position: usize,
+    ids: &'a [ValueId],
+) {
+    for (event, id) in ids.iter().enumerate().rev() {
+        next_change.insert(id, (position, event));
+    }
+}
+
+/// Borrow a local Obj slot through a temporary's logical release. Neither
+/// slot may be replaced during that interval. Other uses still take an
+/// owning share when their destination requires one.
+pub(super) fn local_copies(
+    body: &Function,
+    persistent: &BTreeSet<ValueId>,
+    owns_slot: impl Fn(&ValueId) -> bool,
+) -> BTreeMap<ValueId, ValueId> {
+    let mut aliases = BTreeMap::new();
+    for block in &body.blocks {
+        let mut candidates = Vec::new();
+        let mut next_change = BTreeMap::new();
+        let mut rebound = BTreeSet::new();
+        if let Terminator::Return { cleanup, .. } = &block.terminator {
+            track_releases(&mut next_change, block.instructions.len(), cleanup);
+        }
+        for (position, op) in block.instructions.iter().enumerate().rev() {
+            match op {
+                Operation::Release(ids) => track_releases(&mut next_change, position, ids),
+                Operation::Rebind {
+                    target: Place::Local(id),
+                    ..
+                } => {
+                    rebound.insert(id);
+                    next_change.insert(id, (position, 0));
+                }
+                Operation::Declare {
+                    result,
+                    initial: Some(source),
+                }
+                | Operation::Object {
+                    result,
+                    expression: Rvalue::Share(source),
+                } if !persistent.contains(&result.id)
+                    && owns_slot(&result.id)
+                    && owns_slot(&source.id)
+                    && next_change.get(&result.id).is_some_and(|end| {
+                        next_change
+                            .get(&source.id)
+                            .is_none_or(|change| end < change)
+                    }) =>
+                {
+                    candidates.push((&result.id, &source.id));
+                }
+                _ => {}
+            }
+        }
+        for (alias, owner) in candidates.into_iter().rev() {
+            // Keep the owner a real slot. A reference to an earlier alias
+            // would need to prove the original owner's lifetime again.
+            if !rebound.contains(alias) && !aliases.contains_key(owner) {
+                aliases.insert(alias.clone(), owner.clone());
+            }
+        }
+    }
+    aliases
+}
+
+/// A field slot needs its owning record to outlive the borrow. Writes through
+/// any alias may replace the field, so borrow only inside a read-only interval.
+pub(super) fn field_copies(
+    body: &Function,
+    persistent: &BTreeSet<ValueId>,
+    summaries: &[ProgramFunction],
+    stable_owner: impl Fn(&ValueId) -> bool,
+) -> BTreeSet<ValueId> {
+    let mut copies = BTreeSet::new();
+    for block in &body.blocks {
+        let mut next_change = BTreeMap::new();
+        let mut rebound = BTreeSet::new();
+        let mut barrier = block.instructions.len();
+        if let Terminator::Return { cleanup, .. } = &block.terminator {
+            track_releases(&mut next_change, barrier, cleanup);
+        }
+        let mut candidates = Vec::new();
+        for (position, op) in block.instructions.iter().enumerate().rev() {
+            match op {
+                Operation::Release(ids) => track_releases(&mut next_change, position, ids),
+                Operation::Rebind {
+                    target: Place::Local(id),
+                    ..
+                } => {
+                    rebound.insert(id);
+                    next_change.insert(id, (position, 0));
+                }
+                Operation::Rebind {
+                    target: Place::Field { .. },
+                    ..
+                } => barrier = position,
+                Operation::Call(call)
+                    if Query::Writes.evaluate(&summaries[call.function].effects) =>
+                {
+                    barrier = position;
+                }
+                Operation::Object {
+                    result,
+                    expression: Rvalue::Field { owner, .. },
+                } if !persistent.contains(&result.id)
+                    && stable_owner(&owner.id)
+                    && next_change.get(&result.id).is_some_and(|end| {
+                        end.0 <= barrier
+                            && next_change.get(&owner.id).is_none_or(|change| end < change)
+                    }) =>
+                {
+                    candidates.push(&result.id);
+                }
+                _ => {}
+            }
+        }
+        copies.extend(
+            candidates
+                .into_iter()
+                .filter(|id| !rebound.contains(id))
+                .cloned(),
+        );
+    }
+    copies
+}
+
 /// A slot reference needs both its container and the slot itself to survive.
 /// The closed alias plan already confines all uses and releases to one block.
 /// Scan each interval once, rejecting source release, rebinding and every call
@@ -134,7 +316,7 @@ fn borrow_elements(
                 Operation::Call(call)
                     if !functions[call.function].unit_object
                         && (call.result.ty == "Unit"
-                            || intrinsics::lower(call, &functions[call.function]).is_some()) =>
+                            || intrinsics::scalar(&functions[call.function]).is_some()) =>
                 {
                     Some(&call.result)
                 }
@@ -169,11 +351,11 @@ fn borrow_elements(
             match op {
                 Operation::Call(call) => {
                     let info = &functions[call.function];
-                    let element = intrinsics::lower_owned(call, info).is_some();
+                    let element = intrinsics::owned(info).is_some();
                     let candidate =
                         element && plan.aliases.get(&call.result.id) == Some(&call.result.id);
                     if !(candidate || safe_values.contains(&call.result.id))
-                        || (!element && intrinsics::lower(call, info).is_none())
+                        || (!element && intrinsics::scalar(info).is_none())
                     {
                         active.clear();
                     }

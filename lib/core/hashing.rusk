@@ -1,24 +1,28 @@
 //! 型の等値比較と整合するハッシュ操作です。ハッシュ値の版をまたぐ安定性は保証しません。
 
 extern fn __hash__(value: Int) -> Int {
+    lower: "static_cast<std::int64_t>(std::hash<std::int64_t>{}(*$0))",
     effects: "read_fresh",
     cpp_name: "rusk_hash_Int",
     code: "Obj<std::int64_t> rusk_hash_Int(Obj<std::int64_t> value,Loc){return make_obj<std::int64_t>(static_cast<std::int64_t>(std::hash<std::int64_t>{}(*value)));}",
 }
 
 extern fn __hash__(value: Bool) -> Int {
+    lower: "static_cast<std::int64_t>(std::hash<bool>{}(*$0))",
     effects: "read_fresh",
     cpp_name: "rusk_hash_Bool",
     code: "Obj<std::int64_t> rusk_hash_Bool(Obj<bool> value,Loc){return make_obj<std::int64_t>(static_cast<std::int64_t>(std::hash<bool>{}(*value)));}",
 }
 
 extern fn __hash__(value: Char) -> Int {
+    lower: "static_cast<std::int64_t>(std::hash<char>{}(*$0))",
     effects: "read_fresh",
     cpp_name: "rusk_hash_Char",
     code: "Obj<std::int64_t> rusk_hash_Char(Obj<char> value,Loc){return make_obj<std::int64_t>(static_cast<std::int64_t>(std::hash<char>{}(*value)));}",
 }
 
 extern fn __hash__(value: Str) -> Int {
+    lower: "static_cast<std::int64_t>(std::hash<std::string>{}(*$0))",
     effects: "read_fresh",
     cpp_name: "rusk_hash_Str",
     code: "Obj<std::int64_t> rusk_hash_Str(Obj<std::string> value,Loc){return make_obj<std::int64_t>(static_cast<std::int64_t>(std::hash<std::string>{}(*value)));}",

@@ -1,25 +1,80 @@
 // Runtime resources and their dependencies are ordinary declarations.
+// compact_optional lists side-effect-free declarations removable as a unit
+// when their C++ name is unreachable in the finalized translation unit.
+extern symbol __runtime_base__ {
+    code_files: "base.hpp;io.hpp;scalar.hpp",
+    compact_optional: "deep_copy,checked_int,ascii_space,rusk_peek,rusk_get,rusk_write,rusk_finish_return,RuskInlineScalar,RuskTemporary,rusk_read_int,rusk_range_next",
+}
+extern symbol __runtime_token_io__ {
+    optional: "true",
+    code_file: "token_io.hpp",
+    compact_optional: "read_token,require_ascii,read_value",
+    depends: "__runtime_base__",
+}
+extern symbol __runtime_float__ {
+    optional: "true",
+    code_file: "float.hpp",
+    compact_optional: "rusk_parse_float,rusk_float_text,rusk_fixed_float,rusk_float_to_int,rusk_float_order_key",
+    depends: "__runtime_base__",
+}
+extern symbol __runtime_numeric_ops__ {
+    optional: "true",
+    code_file: "numeric_ops.hpp",
+    compact_optional: "rusk_shift,rusk_integer_pow,rusk_pow_i64",
+    depends: "__runtime_base__",
+}
+extern symbol __runtime_int128__ {
+    optional: "true",
+    code_file: "int128.hpp",
+    compact_optional: "rusk_add_i128,rusk_sub_i128,rusk_mul_i128,rusk_div_i128,rusk_mod_i128,rusk_parse_i128,rusk_i128_text,rusk_float_to_i128,rusk_pow_i128",
+    depends: "__runtime_numeric_ops__",
+}
+extern symbol __runtime_basic_collections__ {
+    optional: "true",
+    code_file: "sequence_runtime.hpp",
+    compact_optional: "RuskVec,IntVec,checked_index,vec_int_index,deep_copy,RuskIter,check_iter,RuskRange,RuskRangeIter,check_string_resize,rusk_borrow_string,string_get",
+    depends: "__runtime_base__",
+}
+extern symbol __runtime_enums__ {
+    optional: "true",
+    code_file: "enums.hpp",
+    compact_optional: "rusk_enum_index,RuskEnumPayloadView,rusk_enum_payload,rusk_unwrap_option,rusk_enum_make",
+    depends: "__runtime_base__",
+}
+extern symbol __runtime_hash_collections__ {
+    optional: "true",
+    code_file: "containers.hpp",
+    compact_optional: "rusk_mix_hash,rusk_hash_seed,RuskHashLocation,RuskHashEntries,RuskHash,RuskEqual,RuskDict,RuskSet,RuskHashIterator,rusk_guard_iter,RuskHashAdvanceGuard",
+    depends: "__runtime_base__",
+}
+// Keep the original dependency groups available to native user code.
 extern symbol __core__ {
-    code_files: "base.hpp;io.hpp;token_io.hpp;scalar.hpp;float.hpp;int128.hpp;numeric_ops.hpp",
+    optional: "true",
+    code: "",
+    depends: "__runtime_base__,__runtime_token_io__,__runtime_float__,__runtime_int128__",
 }
 extern symbol __runtime_collections__ {
-    code_files: "sequence_runtime.hpp;containers.hpp",
-    depends: "__core__",
+    optional: "true",
+    code: "",
+    depends: "__core__,__runtime_basic_collections__,__runtime_enums__,__runtime_hash_collections__",
 }
 extern symbol __runtime_lazy_iterators__ {
     optional: "true",
     code_file: "lazy_iterators.hpp",
-    depends: "__runtime_collections__",
+    compact_optional: "RuskLazyIterator,rusk_guard_iter",
+    depends: "__runtime_basic_collections__",
 }
 extern symbol __runtime_iter_adapters__ {
     optional: "true",
     code_file: "iter_adapters.hpp",
+    compact_optional: "RuskEnumerated,RuskZipped,RuskReverseVecIter,RuskReverseStrIter,RuskReverseRangeIter,rusk_guard_iter,rusk_reverse_next",
     depends: "__runtime_lazy_iterators__",
 }
 extern symbol __runtime_stepped_range__ {
     optional: "true",
     code_file: "stepped_range.hpp",
-    depends: "__runtime_collections__",
+    compact_optional: "RuskSteppedRange,RuskSteppedRangeIter,rusk_make_stepped_range,rusk_stepped_range_next",
+    depends: "__runtime_basic_collections__",
 }
 extern symbol __runtime_aggregation__ {
     optional: "true",
@@ -29,39 +84,46 @@ extern symbol __runtime_aggregation__ {
 extern symbol __runtime_big_int__ {
     optional: "true",
     code_file: "big_int.hpp",
-    depends: "__runtime_collections__",
+    depends: "__runtime_basic_collections__",
 }
 extern symbol __runtime_extended_sequences__ {
     optional: "true",
     code_file: "extended_sequences.hpp",
-    depends: "__runtime_collections__",
+    compact_optional: "RuskIntArray,RuskValueArray,RuskDirectArrayCodec,RuskPackedValueArray,rusk_value_array_copy_item,rusk_value_array_append,rusk_value_array_replace,rusk_value_array_copy,RuskBitVec,RuskBits,RuskDeque,RuskArray,RuskLinearIter,rusk_guard_iter",
+    depends: "__runtime_basic_collections__",
+}
+extern symbol __runtime_int_lazy_segtree__ {
+    optional: "true",
+    code_file: "int_lazy_segtree.hpp",
+    depends: "__runtime_extended_sequences__",
 }
 extern symbol __runtime_ordered__ {
     optional: "true",
     code_file: "ordered_containers.hpp",
-    depends: "__runtime_collections__",
+    compact_optional: "RuskOrderedEntries,RuskOrderedLess,RuskOrderedSet,RuskMultiSet,RuskOrderedDict",
+    depends: "__runtime_basic_collections__,__runtime_hash_collections__",
 }
 
 extern symbol __runtime_suffix_array__ {
     optional: "true",
     code_file: "suffix_array.hpp",
-    depends: "__runtime_collections__",
+    depends: "__runtime_basic_collections__",
 }
 
 extern symbol __runtime_persistent_segment_tree__ {
     optional: "true",
     code_file: "persistent_segment_tree.hpp",
-    depends: "__core__",
+    depends: "__runtime_base__",
 }
 
 extern symbol __runtime_compress__ {
     optional: "true",
     code_file: "compress.hpp",
-    depends: "__runtime_collections__",
+    depends: "__runtime_basic_collections__",
 }
 
 extern symbol __runtime_modint__ {
     optional: "true",
     code_file: "modint.hpp",
-    depends: "__core__",
+    depends: "__runtime_base__",
 }
