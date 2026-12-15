@@ -14,10 +14,13 @@ nav:
   - コマンドライン: cli.md
   - 言語仕様:
       - 変数と演算: language.md
+      - 演算子: operators.md
+      - 文法一覧（EBNF）: grammar.md
       - 入出力と文字列: io.md
       - 型とデータの構築: types.md
       - 条件分岐と繰り返し: control-flow.md
       - 関数とコピー: functions.md
+      - エラーと制限事項: errors.md
   - 標準ライブラリ:
       - コレクションとデータ構造: collections.md
       - アルゴリズム: algorithms.md
