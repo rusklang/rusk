@@ -18,6 +18,7 @@ nav:
       - 演算子: operators.md
       - 文法一覧（EBNF）: grammar.md
       - 入出力と文字列: io.md
+      - 型推論・スコープ・寿命: semantics.md
       - 型とデータの構築: types.md
       - 条件分岐と繰り返し: control-flow.md
       - 関数とコピー: functions.md

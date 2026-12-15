@@ -9,6 +9,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
+    "semantics": [
+        ("", "6 2 0 10\n"), ("", "0\nYes 48 0 -2\n"), ("", "0 3\n"),
+        ("", "12 2\n1 2 9 2\n"), ("", "30 25 80\n"), ("", "7\n"),
+    ],
     "tutorial": [
         ("4 7\n", "11\nYes\n"),
         ("5\n3 1 4 1 5\n1 4\n", "6\n"),

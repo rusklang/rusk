@@ -79,7 +79,7 @@ def on_files(files, config):
 
 def on_page_markdown(markdown, page, config, files):
     # The same guides are also read directly from the repository.
-    if page.file.src_uri in ("grammar.md", "operators.md"):
+    if page.file.src_uri in ("grammar.md", "operators.md", "semantics.md"):
         # GitHub needs escaped pipes inside table code spans. Python-Markdown
         # treats them as ordinary code and would show the backslash.
         return re.sub(r"^\|.*$", lambda line: line[0].replace(r"\|", "|"), markdown, flags=re.M)
