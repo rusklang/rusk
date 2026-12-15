@@ -46,9 +46,7 @@ impl Storage {
             H::Char => Type::Char,
             H::Unit | H::Function(_) | H::Bool => Type::Bool,
             H::Str => Type::Str,
-            H::Vector(child) | H::ValueArray(child) | H::Option(child) => {
-                Type::vector_of(self.ty(child))
-            }
+            H::Vector(child) | H::Option(child) => Type::vector_of(self.ty(child)),
         }
     }
     pub(super) fn finish(
@@ -78,7 +76,7 @@ impl Storage {
                 {
                     specialized += 1;
                     if depth >= 64
-                        || specialized > 256
+                        || specialized > hir::MAX_SPECIALIZATIONS
                         || fields.iter().any(|t| !t.within_specialization_limit())
                     {
                         return Err(definition

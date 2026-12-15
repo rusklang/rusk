@@ -94,16 +94,12 @@ pub(crate) enum Type {
     Bool,
     Str,
     Vector(Rc<Type>),
-    ValueArray(Rc<Type>),
     Option(Rc<Type>),
 }
 
 impl Type {
     pub(crate) fn vector_of(element: Self) -> Self {
         Self::Vector(Rc::new(element))
-    }
-    pub(crate) fn value_array_of(element: Self) -> Self {
-        Self::ValueArray(Rc::new(element))
     }
     pub(crate) fn option_of(element: Self) -> Self {
         Self::Option(Rc::new(element))
@@ -123,7 +119,7 @@ impl Type {
                     pending.extend(family.arguments.iter().filter_map(GenericArgument::ty));
                 }
                 Some(Self::Tuple(arguments)) => pending.extend(arguments.iter()),
-                Some(Self::Vector(t) | Self::ValueArray(t) | Self::Option(t)) => pending.push(t),
+                Some(Self::Vector(t) | Self::Option(t)) => pending.push(t),
                 _ => {}
             }
         }
@@ -142,7 +138,7 @@ impl Type {
     pub(crate) fn sequence_element(&self) -> Option<Self> {
         match self {
             Self::Str => Some(Self::Char),
-            Self::Vector(child) | Self::ValueArray(child) => Some(child.as_ref().clone()),
+            Self::Vector(child) => Some(child.as_ref().clone()),
             _ => None,
         }
     }
@@ -154,7 +150,7 @@ impl Type {
             | Self::Record { .. }
             | Self::Option(_) => false,
             Self::Enum(_) => self == ordering,
-            Self::Vector(child) | Self::ValueArray(child) => child.supports_order(ordering),
+            Self::Vector(child) => child.supports_order(ordering),
             _ => true,
         }
     }
@@ -168,7 +164,6 @@ impl Type {
             | Self::Record { .. }
             | Self::Option(_)
             | Self::Enum(_) => false,
-            Self::ValueArray(t) => **t == Self::Int,
             Self::Vector(t) => t.has_builtin_writer(),
             _ => true,
         }
@@ -176,14 +171,12 @@ impl Type {
     pub(crate) fn input_element(&self) -> Option<&Self> {
         match self {
             Self::Vector(item) => item.input_element(),
-            Self::ValueArray(item) if **item == Self::Int => Some(item),
-            Self::ValueArray(_) => None,
             item => Some(item),
         }
     }
     pub(crate) fn input_depth(&self) -> usize {
         match self {
-            Self::Vector(t) | Self::ValueArray(t) => 1 + t.input_depth(),
+            Self::Vector(t) => 1 + t.input_depth(),
             _ => 0,
         }
     }
@@ -208,7 +201,6 @@ impl fmt::Debug for Type {
             }
             Self::Vector(t) => write!(f, "Vec<{t:?}>"),
             Self::Option(t) => write!(f, "Option<{t:?}>"),
-            Self::ValueArray(t) => write!(f, "ValueArray<{t:?}>"),
             Self::Tuple(items) => {
                 f.write_str("(")?;
                 for (i, t) in items.iter().enumerate() {

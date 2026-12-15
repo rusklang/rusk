@@ -13,7 +13,7 @@ for i in 0 .. n {
         Card {
             suit: s[0],
             value: Int(s[1]) - Int('0'),
-            position: copy(i)
+            position: i
         }
     );
 }

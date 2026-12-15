@@ -14,12 +14,12 @@ fn update_copy(f: Action) -> Mint {
 fn retain_field(f: Action) -> Mint {
     return f.shift;
 }
-let input = ValueArray([ModInt998244353(1), ModInt998244353(2), ModInt998244353(3), ModInt998244353(4)]);
+let input = [ModInt998244353(1), ModInt998244353(2), ModInt998244353(3), ModInt998244353(4)];
 let zero = ModInt998244353(0);
 let identity = Action { scale: ModInt998244353(1), shift: zero };
 let lazy = LazySegTree(input, zero, identity, sum, map, compose);
 let point = SegTree(input, zero, sum);
-let record = SegTree(ValueArray(3, identity), identity, compose);
+let record = SegTree([identity; 3], identity, compose);
 let effect = Action { scale: ModInt998244353(2), shift: ModInt998244353(1) };
 lazy.apply_range(1, 4, effect);
 record.set(1, effect);
@@ -30,8 +30,8 @@ let combined = record.prod(0, 3);
 wt saved.value(), lazy.prod(0, 4).value(), lazy.prod(1, 3).value();
 wt point.get(3).value(), point.prod(0, 4).value(), combined.scale.value(), combined.shift.value();
 wt point.max_right(0, (x: Mint) => x.value() <= 6), point.min_left(4, (x: Mint) => x.value() <= 10);
-let tags = ValueArray(1, effect);
-let changed = update_copy(tags.get(0));
-let held = retain_field(tags.get(0));
+let tags = [effect; 1];
+let changed = update_copy(tags[0]);
+let held = retain_field(tags[0]);
 held += ModInt998244353(2);
 wt changed.value(), held.value(), tags[0].shift.value();

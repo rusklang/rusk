@@ -49,10 +49,9 @@ impl RuntimeError {
             RuntimeError::InvalidIntegerConversion(position) => {
                 (position, "invalid integer conversion".into())
             }
-            RuntimeError::InvalidOrOutOfRangeConversion(position) => (
-                position,
-                "invalid or out of range integer conversion".into(),
-            ),
+            RuntimeError::IntegerConversionOutOfRange(position) => {
+                (position, "integer conversion out of range".into())
+            }
             RuntimeError::InvalidIntegerInput(position) => {
                 (position, "invalid integer input".into())
             }
@@ -68,7 +67,6 @@ impl RuntimeError {
             RuntimeError::VectorAllocation(position) => {
                 (position, "array allocation failed".into())
             }
-            RuntimeError::EmptyValueArrayPop(position) => (position, "empty array".into()),
             RuntimeError::EmptyVectorPop(position) => (position, "pop from empty array".into()),
             RuntimeError::IndexOutOfRange(position) => {
                 (position, "array index out of range".into())

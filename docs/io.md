@@ -70,6 +70,8 @@ while let Some(p) = try_read::<Point>() {
 
 `Str(n)` は整数を符号付き10進表記に変換し、`Int(text)` は文字列全体を10進整数として読みます。先頭の `+`・`-` と先頭のゼロに対応し、空白・数字以外の文字・範囲外の値は実行時エラーになります。`Str(flag)` は `"Yes"` または `"No"`、`Str(c)` は NUL を含めて長さ1の文字列です。
 
+`Int(text)` は空文字列、符号だけの文字列、数字以外の文字を `invalid integer conversion` として拒否します。桁を左から読み、途中で符号付き 64 ビットの範囲を超えた時点で `integer conversion out of range` になります。標準入力から `Int` を直接読む場合の診断はそれぞれ `invalid integer input` と `integer input out of range` です。EOF は別に扱います。
+
 `contains(a, x)` は `a.contains(x)` とも書けます。配列では等しい要素を検索し、`["abc"].contains("bc")` は偽です。文字列では1文字または部分文字列を検索し、`"abc".contains("bc")` は真です。空文字列はすべての文字列に含まれます。配列の `a.find(x)` は等しい最初の要素の添字を `Some(i)` として返し、見つからなければ `None` を返します。
 
 文字列同士、または要素型が同じ配列同士の `a + b` は独立した連結結果を返します。`a += b` は末尾に追加し、`a += a` は元の内容を2回並べます。`push_back` または `push` は文字列に1文字、配列に1要素を追加します。

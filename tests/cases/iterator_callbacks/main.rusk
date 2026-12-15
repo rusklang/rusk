@@ -18,7 +18,7 @@ for item in mapped { wt item; break; }
 let nums = [8, 1, 3, 2];
 let cursor: Iter<Vec<Int>> = __iter__(nums);
 wt __iter_next__(cursor), cursor.enumerate(-1).to_vec();
-let packed: IntArrayIter = __iter__(IntArray([2, 4]));
+let packed: Iter<Vec<Int>> = __iter__([2, 4]);
 wt packed.to_vec();
 let chars = "axe".reversed();
 wt chars.to_vec();

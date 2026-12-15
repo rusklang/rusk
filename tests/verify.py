@@ -1009,11 +1009,11 @@ def check_sequence_rejections(rusk, work, reference_root):
     if (len(reads), len(mutations)) != (8, 5):
         raise ValueError("expected eight access and five mutation cases")
     errors = [
-        (reads[0], "ValueArray indexing returns a readonly copy"),
+        (reads[0], "undefined function 'IntArray'"),
         (reads[5], "ReadonlySlice"),
         (reads[6], "ReadonlySlice"),
         (reads[7], "expected Array<Int, 3>, got Array<Int, 2>"),
-        *((mutations[i][0], "captured variable 'a' is read-only") for i in (0, 3, 4)),
+        *((mutations[i][0].replace("IntArray([1,2])", "[1,2]"), "captured variable 'a' is read-only") for i in (0, 3, 4)),
     ]
     source, output = work / "sequence.rusk", work / "sequence.out"
     for code, message in errors:
@@ -1595,6 +1595,8 @@ def compare_runtime_failures(rusk, work, reference_root, function, cases):
             else:
                 command(rusk, "compile", mode, source, "-o", program)
             result = execute(program, data.encode())
+            if mode != "legacy" and reason == "invalid or out of range integer conversion":
+                reason = "invalid integer conversion"
             if (result.returncode != 1 or result.stdout
                     or not re.fullmatch(re.escape(os.fsencode(source)) + rb":1:[0-9]+: " + re.escape(reason.encode()) + rb"\n",
                                         result.stderr)):
@@ -2021,6 +2023,13 @@ for d in sieve.divisors(n) { wt d; }
                     continue
                 if (actual.returncode, actual.stdout) != (expected.returncode, expected.stdout):
                     raise RuntimeError(f"{name} {stdin!r}: {expected!r} != {actual!r}")
+                if name == "string_conversion" and expected.returncode:
+                    reason = (b"integer conversion out of range" if case[1] in
+                              ("9223372036854775808", "-9223372036854775809")
+                              else b"invalid integer conversion")
+                    if not actual.stderr.endswith(b": " + reason + b"\n"):
+                        raise RuntimeError(f"{name} {stdin!r}: {actual.stderr!r}")
+                    continue
                 if expected.returncode and expected.stderr.split(b": ")[-1] != actual.stderr.split(b": ")[-1]:
                     raise RuntimeError(f"{name} {stdin!r}: error differs: {expected.stderr!r} != {actual.stderr!r}")
         print(f"{name}: {len(cases)} inputs matched Rusk 0.1.1 with LLVM -O0/-O2 and C++20 (output and exit status)", flush=True)

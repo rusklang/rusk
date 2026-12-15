@@ -113,12 +113,6 @@ pub(crate) enum Statement {
         position: Position,
         value: Value,
     },
-    SetElement {
-        vector: SequenceTarget,
-        index: Value,
-        value: Value,
-        position: Position,
-    },
     SetIndex {
         position: Position,
         result: Option<LocalId>,

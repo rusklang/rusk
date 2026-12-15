@@ -170,12 +170,6 @@ pub(super) fn lower(
                 path.push(crate::hir::Projection::Field { index, ty });
                 continue;
             }
-            if matches!(element, Type::ValueArray(_)) {
-                return Err(position.diagnostic(
-                    sources,
-                    "ValueArray indexing returns a readonly copy; use set",
-                ));
-            }
             element = element.sequence_element().ok_or_else(|| {
                 error(sources, name, "indexed assignment requires a vector or Str")
             })?;

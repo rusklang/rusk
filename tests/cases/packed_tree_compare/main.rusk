@@ -1,29 +1,47 @@
 fn sum(a: Int, b: Int) -> Int { return a + b; }
 fn add_to_sum(a: Int, v: Int, n: Int) -> Int { return v + a*n; }
-let input = ValueArray([1, 2, 3, 4, 5, 6, 7]);
+let input = [1, 2, 3, 4, 5, 6, 7];
 let point = SegTree(input, 0, sum);
-let plain = SegTree([1, 2, 3, 4, 5, 6, 7], 0, sum);
+let plain = input;
 let lazy = LazySegTree(input, 0, 0, sum, add_to_sum, sum);
-let shared = LazySegTree([1, 2, 3, 4, 5, 6, 7], 0, 0, sum, add_to_sum, sum);
-input.set(0, 99);
+let range_values = input;
+input[0] = 99;
 wt point.get(0), lazy.get(0);
 rep step, 24 {
     let start = step % 7;
     let end = min(7, start + step % 4 + 1);
     point.set(start, step % 9);
-    plain.set(start, step % 9);
+    plain[start] = step % 9;
     lazy.apply_range(start, end, step % 6 - 2);
-    shared.apply_range(start, end, step % 6 - 2);
+    for i in start .. end { range_values[i] += step % 6 - 2; }
     if step % 3 == 0 {
         lazy.set(start, step);
-        shared.set(start, step);
+        range_values[start] = step;
     }
     rep l, 8 {
-        assert(point.max_right(l, (v: Int) => v <= 12) == plain.max_right(l, (v: Int) => v <= 12));
-        assert(point.min_left(l, (v: Int) => v <= 14) == plain.min_left(l, (v: Int) => v <= 14));
+        let right = l;
+        let total = 0;
+        while right < 7 && total + plain[right] <= 12 {
+            total += plain[right];
+            right += 1;
+        }
+        assert(point.max_right(l, (v: Int) => v <= 12) == right);
+        let left = l;
+        total = 0;
+        while left > 0 && total + plain[left - 1] <= 14 {
+            left -= 1;
+            total += plain[left];
+        }
+        assert(point.min_left(l, (v: Int) => v <= 14) == left);
+        let point_sum = 0;
+        let range_sum = 0;
         rep r, l, 8 {
-            assert(point.prod(l, r) == plain.prod(l, r));
-            assert(lazy.prod(l, r) == shared.prod(l, r));
+            assert(point.prod(l, r) == point_sum);
+            assert(lazy.prod(l, r) == range_sum);
+            if r < 7 {
+                point_sum += plain[r];
+                range_sum += range_values[r];
+            }
         }
     }
 }

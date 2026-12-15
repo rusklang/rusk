@@ -1,1 +1,1 @@
-tests/cases/numeric_rejections/main.rusk:25:5: negative array length
+tests/cases/numeric_rejections/main.rusk:25:19: negative array length

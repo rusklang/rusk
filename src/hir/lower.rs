@@ -14,9 +14,8 @@ mod matches;
 mod patterns;
 mod readers;
 mod records;
-pub(super) use records::RecordFields;
-mod value_arrays;
 use patterns::{lower_pattern, lower_test};
+pub(super) use records::RecordFields;
 
 use self::functions::{Signatures, collect_signatures, lower_functions};
 use self::generics::{TypeBindings, resolve_type};
@@ -693,7 +692,7 @@ fn builtin_truth(
                 return Err(position.diagnostic(sources, "no truth conversion for Float"));
             }
             Type::Char => Value::Char(0),
-            Type::Vector(_) | Type::ValueArray(_) | Type::Option(_) | Type::Str => {
+            Type::Vector(_) | Type::Option(_) | Type::Str => {
                 return Ok(Value::Compare {
                     op: super::Relation::Native(ComparisonOp::NotEqual),
                     rest: Vec::new(),

@@ -113,7 +113,7 @@ let k = seg.prod(0, 2);
 wt (k.a * 5 + k.b) % 998244353;
 ```
 
-初めは 5 → 11 → 37 となり、2 番目を単位元に変えると 11 になります。入力係数と初期値は 0 以上 998244353 未満とし、積和を `Int` に収めます。構築は O(n)、更新と区間積は 1 回 O(log(n + 1)) です。[更新と質問を入力から読む解答](../verification/library_checker/point_set_range_composite.test.rusk) では `ValueArray` を使っています。
+初めは 5 → 11 → 37 となり、2 番目を単位元に変えると 11 になります。入力係数と初期値は 0 以上 998244353 未満とし、積和を `Int` に収めます。構築は O(n)、更新と区間積は 1 回 O(log(n + 1)) です。[更新と質問を入力から読む解答](../verification/library_checker/point_set_range_composite.test.rusk) では `Vec<Affine>` を使っています。
 
 ## 同じプログラムで境界を試す
 

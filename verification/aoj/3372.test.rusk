@@ -24,7 +24,7 @@ while deleted[start] {
 let u = start;
 let v = start;
 let length = Int128(weights[start]);
-let results = [copy(length)];
+let results = [length];
 removed.reverse_range(0, removed.len());
 for item in removed {
     let vertex = item - 1;
@@ -37,7 +37,7 @@ for item in removed {
         u = vertex;
         length = from_v;
     }
-    results.push_back(copy(length));
+    results.push_back(length);
 }
 results.reverse_range(0, results.len());
 for result in results {

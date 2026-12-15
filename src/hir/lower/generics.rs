@@ -176,7 +176,6 @@ fn unary_layer(ty: &ast::TypeName, sources: &SourceFiles) -> Result<Layer, Strin
 #[derive(Clone, Copy)]
 pub(in crate::hir) enum Layer {
     Vector,
-    ValueArray,
     Option,
 }
 
@@ -185,7 +184,6 @@ impl Layer {
         match name.text.as_str() {
             "Option" => Ok(Self::Option),
             "Vec" => Ok(Self::Vector),
-            "ValueArray" => Ok(Self::ValueArray),
             _ => Err(error(
                 sources,
                 name,
@@ -196,7 +194,6 @@ impl Layer {
     fn wrap(self, inner: Type) -> Type {
         match self {
             Self::Vector => Type::vector_of(inner),
-            Self::ValueArray => Type::value_array_of(inner),
             Self::Option => Type::option_of(inner),
         }
     }
@@ -204,7 +201,6 @@ impl Layer {
         match self {
             Self::Vector if ty.is_vector() => ty.sequence_element(),
             Self::Option => ty.option_element(),
-            Self::ValueArray if matches!(ty, Type::ValueArray(_)) => ty.sequence_element(),
             _ => None,
         }
     }
@@ -250,7 +246,7 @@ impl Pattern {
         sources: &SourceFiles,
     ) -> Result<Self, String> {
         let mut layers = Vec::new();
-        while matches!(ty.name.text.as_str(), "Vec" | "Option" | "ValueArray")
+        while matches!(ty.name.text.as_str(), "Vec" | "Option")
             && let Some(inner) = ty.arguments.first()
         {
             layers.push(unary_layer(ty, sources)?);

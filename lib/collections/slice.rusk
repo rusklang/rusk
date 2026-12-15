@@ -64,9 +64,6 @@ fn slice_store<T>(ref owner: Deque<T>, i: Int, value: T) {
 fn slice_store<T, N: Int>(ref owner: Array<T, N>, i: Int, value: T) {
     owner.set(i, value);
 }
-fn slice_store<T>(ref owner: ValueArray<T>, i: Int, value: T) {
-    owner.set(i, value);
-}
 fn __setitem__<S, T>(ref view: Slice<S, T>, index: Int, value: T) -> T {
     let i = slice_index(view, index);
     slice_store(view.owner, i, value);
@@ -161,19 +158,6 @@ fn slice<T>(owner: Vec<T>) -> Slice<Vec<T>, T> {
 }
 /// 対象の列を読み取り用のスライスに変換します。
 fn readonly_slice<T>(owner: Vec<T>) -> ReadonlySlice<Vec<T>, T> {
-    return readonly_slice(slice(owner));
-}
-
-/// 半開区間 [left, right) を表すスライスを作ります。
-fn slice(owner: IntArray, left: Int, right: Int) -> Slice<IntArray, Int> {
-    return make_slice::<IntArray, Int>(owner, left, right);
-}
-/// 列全体を表すスライスを作ります。
-fn slice(owner: IntArray) -> Slice<IntArray, Int> {
-    return slice(owner, 0, owner.len());
-}
-/// 対象の列を読み取り用のスライスに変換します。
-fn readonly_slice(owner: IntArray) -> ReadonlySlice<IntArray, Int> {
     return readonly_slice(slice(owner));
 }
 

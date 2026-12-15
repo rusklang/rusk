@@ -110,14 +110,14 @@ const MODULES: &[Module] = &[
         ..module!("iter/range.rusk")
     },
     Module {
-        opaque: &["Iter", "ValueArrayIter", "ReverseVecIter", "ReverseStrIter"],
+        opaque: &["Iter", "ReverseVecIter", "ReverseStrIter"],
         ..module!("iter/sequences.rusk", "__next_index__", "__prev_index__")
     },
     Module {
         opaque: &["Enumerated", "Zipped", "Filtered", "Mapped"],
         ..module!("iter/adapters.rusk")
     },
-    module!("collections/value-array.rusk"),
+    module!("collections/vector.rusk"),
     Module {
         opaque: &["ReadonlySlice"],
         ..module!(
@@ -194,26 +194,6 @@ const MODULES: &[Module] = &[
     ),
     module!("data_structures/sum-segtree.rusk"),
     module!("data_structures/segtree.rusk"),
-    module!(
-        "data_structures/int-lazy-segtree.rusk",
-        "__value_lazy_segtree_apply_node__",
-        "__value_lazy_segtree_push__",
-        "__value_lazy_segtree_apply_range__",
-        "__value_lazy_apply_range_reference__",
-        "__value_lazy_segtree_prod__",
-        "__value_lazy_prod_reference__",
-        "__value_lazy_segtree_set__",
-        "__value_lazy_set_reference__"
-    ),
-    module!(
-        "data_structures/int-segtree.rusk",
-        "__build_value_segtree__",
-        "__value_segtree_set__",
-        "__value_segtree_get__",
-        "__value_segtree_prod__",
-        "__value_segtree_max_right__",
-        "__value_segtree_min_left__"
-    ),
     module!(
         "data_structures/lazy-segtree.rusk",
         "__lazy_segtree_apply_node__",

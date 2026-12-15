@@ -18,11 +18,11 @@ if kind == 5 {
     wt BigInt(2) ** -1;
 }
 if kind == 6 {
-    let a = IntArray([1]);
+    let a = [1];
     wt a[1];
 }
 if kind == 7 {
-    IntArray(-1, 0);
+    let invalid = [0; -1];
 }
 if kind == 8 {
     Bits::<3>("11");

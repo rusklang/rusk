@@ -1,1 +1,1 @@
-tests/cases/string_conversion/main.rusk:8:4: invalid or out of range integer conversion
+tests/cases/string_conversion/main.rusk:8:4: invalid integer conversion

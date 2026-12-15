@@ -228,6 +228,19 @@ def require_complete(tables, evidence):
         raise RuntimeError(f"{len(incomplete)} incomplete inventory items\n" + "\n".join(incomplete))
 
 
+# Historical test drivers were retired with the dual-compiler distribution.
+# The archived reports describe their results and keep their original path names.
+ARCHIVED_DRIVERS = {
+    "tests/legacy_package.py": "package-regressions.json",
+    "tests/legacy_sanitizers.py": "package-sanitizers.json",
+    "tests/compat_resources.py": "resource-tests.json",
+}
+
+
+def evidence_file(path):
+    return INVENTORY / ARCHIVED_DRIVERS[path] if path in ARCHIVED_DRIVERS else ROOT / path
+
+
 def report(strict=False):
     tables = {
         "stdlib": read_keys("stdlib.tsv", "id"),
@@ -261,7 +274,7 @@ def report(strict=False):
             if not isinstance(pinned, list) or len(set(pinned)) != len(pinned) or not set(pinned) <= passed:
                 raise RuntimeError(f"{section}/{key}: invalid or failing pinned regression reference")
             paths = record.get("tests", [])
-            if not paths or not all((ROOT / path).is_file() for path in paths):
+            if not paths or not all(evidence_file(path).is_file() for path in paths):
                 raise RuntimeError(f"{section}/{key}: missing test evidence")
     # Each generated AtCoder test runs exactly its task's pinned official samples.
     # Its assertions (exit, empty stderr, token equality) are checked by judge_samples.py.

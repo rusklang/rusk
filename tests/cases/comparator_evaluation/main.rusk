@@ -51,6 +51,6 @@ wt ties[0] == ties[1], ties[0] != ties[1], ties[0] <= ties[1];
 wt [Tie::First] == [Tie::Last], [Tie::First] != [Tie::Last];
 ties.sort();
 wt match ties[0] { First => 0, Last => 1, };
-let arrays = [IntArray([3]), IntArray([2, 1])];
+let arrays = [[3], [2, 1]];
 arrays.sort();
 wt arrays[0], arrays[1];

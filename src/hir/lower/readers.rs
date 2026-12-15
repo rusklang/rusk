@@ -142,7 +142,7 @@ fn array_reader(
         let Type::Vector(element) = row else { break };
         row = element;
         let remaining = &types[depth..];
-        if remaining.is_empty() && !matches!(row, Type::Vector(_) | Type::ValueArray(_)) {
+        if remaining.is_empty() && !matches!(row, Type::Vector(_)) {
             break;
         }
         if let Some(signature) = resolve_overload(name, remaining, &[], Some(row.clone()), context)?

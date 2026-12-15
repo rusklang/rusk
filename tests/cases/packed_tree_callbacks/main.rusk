@@ -2,7 +2,7 @@ fn sum(a: Int, b: Int) -> Int { return a + b; }
 fn add_to_sum(a: Int, v: Int, n: Int) -> Int { return v + a*n; }
 let shared = 0;
 let merge = (a: Int, b: Int) => if a == 0 && b == 0 { shared } else { a + b };
-let pure_tree = LazySegTree(ValueArray(3, 0), 0, 0, merge, add_to_sum, sum);
+let pure_tree = LazySegTree([0; 3], 0, 0, merge, add_to_sum, sum);
 let held = pure_tree.prod(0, 3);
 shared = 7;
 wt held;
@@ -13,7 +13,7 @@ let mapping = (delta: Int, previous: Int, length: Int) => {
     length += 1;
     previous
 };
-let mutating_tree = LazySegTree(ValueArray(4, 0), 0, 0, sum, mapping, sum);
+let mutating_tree = LazySegTree([0; 4], 0, 0, sum, mapping, sum);
 mutating_tree.apply_range(0, 4, 1);
 wt mutating_tree.prod(0, 4);
 wt mutating_tree.prod(0, 2), mutating_tree.prod(2, 4);

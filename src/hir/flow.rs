@@ -259,12 +259,6 @@ pub(crate) fn statement_flow(statement: &Statement) -> Flow {
         Statement::SetIndex { indices, value, .. } => {
             projections(indices).then(|| value_flow(value))
         }
-        Statement::SetElement {
-            vector,
-            index,
-            value,
-            ..
-        } => projections(&vector.path).then(|| values([index, value])),
         Statement::Push { vector, value, .. } => {
             projections(&vector.path).then(|| value_flow(value))
         }

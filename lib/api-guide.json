@@ -518,14 +518,14 @@
       "PotentialMerge::Merged",
       "PotentialMerge::AlreadyConsistent",
       "PotentialMerge::Contradiction",
-      "fn potential_leader(ref parents: IntArray, ref weights: Vec<Int>, vertex: Int) -> Int",
-      "fn potential_diff(ref parents: IntArray, ref weights: Vec<Int>, u: Int, v: Int) -> Option<Int>",
-      "fn potential_constrain(ref parents: IntArray, ref weights: Vec<Int>, u: Int, v: Int, delta: Int) -> PotentialMerge"
+      "fn potential_leader(ref parents: Vec<Int>, ref weights: Vec<Int>, vertex: Int) -> Int",
+      "fn potential_diff(ref parents: Vec<Int>, ref weights: Vec<Int>, u: Int, v: Int) -> Option<Int>",
+      "fn potential_constrain(ref parents: Vec<Int>, ref weights: Vec<Int>, u: Int, v: Int, delta: Int) -> PotentialMerge"
     ],
     "requires": "親を −1、重みを 0 で同じ長さ n に初期化し、0 以上 n 未満の頂点を指定する。差と途中の加減算は Int の範囲内に収める。",
     "cost": "併合・代表元・差の問い合わせは経路圧縮とサイズ併合で償却 O(α(n))。結果の判別は O(1)。",
     "example": [
-      "let p = IntArray(2, -1);",
+      "let p = [-1; 2];",
       "let w = [0; 2];",
       "for delta in [5, 5, 6] {",
       "    wt match potential_constrain(p, w, 0, 1, delta) {",
@@ -636,22 +636,6 @@
   },
   {
     "signatures": [
-      "fn slice(owner: IntArray, left: Int, right: Int) -> Slice<IntArray, Int>",
-      "fn slice(owner: IntArray) -> Slice<IntArray, Int>",
-      "fn readonly_slice(owner: IntArray) -> ReadonlySlice<IntArray, Int>"
-    ],
-    "requires": "引数なしでは全体、区間指定では 0 ≤ left ≤ right ≤ 長さ。作成後に元の列を変更しても区間には反映されない。",
-    "cost": "区間情報は O(1)。長さ n の所有元を実際に複製する場合は O(n)。",
-    "example": [
-      "let a = IntArray([2, 3]);",
-      "wt a.slice(1, 2).get(0), a.slice().len(), a.readonly_slice().get(0);"
-    ],
-    "output": [
-      "3 2 2"
-    ]
-  },
-  {
-    "signatures": [
       "fn slice<T>(owner: Deque<T>, left: Int, right: Int) -> Slice<Deque<T>, T>",
       "fn slice<T>(owner: Deque<T>) -> Slice<Deque<T>, T>",
       "fn readonly_slice<T>(owner: Deque<T>) -> ReadonlySlice<Deque<T>, T>"
@@ -686,78 +670,32 @@
   },
   {
     "signatures": [
-      "type IntArray = ValueArray<Int>",
-      "fn ValueArray<T>() -> ValueArray<T>",
-      "fn ValueArray<T>(n: Int, value: T) -> ValueArray<T>",
-      "fn IntArray() -> IntArray",
-      "fn IntArray(n: Int, value: Int) -> IntArray",
-      "fn ValueArray(n: Int, value: Int) -> IntArray",
-      "fn IntArray(values: Vec<Int>) -> IntArray"
-    ],
-    "requires": "長さは非負で、要素を確保できること。空配列では必要に応じて型を指定する。",
-    "cost": "空なら O(1)、長さ n の初期化は O(n)。",
-    "example": [
-      "let a: IntArray = IntArray();",
-      "let b = ValueArray::<Bool>();",
-      "wt a.len(), b.len();",
-      "wt IntArray(2, 3), IntArray([4, 5]), ValueArray(1, 6);",
-      "wt ValueArray::<Bool>(2, true).to_vec();"
-    ],
-    "output": [
-      "0 0",
-      "3 3 4 5 6",
-      "Yes Yes"
-    ]
-  },
-  {
-    "signatures": [
-      "fn clear<T>(ref a: ValueArray<T>) -> Unit",
       "fn clear<T>(ref a: Vec<T>) -> Unit"
     ],
     "requires": "変更可能な配列を渡す。",
     "cost": "空配列への置換は O(1)。元の n 要素を破棄する費用は最大 O(n)。",
     "example": [
-      "let a = IntArray([1]);",
-      "let b = [2];",
+      "let a = [1];",
       "a.clear();",
-      "b.clear();",
-      "wt a.len(), b.len();"
+      "wt a.len();"
     ],
     "output": [
-      "0 0"
+      "0"
     ]
   },
   {
     "signatures": [
-      "fn resize(ref a: IntArray, n: Int, value: Int) -> Unit"
+      "fn resize<T>(ref a: Vec<T>, n: Int, value: T) -> Unit"
     ],
     "requires": "新しい長さ n は非負。短縮すると後ろの要素を失う。",
-    "cost": "同じ長さなら O(1)。変更時は新しい長さ n に対して O(n + 1)。",
+    "cost": "同じ長さなら O(1)。変更時は要素のコピーと破棄をそれぞれ定数時間とすると、元の長さ m と新しい長さ n に対して O(m + n + 1)。",
     "example": [
-      "let a = IntArray([1]);",
+      "let a = [1];",
       "a.resize(3, 2);",
       "wt a;"
     ],
     "output": [
       "1 2 2"
-    ]
-  },
-  {
-    "signatures": [
-      "fn sort(ref a: IntArray) -> Unit",
-      "fn reverse(ref a: IntArray) -> Unit",
-      "fn sum(a: IntArray) -> Int"
-    ],
-    "requires": "並べ替えには変更可能な変数が必要。累積和は Int の範囲に収める。",
-    "cost": "長さ n に対し整列は O(n log n)、反転と総和は O(n)。",
-    "example": [
-      "let a = IntArray([2, 3, 1]);",
-      "a.sort();",
-      "a.reverse();",
-      "wt a, a.sum();"
-    ],
-    "output": [
-      "3 2 1 6"
     ]
   },
   {
@@ -950,25 +888,6 @@
   },
   {
     "signatures": [
-      "type ValueArray<T>",
-      "fn ValueArray<T>(values: Vec<T>) -> ValueArray<T>",
-      "fn get<T>(a: ValueArray<T>, i: Int) -> T",
-      "fn set<T>(ref a: ValueArray<T>, i: Int, value: T) -> Unit",
-      "fn to_vec<T>(a: ValueArray<T>) -> Vec<T>"
-    ],
-    "requires": "添字 i は長さ n に対して −n ≤ i < n。set は変更可能な配列を取る。",
-    "cost": "変換は O(n)、要素の取得・更新は 1 要素のコピーを除き O(1)。",
-    "example": [
-      "let a: ValueArray<Int> = ValueArray([4, 5]);",
-      "a.set(-1, 7);",
-      "wt a.get(1), a.to_vec();"
-    ],
-    "output": [
-      "7 4 7"
-    ]
-  },
-  {
-    "signatures": [
       "fn contains(s: Str, needle: Str) -> Bool",
       "fn contains(s: Str, needle: Char) -> Bool"
     ],
@@ -1015,27 +934,6 @@
     "cost": "長さと空判定、末尾削除は O(1)。末尾追加は償却 O(1)、再確保時 O(n)。",
     "example": [
       "let a: Vec<Int> = [];",
-      "a.push(2);",
-      "a.push_back(3);",
-      "wt a.len(), a.pop(), a.pop_back(), a.is_empty();"
-    ],
-    "output": [
-      "2 3 2 Yes"
-    ]
-  },
-  {
-    "signatures": [
-      "fn len<T>(a: ValueArray<T>) -> Int",
-      "fn is_empty<T>(a: ValueArray<T>) -> Bool",
-      "fn push<T>(ref a: ValueArray<T>, value: T) -> Unit",
-      "fn push_back<T>(ref a: ValueArray<T>, value: T) -> Unit",
-      "fn pop<T>(ref a: ValueArray<T>) -> T",
-      "fn pop_back<T>(ref a: ValueArray<T>) -> T"
-    ],
-    "requires": "追加・削除には変更可能な配列を使う。空の配列からは取り出せない。",
-    "cost": "長さと空判定、末尾削除は O(1)。末尾追加は償却 O(1)、再確保時 O(n)。",
-    "example": [
-      "let a = IntArray();",
       "a.push(2);",
       "a.push_back(3);",
       "wt a.len(), a.pop(), a.pop_back(), a.is_empty();"
@@ -1499,76 +1397,6 @@
   },
   {
     "signatures": [
-      "struct IntLazySegTree<Op, Map, Compose>",
-      "IntLazySegTree::length: Int",
-      "IntLazySegTree::size: Int",
-      "IntLazySegTree::values: ValueArray<Int>",
-      "IntLazySegTree::lazy: ValueArray<Int>",
-      "IntLazySegTree::has_lazy: BitVec",
-      "IntLazySegTree::identity: Int",
-      "IntLazySegTree::identity_action: Int",
-      "IntLazySegTree::operation: Op",
-      "IntLazySegTree::mapping: Map",
-      "IntLazySegTree::composition: Compose",
-      "fn LazySegTree<Op, Map, Compose>(values: ValueArray<Int>, identity: Int, identity_action: Int, operation: Op, mapping: Map, composition: Compose) -> IntLazySegTree<Op, Map, Compose>",
-      "fn get<Op, Map, Compose>(ref seg: IntLazySegTree<Op, Map, Compose>, position: Int) -> Int",
-      "fn apply_range<Op, Map, Compose>(ref seg: IntLazySegTree<Op, Map, Compose>, left: Int, right: Int, action: Int) -> Unit",
-      "fn prod<Op, Map, Compose>(ref seg: IntLazySegTree<Op, Map, Compose>, left: Int, right: Int) -> Int",
-      "fn set<Op, Map, Compose>(ref seg: IntLazySegTree<Op, Map, Compose>, position: Int, value: Int) -> Unit"
-    ],
-    "requires": "結合的な演算と単位元を使う。作用は区間の結合と整合させ、合成には新しい作用、古い作用の順に渡す。位置は 0 以上 n 未満、半開区間は 0 ≤ left ≤ right ≤ n。内部配列は直接更新しない。",
-    "cost": "長さ n の構築は O(n)、フィールド参照は O(1)、区間操作と一点の取得・代入は O(log(n + 1))。",
-    "example": [
-      "fn plus(x: Int, y: Int) -> Int { return x + y; }",
-      "fn add(d: Int, x: Int, n: Int) -> Int { return x + d * Int(n); }",
-      "let a = LazySegTree(IntArray([1, 2]), Int(0), Int(0), plus, add, plus);",
-      "a.apply_range(0, 2, Int(3));",
-      "wt a.prod(0, 2);",
-      "a.set(0, Int(7));",
-      "wt a.get(0), a.length, a.size;"
-    ],
-    "output": [
-      "9",
-      "7 2 2"
-    ]
-  },
-  {
-    "signatures": [
-      "struct ValueLazySegTree<S, F, Op, Map, Compose>",
-      "ValueLazySegTree::length: Int",
-      "ValueLazySegTree::size: Int",
-      "ValueLazySegTree::values: ValueArray<S>",
-      "ValueLazySegTree::lazy: ValueArray<F>",
-      "ValueLazySegTree::has_lazy: ValueArray<Bool>",
-      "ValueLazySegTree::identity: S",
-      "ValueLazySegTree::identity_action: F",
-      "ValueLazySegTree::operation: Op",
-      "ValueLazySegTree::mapping: Map",
-      "ValueLazySegTree::composition: Compose",
-      "fn LazySegTree<S, F, Op, Map, Compose>(values: ValueArray<S>, identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> ValueLazySegTree<S, F, Op, Map, Compose>",
-      "fn apply_range<S, F, Op, Map, Compose>(ref seg: ValueLazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int, action: F) -> Unit",
-      "fn prod<S, F, Op, Map, Compose>(ref seg: ValueLazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int) -> S",
-      "fn set<S, F, Op, Map, Compose>(ref seg: ValueLazySegTree<S, F, Op, Map, Compose>, position: Int, value: S) -> Unit",
-      "fn get<S, F, Op, Map, Compose>(ref seg: ValueLazySegTree<S, F, Op, Map, Compose>, position: Int) -> S"
-    ],
-    "requires": "結合的な演算と単位元を使う。作用は区間の結合と整合させ、合成には新しい作用、古い作用の順に渡す。位置は 0 以上 n 未満、半開区間は 0 ≤ left ≤ right ≤ n。内部配列は直接更新しない。",
-    "cost": "長さ n の構築は O(n)、フィールド参照は O(1)、区間操作と一点の取得・代入は O(log(n + 1))。",
-    "example": [
-      "fn plus(x: Int128, y: Int128) -> Int128 { return x + y; }",
-      "fn add(d: Int128, x: Int128, n: Int) -> Int128 { return x + d * Int128(n); }",
-      "let a = LazySegTree(ValueArray([Int128(1), Int128(2)]), Int128(0), Int128(0), plus, add, plus);",
-      "a.apply_range(0, 2, Int128(3));",
-      "wt a.prod(0, 2);",
-      "a.set(0, Int128(7));",
-      "wt a.get(0), a.length, a.size;"
-    ],
-    "output": [
-      "9",
-      "7 2 2"
-    ]
-  },
-  {
-    "signatures": [
       "struct LazySegTree<S, F, Op, Map, Compose>",
       "LazySegTree::length: Int",
       "LazySegTree::size: Int",
@@ -1604,73 +1432,9 @@
   },
   {
     "signatures": [
-      "struct IntSegTree<F>",
-      "IntSegTree::length: Int",
-      "IntSegTree::size: Int",
-      "IntSegTree::values: ValueArray<Int>",
-      "IntSegTree::identity: Int",
-      "IntSegTree::operation: F",
-      "fn SegTree<F>(values: ValueArray<Int>, identity: Int, operation: F) -> IntSegTree<F>",
-      "fn set<F>(ref seg: IntSegTree<F>, position: Int, value: Int) -> Unit",
-      "fn get<F>(seg: IntSegTree<F>, position: Int) -> Int",
-      "fn prod<F>(seg: IntSegTree<F>, left: Int, right: Int) -> Int",
-      "fn max_right<F, P>(seg: IntSegTree<F>, left: Int, predicate: P) -> Int",
-      "fn min_left<F, P>(seg: IntSegTree<F>, right: Int, predicate: P) -> Int"
-    ],
-    "requires": "結合的な演算と単位元を指定する。添字は 0 以上 n 未満、区間は 0 ≤ left ≤ right ≤ n。境界探索の述語は単位元で真、区間を広げると真から偽へのみ変わること。",
-    "cost": "構築は O(n)、一点取得とフィールド参照は O(1)、更新・区間積・境界探索は O(log(n + 1))。",
-    "example": [
-      "fn plus(x: Int, y: Int) -> Int { return x + y; }",
-      "fn small(x: Int) -> Bool { return x <= Int(3); }",
-      "let a = SegTree(IntArray([1, 2]), Int(0), plus);",
-      "a.set(0, Int(3));",
-      "wt a.get(0), a.prod(0, 2);",
-      "wt a.max_right(0, small), a.min_left(2, small);",
-      "wt a.length, a.size, a.identity;"
-    ],
-    "output": [
-      "3 5",
-      "1 1",
-      "2 2 0"
-    ]
-  },
-  {
-    "signatures": [
-      "struct ValueSegTree<T, F>",
-      "ValueSegTree::length: Int",
-      "ValueSegTree::size: Int",
-      "ValueSegTree::values: ValueArray<T>",
-      "ValueSegTree::identity: T",
-      "ValueSegTree::operation: F",
-      "fn SegTree<T, F>(values: ValueArray<T>, identity: T, operation: F) -> ValueSegTree<T, F>",
-      "fn set<T, F>(ref seg: ValueSegTree<T, F>, position: Int, value: T) -> Unit",
-      "fn get<T, F>(seg: ValueSegTree<T, F>, position: Int) -> T",
-      "fn prod<T, F>(seg: ValueSegTree<T, F>, left: Int, right: Int) -> T",
-      "fn max_right<T, F, P>(seg: ValueSegTree<T, F>, left: Int, predicate: P) -> Int",
-      "fn min_left<T, F, P>(seg: ValueSegTree<T, F>, right: Int, predicate: P) -> Int"
-    ],
-    "requires": "結合的な演算と単位元を指定する。添字は 0 以上 n 未満、区間は 0 ≤ left ≤ right ≤ n。境界探索の述語は単位元で真、区間を広げると真から偽へのみ変わること。",
-    "cost": "構築は O(n)、一点取得とフィールド参照は O(1)、更新・区間積・境界探索は O(log(n + 1))。",
-    "example": [
-      "fn plus(x: Int128, y: Int128) -> Int128 { return x + y; }",
-      "fn small(x: Int128) -> Bool { return x <= Int128(3); }",
-      "let a = SegTree(ValueArray([Int128(1), Int128(2)]), Int128(0), plus);",
-      "a.set(0, Int128(3));",
-      "wt a.get(0), a.prod(0, 2);",
-      "wt a.max_right(0, small), a.min_left(2, small);",
-      "wt a.length, a.size, a.identity;"
-    ],
-    "output": [
-      "3 5",
-      "1 1",
-      "2 2 0"
-    ]
-  },
-  {
-    "signatures": [
       "struct MexUpdate",
-      "MexUpdate::values: IntArray",
-      "MexUpdate::counts: IntArray",
+      "MexUpdate::values: Vec<Int>",
+      "MexUpdate::counts: Vec<Int>",
       "MexUpdate::missing: OrderedSet<Int>",
       "fn MexUpdate(n: Int) -> MexUpdate",
       "fn MexUpdate(values: Vec<Int>) -> MexUpdate",
@@ -1683,7 +1447,7 @@
       "let a: MexUpdate = MexUpdate([0, 2]);",
       "wt MexUpdate(3).mex(), a.mex();",
       "a.set(1, 1);",
-      "wt a.mex(), a.values.len(), a.counts.get(1), a.missing.len();"
+      "wt a.mex(), a.values.len(), a.counts[1], a.missing.len();"
     ],
     "output": [
       "0 1",
@@ -1902,7 +1666,7 @@
   {
     "signatures": [
       "struct PotentializedUnionFind<T, Combine, Inverse>",
-      "PotentializedUnionFind::parents: IntArray",
+      "PotentializedUnionFind::parents: Vec<Int>",
       "PotentializedUnionFind::weights: Vec<T>",
       "PotentializedUnionFind::identity: T",
       "PotentializedUnionFind::combine: Combine",
@@ -2195,7 +1959,7 @@
     "signatures": [
       "struct Graph",
       "Graph::adjacency: Vec<Vec<(Int, Int)>>",
-      "Graph::registered_edges: IntArray",
+      "Graph::registered_edges: Vec<Int>",
       "Graph::has_negative_weight: Bool",
       "fn Graph(n: Int) -> Graph",
       "fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, directed: Bool) -> Graph",
@@ -2255,8 +2019,8 @@
   {
     "signatures": [
       "struct Lca",
-      "Lca::jumps: Vec<IntArray>",
-      "Lca::depths: IntArray",
+      "Lca::jumps: Vec<Vec<Int>>",
+      "Lca::depths: Vec<Int>",
       "Lca::root_distances: Vec<Int128>",
       "fn Lca(tree: RootedTree) -> Lca",
       "fn Lca(tree: Tree, root: Int) -> Lca",
@@ -2318,8 +2082,8 @@
   {
     "signatures": [
       "struct RootedTree",
-      "RootedTree::parents: IntArray",
-      "RootedTree::depths: IntArray",
+      "RootedTree::parents: Vec<Int>",
+      "RootedTree::depths: Vec<Int>",
       "RootedTree::child_lists: Vec<Vec<Int>>",
       "RootedTree::entry_order: Vec<Int>",
       "RootedTree::exit_order: Vec<Int>",
@@ -2353,7 +2117,7 @@
     "signatures": [
       "struct ShortestPaths",
       "ShortestPaths::lengths: Vec<Int128>",
-      "ShortestPaths::predecessors: IntArray",
+      "ShortestPaths::predecessors: Vec<Int>",
       "fn distance(paths: ShortestPaths, target: Int) -> Option<Int128>",
       "fn distances(paths: ShortestPaths) -> Vec<Option<Int128>>",
       "fn path(paths: ShortestPaths, target: Int) -> Option<Vec<Int>>",
@@ -2476,8 +2240,6 @@
   {
     "signatures": [
       "struct Iter<S>",
-      "struct ValueArrayIter<T>",
-      "type IntArrayIter = ValueArrayIter<Int>",
       "struct ReverseVecIter<T>",
       "struct ReverseStrIter",
       "fn reversed<T>(v: Vec<T>) -> ReverseVecIter<T>",
@@ -2488,14 +2250,11 @@
     "example": [
       "let a = [1, 2];",
       "for x in a { wt x; }",
-      "for x in IntArray(a) { wt x; }",
-      "for x in ValueArray([true]) { wt x; }",
+      "for x in [true] { wt x; }",
       "wt a.reversed().to_vec();",
       "wt Str(\"abc\".reversed().to_vec());"
     ],
     "output": [
-      "1",
-      "2",
       "1",
       "2",
       "Yes",
@@ -2753,7 +2512,7 @@
   {
     "signatures": [
       "struct PrimeSieve",
-      "PrimeSieve::smallest_prime: IntArray",
+      "PrimeSieve::smallest_prime: Vec<Int>",
       "fn PrimeSieve(limit: Int) -> PrimeSieve",
       "fn is_prime(sieve: PrimeSieve, n: Int) -> Bool",
       "fn factorize(sieve: PrimeSieve, n: Int) -> Vec<(Int, Int)>",
@@ -2763,7 +2522,7 @@
     "cost": "線形篩の構築は O(L + 1)、素数判定は O(1)、分解は O(log(n + 1))。約数 d 個の列挙にはさらに O(d log(d + 1)) の整列を含む。",
     "example": [
       "let a: PrimeSieve = PrimeSieve(12);",
-      "wt a.is_prime(11), a.smallest_prime.get(12);",
+      "wt a.is_prime(11), a.smallest_prime[12];",
       "wt a.factorize(12)[0];",
       "wt a.divisors(12);"
     ],

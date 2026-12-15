@@ -7,7 +7,7 @@ let cuts = [0, 360];
 let angle = 0;
 for rotation in rotations {
     angle = (angle + rotation) % 360;
-    cuts.push_back(copy(angle));
+    cuts.push_back(angle);
 }
 cuts.sort();
 let answer = 0;

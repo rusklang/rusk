@@ -3,9 +3,9 @@
 /// 根からの深さとダブリング表を保持します。
 struct Lca {
     /// 2のべき乗段だけ上の祖先の内部表です。直接変更しないでください。
-    jumps: Vec<IntArray>;
+    jumps: Vec<Vec<Int>>;
     /// 根からの辺数の内部表です。直接変更しないでください。
-    depths: IntArray;
+    depths: Vec<Int>;
     /// 根からの経路長の内部表です。直接変更しないでください。
     root_distances: Vec<Int128>;
 }
@@ -17,11 +17,11 @@ fn Lca(tree: RootedTree) -> Lca {
     let stride = 1;
     while stride <= (n - 1) / 2 {
         let lower = jumps[jumps.len() - 1];
-        let upper = IntArray(n, -1);
+        let upper = [-1; n];
         for vertex in 0 .. n {
-            let middle = lower.get(vertex);
+            let middle = lower[vertex];
             if middle >= 0 {
-                upper.set(vertex, lower[middle]);
+                upper[vertex] = lower[middle];
             }
         }
         jumps.push_back(upper);
@@ -82,8 +82,8 @@ fn lca(table: Lca, u: Int, v: Int) -> Int {
     let n = table.depths.len();
     assert(0 <= u && u < n);
     assert(0 <= v && v < n);
-    let depth_u = table.depths.get(u);
-    let depth_v = table.depths.get(v);
+    let depth_u = table.depths[u];
+    let depth_v = table.depths[v];
     let a = __tree_lift__(table, u, max(0, depth_u - depth_v));
     let b = __tree_lift__(table, v, max(0, depth_v - depth_u));
     if a == b {
@@ -99,7 +99,7 @@ fn lca(table: Lca, u: Int, v: Int) -> Int {
         }
         level -= 1;
     }
-    return table.jumps[0].get(a);
+    return table.jumps[0][a];
 }
 
 /// uとvを結ぶ経路の長さをO(log(N+1))時間で返します。
@@ -111,15 +111,14 @@ fn distance(table: Lca, u: Int, v: Int) -> Int128 {
 
 fn __tree_walk__(tree: Tree, source: Int, weighted: Bool, restore: Bool) -> (Int, ShortestPaths) {
     let lengths = [-1i128; tree.len()];
-    let parents = IntArray(
-        if restore {
+    let parents = [
+        -1; if restore {
             tree.len()
         } else {
             0
-        },
-        -1
-    );
-    let stack = IntArray();
+        }
+    ];
+    let stack = [];
     stack.push_back(source);
     lengths[source] = 0i128;
     while !stack.is_empty() {
@@ -134,7 +133,7 @@ fn __tree_walk__(tree: Tree, source: Int, weighted: Bool, restore: Bool) -> (Int
                     }
                 );
                 if restore {
-                    parents.set(to, vertex);
+                    parents[to] = vertex;
                 }
                 stack.push_back(to);
             }

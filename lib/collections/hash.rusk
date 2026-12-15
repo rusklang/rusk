@@ -32,13 +32,6 @@ fn __hash__<T>(x: Vec<T>) -> Int {
     }
     return state;
 }
-fn __hash__(values: IntArray) -> Int {
-    let state = values.len();
-    for value in values {
-        state = hash_combine(state, __hash__(value));
-    }
-    return state;
-}
 fn __hash__<T>(x: Option<T>) -> Int {
     if let Some(item) = x {
         return hash_combine(1, __hash__(item));

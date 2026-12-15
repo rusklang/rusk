@@ -1,1 +1,1 @@
-tests/cases/packed_boundaries/main.rusk:13:18: array index out of range
+tests/cases/packed_boundaries/main.rusk:13:17: array index out of range

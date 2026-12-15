@@ -258,7 +258,7 @@ pub(crate) enum RuntimeError {
     UnexpectedEof(Position),
     InvalidIntegerInput(Position),
     InvalidIntegerConversion(Position),
-    InvalidOrOutOfRangeConversion(Position),
+    IntegerConversionOutOfRange(Position),
     InvalidStringInput(Position),
     InvalidBooleanInput(Position),
     NonAsciiInput(Position),
@@ -270,7 +270,6 @@ pub(crate) enum RuntimeError {
     VectorAllocation(Position),
     IndexOutOfRange(Position),
     EmptyVectorPop(Position),
-    EmptyValueArrayPop(Position),
 }
 
 pub(crate) enum Terminator {

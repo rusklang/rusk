@@ -10966,12 +10966,12 @@
     },
     "verification/library_checker/point_set_range_composite.test.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式 checker と全配布ケースで LLVM・提出用 C++20 を照合。",
+      "note": "動的配列を Vec に統合。",
       "tests": [
         "verification/library_checker/point_set_range_composite.test.rusk",
         "tests/library_checker.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "verification/library_checker/jump_on_tree.test.rusk": {
       "status": "migration",
@@ -10984,12 +10984,12 @@
     },
     "verification/library_checker/lca.test.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式 checker と全配布ケースで LLVM・提出用 C++20 を照合。",
+      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。",
       "tests": [
         "verification/library_checker/lca.test.rusk",
         "tests/library_checker.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "verification/library_checker/shortest_path.test.rusk": {
       "status": "migration",
@@ -11849,12 +11849,12 @@
     },
     "examples/atcoder/abc/abc180/abc180_c.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。",
       "tests": [
         "examples/atcoder/abc/abc180/abc180_c.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc205/abc205_b.rusk": {
       "status": "migration",
@@ -11876,12 +11876,12 @@
     },
     "examples/atcoder/abc/abc238/abc238_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。",
       "tests": [
         "examples/atcoder/abc/abc238/abc238_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc241/abc241_b.rusk": {
       "status": "migration",
@@ -12157,12 +12157,12 @@
     },
     "examples/atcoder/abc/abc289/abc289_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。",
       "tests": [
         "examples/atcoder/abc/abc289/abc289_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/awc/awc0210/awc0210_a.rusk": {
       "status": "migration",
@@ -12956,12 +12956,12 @@
     },
     "examples/atcoder/awc/awc0209/awc0209_e.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。",
       "tests": [
         "examples/atcoder/awc/awc0209/awc0209_e.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/awc/awc0210/awc0210_d.rusk": {
       "status": "migration",
@@ -13012,12 +13012,12 @@
     },
     "examples/atcoder/abc/abc294/abc294_g.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "動的配列を Vec に統合。",
       "tests": [
         "examples/atcoder/abc/abc294/abc294_g.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "tests/value_array.rs": {
       "status": "migration",
@@ -13103,12 +13103,12 @@
     },
     "verification/aoj/alds1_2_c.test.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。",
       "tests": [
         "verification/aoj/alds1_2_c.test.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc120/abc120_d.rusk": {
       "status": "migration",
@@ -13397,12 +13397,12 @@
     },
     "verification/aoj/3372.test.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。",
       "tests": [
         "verification/aoj/3372.test.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "verification/aoj/alds1_11_c.test.rusk": {
       "status": "migration",

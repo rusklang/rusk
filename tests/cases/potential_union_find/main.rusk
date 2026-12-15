@@ -5,7 +5,7 @@ fn label(value: PotentialMerge) -> Str {
         Contradiction => "contradiction",
     };
 }
-let parents = IntArray(5, -1);
+let parents = [-1; 5];
 let weights = [0; 5];
 wt potential_diff(parents, weights, 0, 4).is_none();
 wt label(potential_constrain(parents, weights, 1, 2, 7));

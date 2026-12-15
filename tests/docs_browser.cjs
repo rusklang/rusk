@@ -38,6 +38,14 @@ async function check(browser) {
       await page.goto(base + alias + "?check=1#test");
       await page.waitForFunction(url => location.href === url, {}, base + release + "?check=1#test");
     }
+    for (const [old, current] of [["reference/grammar/", "v0.2.0/grammar/"],
+                                  ["latest/reference/enums/", "v0.2.0/types/"],
+                                  ["development/extern/", "v0.1.1/development/extern/"],
+                                  ["development/beta04/", "v0.1.1/development/beta04/"]]) {
+      await page.goto(base + old + "?check=1#test");
+      await page.waitForFunction(url => location.href === url, {}, base + current + "?check=1#test");
+    }
+    await page.goto(base + release);
     for (const v of ["v0.1.1", ...versions.map(v => v.version).filter(v => v.startsWith("v0.0.")),
                      "v0.1.0", "dev", "v0.2.0"]) {
       await page.waitForSelector(".md-version__current");
@@ -60,7 +68,7 @@ async function check(browser) {
   assert.ok(filtered > 0 && filtered < 100);
   await page.click("[data-api-search] button");
   const all = await shown();
-  assert.ok(all >= 722);
+  assert.equal(all, 639);
   await page.type("#rusk-api-query", "no_such_rusk_api");
   assert.equal(await shown(), 0);
   await page.click("[data-api-search] button");

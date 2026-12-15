@@ -986,7 +986,7 @@ mod tests {
                 "captured variable 'a' is read-only",
             ),
             (
-                "let a=IntArray([1]);let change=()=>{a.set(0,2);};",
+                "let a=[1];let change=()=>{a[0]=2;};",
                 "captured variable 'a' is read-only",
             ),
             (
@@ -1550,6 +1550,23 @@ mod tests {
                 "{source}: {diagnostic}"
             );
         }
+    }
+
+    #[test]
+    fn counts_distinct_specializations_and_allows_reuse_at_the_limit() {
+        let path = Path::new("budget.rusk");
+        let mut program = String::from("fn read_n<N: Int>() -> Int { return N; }\n");
+        for n in 0..256 {
+            program.push_str(&format!("wt read_n::<{n}>();\n"));
+        }
+        program.push_str("wt read_n::<0>();");
+        transpile(&program, path).unwrap();
+        program.push_str("wt read_n::<256>();");
+        let message = transpile(&program, path).unwrap_err();
+        assert!(
+            message.contains("generic function specialization limit exceeded"),
+            "{message}"
+        );
     }
 
     #[test]
@@ -2164,22 +2181,8 @@ mod tests {
     }
 
     #[test]
-    fn checks_value_array_types_and_readonly_indices() {
+    fn checks_readonly_slice_indices() {
         for (source, message) in [
-            ("let a = IntArray(); a[0] = 2;", "readonly copy"),
-            (
-                r#"let values = ValueArray(["a"]); values[0] = "b";"#,
-                "readonly copy",
-            ),
-            ("let a = ValueArray([[1]]); a[0][0] += 3;", "readonly copy"),
-            ("let a: Vec<Int> = IntArray();", "expected Vec<Int>"),
-            ("let a: IntArray = [];", "expected ValueArray<Int>"),
-            (
-                "let a = IntArray(); a.set(0, false);",
-                "wrong ValueArray element type",
-            ),
-            ("wt IntArray([1]).get(false);", "expected Int index"),
-            ("in a(2): ValueArray<Str>;", "no input reader"),
             ("let s = readonly_slice([1]); s[0] = 5;", "__setitem__"),
             (
                 "let s = readonly_slice([[1]]); s[0][0] = 5;",
@@ -2193,7 +2196,6 @@ mod tests {
                 "let s = slice(readonly_slice([1]), 0, 1); s[0] = 5;",
                 "__setitem__",
             ),
-            ("wt ValueArray([false]);", "no output writer"),
         ] {
             let error = transpile(source, Path::new("example.rusk")).unwrap_err();
             assert!(error.contains(message), "{source}: {error}");
@@ -2340,14 +2342,6 @@ mod tests {
             ("let a = []; a.push();", "'push' expects two arguments"),
             ("let a = []; wt a.pop(1);", "'pop' expects one argument"),
             ("wt pop([1]);", "expected a vector variable"),
-            (
-                "let rows = ValueArray([[1]]); rows[0].push(2);",
-                "readonly copy",
-            ),
-            (
-                "let rows = ValueArray([[1]]); wt rows.get(0).pop();",
-                "expected a vector variable",
-            ),
             (
                 "struct R { v:Vec<Int>; } fn f(ref v:Vec<Int>) {} let r=R{v:[]}; f(r.v);",
                 "must be a variable",

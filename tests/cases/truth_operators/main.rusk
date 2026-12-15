@@ -18,5 +18,5 @@ let negate = __not__;
 wt negate(0), negate("s"), [0, 2].map(__bool__).to_vec();
 struct Flag { value:Bool; }
 fn __bool__(x:Flag)->Bool{return x.value;}
-let zero=IntArray([]);let one=IntArray([0]);
+let zero=[];let one=[0];
 wt !Flag{value:true}, !zero, !one, zero || one;

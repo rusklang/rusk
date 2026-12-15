@@ -6,7 +6,7 @@ let divisors: Vec<Int> = [];
 let d = 1;
 while d * d <= n {
     if n % d == 0 {
-        divisors.push_back(copy(d));
+        divisors.push_back(d);
         if d * d != n {
             divisors.push_back(n / d);
         }

@@ -3,7 +3,7 @@
 /// 頂点の連結と相対ポテンシャルを管理します。
 struct PotentializedUnionFind<T, Combine, Inverse> {
     /// 親または負の成分サイズの内部表です。直接変更しないでください。
-    parents: IntArray;
+    parents: Vec<Int>;
     /// 親から頂点への差の内部表です。直接変更しないでください。
     weights: Vec<T>;
     /// 群の単位元です。直接変更しないでください。
@@ -23,7 +23,7 @@ fn PotentializedUnionFind<T, Combine, Inverse>(
 ) -> PotentializedUnionFind<T, Combine, Inverse> {
     assert(n >= 0);
     return PotentializedUnionFind::<T, Combine, Inverse> {
-        parents: IntArray(n, -1),
+        parents: [-1; n],
         weights: [identity; n],
         identity: copy(identity),
         combine: combine,
@@ -36,13 +36,13 @@ fn __potential_find__<T, Combine, Inverse>(
     vertex: Int
 ) -> (Int, T) {
     // Union by size bounds recursion depth, even before path compression.
-    let parent = uf.parents.get(vertex);
+    let parent = uf.parents[vertex];
     if parent < 0 {
         return (copy(vertex), copy(uf.identity));
     }
     let (root, prefix) = __potential_find__(uf, parent);
     let weight = uf.combine(prefix, uf.weights[vertex]);
-    uf.parents.set(vertex, root);
+    uf.parents[vertex] = root;
     uf.weights[vertex] = weight;
     return (root, weight);
 }
@@ -94,12 +94,12 @@ fn unite<T, Combine, Inverse>(
     let weight = uf.combine(uf.combine(left, delta), uf.inverse(right));
     if uf.parents[a] > uf.parents[b] {
         uf.weights[a] = uf.inverse(weight);
-        uf.parents.set(b, uf.parents[b] + uf.parents[a]);
-        uf.parents.set(a, b);
+        uf.parents[b] = uf.parents[b] + uf.parents[a];
+        uf.parents[a] = b;
     } else {
         uf.weights[b] = weight;
-        uf.parents.set(a, uf.parents[a] + uf.parents[b]);
-        uf.parents.set(b, a);
+        uf.parents[a] = uf.parents[a] + uf.parents[b];
+        uf.parents[b] = a;
     }
     return true;
 }

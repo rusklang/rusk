@@ -12,7 +12,7 @@
 | `fixed`、`rebindable`、`readonly`、`noescape` | 値渡しと `ref` の規則で書き換える。旧契約の検査が必要なら旧処理系を指定 |
 | 捕捉した変数の更新 | 状態を引数として渡す。[名前の寿命](semantics.md) を参照 |
 | 走査中に元の配列やビューを更新 | 走査状態とスライスはコピーを保持。`Slice.version` は廃止 |
-| `IntArray` 専用の操作 | `ValueArray<Int>` の型別名として共通の操作を使う。更新には `set` を使う |
+| `IntArray` 専用の操作 | `Vec<Int>` に統合。更新には添字代入を使う |
 | `extern` による C++ 連携 | 旧版向けのソースは旧処理系で処理。新規の処理は Rusk 関数で記述 |
 
 旧版の個別の宣言と移行記録は [文書と実装の対応](coverage.md) から調べられます。
@@ -155,9 +155,24 @@ wt f(-1), f(2);  // 10 6
 
 `copy(x)` と `x.copy()` は、型に対応する `__copy__` があればそれを呼びます。通常の `let y = x;` では値をそのまま複製します。たとえば [Score の例](../tests/cases/custom_copy_call/main.rusk) で `__copy__` が点数を 1 増やす場合、元の点数が 7 なら `copy(x)` は 8、`let y = x;` の `y` は 7 です。旧版で暗黙に行っていた変換が必要な箇所は `let y = copy(x);` と書きます。
 
-## ValueArray の要素をコピーする場合
+## ValueArray の移植
 
-0.2.0 の `ValueArray` は、構築や取り出しのたびに要素の `__copy__` を自動では呼びません。旧版でコピーの際に値を変換していた場合は、必要な箇所で `__copy__(scores.get(i))` のように呼び出します。要素の更新には `scores.set(i, value)` を使います。
+動的配列の型を `Vec<T>` に統一しました。固定長の `Array<T, N>` は長さが型に含まれるので、用途に応じて使い分けます。
+
+| 旧版の型・式 | 0.2.0 |
+|---|---|
+| `ValueArray<T>`、`IntArray` | `Vec<T>`、`Vec<Int>` |
+| `let a = ValueArray::<T>();` | `let a: Vec<T> = [];` |
+| `IntArray(n, x)`、`ValueArray(n, x)` | `[x; n]`。副作用を含む式は必要な順に先に変数に保存 |
+| `ValueArray(xs)`、`a.to_vec()` | `xs`、`a` をそのまま代入 |
+| `a.get(i)`、`a.set(i, x)` | `a[i]`、`a[i] = x` |
+| `ValueArrayIter<T>`、`IntArrayIter` | `Iter<Vec<T>>`、`Iter<Vec<Int>>` |
+| `IntSegTree`、`ValueSegTree` | `SegTree` にベクターを渡す |
+| `IntLazySegTree`、`ValueLazySegTree` | `LazySegTree` にベクターを渡す |
+
+`Vec` と値配列を引数型で区別していたオーバーロードは、共通の関数にまとめるか別名にします。添字代入は更新先の添字を先に評価するため、右辺で同じ配列の長さを変更する場合は右辺の結果を先に変数へ保存してください。
+
+0.2.0 の `Vec<T>` は、構築や取り出しのたびに要素の `__copy__` を自動では呼びません。旧版でコピーの際に値を変換していた場合は、必要な箇所で `copy(scores[i])` のように呼び出します。要素の更新には `scores[i] = value` を使います。
 
 `__copy__` が引数をそのまま返しても、元の変数の変更は格納済みの要素に伝わりません。[レコードと再帰型を格納する移植例](../tests/cases/packed_custom_copy/main.rusk) では、元の値を 1 から 7 に変えた後も配列には 1 が残ります。旧版の共有を保ったまま実行するには旧処理系を使います。
 
@@ -285,6 +300,10 @@ wt op(3);  // 15
 
 0.2.0 の初期化検査は、真偽リテラルで確定する分岐を考慮します。例えば `let x: Int; let y = if true { (x = 1) } else { 2 }; wt x;` は `1` を出力します。0.1.1 はこの例で両分岐を検査し、未初期化と診断します。
 
+## 整数の変換エラー
+
+`Int(text)` の変換失敗を区別します。符号だけ、空文字列、数字以外の文字は `invalid integer conversion`、桁の累積中に表現範囲を超えた場合は `integer conversion out of range` です。エラー文字列を検査するテストでは以前の `invalid or out of range integer conversion` を更新してください。
+
 ## コンパイルと提出
 
 | 用途 | コマンド |
@@ -381,7 +400,7 @@ fn bump(ref x: Int) { x += 1; }
 
 ## ジャッジ用解答の移植
 
-0.1.1 の検証用解答199本のうち、41本はバイト単位で同じソースを使います。154本は `:=` を `=` に置き換えています。Library Checker の18解答はすべてこの二つに含まれます。`python3 -B tests/compatibility.py check target/rusk-c-reference` は固定版の各ファイルと比較し、互換性台帳の `source_form` を検証します。
+0.1.1 の検証用解答199本のうち、41本はバイト単位で同じソースを使います。145本は `:=` を `=` に置き換えています。残る13本のうち、7本では不要になった `copy` を省き、2本では配列を `Vec` に統一しました。その他の4本は下表のとおりです。`python3 -B tests/compatibility.py check target/rusk-c-reference` は固定版の各ファイルと比較し、互換性台帳の `source_form` を検証します。
 
 | 個別に修正した解答 | 0.2.0 への変更 |
 | --- | --- |

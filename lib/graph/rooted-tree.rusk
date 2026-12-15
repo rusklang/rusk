@@ -3,9 +3,9 @@
 /// 根付き木の親・子・深さと巡回順を保持します。
 struct RootedTree {
     /// 親の内部表です。直接変更しないでください。
-    parents: IntArray;
+    parents: Vec<Int>;
     /// 深さの内部表です。直接変更しないでください。
-    depths: IntArray;
+    depths: Vec<Int>;
     /// 子の内部表です。直接変更しないでください。
     child_lists: Vec<Vec<Int>>;
     /// 行きがけ順の内部表です。直接変更しないでください。
@@ -26,31 +26,31 @@ fn RootedTree(n: Int, edges: Vec<(Int, Int)>, root: Int) -> RootedTree {
         adjacency[v].push_back(u);
     }
 
-    let parents = IntArray(n, -2);
-    parents.set(root, -1);
-    let depths = IntArray(n, 0);
+    let parents = [-2; n];
+    parents[root] = -1;
+    let depths = [0; n];
     let children: Vec<Vec<Int>> = [[]; n];
     let entry = [root];
     let exit: Vec<Int> = [];
-    let stack = IntArray();
+    let stack = [];
     stack.push_back(root);
-    let next_edge = IntArray(n, 0);
+    let next_edge = [0; n];
     while !stack.is_empty() {
-        let v = stack.get(stack.len() - 1);
-        let i = next_edge.get(v);
+        let v = stack[stack.len() - 1];
+        let i = next_edge[v];
         if i == adjacency[v].len() {
             exit.push_back(v);
             stack.pop_back();
             continue;
         }
-        next_edge.set(v, i + 1);
+        next_edge[v] = i + 1;
         let u = adjacency[v][i];
         if u == parents[v] {
             continue;
         }
         assert(parents[u] == -2);
-        parents.set(u, v);
-        depths.set(u, depths[v] + 1);
+        parents[u] = v;
+        depths[u] = depths[v] + 1;
         children[v].push_back(u);
         entry.push_back(u);
         stack.push_back(u);
@@ -68,7 +68,7 @@ fn RootedTree(n: Int, edges: Vec<(Int, Int)>, root: Int) -> RootedTree {
 /// 親の頂点番号です。根にはNoneを返します。
 fn parent(tree: RootedTree, vertex: Int) -> Option<Int> {
     assert(0 <= vertex && vertex < tree.parents.len());
-    let p = tree.parents.get(vertex);
+    let p = tree.parents[vertex];
     if p < 0 {
         return None::<Int>();
     }
@@ -78,7 +78,7 @@ fn parent(tree: RootedTree, vertex: Int) -> Option<Int> {
 /// 根からの辺数です。
 fn depth(tree: RootedTree, vertex: Int) -> Int {
     assert(0 <= vertex && vertex < tree.depths.len());
-    return tree.depths.get(vertex);
+    return tree.depths[vertex];
 }
 
 /// 子の頂点番号を入力辺の順に返します。

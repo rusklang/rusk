@@ -1,1 +1,1 @@
-in a:BigInt;in b(3):IntArray;wt a,b;wt a+BigInt(b.sum());
+in a:BigInt;in b(3):Vec<Int>;wt a,b;wt a+BigInt(b.sum());

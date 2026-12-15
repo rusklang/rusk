@@ -1,1 +1,1 @@
-tests/cases/packed_boundaries/main.rusk:8:21: empty array
+tests/cases/packed_boundaries/main.rusk:8:21: pop from empty array

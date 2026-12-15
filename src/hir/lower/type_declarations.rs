@@ -35,10 +35,7 @@ pub(super) fn scope<'ast>(
                 "reserved tuple type constructor",
             ));
         }
-        if matches!(name, "Vec" | "ValueArray" | "Option")
-            || builtin_type(name).is_some()
-            || !names.insert(name)
-        {
+        if matches!(name, "Vec" | "Option") || builtin_type(name).is_some() || !names.insert(name) {
             return Err(error(
                 sources,
                 &declaration.name,

@@ -265,26 +265,6 @@ impl FunctionLowering<'_> {
                     self.read_vector(LocalId(destination.0), &lengths, reader, *position);
                     self.write_local(*destination);
                 }
-                hir::Statement::SetElement {
-                    vector,
-                    index,
-                    value,
-                    position,
-                } => {
-                    self.read_local(vector.root, Some(*position));
-                    let path = self.place_path(vector.root, &vector.path);
-                    let raw = self.value_before(index, value);
-                    let item = self.value(value);
-                    if index.may_write(vector.root) || value.may_write(vector.root) {
-                        self.recheck_path(&path, &vector.path);
-                    }
-                    let index = self.checked_index(&path, raw, *position);
-                    self.operations.push(Operation::VectorStore {
-                        vector: path,
-                        index,
-                        value: item,
-                    });
-                }
                 hir::Statement::Write(values, mode) => {
                     for (index, output) in values.iter().enumerate() {
                         if index != 0 {
@@ -684,11 +664,7 @@ impl FunctionLowering<'_> {
             hir::Value::Pop { vector, position } => {
                 self.read_local(vector.root, Some(*position));
                 let path = self.place_path(vector.root, &vector.path);
-                let error = match vector.ty {
-                    hir::Type::ValueArray(_) => RuntimeError::EmptyValueArrayPop(*position),
-                    _ => RuntimeError::EmptyVectorPop(*position),
-                };
-                self.vector_pop(path, error)
+                self.vector_pop(path, RuntimeError::EmptyVectorPop(*position))
             }
             hir::Value::Call { call, result } => {
                 let destination = self.local(self.storage.ty(result));

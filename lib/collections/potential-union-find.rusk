@@ -11,20 +11,20 @@ enum PotentialMerge {
 // A root stores the negative component size. Otherwise weights[v] is
 // potential(v) - potential(parent[v]). Union by size bounds the recursion.
 /// 親と重みの配列を更新しながら vertex の代表元を求めます。
-fn potential_leader(ref parents: IntArray, ref weights: Vec<Int>, vertex: Int) -> Int {
+fn potential_leader(ref parents: Vec<Int>, ref weights: Vec<Int>, vertex: Int) -> Int {
     assert(0 <= vertex && vertex < parents.len());
-    let parent = parents.get(vertex);
+    let parent = parents[vertex];
     if parent < 0 {
         return vertex;
     }
     let root = potential_leader(parents, weights, parent);
     weights[vertex] += weights[parent];
-    parents.set(vertex, root);
+    parents[vertex] = root;
     return root;
 }
 
 /// 同じ成分に属する2頂点のポテンシャル差を返します。別の成分なら None です。
-fn potential_diff(ref parents: IntArray, ref weights: Vec<Int>, u: Int, v: Int) -> Option<Int> {
+fn potential_diff(ref parents: Vec<Int>, ref weights: Vec<Int>, u: Int, v: Int) -> Option<Int> {
     let a = potential_leader(parents, weights, u);
     let b = potential_leader(parents, weights, v);
     if a != b {
@@ -34,7 +34,7 @@ fn potential_diff(ref parents: IntArray, ref weights: Vec<Int>, u: Int, v: Int) 
 }
 
 /// 頂点 u と v に差 delta の制約を追加し、結合結果を返します。
-fn potential_constrain(ref parents: IntArray, ref weights: Vec<Int>, u: Int, v: Int, delta: Int) -> PotentialMerge {
+fn potential_constrain(ref parents: Vec<Int>, ref weights: Vec<Int>, u: Int, v: Int, delta: Int) -> PotentialMerge {
     let a = potential_leader(parents, weights, u);
     let b = potential_leader(parents, weights, v);
     if a == b {
@@ -44,15 +44,15 @@ fn potential_constrain(ref parents: IntArray, ref weights: Vec<Int>, u: Int, v: 
         return PotentialMerge::Contradiction;
     }
     let shift = weights[u] + delta - weights[v];
-    let size = parents.get(a) + parents.get(b);
-    if parents.get(a) <= parents.get(b) {
+    let size = parents[a] + parents[b];
+    if parents[a] <= parents[b] {
         weights[b] = shift;
-        parents.set(a, size);
-        parents.set(b, a);
+        parents[a] = size;
+        parents[b] = a;
     } else {
         weights[a] = -shift;
-        parents.set(b, size);
-        parents.set(a, b);
+        parents[b] = size;
+        parents[a] = b;
     }
     return PotentialMerge::Merged;
 }

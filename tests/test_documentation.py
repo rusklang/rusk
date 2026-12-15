@@ -1,5 +1,4 @@
 """Compile every Rusk code block in the user guides and check its output."""
-import csv
 import os
 from pathlib import Path
 import re
@@ -134,12 +133,15 @@ class Guides(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
         self.assertEqual(names, re.findall(r"^([A-Za-z]+)\s*:", (ROOT / "rusk.par").read_text(), re.M))
         table = (ROOT / "docs/operators.md").read_text().split("## 数値")[0]
-        with (ROOT / "compatibility/0.1.1/operators.tsv").open() as stream:
-            for row in csv.DictReader(stream, delimiter="\t"):
-                if row["syntax"] == ":=":
-                    self.assertNotIn("`:=`", table)
-                    continue
-                self.assertIn("`" + row["syntax"] + "`", table.replace(r"\|", "|"))
+        expressions = {
+            "a[i]", "a.field", "f(...)", "a.f(...)", "?!", "**", "+x", "-x", "~", "!",
+            "*", "/", "%", "+", "-", "<<", ">>", "<?", ">?", "a <=> b", "==", "!=",
+            "<", "<=", ">", ">=", "&", "^", "|", "&&", "||", "start..end", "??", "=",
+        }
+        expressions.update(op + "=" for op in "+ - * / % ** & ^ | << >> <? >?".split())
+        cells = [line.split(" | ")[1] for line in table.splitlines() if re.match(r"^\| \d+ ", line)]
+        syntax = [token for cell in cells for token in re.findall(r"`([^`]+)`", cell.replace(r"\|", "|"))]
+        self.assertCountEqual(syntax, expressions)
 
     def test_cli_reference_tracks_help(self):
         guide = (ROOT / "docs/cli.md").read_text()

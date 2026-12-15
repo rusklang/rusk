@@ -23,9 +23,10 @@ impl FunctionLowering<'_> {
     }
 
     fn allocate_sequence(&mut self, destination: LocalId, length: Operand, position: Position) {
-        // Match the 64-bit 0.1.1 Vec limit (PTRDIFF_MAX / sizeof(shared_ptr<T>)).
-        // Keep the same bound for both backends, including packed scalar elements.
-        const MAX_LENGTH: i64 = i64::MAX / 16;
+        // Use one logical length limit for every element type on both targets.
+        // The widest scalar (Int128) uses 16 bytes. Allocation also checks the
+        // actual element width, header and address space on the target.
+        const MAX_LENGTH: i64 = i64::MAX / (i128::BITS / u8::BITS) as i64;
         if self.locals[destination.0] != Type::Str
             && !matches!(length, Operand::Int(n) if n <= MAX_LENGTH)
         {

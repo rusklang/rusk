@@ -1,1 +1,1 @@
-tests/cases/packed_boundaries/main.rusk:6:19: invalid array length
+tests/cases/packed_boundaries/main.rusk:6:19: negative array length

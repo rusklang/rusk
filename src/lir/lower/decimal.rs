@@ -16,21 +16,14 @@ impl FunctionLowering<'_> {
             if wide {
                 RuntimeError::InvalidInt128(position)
             } else {
-                RuntimeError::InvalidOrOutOfRangeConversion(position)
+                RuntimeError::InvalidIntegerConversion(position)
             }
         };
         let out_of_range = || {
             if wide {
                 RuntimeError::Int128OutOfRange(position)
             } else {
-                RuntimeError::InvalidOrOutOfRangeConversion(position)
-            }
-        };
-        let bad_prefix_error = || {
-            if wide {
-                RuntimeError::InvalidInt128(position)
-            } else {
-                RuntimeError::InvalidIntegerConversion(position)
+                RuntimeError::IntegerConversionOutOfRange(position)
             }
         };
         let length = self.vector_length(text);
@@ -43,8 +36,6 @@ impl FunctionLowering<'_> {
         let start = self.select_value(plus, Operand::Int(1), minus_len);
         let digits = self.binary(BinaryOp::Sub, length, start, Type::Int);
         let no_digits = self.binary(BinaryOp::Equal, digits, Operand::Int(0), Type::Bool);
-        let lone_plus = self.binary(BinaryOp::BoolAnd, plus, no_digits, Type::Bool);
-        self.fail_if(lone_plus, bad_prefix_error());
         self.fail_if(no_digits, invalid());
 
         // Accumulating a negative number also represents the magnitude of Int::MIN.
@@ -71,11 +62,6 @@ impl FunctionLowering<'_> {
                 Operand::Int(10),
                 Type::Bool,
             );
-            // The 0.1 parser reports a distinct error for a bad first byte after '+'.
-            let first = this.binary(BinaryOp::Equal, i, Operand::Int(0), Type::Bool);
-            let after_plus = this.binary(BinaryOp::BoolAnd, plus, first, Type::Bool);
-            let bad_prefix = this.binary(BinaryOp::BoolAnd, after_plus, bad, Type::Bool);
-            this.fail_if(bad_prefix, bad_prefix_error());
             this.fail_if(bad, invalid());
             let digit = if wide {
                 this.numeric_cast(digit, width)

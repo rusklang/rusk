@@ -5,14 +5,6 @@ struct Iter<S> {
     pos: Int;
     end: Int;
 }
-/// 値配列を添字順に走査します。
-struct ValueArrayIter<T> {
-    source: ValueArray<T>;
-    pos: Int;
-    end: Int;
-}
-/// 値配列を添字順に走査します。
-type IntArrayIter = ValueArrayIter<Int>;
 /// 配列の要素を末尾から先頭へ走査します。
 struct ReverseVecIter<T> {
     source: Vec<T>;
@@ -90,27 +82,6 @@ fn __iter_next__<K>(ref it: Iter<Set<K>>) -> K {
     return __iter_item__(it.source, i);
 }
 
-fn __iter__<T>(a: ValueArray<T>) -> ValueArrayIter<T> {
-    return ValueArrayIter::<T> {
-        source: a,
-        pos: 0,
-        end: a.len()
-    };
-}
-fn __iter__<T>(it: ValueArrayIter<T>) -> ValueArrayIter<T> {
-    return it;
-}
-fn __copy__<T>(it: ValueArrayIter<T>) -> ValueArrayIter<T> {
-    return it;
-}
-fn __iter_has_next__<T>(ref it: ValueArrayIter<T>) -> Bool {
-    return it.pos < it.end;
-}
-fn __iter_next__<T>(ref it: ValueArrayIter<T>) -> T {
-    let i = __next_index__(it);
-    return it.source[i];
-}
-
 /// 要素を逆順に取り出すイテレーターを返します。
 fn reversed<T>(v: Vec<T>) -> ReverseVecIter<T> {
     return ReverseVecIter::<T> {
@@ -150,10 +121,4 @@ fn __iter_next__<T>(ref it: ReverseVecIter<T>) -> T {
 fn __iter_next__(ref it: ReverseStrIter) -> Char {
     let i = __prev_index__(it);
     return it.source[i];
-}
-
-fn __assign__<T>(ref target: ValueArrayIter<T>, other: ValueArrayIter<T>) {
-    target.source = other.source;
-    target.pos = other.pos;
-    target.end = other.end;
 }

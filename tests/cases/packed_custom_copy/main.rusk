@@ -1,19 +1,19 @@
 struct Score { value: Int; }
 fn __copy__(x: Score) -> Score { return Score { value: x.value + 1 }; }
-let scores = ValueArray(2, __copy__(Score { value: 3 }));
-wt __copy__(scores.get(0)).value;
+let scores = [__copy__(Score { value: 3 }); 2];
+wt __copy__(scores[0]).value;
 let detached = scores;
-for i in 0 .. detached.len() { detached.set(i, __copy__(scores[i])); }
+for i in 0 .. detached.len() { detached[i] = __copy__(scores[i]); }
 wt __copy__(detached[0]).value, scores.pop_back().value;
 
 struct Alias { value: Int; }
 fn __copy__(x: Alias) -> Alias { return x; }
 let original = Alias { value: 1 };
-let aliases = ValueArray([__copy__(original)]);
-let alias = aliases.get(0);
+let aliases = [__copy__(original)];
+let alias = aliases[0];
 original.value = 7;
 wt alias.value, aliases[-1].value;
 
-struct Node { children: ValueArray<Node>; }
-let root = Node { children: ValueArray::<Node>() };
+struct Node { children: Vec<Node>; }
+let root = Node { children: [] };
 wt root.children.len();

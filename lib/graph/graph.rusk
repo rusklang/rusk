@@ -5,7 +5,7 @@ struct Graph {
     /// 各頂点から出る辺の内部表です。直接変更しないでください。
     adjacency: Vec<Vec<(Int, Int)>>;
     /// 辺を追加順に4整数ずつ格納する内部表です。直接変更しないでください。
-    registered_edges: IntArray;
+    registered_edges: Vec<Int>;
     /// 負の重みがあるかを保持します。直接変更しないでください。
     has_negative_weight: Bool;
 }
@@ -16,7 +16,7 @@ fn Graph(n: Int) -> Graph {
     let rows: Vec<Vec<(Int, Int)>> = [[]; n];
     return Graph {
         adjacency: rows,
-        registered_edges: IntArray(),
+        registered_edges: [],
         has_negative_weight: false
     };
 }

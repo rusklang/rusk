@@ -53,17 +53,6 @@ pub(super) fn writes(block: &[Statement], local: LocalId) -> bool {
             value,
             ..
         } => *vector == local || path_writes(indices) || value.may_write(local),
-        SetElement {
-            vector,
-            index,
-            value,
-            ..
-        } => {
-            vector.root == local
-                || path_writes(&vector.path)
-                || index.may_write(local)
-                || value.may_write(local)
-        }
         Push { vector, value, .. } => {
             vector.root == local || path_writes(&vector.path) || value.may_write(local)
         }

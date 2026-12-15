@@ -15,7 +15,7 @@ while start <= n {
     }
     let current = end;
     while current >= start {
-        answer.push_back(copy(current));
+        answer.push_back(current);
         current -= 1;
     }
     start = end + 1;

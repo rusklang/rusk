@@ -13,6 +13,8 @@ from mkdocs.commands.build import build
 from mkdocs.config import load_config
 from mkdocs.plugins import BasePlugin
 
+from documentation_inventory import ARCHIVED, ROUTES
+
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'target' / 'docs-site'
 RELEASE = re.compile(r'v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?')
@@ -102,13 +104,27 @@ def assemble(output, tags, default):
         relative = page.relative_to(output / default)
         redirect(output / 'latest' / relative, page)
         redirect(output / relative, page)
-    # Keep incoming unversioned links to guides that have since moved. Prefer
-    # a current page, then the newest archive where the old path still exists.
+    # A version-qualified link always keeps its historical meaning. Map the
+    # unversioned spelling to the primary current guide when that guide exists.
+    destinations = {}
     for version in ['dev', *tags]:
         for page in (output / version).rglob('index.html'):
-            legacy = output / page.relative_to(output / version)
-            if not legacy.exists():
-                redirect(legacy, page)
+            relative = page.relative_to(output / version)
+            if (output / default / relative).exists():
+                continue
+            destinations.setdefault(relative, page)
+    for relative, fallback in destinations.items():
+        key = relative.parent.as_posix()
+        if key not in ROUTES and key + '/index' in ROUTES:
+            key += '/index'
+        target = fallback
+        if key in ROUTES and key not in ARCHIVED:
+            primary = ROUTES[key].split()[0]
+            current = output / default / ('' if primary == 'index' else primary) / 'index.html'
+            if current.is_file():
+                target = current
+        redirect(output / relative, target)
+        redirect(output / 'latest' / relative, target)
     shutil.copyfile(output / default / '404.html', output / '404.html')
 
 

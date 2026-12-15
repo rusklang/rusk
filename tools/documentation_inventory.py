@@ -57,7 +57,7 @@ ROUTES = {
     "reference/status": "errors migration-0.2",
     "reference/types": "types semantics language collections functions",
 }
-ARCHIVED = {"future", "development/history", "development/plan", "development/pipeline-history"}
+ARCHIVED = {"future", "development/extern", "reference/escape", "reference/access", "development/history", "development/plan", "development/pipeline-history"}
 COMPONENTS = {
     "api": "extending cli", "cli.rs": "cli", "codegen": "compiler cli",
     "compiler": "compiler modules extending", "compiler.rs": "compiler",
@@ -136,7 +136,10 @@ def inventory(binary, history):
         ids = by_name.get(name, [])
         public = row["visibility"] == "public"
         if public and not ids:
-            require(name == "Slice.version" and name in docs["migration-0.2"], row)
+            removed = name if name == "Slice.version" else name.split(".")[0]
+            require(removed in {"Slice.version", "ValueArray", "IntArray", "ValueArrayIter",
+                                "IntArrayIter", "IntSegTree", "ValueSegTree", "IntLazySegTree",
+                                "ValueLazySegTree"} and removed in docs["migration-0.2"], row)
         prior[key] = dict(name=name, signature=row["signature"], public=public,
                           same_name=ids if public else [],
                           pages=["library/api"] if public and ids else ["migration-0.2", "collections"])

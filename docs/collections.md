@@ -4,7 +4,9 @@
 
 座標圧縮は `let c = Compress([40, 10, 40]);` と書きます。`c.ids([40, 10, 40])` は `[1, 0, 1]`、`c[0]` は `10` を返します。番号は `sort` と同じ全順序で決まり、`bisect_left(x)` と `bisect_right(x)` はそれぞれ x 未満・x 以下の登録値の個数を返します。`id(x)` に未登録の値を渡した場合や、負の番号・範囲外の番号で逆引きした場合は実行時エラーです。構築後に入力や逆引きした値を書き換えても、表は変わりません。
 
-`slice(source, left, right)` は半開区間を保持します。`Vec`、`IntArray`、`Deque`、固定長の `Array` を受け取り、区間を省くと全体を選びます。0.2.0 では所有元をコピーするので、`view[0] = x` はそのスライスだけを更新します。呼び出し元の列を更新する関数には `ref` で元の列を渡してください。`readonly_slice` は添字代入できない読み取り専用のコピーを返します。`copy_to_vec()` は区間の要素を取り出します。
+`slice(source, left, right)` は半開区間を保持します。`Vec`、`Deque`、固定長の `Array` を受け取り、区間を省くと全体を選びます。所有元をコピーするので、`view[0] = x` はそのスライスだけを更新します。呼び出し元の列を更新する関数には `ref` で元の列を渡してください。`readonly_slice` は添字代入できない読み取り専用のコピーを返します。`copy_to_vec()` は区間の要素を取り出します。
+
+区間を渡すだけなら `Slice` は元の列と開始位置、長さを一つの値として扱えます。`ReadonlySlice` は添字代入をコンパイル時に拒否し、部分区間を取り出しても読み取り専用のままです。どちらも元の列全体を保持します。コピーや変更に伴う領域の複製には元の列の長さに比例する費用がかかる場合があります。長い列の短い区間だけを保存する場合は `copy_to_vec()` で必要な要素だけを取り出せます。
 
 同じキーを複数格納するには `MultiSet::<T>()` を使います。`len()` は重複を含む要素数、`count(key)` はそのキーの個数です。`erase_one(key)` は削除できたかを返し、`erase_all(key)` は削除した個数を返します。比較で同順位になる要素は挿入順に走査できます。
 
@@ -22,11 +24,11 @@
 
 `SegTree(values, identity, operation)` は結合的な演算を受け取り、半開区間の集計と `max_right`・`min_left` による境界探索に使えます。`PriorityQueue(values, compare)` は `compare(a, b)` が真のとき `a` を優先します。例えば整数の最小値から取り出すには `PriorityQueue(values, (a: Int, b: Int) => a < b)` と書きます。
 
-`SegTree` は `Vec<T>` と `ValueArray<T>` の両方を受け取ります。`LazySegTree(values, identity, identity_action, operation, mapping, composition)` は半開区間に対する `apply_range(left, right, action)` を提供します。`mapping(action, total, length)` は作用後の集計値、`composition(newer, older)` は古い作用の後に新しい作用を適用した結果を返します。`get` と `prod` も遅延タグを子に伝播するため、木を変数に格納して呼び出します。
+`SegTree` は `Vec<T>` を受け取ります。`LazySegTree(values, identity, identity_action, operation, mapping, composition)` は半開区間に対する `apply_range(left, right, action)` を提供します。`mapping(action, total, length)` は作用後の集計値、`composition(newer, older)` は古い作用の後に新しい作用を適用した結果を返します。`get` と `prod` も遅延タグを子に伝播するため、木を変数に格納して呼び出します。
 
 `PersistentSegTree(values, identity, operation)` は各版を保持できるセグメント木です。`let next = base.updated(i, value);` は根から更新位置までのノードだけを新しく作り、残りを元の版と共有します。各版を `get(i)` や `prod(l, r)` で読み取れます。要素と演算が定数時間なら、初期構築は O(n)、一点更新・区間クエリは O(log n) です。
 
-独自の型では、たとえば `fn __mul__(a: Box, b: Int) -> Box` で `a * b` の結果を定義できます。単項の符号、ビット演算、シフト、最小・最大も対応する演算フックを呼びます。`if x` は `__bool__(x)`、`!x` は定義されていれば `__not__(x)` を呼びます。標準の真偽変換・否定関数も、`[0, 3].map(__bool__)` のようにコールバックとして渡せます。0.2.0 では `ValueArray` は空のとき偽で、`__bool__` だけを定義した型に対する `!x` はその結果を反転します。
+独自の型では、たとえば `fn __mul__(a: Box, b: Int) -> Box` で `a * b` の結果を定義できます。単項の符号、ビット演算、シフト、最小・最大も対応する演算フックを呼びます。`if x` は `__bool__(x)`、`!x` は定義されていれば `__not__(x)` を呼びます。標準の真偽変換・否定関数も、`[0, 3].map(__bool__)` のようにコールバックとして渡せます。`Vec` は空のとき偽で、`__bool__` だけを定義した型に対する `!x` はその結果を反転します。
 
 二次元では `PrefixSum2D(grid).prod(top, left, bottom, right)` で半開区間の長方形の和を求めます。`Imos2D(height, width)` に `add(top, left, bottom, right, value)` で長方形への加算を登録し、`build()` でその時点の盤面を独立した二次元配列として取得できます。整数以外の型では、どちらのコンストラクターにも最後の引数に加算の単位元を渡します。
 

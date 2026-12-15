@@ -516,7 +516,7 @@ pub(super) fn lower_call(
             format!("variable '{}' is not callable", name.text),
         ));
     }
-    let (known, mut hints) = argument_hints(
+    let (_, mut hints) = argument_hints(
         (name, &expression.keywords),
         arguments,
         bindings,
@@ -525,24 +525,6 @@ pub(super) fn lower_call(
         expected.clone(),
         context,
     );
-    let packed_hint = explicit
-        .first()
-        .and_then(GenericArgument::ty)
-        .cloned()
-        .or_else(|| match &expected {
-            Some(Type::ValueArray(t)) => Some(t.as_ref().clone()),
-            _ => None,
-        });
-    if name.text == "ValueArray" && arguments.len() == 1 && hints[0].is_none() {
-        hints[0] = packed_hint.clone().map(Type::vector_of);
-    }
-    if name.text == "set"
-        && arguments.len() == 3
-        && hints[2].is_none()
-        && let Some(Type::ValueArray(element)) = &known[0]
-    {
-        hints[2] = Some(element.as_ref().clone());
-    }
     let option_constructor = matches!(name.text.as_str(), "Some" | "None" | "Option" | "try_read");
     let element_hint = explicit
         .first()
@@ -766,30 +748,6 @@ pub(super) fn lower_call(
         })
         .collect::<Result<Vec<_>, _>>()?;
 
-    if name.text == "ValueArray" && values.len() == 1 && explicit.len() <= 1 {
-        return super::value_arrays::from_vector(
-            name,
-            values.pop().unwrap(),
-            packed_hint,
-            locals,
-            sources,
-        )
-        .map(ResolvedCall::BuiltinValue);
-    }
-    if let Some(Type::ValueArray(element)) = values.first().map(|v| v.ty(locals))
-        && matches!(name.text.as_str(), "to_vec" | "get" | "set")
-    {
-        if !explicit.is_empty() && explicit.as_slice() != std::slice::from_ref(element.as_ref()) {
-            return Err(error(sources, name, "incorrect ValueArray element type"));
-        }
-        return super::value_arrays::method(
-            expression,
-            values,
-            element.as_ref().clone(),
-            locals,
-            context,
-        );
-    }
     if option_constructor {
         if explicit.len() > 1 || arguments.len() != usize::from(name.text == "Some") {
             return Err(error(
@@ -860,11 +818,7 @@ pub(super) fn lower_call(
         if let ([element], Some(first), true) =
             (explicit.as_slice(), values.first_mut(), is_vec_builtin)
         {
-            let vector = if matches!(first.ty(locals), Type::ValueArray(_)) {
-                Type::value_array_of(element.clone())
-            } else {
-                Type::vector_of(element.clone())
-            };
+            let vector = Type::vector_of(element.clone());
             first.infer_vector_type(vector.clone());
             if first.ty(locals) != vector {
                 return Err(error(
@@ -899,7 +853,7 @@ pub(super) fn lower_call(
                 position: name.position,
             }));
         }
-        Some(ty @ (Type::Vector(_) | Type::ValueArray(_))) if arguments.is_empty() => {
+        Some(ty @ Type::Vector(_)) if arguments.is_empty() => {
             return Ok(ResolvedCall::BuiltinValue(Value::Vector {
                 ty: ty.clone(),
                 position: name.position,
@@ -1087,12 +1041,7 @@ pub(super) fn lower_call(
             }
             if matches!(
                 source,
-                Type::Unit
-                    | Type::Tuple(_)
-                    | Type::Record { .. }
-                    | Type::Enum(_)
-                    | Type::Option(_)
-                    | Type::ValueArray(_)
+                Type::Unit | Type::Tuple(_) | Type::Record { .. } | Type::Enum(_) | Type::Option(_)
             ) {
                 return Err(error(
                     sources,
@@ -1592,7 +1541,7 @@ pub(super) fn sequence_target(
     };
     let invalid = || target.position().diagnostic(context.sources, message);
     let ty = value.ty(locals);
-    if !(matches!(ty, Type::Vector(_) | Type::ValueArray(_)) || allow_string && ty == Type::Str) {
+    if !(matches!(ty, Type::Vector(_)) || allow_string && ty == Type::Str) {
         return Err(invalid());
     }
     let mut path = Vec::new();
@@ -1641,12 +1590,6 @@ pub(super) fn sequence_target(
                     ..
                 },
             ) => {
-                if matches!(vector.ty(locals), Type::ValueArray(_)) {
-                    return Err(position.diagnostic(
-                        context.sources,
-                        "ValueArray indexing returns a readonly copy; use set",
-                    ));
-                }
                 path.push(crate::hir::Projection::Index(position, *index));
                 syntax = parent;
                 value = *vector;

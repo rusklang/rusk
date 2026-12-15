@@ -5,7 +5,7 @@ struct ShortestPaths {
     /// 距離の内部表です。直接変更しないでください。
     lengths: Vec<Int128>;
     /// 経路復元用の内部表です。直接変更しないでください。
-    predecessors: IntArray;
+    predecessors: Vec<Int>;
 }
 
 /// targetまでの距離を返します。到達不能ならNoneです。
@@ -36,7 +36,7 @@ fn path(paths: ShortestPaths, target: Int) -> Option<Vec<Int>> {
     let current = target;
     while current >= 0 {
         vertices.push_back(copy(current));
-        current = paths.predecessors.get(current);
+        current = paths.predecessors[current];
     }
     vertices.reverse_range(0, vertices.len());
     return Some(vertices);
@@ -47,18 +47,18 @@ fn bfs(graph: Graph, source: Int) -> ShortestPaths {
     let n = graph.len();
     assert(0 <= source && source < n);
     let lengths = [-1i128; n];
-    let parents = IntArray(n, -1);
-    let queue = IntArray();
+    let parents = [-1; n];
+    let queue = [];
     lengths[source] = 0i128;
     queue.push_back(source);
     let head = 0;
     while head < queue.len() {
-        let vertex = queue.get(head);
+        let vertex = queue[head];
         head += 1;
         for (to, _) in graph.adjacency[vertex] {
             if lengths[to] < 0i128 {
                 lengths[to] = lengths[vertex] + 1i128;
-                parents.set(to, vertex);
+                parents[to] = vertex;
                 queue.push_back(to);
             }
         }
@@ -78,7 +78,7 @@ fn zero_one_bfs(graph: Graph, source: Int) -> ShortestPaths {
         assert(weight == 0 || weight == 1);
     }
     let lengths = [-1i128; n];
-    let parents = IntArray(n, -1);
+    let parents = [-1; n];
     let queue = Deque::<(Int128, Int)>();
     lengths[source] = 0i128;
     queue.push_back((0i128, copy(source)));
@@ -89,7 +89,7 @@ fn zero_one_bfs(graph: Graph, source: Int) -> ShortestPaths {
                 let candidate = length + Int128(weight);
                 if lengths[to] < 0i128 || candidate < lengths[to] {
                     lengths[to] = candidate;
-                    parents.set(to, vertex);
+                    parents[to] = vertex;
                     if weight == 0 {
                         queue.push_front((candidate, to));
                     } else {
@@ -139,14 +139,13 @@ fn dijkstra(graph: Graph, source: Int) -> Vec<Option<Int128>> {
 fn __dijkstra_rows__(rows: Vec<Vec<(Int, Int)>>, source: Int, restore: Bool) -> ShortestPaths {
     let n = rows.len();
     let distances = [-1i128; n];
-    let parents = IntArray(
-        if restore {
+    let parents = [
+        -1; if restore {
             n
         } else {
             0
-        },
-        -1
-    );
+        }
+    ];
     distances[source] = 0i128;
     let queue = PriorityQueue([(0i128, copy(source))], __graph_distance_before__);
     while !queue.is_empty() {
@@ -157,7 +156,7 @@ fn __dijkstra_rows__(rows: Vec<Vec<(Int, Int)>>, source: Int, restore: Bool) -> 
                 if distances[to] < 0i128 || candidate < distances[to] {
                     distances[to] = candidate;
                     if restore {
-                        parents.set(to, vertex);
+                        parents[to] = vertex;
                     }
                     queue.push((candidate, to));
                 }

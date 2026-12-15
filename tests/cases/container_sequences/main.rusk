@@ -6,8 +6,8 @@ for row in permutations(input) {
 wt input;
 let integer = BigInt("123456789012345678901234567890");
 wt integer * BigInt(10), BigInt(-7) / BigInt(3), BigInt(-7) % BigInt(3);
-let packed = IntArray([3, 1, 2]);
-packed.set(0, 4);
+let packed = [3, 1, 2];
+packed[0] = 4;
 packed.sort();
 wt packed, packed.sum();
 let bits = Bits::<5>("10101");

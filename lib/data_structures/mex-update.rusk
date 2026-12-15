@@ -3,9 +3,9 @@
 /// 配列の点更新を受け付け、mexを保持します。
 struct MexUpdate {
     /// 位置ごとの値の内部表です。直接変更しないでください。
-    values: IntArray;
+    values: Vec<Int>;
     /// 0からnまでの個数の内部表です。直接変更しないでください。
-    counts: IntArray;
+    counts: Vec<Int>;
     /// 0からnまでの未出現値の内部集合です。直接変更しないでください。
     missing: OrderedSet<Int>;
 }
@@ -18,8 +18,8 @@ fn MexUpdate(n: Int) -> MexUpdate {
         missing.insert(copy(value));
     }
     return MexUpdate {
-        values: IntArray(n, -1),
-        counts: IntArray(n + 1, 0),
+        values: [-1; n],
+        counts: [0; n + 1],
         missing: missing
     };
 }
@@ -37,25 +37,25 @@ fn MexUpdate(values: Vec<Int>) -> MexUpdate {
 fn set(ref table: MexUpdate, position: Int, value: Int) {
     let n = table.values.len();
     assert(0 <= position && position < n);
-    let previous = table.values.get(position);
+    let previous = table.values[position];
     if previous == value {
         return;
     }
     if 0 <= previous && previous <= n {
         let count = table.counts[previous] - 1;
-        table.counts.set(previous, count);
+        table.counts[previous] = count;
         if count == 0 {
             table.missing.insert(previous);
         }
     }
     if 0 <= value && value <= n {
         let count = table.counts[value] + 1;
-        table.counts.set(value, count);
+        table.counts[value] = count;
         if count == 1 {
             table.missing.erase(value);
         }
     }
-    table.values.set(position, value);
+    table.values[position] = value;
 }
 
 /// 出現していない最小の非負整数をO(1)で返します。

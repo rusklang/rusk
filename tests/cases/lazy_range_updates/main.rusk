@@ -2,7 +2,7 @@ fn add(left: Int, right: Int) -> Int { return left + right; }
 fn apply(delta: Int, total: Int, length: Int) -> Int { return total + delta * length; }
 
 in n, count: Int;
-let tree = LazySegTree(IntArray(n, 0), 0, 0, add, apply, add);
+let tree = LazySegTree([0; n], 0, 0, add, apply, add);
 rep count {
     in kind, left, right, value: Int;
     if kind == 0 {

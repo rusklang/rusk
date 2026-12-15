@@ -11,3 +11,7 @@ pub(crate) use ir::{
     Reader, Relation, SequenceTarget, Statement, Type, Value,
 };
 pub(crate) use lower::lower;
+
+// Independent budgets keep recursive type growth bounded in each compiler pass.
+// Function signatures, equality helpers and aggregate layouts have separate caches.
+pub(crate) const MAX_SPECIALIZATIONS: usize = 256;

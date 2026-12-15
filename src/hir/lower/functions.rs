@@ -86,7 +86,9 @@ impl Signatures<'_> {
         if let Some(id) = instances.equality.get(ty) {
             return Ok(*id);
         }
-        if instances.equality.len() >= 256 || !ty.within_specialization_limit() {
+        if instances.equality.len() >= crate::hir::MAX_SPECIALIZATIONS
+            || !ty.within_specialization_limit()
+        {
             return Err(site.diagnostic(sources, "equality specialization limit exceeded"));
         }
         let id = FunctionId(instances.queue.len());
@@ -150,8 +152,8 @@ impl Signatures<'_> {
             return Ok(Rc::clone(signature));
         }
         if !decl.concrete() && !instances.ids.contains_key(&key) {
-            // Same bound as Rusk 0.1.1. Reusing an existing specialization does not consume it.
-            if instances.generic_count >= 256 {
+            // A new argument order can reuse the same declaration and type arguments.
+            if instances.generic_count >= crate::hir::MAX_SPECIALIZATIONS {
                 return Err(
                     site.diagnostic(sources, "generic function specialization limit exceeded")
                 );
