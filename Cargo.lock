@@ -790,6 +790,7 @@ dependencies = [
  "parol",
  "parol_runtime",
  "scnr2",
+ "serde",
  "serde_json",
 ]
 

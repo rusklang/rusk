@@ -194,41 +194,57 @@ def check_standard(run, main):
     url = "https://example.test/source"
     markdown = run("doc", "--source-url", url)
     entries = json.loads(run("doc", "--json"))["entries"]
-    assert len({e["id"] for e in entries}) == len(entries) >= 649
+    assert len({e["id"] for e in entries}) == len(entries) >= 722
     signatures = {e["signature"] for e in entries if e["file"].endswith(".rusk-api>")}
     assert {"type Vec<T>", "enum Option<T>", "Some(T)", "None", "fn try_read<T>() -> Option<T>",
             "fn push_back<T>(ref a: Vec<T>, value: T) -> Unit", "fn read_line() -> Str",
             "fn Bool(x: BigInt) -> Bool", "fn Int(x: Char) -> Int"} <= signatures
-    examples = 0
+    examples = set()
     fence = "```"
     for e in entries:
         assert "{ #" + e["id"] + " }" in markdown
         assert e["file"].startswith("<stdlib/") and e["file"].endswith(">")
         assert f'{url}/{e["file"][8:-1]}#L{e["line"]}' in markdown
         assert e["signature"] in markdown and e["description"].strip(), e
+        intro, requirements = e["description"].split("\n\n前提条件　")
+        conditions, costs = requirements.split("\n\n計算量　")
+        cost, sample = costs.split("\n\n" + fence + "rusk\n", 1)
+        assert all(part.strip() for part in (intro, conditions, cost, sample)), e["signature"]
         for block in e["description"].split(fence + "rusk\n")[1:]:
             source, rest = block.split("\n" + fence, 1)
+            data = ""
+            marker = "\n\n入力\n\n" + fence + "text\n"
+            if rest.startswith(marker):
+                data, rest = rest[len(marker):].split("\n" + fence, 1)
+                data += "\n"
             prefix = "\n\n出力\n\n" + fence + "text\n"
             assert rest.startswith(prefix), e
             expected = rest[len(prefix):].split("\n" + fence, 1)[0] + "\n"
+            case = (source, data, expected)
+            if case in examples:
+                continue
+            examples.add(case)
             example = main.with_name("example.rusk")
             example.write_text(source)
             run("compile", example, "-o", "example")
-            assert subprocess.check_output([main.parent / "example"], timeout=30) == expected.encode()
+            assert subprocess.check_output([main.parent / "example"], input=data.encode(), timeout=30) == expected.encode(), case
             run("transpile", example, "--target", "cpp", "-o", "example.cpp")
             subprocess.run([os.environ.get("CXX") or "c++", "-std=c++20", "example.cpp", "-o", "cpp"],
                            cwd=main.parent, check=True, timeout=120)
-            assert subprocess.check_output([main.parent / "cpp"], timeout=30) == expected.encode()
-            examples += 1
-    assert examples >= 2
+            assert subprocess.check_output([main.parent / "cpp"], input=data.encode(), timeout=30) == expected.encode(), case
+    assert len(examples) >= 2
 
     def search(query, *args):
         return json.loads(run("search", query, *args, "--json"))["entries"]
 
+    assert not any(e["owner"] == "PersistentSegTreeNode" for e in entries)
+    fields = [e for e in search("PersistentSegTreeNode", "--all")
+              if e["owner"] == "PersistentSegTreeNode" and e["internal"]]
+    assert {e["name"] for e in fields} == {"value", "children"}
     assert search("__range__", "--all")[0]["internal"]
     assert not search("__range__")
     assert {e["origin"] for e in search("len", "--file", main, "--stdlib")} == {"stdlib", "user"}
-    print(f"Checked API scopes, {len(entries)} standard declarations and {examples} examples on both targets")
+    print(f"Checked API scopes, {len(entries)} standard declarations and {len(examples)} examples on both targets")
 
 
 def check(rusk, project):

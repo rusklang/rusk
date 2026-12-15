@@ -307,12 +307,19 @@ pub(crate) fn documented_modules() -> impl Iterator<
         &'static str,
         &'static str,
         &'static [&'static str],
-        &'static [&'static str],
+        Vec<&'static str>,
     ),
 > {
-    MODULES
-        .iter()
-        .map(|module| (module.path, module.source, module.private, module.opaque))
+    MODULES.iter().map(|module| {
+        // Both access modes restrict field reads to the declaring file.
+        let hidden = module
+            .opaque
+            .iter()
+            .chain(module.immutable)
+            .copied()
+            .collect();
+        (module.path, module.source, module.private, hidden)
+    })
 }
 
 pub(super) fn bundled_module(source: &str) -> Option<&'static Module> {
