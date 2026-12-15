@@ -9,6 +9,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
+    "compiler": [("", "42\n")],
+    "extending": [("", "3\n")],
     "semantics": [
         ("", "6 2 0 10\n"), ("", "0\nYes 48 0 -2\n"), ("", "0 3\n"),
         ("", "12 2\n1 2 9 2\n"), ("", "30 25 80\n"), ("", "7\n"),

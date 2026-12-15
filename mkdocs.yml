@@ -28,7 +28,10 @@ nav:
       - アルゴリズム: algorithms.md
   - API リファレンス: library/api.md
   - 0.1.1 からの移行: migration-0.2.md
-  - 検証と配布: release-candidate.md
+  - 開発者向け:
+      - コンパイラの構成: compiler.md
+      - 標準ライブラリと文書の拡張: extending.md
+      - 検証と配布: release-candidate.md
 markdown_extensions:
   - md_in_html
   - attr_list
