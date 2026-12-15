@@ -46,6 +46,7 @@ python3 tools/candidate.py "$old"
 cargo build --release --locked
 RUSK=target/release/rusk python3 -m mkdocs build --strict
 python3 tools/check_docs_links.py target/site
+python3 tools/documentation_inventory.py --history .
 RUSK=target/release/rusk python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tests/native_api.py target/release/rusk
 ```

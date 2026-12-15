@@ -93,6 +93,25 @@ def redirect(page, destination):
     )
 
 
+def assemble(output, tags, default):
+    # Material reads the same versions.json format as mike.
+    versions = [dict(version=v, title='dev（開発版）' if v == 'dev' else v,
+                     aliases=['latest'] if v == default else []) for v in [*tags, 'dev']]
+    (output / 'versions.json').write_text(json.dumps(versions, ensure_ascii=False) + '\n')
+    for page in (output / default).rglob('index.html'):
+        relative = page.relative_to(output / default)
+        redirect(output / 'latest' / relative, page)
+        redirect(output / relative, page)
+    # Keep incoming unversioned links to guides that have since moved. Prefer
+    # a current page, then the newest archive where the old path still exists.
+    for version in ['dev', *tags]:
+        for page in (output / version).rglob('index.html'):
+            legacy = output / page.relative_to(output / version)
+            if not legacy.exists():
+                redirect(legacy, page)
+    shutil.copyfile(output / default / '404.html', output / '404.html')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--history', type=Path, required=True,
@@ -144,21 +163,7 @@ def main():
                                 f'refs/tags/{tag}'], cwd=repository, check=True)
                 build_version(checkout, tag, output)
 
-        # Material reads the same versions.json format as mike.
-        if preview:
-            tags.insert(0, preview)
-        versions = [dict(version=v, title='dev（開発版）' if v == 'dev' else v,
-                         aliases=['latest'] if v == default else []) for v in [*tags, 'dev']]
-        (output / 'versions.json').write_text(json.dumps(versions, ensure_ascii=False) + '\n')
-        for page in (output / default).rglob('index.html'):
-            relative = page.relative_to(output / default)
-            redirect(output / 'latest' / relative, page)
-            redirect(output / relative, page)
-        for page in (output / 'dev').rglob('index.html'):
-            legacy = output / page.relative_to(output / 'dev')
-            if not legacy.exists():
-                redirect(legacy, page)
-        shutil.copyfile(output / default / '404.html', output / '404.html')
+        assemble(output, [preview, *tags] if preview else tags, default)
         if destination.exists():
             shutil.rmtree(destination)
         output.rename(destination)

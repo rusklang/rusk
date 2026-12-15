@@ -10,6 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
+    "collections": [("", "3\n2\n1\n")],
     "practice": [
         ("4 5\n0 0 1\n1 0 2\n0 2 1\n1 0 2\n1 3 3\n", "0\n1\n1\n"),
         ("4 4 0 3\n0 1 2\n0 2 7\n1 2 1\n2 3 4\n", "7 3\n0 1\n1 2\n2 3\n"),
@@ -38,7 +39,7 @@ CASES = {
         ("", "No\n1 3 2\nNo Yes\n7\n"),
         ("", "8 12 13\n"),
     ],
-    "io": [("3 -2\n", "1\n"), ("9\n", "Enter a number:\n18\n")],
+    "io": [("3 -2\n", "1\n"), ("9\n", "Enter a number:\n18\n"), ("1 2 3 4\n", "1 2\n3 4\n")],
     "control-flow": [("", "0\n"), ("48 18\n", "6\n"), ("3 1 2 3\n", "6\n"),
                      ("1 7 4\n", "1 7\n"), ("", "end of input\n")],
     "functions": [("", "5\n4\n"), ("", "5\n5 9\n"), ("", "Yes\n6\n"), ("", "2 1\n")],

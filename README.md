@@ -22,11 +22,13 @@ target/release/rusk transpile main.rusk --target cpp --compact -o main.cpp
 
 ## ドキュメント
 
-- [インストール](docs/index.md)・[コマンド一覧](docs/cli.md)・[0.1.1 からの移行](docs/migration-0.2.md)
+- [インストール](docs/index.md)・[チュートリアル](docs/tutorial.md)・[コマンド一覧](docs/cli.md)・[0.1.1 からの移行](docs/migration-0.2.md)
 - [変数と演算](docs/language.md)・[入出力](docs/io.md)・[型](docs/types.md)
-- [制御構文](docs/control-flow.md)・[関数とコピー](docs/functions.md)
+- [文法](docs/grammar.md)・[演算子](docs/operators.md)・[型推論と寿命](docs/semantics.md)・[エラー](docs/errors.md)
+- [パターン](docs/patterns.md)・[制御構文](docs/control-flow.md)・[関数とコピー](docs/functions.md)
 - [コレクション](docs/collections.md)・[アルゴリズム](docs/algorithms.md)
-- [検証と配布](docs/release-candidate.md)
+- [競技プログラミングの実践例](docs/practice.md)・[ファイル分割](docs/modules.md)
+- [コンパイラ](docs/compiler.md)・[標準ライブラリの拡張](docs/extending.md)・[検証と配布](docs/release-candidate.md)
 
 処理系は [MIT](LICENSE) で配布します。生成した LLVM IR や C++20 ソースに含まれる Rusk 提供コードには [MIT-0](LICENSE-MIT-0) も適用できます。
 

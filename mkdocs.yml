@@ -1,4 +1,7 @@
 site_name: Rusk
+site_description: 競技プログラミング向け言語 Rusk の入門、言語仕様、標準ライブラリ、開発ガイド
+repo_name: rusklang/rusk
+edit_uri: edit/main/docs/
 site_url: https://rusklang.github.io/rusk/
 repo_url: https://github.com/rusklang/rusk
 strict: true
@@ -34,6 +37,7 @@ nav:
   - 開発者向け:
       - コンパイラの構成: compiler.md
       - 標準ライブラリと文書の拡張: extending.md
+      - 文書と実装の対応: coverage.md
       - 検証と配布: release-candidate.md
 markdown_extensions:
   - md_in_html
