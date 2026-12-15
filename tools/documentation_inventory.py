@@ -63,7 +63,7 @@ COMPONENTS = {
     "compiler": "compiler modules extending", "compiler.rs": "compiler",
     "diagnostics": "errors", "diagnostics.rs": "errors", "format": "cli",
     "hir": "compiler semantics functions types patterns operators control-flow",
-    "lir": "compiler errors io", "legacy.rs": "migration-0.2",
+    "lir": "compiler errors io",
     "main.rs": "cli compiler", "metadata.rs": "cli release-candidate",
     "source.rs": "modules errors", "syntax": "grammar compiler", "types.rs": "types compiler",
 }
@@ -97,7 +97,10 @@ def inventory(binary, history):
             for p in (ROOT / "docs").rglob("*.md")}
     entries = json.loads(subprocess.check_output([binary, "doc", "--json"]))["entries"]
     docs["library/api"] = subprocess.check_output([binary, "doc"], text=True)
-    paths = git("ls-tree", "-r", "--name-only", PIN, "docs", "README.md").splitlines()
+    paths = (OLD / "pages.txt").read_text().splitlines()
+    if history:
+        pinned = git("ls-tree", "-r", "--name-only", PIN, "docs", "README.md").splitlines()
+        require(paths == [p for p in pinned if p.endswith(".md")], "historical page list differs")
     archive, routes = {}, {}
     for path in [p for p in paths if p.endswith(".md")] + ["docs/library/api.md"]:
         key = path.removeprefix("docs/").removesuffix(".md")
@@ -105,16 +108,17 @@ def inventory(binary, history):
         targets = ROUTES.get(key, "migration-0.2" if historical else "").split()
         require(targets and all(docs[t] for t in targets), path)
         routes[path] = dict(pages=targets, historical=historical)
-        if path in paths:
+        if history and path in paths:
             archive[path] = git("show", PIN + ":" + path).splitlines()
-    require(len(archive) == 70, "incomplete 0.1.1 document list")
+    require(len(set(paths)) == 70, "incomplete 0.1.1 document list")
     evidence = json.loads((OLD / "evidence.json").read_text())
     cases = defaultdict(set)
     features = {}
     for row in table("feature-reference"):
         key = row["source"]
         path, line = key.rsplit(":", 1)
-        require(row["section"] in archive[path][int(line) - 1], key)
+        if history:
+            require(row["section"] in archive[path][int(line) - 1], key)
         features[key] = dict(section=row["section"], pages=routes[path]["pages"])
     require(set(features) == set(evidence["features"]), "missing section evidence")
     current, by_name = {}, defaultdict(list)
@@ -132,7 +136,7 @@ def inventory(binary, history):
         ids = by_name.get(name, [])
         public = row["visibility"] == "public"
         if public and not ids:
-            require(name == "Slice.version" and name in docs["collections"], row)
+            require(name == "Slice.version" and name in docs["migration-0.2"], row)
         prior[key] = dict(name=name, signature=row["signature"], public=public,
                           same_name=ids if public else [],
                           pages=["library/api"] if public and ids else ["migration-0.2", "collections"])
@@ -175,7 +179,7 @@ def inventory(binary, history):
     rules = dict(grammar_reference.productions((ROOT / "rusk.par").read_text()))
     operators = table("operators")
     for row in operators:
-        require("`" + row["syntax"] + "`" in docs["operators"].replace(r"\|", "|"), row)
+        require("`" + row["syntax"] + "`" in docs["migration-0.2" if row["syntax"] == ":=" else "operators"].replace(r"\|", "|"), row)
     cli = {}
     def help_text(*args):
         return subprocess.check_output([binary, *args, "--help"], text=True)
@@ -193,11 +197,11 @@ def inventory(binary, history):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--history", type=Path, default=ROOT)
+    parser.add_argument("--history", type=Path, help="also check archived page locations against a full Git history")
     parser.add_argument("--rusk", type=Path, default=Path(os.environ.get("RUSK", ROOT / "target/release/rusk")))
     parser.add_argument("--output", type=Path, default=ROOT / "target/documentation-inventory.json")
     args = parser.parse_args()
-    data = inventory(args.rusk.resolve(), args.history.resolve())
+    data = inventory(args.rusk.resolve(), args.history)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
     print(", ".join(f"{key}={len(group)}" for key, group in data.items()))

@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SUITES = ("checks", "tests", "reference", "sanitizers", "public")
+SUITES = ("checks", "tests", "sanitizers", "public")
 PIN = "053343c923d511be2cb94cc07d18a0c5c71cb151"
 
 
@@ -38,7 +38,7 @@ def run_stages(suites, reference, problems):
         run("cargo", "test", "--locked")
     native = run(*build)
     old = False
-    if "reference" in suites or "public" in suites:
+    if "reference" in suites:
         try:
             revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=reference,
                                                text=True).strip()
@@ -68,20 +68,18 @@ def run_stages(suites, reference, problems):
         if "public" in suites:
             run(*py, "tests/library_checker.py", "--problems", problems, "--backend", backend)
             run(*py, "tests/judge_samples.py", "aoj", "--backend", backend)
-            if old:
-                run(*py, "tests/judge_samples.py", "atcoder", "--reference", reference,
-                    "--backend", backend)
+            run(*py, "tests/judge_samples.py", "atcoder", "--backend", backend)
     return failures
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("all", "local", *SUITES), default="all")
+    parser.add_argument("--suite", choices=("all", "local", "reference", *SUITES), default="all")
     parser.add_argument("--reference", type=Path, default=ROOT / "target/rusk-c-reference")
     parser.add_argument("--problems", type=Path, default=Path.home() /
                         ".cache/online-judge-tools/library-checker-problems")
     args = parser.parse_args()
-    suites = {"all": SUITES, "local": SUITES[:3]}.get(args.suite, (args.suite,))
+    suites = {"all": SUITES, "local": SUITES[:2]}.get(args.suite, (args.suite,))
     failures = run_stages(suites, args.reference.resolve(), args.problems.resolve())
     if failures:
         sys.exit("Failed stages:\n" + "\n".join(failures))

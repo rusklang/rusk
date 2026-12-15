@@ -1,4 +1,4 @@
-"""Verify migrated solutions using the pinned judge sample sources."""
+"""Verify solutions using local judge samples."""
 
 import argparse
 import csv
@@ -12,9 +12,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent.parent
-INVENTORY = ROOT / "compatibility/0.1.1/verification.tsv"
-EVIDENCE = INVENTORY.with_name("evidence.json")
-REFERENCE = "053343c923d511be2cb94cc07d18a0c5c71cb151"
+INVENTORY = ROOT / "verification/problems.tsv"
+ATCODER = ROOT / "verification/atcoder.json"
 
 
 @cache
@@ -60,30 +59,21 @@ def aoj_samples(path):
     return list(zip(inputs, outputs))
 
 
-def check_atcoder_catalogs(reference, entries, allow_missing=False):
-    root = Path("examples/atcoder")
-    expected = {Path(entry["source"]) for entry in entries}
+def check_atcoder_catalogs(entries):
+    sources = {str(p.relative_to(ROOT)) for p in (ROOT / "examples/atcoder").rglob("*.rusk")}
+    expected = {entry["source"] for entry in entries}
     if len(expected) != len(entries):
         raise ValueError("duplicate AtCoder solution in inventory")
-    catalogs = {path.relative_to(reference) for path in (reference / root).rglob("samples.json")}
-    if catalogs != {path.with_name("samples.json") for path in expected}:
-        raise ValueError("AtCoder catalog directories disagree with inventory")
-    fixtures = {catalog.with_name(f"{task}.rusk")
-                for catalog in catalogs for task in load_json(reference / catalog)}
-    if fixtures != expected:
-        raise ValueError(f"unmatched AtCoder samples: {sorted(fixtures ^ expected)}")
-    for base in (reference, ROOT):
-        sources = {path.relative_to(base) for path in (base / root).rglob("*.rusk")}
-        unmatched = sources - expected if base == ROOT and allow_missing else sources ^ expected
-        if unmatched:
-            raise ValueError(f"{base}: unmatched AtCoder solutions: {sorted(unmatched)}")
+    for label, paths in [("samples", set(load_json(ATCODER))), ("solutions", sources)]:
+        if paths != expected:
+            raise ValueError(f"unmatched AtCoder {label}: {sorted(paths ^ expected)}")
 
 
-def atcoder_samples(reference, entry):
-    source = Path(entry["source"])
-    task = load_json(reference / source.with_name("samples.json"))[source.stem]
+def atcoder_samples(entry):
+    source = entry["source"]
+    task = load_json(ATCODER)[source]
     if task["url"] != entry["problem"] or len(task["samples"]) != int(entry["samples"]):
-        raise ValueError(f"{source}: sample catalog disagrees with the 0.1.1 inventory")
+        raise ValueError(f"{source}: sample catalog disagrees with the inventory")
     return [(sample["input"], sample["output"]) for sample in task["samples"]]
 
 
@@ -108,9 +98,7 @@ def main():
     parser.add_argument("judge", choices=("aoj", "atcoder"))
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
     parser.add_argument("--aoj-cache", type=Path, default=Path.home() / "procon-statements/aoj/problems")
-    parser.add_argument("--reference", type=Path, help="Rusk 0.1.1 checkout with AtCoder sample catalogs")
     parser.add_argument("--backend", choices=("llvm", "cpp"), default="llvm")
-    parser.add_argument("--allow-missing", action="store_true", help="verify the currently migrated solutions")
     args = parser.parse_args()
 
     try:
@@ -120,31 +108,15 @@ def main():
             raise ValueError(f"{INVENTORY}: no {args.judge} entries")
 
         if args.judge == "atcoder":
-            if args.reference is None:
-                parser.error("--reference is required for AtCoder")
-            revision = subprocess.check_output(
-                ["git", "-C", args.reference, "rev-parse", "HEAD"], text=True, timeout=10,
-            ).strip()
-            if revision != REFERENCE:
-                raise ValueError(f"expected reference revision {REFERENCE}, found {revision}")
-
-            check_atcoder_catalogs(args.reference, entries, args.allow_missing)
-
-        available = [entry for entry in entries if (ROOT / entry["source"]).is_file()]
-        if not available:
-            raise ValueError(f"no migrated {args.judge} solutions")
-        verified = load_json(EVIDENCE)["verification"]
-        missing = [
-            entry["source"] for entry in entries
-            if entry not in available and (not args.allow_missing or entry["source"] in verified)
-        ]
+            check_atcoder_catalogs(entries)
+        missing = [entry["source"] for entry in entries if not (ROOT / entry["source"]).is_file()]
         if missing:
             raise ValueError(f"{len(missing)} missing solutions: {', '.join(missing)}")
 
         checked = 0
         with TemporaryDirectory(prefix="rusk-judge-samples-") as directory:
             program = Path(directory) / "solution"
-            for entry in available:
+            for entry in entries:
                 source = ROOT / entry["source"]
                 if args.judge == "aoj":
                     directive = source.read_text(encoding="utf-8").partition("\n")[0]
@@ -153,8 +125,7 @@ def main():
                     problem = entry["problem"].rsplit("/", 1)[-1]
                     samples = aoj_samples(args.aoj_cache / f"{problem}.json")
                 else:
-                    samples = atcoder_samples(args.reference, entry)
-                # The 0.1.1 submission check uses the 512 KiB source limit.
+                    samples = atcoder_samples(entry)
                 limit = 512 * 1024 if args.judge == "atcoder" else None
                 build(args.rusk.resolve(), source, program, args.backend, limit)
                 for number, (stdin, expected) in enumerate(samples, 1):
@@ -168,7 +139,7 @@ def main():
                         )
                 checked += len(samples)
                 print(f"{entry['source']}: {len(samples)} samples passed", flush=True)
-        print(f"{args.judge} ({args.backend}): {len(available)}/{len(entries)} solutions, {checked} samples passed")
+        print(f"{args.judge} ({args.backend}): {len(entries)} solutions, {checked} samples passed")
     except (OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 

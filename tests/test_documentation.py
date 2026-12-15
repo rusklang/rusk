@@ -136,6 +136,9 @@ class Guides(unittest.TestCase):
         table = (ROOT / "docs/operators.md").read_text().split("## 数値")[0]
         with (ROOT / "compatibility/0.1.1/operators.tsv").open() as stream:
             for row in csv.DictReader(stream, delimiter="\t"):
+                if row["syntax"] == ":=":
+                    self.assertNotIn("`:=`", table)
+                    continue
                 self.assertIn("`" + row["syntax"] + "`", table.replace(r"\|", "|"))
 
     def test_cli_reference_tracks_help(self):
@@ -160,4 +163,5 @@ class Guides(unittest.TestCase):
             for choices in re.findall(r"\[possible values: (.*?)\]", options):
                 for choice in choices.split(", "):
                     self.assertIn(choice, guide, command)
-        self.assertIn("--compat=0.1", guide)
+        self.assertNotIn("--compat", guide)
+        self.assertNotIn("--compat", root)

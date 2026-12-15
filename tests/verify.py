@@ -797,45 +797,32 @@ def reference_compiler(reference_root):
 
 
 def compile_reference(rusk, compiler, reference_root, source, cpp, name):
-    """Check the unmodified 0.1 program through both CLI entry points."""
-    compat = cpp.with_name("compat.cpp")
-    compat.unlink(missing_ok=True)
     command(compiler, "compile", source, "-o", cpp, cwd=reference_root)
-    command(
-        rusk, "--compat=0.1", "compile", source, "-o", compat,
-        cwd=reference_root, env=dict(os.environ, RUSK_LEGACY=str(compiler)),
-    )
-    if compat.read_bytes() != cpp.read_bytes():
-        raise RuntimeError(f"{name}: compatibility CLI changed the original C++ output")
     if name == "resource_dependencies":
-        generated = compat.read_bytes()
+        generated = cpp.read_bytes()
         for marker in (b"inline int zeta()", b"inline int alpha()"):
             if generated.count(marker) != 1:
                 raise RuntimeError(f"{name}: expected one definition of {marker!r}")
         if generated.index(b"inline int zeta()") > generated.index(b"inline int alpha()"):
             raise RuntimeError(f"{name}: generated C++ uses alpha before its dependency")
         migrated = (CASES / name / "main.rusk").resolve()
-        for entry, args, suffix in [(source, ["--compat=0.1"], ".hpp"), (migrated, [], ".rusk")]:
-            paths = command(rusk, *args, "dependencies", entry, capture_output=True,
-                            env=dict(os.environ, RUSK_LEGACY=str(compiler))).stdout.splitlines()
+        for entry, driver, suffix in [(source, compiler, ".hpp"), (migrated, rusk, ".rusk")]:
+            paths = command(driver, "dependencies", entry, capture_output=True).stdout.splitlines()
             expected = [entry, *(entry.parent / "lib" / file for file in
                                 ["defs.rusk", "alpha" + suffix, "zeta" + suffix])]
             if sorted(paths) != sorted(map(os.fsencode, expected)):
                 raise RuntimeError(f"{name}: missing or repeated dependency: {paths!r}")
     if name == "block_chars":
         for stage in ("hir", "lir"):
-            direct, routed = cpp.with_suffix("." + stage), compat.with_suffix("." + stage)
-            args = ["compile", source, "--emit", stage, "-o"]
-            command(compiler, *args, direct, cwd=reference_root)
-            command(rusk, "--compat=0.1", *args, routed, cwd=reference_root,
-                    env=dict(os.environ, RUSK_LEGACY=str(compiler)))
-            dump = routed.read_bytes()
-            if not dump or dump != direct.read_bytes() or b"Probe" in dump or b"<diverged>" in dump:
+            direct = cpp.with_suffix("." + stage)
+            command(compiler, "compile", source, "--emit", stage, "-o", direct, cwd=reference_root)
+            dump = direct.read_bytes()
+            if not dump or b"Probe" in dump or b"<diverged>" in dump:
                 raise RuntimeError(f"{name}: invalid compatibility {stage} dump")
     if name == "packed_tree_actions":
         # The 0.1 regression also checks the storage ABI of the generated C++.
         # Only the compatibility target retains the original runtime classes.
-        generated = compat.read_text()
+        generated = cpp.read_text()
         for marker in ("=RuskPackedValueArray<RuskRecord", "=RuskPackedValueArray<RuskModInt<998244353>",
                        "=RuskPackedValueArray<bool,", "->set_value(checked_index(",
                        "->at(checked_index(", "::Borrowed{"):
@@ -882,23 +869,16 @@ def check_assignment_effects(rusk, work, reference_root, old):
         source = work / f"assignment-{index}.rusk"
         source.write_text(code)
         for flags in ([], ["--no-opt"]):
-            outputs = []
-            for driver in ([old], [rusk, "--compat=0.1"]):
-                cpp = source.with_suffix(".cpp")
-                cpp.unlink(missing_ok=True)
-                result = subprocess.run([*driver, "compile", *flags, source, "-o", cpp],
-                                        env=dict(os.environ, RUSK_LEGACY=str(old)),
-                                        cwd=reference_root, capture_output=True, text=True, timeout=30)
-                if diagnostic is None:
-                    if result.returncode or not cpp.is_file():
-                        raise RuntimeError(f"{driver}: expected accepted Row assignment: {result.stderr}")
-                elif (not result.returncode or cpp.exists() or diagnostic not in result.stderr
-                      or f"{source}:1:" not in result.stderr):
-                    raise RuntimeError(f"{driver}: expected {diagnostic!r}: {result.stderr}")
-                outputs.append((result.returncode, result.stdout, result.stderr,
-                                cpp.read_bytes() if cpp.is_file() else None))
-            if outputs[0] != outputs[1]:
-                raise RuntimeError(f"{source}: compatibility CLI changed assignment behavior")
+            cpp = source.with_suffix(".cpp")
+            cpp.unlink(missing_ok=True)
+            result = subprocess.run([old, "compile", *flags, source, "-o", cpp],
+                                    cwd=reference_root, capture_output=True, text=True, timeout=30)
+            if diagnostic is None:
+                if result.returncode or not cpp.is_file():
+                    raise RuntimeError(f"{old}: expected accepted Row assignment: {result.stderr}")
+            elif (not result.returncode or cpp.exists() or diagnostic not in result.stderr
+                  or f"{source}:1:" not in result.stderr):
+                raise RuntimeError(f"{old}: expected {diagnostic!r}: {result.stderr}")
 
 
 def access_examples(reference_root, harness):
@@ -1066,15 +1046,10 @@ def check_old_compact(rusk, old, root, original, group, legacy_cases, work):
     # Two pinned tests check optimized C++ spelling even with --no-opt.
     # Exercise all their programs in both modes independently of those checks.
     cpp = work / "old-compact.cpp"
-    routed = work / "routed-compact.cpp"
     binary = work / "old-compact"
     for extra in ([], ["--no-opt"]):
         args = ["compile", original, "--compact", *extra, "-o"]
         command(old, *args, cpp, cwd=root)
-        command(rusk, "--compat=0.1", *args, routed, cwd=root,
-                env=dict(os.environ, RUSK_LEGACY=str(old)))
-        if cpp.read_bytes() != routed.read_bytes():
-            raise RuntimeError(f"{group}: 0.1 compact C++ differs through compatibility CLI")
         command(CXX, "-std=c++20", "-O2", cpp, "-o", binary)
         for name, data, status, output, error in fixtures(group):
             expected = legacy_cases.get(name, (status, output, error))
@@ -1084,23 +1059,17 @@ def check_old_compact(rusk, old, root, original, group, legacy_cases, work):
 def check_binding_contracts(rusk, work, reference_root, old):
     """0.1 distinguishes rebinding from updating an object, including in IR dumps."""
     source = work / "binding.rusk"
-    env = dict(os.environ, RUSK_LEGACY=str(old))
 
     def compare(text, stage, errors=()):
         source.write_text(text)
-        results = []
-        for label, driver in (("direct", [old]), ("compat", [rusk, "--compat=0.1"])):
-            with TemporaryDirectory(dir=work) as tmp:
-                output = Path(tmp) / "binding.out"
-                result = subprocess.run([*driver, "compile", "--emit", stage, source, "-o", output],
-                                        cwd=reference_root, env=env, capture_output=True, timeout=30)
-                if (result.returncode != int(bool(errors)) or output.exists() == bool(errors)
-                        or any(msg.encode() not in result.stderr for msg in errors)):
-                    raise RuntimeError(f"{label} {stage}: {text}: {result}")
-                results.append((result.stdout, result.stderr, None if errors else output.read_bytes()))
-        if results[0] != results[1]:
-            raise RuntimeError(f"0.1 binding output differs via compatibility CLI: {stage}: {text}")
-        return results[0][2]
+        with TemporaryDirectory(dir=work) as tmp:
+            output = Path(tmp) / "binding.out"
+            result = subprocess.run([old, "compile", "--emit", stage, source, "-o", output],
+                                    cwd=reference_root, capture_output=True, timeout=30)
+            if (result.returncode != int(bool(errors)) or output.exists() == bool(errors)
+                    or any(msg.encode() not in result.stderr for msg in errors)):
+                raise RuntimeError(f"{stage}: {text}: {result}")
+            return None if errors else output.read_bytes()
 
     for stage in ("ast", "hir", "lir"):
         dump = compare("fixed let x:=1;rebindable let y:=x;y:=2;wt x,y;", stage)
@@ -1586,7 +1555,7 @@ def compare_e2e_runtime(rusk, work, reference_root):
     cpp = work / "observer.cpp"
     compile_reference(rusk, old, reference_root, source, cpp, "observer")
     program = work / "observer"
-    command(CXX, "-std=c++20", "-O2", work / "compat.cpp", "-o", program)
+    command(CXX, "-std=c++20", "-O2", cpp, "-o", program)
     compare_result("legacy weak_ptr", execute(program, b""), (0, b"0\n1\n0\n1\n0\n0\n0\n0\n", b""))
     print("e2e: 5 located runtime failures and legacy weak_ptr lifetimes checked", flush=True)
 
@@ -1781,12 +1750,9 @@ def compare_legacy_binding_error(rusk, reference_root, source, case, message):
     artifact = source.with_suffix(".cpp")
     args = ["compile", source, "-o", artifact]
     expected = subprocess.run([old, *args], capture_output=True, text=True, timeout=30)
-    actual = subprocess.run([rusk, "--compat=0.1", *args], capture_output=True, text=True,
-                            env=dict(os.environ, RUSK_LEGACY=str(old)), timeout=30)
-    if (expected.returncode != 1 or actual.returncode != 1 or artifact.exists()
-            or message not in expected.stderr or f"{source}:1:" not in expected.stderr
-            or actual.stderr != expected.stderr):
-        raise RuntimeError(f"unexpected {message} binding diagnostic: {actual.stderr}")
+    if (expected.returncode != 1 or artifact.exists()
+            or message not in expected.stderr or f"{source}:1:" not in expected.stderr):
+        raise RuntimeError(f"unexpected {message} binding diagnostic: {expected.stderr}")
 
 
 def compare_read_diagnostics(rusk, work, reference_root):
@@ -2142,8 +2108,7 @@ def digest(path):
 def benchmark(rusk, work, reference):
     command(CLANG, "--version")
     old = reference_compiler(reference) if reference else None
-    if old:
-        command(CXX, "--version")
+    command(CXX, "--version")
     benchmarks = [(name, CASES / name / "main.rusk", PORTS[name])
                   for name in ("static_range_sum", "binary_search", "grid_bfs")]
     unionfind = Path("verification/library_checker/unionfind.test.rusk")
@@ -2162,16 +2127,15 @@ def benchmark(rusk, work, reference):
             executable = work / flag[1:]
             command(rusk, "compile", flag, source, "-o", executable)
             program["LLVM " + flag] = executable
+        cpp = work / "program.cpp"
+        compilers = [("C++20 -O2", (rusk, "transpile", source, "--target", "cpp"))]
         if old:
-            cpp = work / "program.cpp"
-            for label, compiler_command in (
-                ("Rusk 0.2.0 C++20", (rusk, "transpile", source, "--target", "cpp")),
-                ("0.1.1 C++20", (old, "compile", reference / original)),
-            ):
-                command(*compiler_command, "-o", cpp)
-                executable = work / label
-                command(CXX, "-std=c++20", "-O2", cpp, "-o", executable)
-                program[label] = executable
+            compilers.append(("0.1.1 C++20", (old, "compile", reference / original)))
+        for label, compiler_command in compilers:
+            command(*compiler_command, "-o", cpp)
+            executable = work / label
+            command(CXX, "-std=c++20", "-O2", cpp, "-o", executable)
+            program[label] = executable
         measurements = {label: [] for label in program}
         labels = list(program)
         for repeat in range(6):
@@ -2210,7 +2174,7 @@ def main():
         mode.add_argument("--shard", type=shard_value, metavar="I/N",
                           help="run partition I of N (1-based, after group filtering)")
     bench = modes.add_parser("benchmark", help="measure executable time and peak RSS on large inputs")
-    bench.add_argument("--reference", type=Path, help="also measure original 0.1.1 solutions and Rusk 0.2.0 C++20")
+    bench.add_argument("--reference", type=Path, help="also measure original 0.1.1 solutions")
     args = parser.parse_args()
     rusk = args.rusk.resolve()
     reference = args.reference.resolve() if getattr(args, "reference", None) else None

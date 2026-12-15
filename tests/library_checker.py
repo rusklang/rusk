@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent.parent
 SOLUTIONS = ROOT / "verification/library_checker"
-INVENTORY = ROOT / "compatibility/0.1.1/verification.tsv"
+INVENTORY = ROOT / "verification/problems.tsv"
 URI_PREFIX = "// verification-helper: PROBLEM https://judge.yosupo.jp/problem/"
 
 

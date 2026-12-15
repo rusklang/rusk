@@ -22,7 +22,6 @@ pub(crate) enum Stage {
     LirValidation,
     Llvm,
     Linking,
-    Compatibility,
     Cpp,
     Output,
 }
@@ -43,7 +42,6 @@ impl Stage {
             Self::LirValidation => "LIR validation",
             Self::Llvm => "LLVM IR generation",
             Self::Linking => "linking with Clang",
-            Self::Compatibility => "legacy compiler invocation",
             Self::Cpp => "C++ generation",
             Self::Output => "output writing",
         }

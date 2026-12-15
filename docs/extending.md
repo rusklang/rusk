@@ -87,4 +87,4 @@ RUSK=target/release/rusk bash tests/run.sh
 RUSK=target/release/rusk python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-`tests/run.sh --shard 1/4` のように 1 始まりで分割できます。全件を検査するにはすべての分割を走らせます。旧版との比較やベンチマーク、サニタイザーの使い分けは [検証と配布](release-candidate.md) にまとめています。
+`tests/run.sh --shard 1/4` のように 1 始まりで分割できます。全件を検査するにはすべての分割を走らせます。ベンチマーク、サニタイザーの使い分けは [検証と配布](release-candidate.md) にまとめています。

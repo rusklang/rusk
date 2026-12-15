@@ -106,6 +106,39 @@ def check_includes(invoke, project):
         assert b"fake.rusk:1:" in error and not (project / "bad").exists(), error
 
 
+def check_format_files(invoke, project):
+    source = project / "-source.rusk"
+    source.write_bytes(b"wt 1;")
+    for args in ([], ["--check", "--write", source], ["--unknown", source]):
+        invoke(["fmt", *args], 2)
+        assert source.read_bytes() == b"wt 1;"
+    helper = project / "helper.rusk"
+    helper.write_text("let x = ;")
+    invoke(["fmt", "--write", source, helper], 1)
+    assert source.read_bytes() == b"wt 1;"
+    helper.write_text('include "missing.rusk";wt unknown(1);')
+    invoke(["fmt", source, helper], 2)
+    invoke(["fmt", "--write", helper, helper, "--", source.name])
+    invoke(["fmt", "--check", helper, "--", source.name])
+    if os.name == "posix":
+        path = project / os.fsdecode(b"source-\xff.rusk")
+        path.write_bytes(b"wt 1;")
+        path.chmod(0o640)
+        link = project / "link.rusk"
+        link.symlink_to(path)
+        invoke(["fmt", "--write", link, path])
+        assert link.is_symlink() and path.read_bytes() == b"wt 1;\n"
+        assert path.stat().st_mode & 0o777 == 0o640
+        before = path.stat()
+        invoke(["fmt", "--write", path])
+        assert path.stat().st_mtime_ns == before.st_mtime_ns and path.stat().st_ino == before.st_ino
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "wb") as pipe:
+            error = invoke(["fmt", path], 1, pipe)
+            assert b"stdout:" in error and b"panicked" not in error, error
+
+
 def check_format(invoke, project):
     path = project / "format.rusk"
     text = "//! file\n/// returns its argument\nfn f(x:Int)->Int{return x;}wt f(7);"
@@ -211,7 +244,7 @@ def verify(rusk, project):
         return result.stdout if code == 0 else result.stderr
 
     for args, keyword in [
-        (["--help"], b"--compat=0.1"), (["-h"], b"compile"),
+        (["--help"], b"transpile"), (["-h"], b"compile"),
         (["compile", "--help"], b"-O"), (["help", "compile"], b"--output"),
         (["dependencies", "--help"], b"<FILE>"), (["transpile", "-h"], b"--target"),
     ]:
@@ -220,7 +253,7 @@ def verify(rusk, project):
     assert invoke(["--version"]).strip() == b"rusk 0.2.0"
 
     for args in [
-        [], ["unknown"], ["compile"], ["transpile"], ["dependencies"],
+        [], ["unknown"], ["--compat=0.1", "--version"], ["compile"], ["transpile"], ["dependencies"],
         ["transpile", "missing", "--target", "unknown"], ["transpile", "--target"],
         ["compile", "missing", "--output"], ["compile", "missing", "--unknown"],
         ["compile", "missing", "-O1"], ["compile", "missing", "extra"],
@@ -286,6 +319,7 @@ def verify(rusk, project):
     check_reachability(invoke, project)
     check_includes(invoke, project)
     check_format(invoke, project)
+    check_format_files(invoke, project)
     check_mutations(invoke, project)
     check_limits(invoke, project)
 

@@ -15,18 +15,18 @@
 | 型・レコード・独自ライブラリ | [型とデータの構築](types.md)、[ファイル分割](modules.md)、[拡張](extending.md) |
 | 列・辞書・データ構造・アルゴリズム | [コレクション](collections.md)、[アルゴリズム](algorithms.md)、[実践例](practice.md) |
 | 読み取りと表示 | [入出力と文字列](io.md)、[エラー](errors.md) |
-| C++ extern・共有 ABI | [移行手順と互換モード](migration-0.2.md)。旧 ABI の詳細は v0.1.1 に保存 |
+| C++ extern・共有 ABI | [移行手順](migration-0.2.md)。旧 ABI の詳細は v0.1.1 に保存 |
 | 設計・中間表現・文書コメント・拡張方法 | [コンパイラ](compiler.md)、[標準ライブラリと文書](extending.md) |
 | 検証・性能・配布 | [検証と配布](release-candidate.md) |
 | 開発途中の計画・β版の測定記録 | 当時の記録として v0.1.1 に保存。現行の仕様や性能保証には含めない |
 
 ## 台帳を生成する
 
-リポジトリのルートで実行します。履歴の浅いチェックアウトでは `--history` に固定コミットを含む別の Git 作業ツリーを指定できます。
+リポジトリのルートで実行します。同梱の移行記録と現行の実装を照合します。さらに元の文書の行番号を検査する場合だけ、固定コミットを含む Git 作業ツリーを `--history` で指定します。
 
 ```sh
 cargo build --release --locked
-python3 tools/documentation_inventory.py --history . --rusk target/release/rusk
+python3 tools/documentation_inventory.py --rusk target/release/rusk
 ```
 
 `target/documentation-inventory.json` に以下の対応が出ます。件数は 0.2.0 の文書整備時点の値です。`pages` のファイル名と `sections` の出典は旧版、対応先のページ名は現行版を指します。
@@ -50,7 +50,7 @@ python3 tools/documentation_inventory.py --history . --rusk target/release/rusk
 
 対応先の存在を調べるだけでは、例の挙動や計算量の正しさは判定できません。実装を変更したときは次の組合せで確認します。
 
-1. `tests/compatibility.py check` の `--require-complete` で固定版の検査対象、移行根拠とテストの対応を確認します。
+1. `python3 tools/test.py --suite local` で現行の実装とテストを照合します。
 2. `tests/test_documentation.py` で掲載例とエラー位置を検査し、`tests/native_api.py` で各署名の説明・前提条件・計算量・実行例を検査します。実行例は LLVM と C++20 の双方で出力を照合します。
 3. `tools/documentation_inventory.py` で出典行や未登録の回帰グループを確認します。計算量と前提条件は該当する実装のループ、再帰、データ構造、境界検査と照合します。
 4. [公開前の手順](release-candidate.md) に従い、生成サイトの内部リンク、ソース位置、API 検索、バージョン切り替えを確認します。

@@ -3,12 +3,7 @@ use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum, error::ErrorKind
 use std::{ffi::OsString, path::PathBuf};
 
 #[derive(Parser)]
-#[command(
-    bin_name = "rusk",
-    version,
-    args_override_self = true,
-    after_help = "Use rusk --compat=0.1 <command> to run the bundled 0.1 compiler."
-)]
+#[command(bin_name = "rusk", version, args_override_self = true)]
 pub(crate) struct CommandLine {
     #[command(subcommand)]
     pub(crate) command: Operation,

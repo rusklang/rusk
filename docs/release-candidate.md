@@ -1,19 +1,16 @@
 # Rusk 0.2.0 の検証と配布
 
-配布物には `rusk 0.2.0` と互換モード用の `rusk 0.1.1` を同梱します。公開前の検証には `release/0.2.0` ブランチを使用します。
+Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `release/0.2.0` ブランチを使用します。
 
 ## 候補を検証する
 
-Linux x86-64 で Rust stable（rustfmt、Clippy、rust-docs を含む）、Python 3.12 以上、Git、Clang、C++20 とサニタイザーが使える環境を用意します。`old` は `053343c923d511be2cb94cc07d18a0c5c71cb151` に固定した旧版です。版別プレビューには過去の全リリースタグを含む履歴を使います。
+Linux x86-64 で Rust stable（rustfmt、Clippy、rust-docs を含む）、Python 3.12 以上、Git、Clang、C++20 とサニタイザーが使える環境を用意します。
 
 ```sh
-old=target/rusk-c-reference
-git worktree add --detach "$old" v0.1.1
-python3 -m pip install -r requirements-docs.txt -r "$old/requirements-docs.txt"
-python3 tools/test.py --reference "$old" --problems /path/to/library-checker-problems
-python3 tests/verify.py benchmark --reference "$old"
-python3 tools/build_versioned_docs.py --history . --preview-version v0.2.0
-python3 tools/candidate.py "$old"
+python3 -m pip install -r requirements-docs.txt
+python3 tools/test.py --problems /path/to/library-checker-problems
+python3 tests/verify.py benchmark
+python3 tools/candidate.py
 ```
 
 `tools/test.py` は以下の部分実行にも対応します。失敗した段階だけを再実行するときに使います。
@@ -22,19 +19,18 @@ python3 tools/candidate.py "$old"
 |---|---|
 | `checks` | Rust と Rusk の整形、Clippy |
 | `tests` | Cargo テスト、Python テスト、CLI・API、全入出力例と短縮版 C++20 |
-| `reference` | 旧版の台帳の完了と旧版・0.2.0 の実行比較 |
-| `local` | 上記の3段階 |
+| `local` | `checks` と `tests` |
 | `sanitizers` | LLVM と C++ のメモリ・リーク検査、C++ の未定義動作検査 |
 | `public` | LLVM と C++ で Library Checker、AOJ、AtCoder の全対象 |
 | `all`（既定） | 上記の全段階 |
 
-生成済みの公式 checker と入力、ローカルの `~/procon-statements/aoj/problems`、固定版の AtCoder サンプルを使います。検証時は `--allow-missing` を付けません。Library Checker は 17 問 18 解答、AOJ は 53 解答、AtCoder は 128 問 377 サンプルが対象です。旧版の仕様に依存するプログラムは [移行ガイド](migration-0.2.md) で経路を確認します。サニタイザーでリーク検査が動作しない環境では、対応する環境で再実行します。
+生成済みの公式 checker と入力、ローカルの `~/procon-statements/aoj/problems`、同梱の `verification/atcoder.json` を使います。[検証対象](../verification/problems.tsv) は Library Checker 17 問 18 解答、AOJ 53 解答、AtCoder 128 問 377 サンプルです。リーク検査が動作しない環境では、対応する環境で再実行します。
 
 ## ベンチマークの読み方
 
-`python3 tests/verify.py benchmark --reference "$old"` は静的区間和、二分探索、格子 BFS、Union-Find、ABC177 E、永続データ構造の 6 種類の入力と正答を生成します。旧版はあらかじめ `cargo build --release --locked` でビルドしておきます。
+`python3 tests/verify.py benchmark` は静的区間和、二分探索、格子 BFS、Union-Find、ABC177 E、永続データ構造の 6 種類の入力と正答を生成します。
 
-- 0.2.0 の LLVM は `-O0` と `-O2` の両方を測ります。参照先を指定すると、0.2.0 と 0.1.1 から生成した C++20 をそれぞれ `-O2` でビルドして比較します。
+- LLVM は `-O0` と `-O2`、提出用 C++20 は `-O2` で測ります。
 - 実行順の先頭をずらしながら各条件を 6 回試し、全回の出力を検査します。初回を除く 5 回の実行時間と最大常駐メモリの中央値が表示されます。コンパイル時間は含みません。
 - 記録には入力規模、リビジョン、CPU、Clang と C++ コンパイラの版も添えます。異なるマシンの数値を直接比べず、同じ環境で再測定してください。
 
@@ -46,7 +42,7 @@ python3 tools/candidate.py "$old"
 cargo build --release --locked
 RUSK=target/release/rusk python3 -m mkdocs build --strict
 python3 tools/check_docs_links.py target/site
-python3 tools/documentation_inventory.py --history .
+python3 tools/documentation_inventory.py
 RUSK=target/release/rusk python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tests/native_api.py target/release/rusk
 ```
@@ -71,15 +67,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 archive=rusk-0.2.0-x86_64-unknown-linux-gnu.tar.gz
 (cd target/candidates && sha256sum --check "$archive.sha256")
 file="$PWD/target/candidates/$archive"
-python3 tests/legacy_package.py "$old" "$file" --match-pinned-baseline
-python3 tests/legacy_sanitizers.py "$old" "$file"
 dest=$(mktemp -d)
 tar -xzf "$file" -C "$dest"
 "$dest/rusk" --version
-"$dest/rusk" --compat=0.1 --version
 ```
 
-旧テストで固定版自体が失敗する場合は、同じテストを旧版で再現し、記録済みの失敗集合と照合します。新規の失敗、欠落したケース、未検証の項目は切り替え前に解消します。アーカイブには両バイナリ、マニフェスト、LICENSE、LICENSE-MIT-0、第三者ライセンスを含めます。インストール先では `rusk` と `rusk-0.1` を同じディレクトリに置いてください。
+配布物にはコンパイラの版・リビジョン・SHA-256 を記録した `candidate.json`、ライセンス本文、依存ライブラリの通知を含めます。作成時には展開した実行ファイルで CLI、整形、API、導入例、LLVM と C++20 の出力、提出コード内のソース情報を確認します。
 
 ## 公開時の手順
 

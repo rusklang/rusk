@@ -1,6 +1,6 @@
 # 0.1.1 から 0.2.0 への移行
 
-旧版を参照する検証コマンドでは [検証と配布](release-candidate.md) の手順で 0.1.1 の作業ツリーを準備します。
+0.2.0 の配布物は単独で動作します。移植前のプログラムを試す場合は [v0.1.1 のリリース](https://github.com/rusklang/rusk/releases/tag/v0.1.1) を別の場所に展開します。以下ではその実行ファイルを `./v0.1.1/rusk` と表記します。
 
 ## 変更点の早見表
 
@@ -13,9 +13,9 @@
 | 捕捉した変数の更新 | 状態を引数として渡す。[名前の寿命](semantics.md) を参照 |
 | 走査中に元の配列やビューを更新 | 走査状態とスライスはコピーを保持。`Slice.version` は廃止 |
 | `IntArray` 専用の操作 | `ValueArray<Int>` の型別名として共通の操作を使う。更新には `set` を使う |
-| `extern` による C++ 連携 | 旧版向けのソースは `--compat=0.1` で処理。新規の処理は Rusk 関数で記述 |
+| `extern` による C++ 連携 | 旧版向けのソースは旧処理系で処理。新規の処理は Rusk 関数で記述 |
 
-互換モードはプログラム単位で旧処理系を起動します。新旧の文法を同じファイルで切り替える指定ではありません。旧版の個別の宣言と検証結果は [文書と実装の対応](coverage.md) から調べられます。
+旧版の個別の宣言と移行記録は [文書と実装の対応](coverage.md) から調べられます。
 
 ## 値を更新する関数
 
@@ -52,7 +52,7 @@ wt n;  // 4
 
 ## fixed と rebindable を使うコード
 
-0.1 の `fixed` は初期化後の `:=` による名前の結び直しを禁止します。`=` や `+=` による更新、配列への追加は可能です。0.2.0 では代入を `=` に統一し、変数に値をコピーします。修飾を外して移植すると、**初期化後の再代入をコンパイル時に禁止する保証は失われます**。この制約や旧版の IR の `AnnotateBinding` を必要とする場合は `--compat=0.1` を使います。
+0.1 の `fixed` は初期化後の `:=` による名前の結び直しを禁止します。`=` や `+=` による更新、配列への追加は可能です。0.2.0 では代入を `=` に統一し、変数に値をコピーします。修飾を外して移植すると、**初期化後の再代入をコンパイル時に禁止する保証は失われます**。この制約や旧版の IR の `AnnotateBinding` を必要とする場合は旧処理系を使います。
 
 - [分岐で初期化する例](../tests/cases/binding_disjoint/main.rusk) では、両方の経路で `answer` に代入してから読みます。0.2.0 でも初期化前の読み取りはエラーです。
 - [ループで初期化する例](../tests/cases/binding_loops/main.rusk) では、反復ごとに使う変数をループ内で宣言します。
@@ -63,7 +63,7 @@ wt n;  // 4
 
 [辞書・集合の例](../tests/cases/collection_changes/main.rusk) では、反復を始めた時点のコピーを走査します。元の辞書を空にしても、作成済みの `map` からは以前の値を読み取れます。0.1 の「走査中に変更した」というエラーでループを終了させていたプログラムは、終了条件を明示してください。捕捉した集合を `map` の中で変更する処理は、例の `kind == 8` のように `for` の本体で更新できます。
 
-旧版の C++ extern が `entries` や `version` を直接操作するコードは、0.1 の内部表現に依存します。ハッシュ計算・等値判定・キーのコピー中の再入検査を含め、こうしたコードは `--compat=0.1` で実行します。
+旧版の C++ extern が `entries` や `version` を直接操作するコードは、0.1 の内部表現に依存します。ハッシュ計算・等値判定・キーのコピー中の再入検査を含め、こうしたコードは旧処理系で実行します。
 
 ## readonly と noescape を使うコード
 
@@ -76,7 +76,7 @@ wt n;  // 4
 | 捕捉した定数を読みながら回数を記録する | [ローカル関数の例](../tests/cases/readonly_captures/main.rusk) のように、カウンターだけを `ref` で渡します。 |
 | 渡した配列に値を追加する | [追加処理の例](../tests/cases/noescape_mutation/main.rusk) では、配列を `ref` で受け取り、追加する要素はコピーします。追加後に呼び出し元で整数を変更しても、格納した値は変わりません。 |
 
-[旧版の公式例](../tests/cases/readonly_example/v0.1/main.rusk) と [移植後の例](../tests/cases/readonly_example/main.rusk) では、最初の出力が `9 4 9 5 3` から `1 4 1 5 3` に変わります。元の変数を 9 に更新する前に 1 をコピーしたためです。アクセス経路の書き込み禁止、引数の保持禁止、制約違反の経路を示す診断が必要なコードは `--compat=0.1` で実行します。
+[旧版の公式例](../tests/cases/readonly_example/v0.1/main.rusk) と [移植後の例](../tests/cases/readonly_example/main.rusk) では、最初の出力が `9 4 9 5 3` から `1 4 1 5 3` に変わります。元の変数を 9 に更新する前に 1 をコピーしたためです。アクセス経路の書き込み禁止、引数の保持禁止、制約違反の経路を示す診断が必要なコードは旧処理系で実行します。
 
 ## 配列の型と添字
 
@@ -159,7 +159,7 @@ wt f(-1), f(2);  // 10 6
 
 0.2.0 の `ValueArray` は、構築や取り出しのたびに要素の `__copy__` を自動では呼びません。旧版でコピーの際に値を変換していた場合は、必要な箇所で `__copy__(scores.get(i))` のように呼び出します。要素の更新には `scores.set(i, value)` を使います。
 
-`__copy__` が引数をそのまま返しても、元の変数の変更は格納済みの要素に伝わりません。[レコードと再帰型を格納する移植例](../tests/cases/packed_custom_copy/main.rusk) では、元の値を 1 から 7 に変えた後も配列には 1 が残ります。旧版の共有を保ったまま実行するには `--compat=0.1` を使います。
+`__copy__` が引数をそのまま返しても、元の変数の変更は格納済みの要素に伝わりません。[レコードと再帰型を格納する移植例](../tests/cases/packed_custom_copy/main.rusk) では、元の値を 1 から 7 に変えた後も配列には 1 が残ります。旧版の共有を保ったまま実行するには旧処理系を使います。
 
 遅延セグメント木の作用に渡される値と区間長もコピーです。[作用の呼び出し例](../tests/cases/packed_tree_callbacks/main.rusk) では、左の子の処理で区間長に 1 を足しても、右の子には元の区間長 2 が渡ります。旧版の左右の結果は `2 3`、0.2.0 は `2 2` です。
 
@@ -202,7 +202,7 @@ wt saved.to_vec();     // 2 4
 | [集計途中の値](../tests/cases/adapter_scan_copy/main.rusk) | `scan` は初期値と各段階のコピーを返します。`fold` は最後の値を返します。 |
 | [入れ子の配列の収集](../tests/cases/adapter_collect_copy/main.rusk) | `to_vec` の結果と元の列は要素ごとに独立します。 |
 
-0.1 の `readonly`・`noescape` の制約下で、要素の共有や構造変更の検出に依存するコードは `--compat=0.1` で検証できます。0.2.0 では [コールバックの返り値](../tests/cases/adapter_result_copies/main.rusk) と [集計結果](../tests/cases/aggregate_result_copies/main.rusk) の両方がコピーになります。
+0.1 の `readonly`・`noescape` の制約下で、要素の共有や構造変更の検出に依存するコードは旧処理系で検証できます。0.2.0 では [コールバックの返り値](../tests/cases/adapter_result_copies/main.rusk) と [集計結果](../tests/cases/aggregate_result_copies/main.rusk) の両方がコピーになります。
 
 ### 独自の列を配列に変換する
 
@@ -227,13 +227,13 @@ wt collect_items([3, 1, 4]); // 3 1 4
 
 `sort_by_key` と `sort_by_comp` は渡した配列を安定ソートします。あらかじめコピーした配列や作成済みの走査子には、並べ替え前の順序が残ります。キー関数は元の順に各要素について一度ずつ呼ばれます。コールバックで捕捉した配列を変更しようとすると、短絡する `all` や `any` でもコンパイルエラーになります。
 
-[要素の比較](../tests/cases/vector_equality_copy/main.rusk) や [出力](../tests/cases/vector_writer_copy/main.rusk) の値引数を変更しても元の配列には反映されません。[独自の読取関数](../tests/cases/vector_read_rows/main.rusk) で `in rows(n): Vec<Row>;` を使う場合は、1 要素を返す `fn __read__() -> Row` を定義します。0.1 の C++ から外側の長さ変数を書き換える処理や破棄時の副作用を使う場合は `--compat=0.1` で動作を確認してください。
+[要素の比較](../tests/cases/vector_equality_copy/main.rusk) や [出力](../tests/cases/vector_writer_copy/main.rusk) の値引数を変更しても元の配列には反映されません。[独自の読取関数](../tests/cases/vector_read_rows/main.rusk) で `in rows(n): Vec<Row>;` を使う場合は、1 要素を返す `fn __read__() -> Row` を定義します。0.1 の C++ から外側の長さ変数を書き換える処理や破棄時の副作用を使う場合は旧処理系で動作を確認してください。
 
 ### 多次元配列の読取関数
 
 配列全体に合う `__read__` があれば、まずその関数を呼びます。標準の配列入力では、外側から長さを一つずつ消費し、残った引数と要素型に合う読取関数を使います。[独自の読取関数の例](../tests/cases/nested_reader_override/main.rusk) で `in cube(2, 4, 5): Vec<Vec<Vec<Int>>>;` と書くと、`__read__(4, 5) -> Vec<Vec<Int>>` を 2 回呼びます。
 
-長さの式は左から一度ずつ評価し、読み始める前に負の長さがないことを検査します。内側の関数が受け取る長さは値引数です。0.1 の外部コードが読みながら長さを書き換える場合は、`--compat=0.1` を使うか、行ごとに長さを計算するループへ書き換えてください。[長さの評価と空配列の例](../tests/cases/nested_reader_snapshot/main.rusk) では、外側の長さが 0 でも内側の長さの式は評価され、読取関数の呼び出しは省略されます。
+長さの式は左から一度ずつ評価し、読み始める前に負の長さがないことを検査します。内側の関数が受け取る長さは値引数です。0.1 の外部コードが読みながら長さを書き換える場合は、旧処理系を使うか、行ごとに長さを計算するループへ書き換えてください。[長さの評価と空配列の例](../tests/cases/nested_reader_snapshot/main.rusk) では、外側の長さが 0 でも内側の長さの式は評価され、読取関数の呼び出しは省略されます。
 
 `try_read` は最初のトークンを読む前に EOF を検査します。空白だけが残っていれば [独自の Unit 読取](../tests/cases/try_read_unit/main.rusk) も呼ばず `None` を返します。[タプルの読取](../tests/cases/try_read_pair/main.rusk) の途中で入力が終わると、その入力位置でエラーになります。
 
@@ -253,7 +253,7 @@ let op = {
 wt op(3);  // 15
 ```
 
-捕捉する値は宣言時にコピーし、関数内では読み取り専用です。呼び出しをまたいで状態を更新するときは、状態を `ref` 引数に渡してください。外側の関数の型引数はローカル関数でも使えます。ローカル関数自体の型引数・名前付き引数・オーバーロード、0.1 の共有規則を使うコードには `--compat=0.1` が必要です。
+捕捉する値は宣言時にコピーし、関数内では読み取り専用です。呼び出しをまたいで状態を更新するときは、状態を `ref` 引数に渡してください。外側の関数の型引数はローカル関数でも使えます。ローカル関数自体の型引数・名前付き引数・オーバーロード、0.1 の共有規則を使うコードには旧処理系が必要です。
 
 ### 状態を持つ関数を移す例
 
@@ -292,15 +292,15 @@ wt op(3);  // 15
 | LLVM 経由で実行ファイルを作る | `rusk compile main.rusk -o main` |
 | LLVM IR を確認する | `rusk transpile main.rusk --target llvm-ir -o main.ll` |
 | 提出用の単一 C++20 ソースを作る | `rusk transpile main.rusk --target cpp -o main.cpp` |
-| 0.1.1 の構文・共有規則で C++ を生成する | `rusk --compat=0.1 compile main.rusk -o main.cpp` |
+| 0.1.1 の構文・共有規則で C++ を生成する | `./v0.1.1/rusk compile main.rusk -o main.cpp` |
 
 提出ファイルを短くするには `rusk transpile main.rusk --target cpp --compact -o main.cpp` を使います。使わない入出力・計算処理を省き、一部の内部名を短くします。生成後のソース位置や実行時エラーは通常出力と同じです。短縮しても元のソースを含む JSON コメントが残るため、提出前にコメントや読み込んだファイルの内容も確認してください。
 
-配布アーカイブの `rusk` と `rusk-0.1` を同じディレクトリに置くと、`--compat=0.1` は同梱の 0.1.1 を使用します。通常の `compile` の最適化レベルは `-O2` です。
+0.2.0 の `compile` の最適化レベルは既定で `-O2` です。
 
 `rusk help compile` や `rusk transpile --help` でコマンドごとのオプションを確認できます。引数の指定ミスは終了コード2、ソースやファイル入出力のエラーは1です。`--output="file name"` の形式を使えます。同じオプションを複数回指定すると最後の値を採用します。先頭にハイフンを含むソースには `rusk compile -- -source.rusk` と書きます。
 
-0.2.0 の中間出力は `rusk transpile main.rusk --target llvm-ir` で確認できます。0.1.1 の CST・AST・HIR・LIR を調べるには、旧構文のソースに対して `rusk --compat=0.1 compile old.rusk --emit hir -o old.hir` などを使います。このコマンドが表示するのは旧版の内部表現です。
+0.2.0 の中間出力は `rusk transpile main.rusk --target llvm-ir` で確認できます。0.1.1 の CST・AST・HIR・LIR を調べるには、旧構文のソースに対して `./v0.1.1/rusk compile old.rusk --emit hir -o old.hir` などを使います。このコマンドが表示するのは旧版の内部表現です。
 
 処理系の内部エラーでは `Rusk internal compiler error` に続き、版、処理段階、原因、Rust のソース位置を表示します。`RUST_BACKTRACE=1 rusk compile main.rusk` で再現すると呼び出し履歴も確認できます。ソースの構文や型のエラーは通常の診断として扱います。
 
@@ -310,10 +310,10 @@ wt op(3);  // 15
 rusk fmt main.rusk
 rusk fmt --check main.rusk helper.rusk
 rusk fmt --write main.rusk helper.rusk
-rusk --compat=0.1 fmt old.rusk
+./v0.1.1/rusk fmt old.rusk
 ```
 
-通常の `fmt` は 0.2.0 の構文で解析し、整形結果を標準出力に表示します。型検査や `include` 先の読み込みは行いません。`ref` 引数や `#interactive` をそのまま扱えます。移行前の `:=` や C++ の `extern` が残るファイルには `--compat=0.1` を使ってください。整形による構文の移行は行いません。
+通常の `fmt` は 0.2.0 の構文で解析し、整形結果を標準出力に表示します。型検査や `include` 先の読み込みは行いません。`ref` 引数や `#interactive` をそのまま扱えます。移行前の `:=` や C++ の `extern` が残るファイルには旧処理系を使ってください。整形による構文の移行は行いません。
 
 複数ファイルを指定する場合は `--check` または `--write` を使います。`--check` は整形が必要なファイル名を標準エラーに表示し、終了コード1を返します。`--write` は全入力の解析と整形を済ませてから、変更が必要なファイルだけを同じディレクトリの一時ファイルで置き換えます。権限とシンボリックリンクは保持します。更新中に書き込みエラーが起きた場合、それ以前に更新した別のファイルは元に戻りません。
 
@@ -340,7 +340,7 @@ rusk doc --file main.rusk --json > api.json
 rusk doc --source-url https://example.org/project/blob/main/lib > api.md
 ```
 
-既定では標準ライブラリと [組み込み宣言](../lib/core/builtins.rusk-api) を調べます。`--file` は指定したファイルと相対 include 先を調べ、同じファイルは一度だけ読みます。`--stdlib` の併用で標準ライブラリも加わります。`--all` は内部用の関数や標準ライブラリ内のローカル宣言も表示します。型検査やコード生成は行いません。0.1 の extern 宣言や C++ 資源の情報を調べるときは `rusk --compat=0.1 doc --file main.rusk` または `rusk --compat=0.1 search 名前 --file main.rusk` を使います。
+既定では標準ライブラリと [組み込み宣言](../lib/core/builtins.rusk-api) を調べます。`--file` は指定したファイルと相対 include 先を調べ、同じファイルは一度だけ読みます。`--stdlib` の併用で標準ライブラリも加わります。`--all` は内部用の関数や標準ライブラリ内のローカル宣言も表示します。型検査やコード生成は行いません。0.1 の extern 宣言や C++ 資源の情報を調べるときは `./v0.1.1/rusk doc --file main.rusk` または `./v0.1.1/rusk search 名前 --file main.rusk` を使います。
 
 `search` は大文字小文字を区別せず、名前の完全一致、前方一致、署名やスコープを含む部分一致、説明の一致の順で結果を返します。`doc` は宣言と説明を Markdown にまとめます。`--source-url` の基準は標準ライブラリの `lib` ディレクトリです。どちらも `--json` では同じ形式の宣言を返します。`scope` は外側から順に並べたスコープ、`qualified_name` は所有者やスコープを含む表示名です。整形で位置が変わっても同じファイルの同じ宣言は `id` を維持します。0.2.0 では各仮引数の `by_ref` でコピー渡しと参照渡しを区別できます。
 
@@ -361,23 +361,23 @@ fn bump(ref x: Int) { x += 1; }
 
 外部ヘッダーに計算だけを切り出している場合は、計算を Rusk の関数に移し、呼び出す側から相対パスで `include` します。[移植前の例](../tests/cases/runtime_resources/v0.1/main.rusk) は `outer.hpp` が `leaf.hpp` に依存し、`depends` で出力順を指定しています。[移植後の例](../tests/cases/runtime_resources/main.rusk) では `lib/outer.rusk` の先頭で `include "leaf.rusk";` と書きます。どちらも標準の `map` と組み合わせて、1行目に `10`、2行目に `11 3` を出力します。
 
-ヘッダーをそのまま使う場合、依存ファイルの取得にも `rusk --compat=0.1 dependencies main.rusk` を使います。旧版の `code_file` で指定したヘッダーが一覧に含まれます。ヘッダー内の C++ の `#include` は解析しません。
+ヘッダーをそのまま使う場合、依存ファイルの取得にも `./v0.1.1/rusk dependencies main.rusk` を使います。旧版の `code_file` で指定したヘッダーが一覧に含まれます。ヘッダー内の C++ の `#include` は解析しません。
 
-0.1.1 の `extern fn`・`extern type`・`extern symbol` と、テンプレート中の `@{...}` は、`rusk --compat=0.1 compile` で従来どおり使えます。0.1.1 の `Obj<T>` の同一性、解放時に実行する C++ コールバック、`Unit` のオブジェクト返却、標準宣言による C++ コードの展開を必要とする場合もこの経路を使います。通常の 0.2.0 ソースへ移す場合は、外部コードの入出力や効果を Rusk の関数で表現します。
+0.1.1 の `extern fn`・`extern type`・`extern symbol` と、テンプレート中の `@{...}` は、`./v0.1.1/rusk compile` で従来どおり使えます。0.1.1 の `Obj<T>` の同一性、解放時に実行する C++ コールバック、`Unit` のオブジェクト返却、標準宣言による C++ コードの展開を必要とする場合もこの経路を使います。通常の 0.2.0 ソースへ移す場合は、外部コードの入出力や効果を Rusk の関数で表現します。
 
 [外部の型とジェネリック関数の移植例](../tests/cases/generic_result_context/main.rusk) では `Cell<T>` を構造体にし、`put` の更新先に `ref` を付けます。`let a: Cell<Int> = empty();` のように戻り型で不足する型引数を補えます。実引数で型が決まった同順位の候補が二つあるとき、代入先の型を指定しても曖昧さは解消しません。[C++ 本体で参照していた操作](../tests/cases/generic_chain_context/main.rusk) を通常の関数呼び出しに移し、空配列の要素型が呼び出し側から分からない場合は `typed_empty::<Int, Str>(1, [])` と明記します。
 
 [暗黙の呼び出しを使う例](../tests/cases/implicit_call_migration/main.rusk) では、0.1 の `implicit_call` 付きの `Vacant` を `Vacant()` に変えます。呼び出すたびに増えるカウンターを `tick(count)` に渡すと、`wt tick(count), tick(count), tick(count);` は `1 2 3` を出力します。関数自体を変数に格納するときは、従来どおり括弧を付けません。
 
-たとえば `tests/cases/named_enumerate` は、旧版で C++ テンプレートから参照していた `enumerate` を、同じ戻り型の Rusk 関数から呼びます。一方、C++ のデストラクターが動く回数を直接確かめる旧テストは、配布候補の互換経路で原文をコンパイルし、ASan・LSan・UBSan を有効にした実行結果を照合します。
+たとえば `tests/cases/named_enumerate` は、旧版で C++ テンプレートから参照していた `enumerate` を、同じ戻り型の Rusk 関数から呼びます。
 
-[名前付き引数を使うイテレーターの移植例](../tests/cases/named_enumerate/) · [旧版のメモリ検査](../tests/legacy_sanitizers.py) · [互換性台帳](../compatibility/0.1.1/)
+[名前付き引数を使うイテレーターの移植例](../tests/cases/named_enumerate/) · [移行時の台帳](../compatibility/0.1.1/)
 
 循環グラフは `Vec<Node>` に頂点を置き、辺に頂点番号を格納すると、閉路を保ったままグラフ全体をコピーできます。移植例は二つの辺をたどってコピー側の始点を更新し、元の頂点の値を確かめています。[循環グラフのコピー](../tests/cases/cyclic_graph_copy/main.rusk)
 
 ### C++ のコンパイルで失敗するとき
 
-`rusk --compat=0.1 compile main.rusk -o main.cpp` が成功しても、外部実装と `cpp_name` が一致しないと C++ コンパイラで名前解決に失敗します。`c++ -std=c++20 -fsyntax-only main.cpp` で最初のエラーを確認し、関数の定義、引数・戻り値の型、必要なヘッダを照合してください。切り分けには最小の Rusk ソース、外部ファイル、入力、生成コマンド、`c++ --version` と標準エラーを残します。通常の 0.2.0 で単一ファイルを生成するコマンドは `rusk transpile main.rusk --target cpp -o main.cpp` です。
+`./v0.1.1/rusk compile main.rusk -o main.cpp` が成功しても、外部実装と `cpp_name` が一致しないと C++ コンパイラで名前解決に失敗します。`c++ -std=c++20 -fsyntax-only main.cpp` で最初のエラーを確認し、関数の定義、引数・戻り値の型、必要なヘッダを照合してください。切り分けには最小の Rusk ソース、外部ファイル、入力、生成コマンド、`c++ --version` と標準エラーを残します。通常の 0.2.0 で単一ファイルを生成するコマンドは `rusk transpile main.rusk --target cpp -o main.cpp` です。
 
 ## ジャッジ用解答の移植
 
@@ -394,11 +394,10 @@ AOJ の53解答は公開サンプル86件、AtCoder の128解答は固定版の�
 
 ## 検証結果の読み方
 
-`python3 -B tests/compatibility.py report` は固定した 0.1.1 の API、演算子、文書の節、検証ソース、回帰テストを集計します。`migration` はソースの変更または明示的な実行経路を必要とします。`route` が `compat=0.1` の項目は、同梱の旧版での検証結果です。`partial` と `pending` には、未移植の動作と、個別の根拠をまだ登録していない項目が残っています。
+`compatibility/0.1.1/` は移行時点の履歴です。`migration` は書き換えや実行方法の変更が必要だった項目です。`route` が `compat=0.1` の項目は当時の旧処理系での検証を表します。現在の CLI には互換モードがありません。
 
-`tests/legacy_package.py` の結合テストは配布候補の CLI を起動します。旧コンパイラー自身の Rust 単体テストと Python ツールのテストは、固定リビジョンのソースに対して実行します。台帳の `pinned_cases` には関連する固定版のテスト名を記録しています。通常設定と、そのテストで対象となる最適化無効設定のどちらかで失敗したものは、ここには登録できません。LLVM 経路と提出用 C++20 の照合は `tests/verify.py compare` と `tests/verify.py sanitizers` で別途行います。
+旧版との比較だけを行う場合は、公式リポジトリで `git worktree add --detach target/rusk-c-reference v0.1.1` を実行してから `python3 tools/test.py --suite reference` を使います。通常のテストと配布には不要です。
 
-公開前には `python3 -B tests/compatibility.py check target/rusk-c-reference --require-complete` で、参照元の一致と未確認項目の有無を検査します。未確認または部分確認の項目があれば、該当する台帳とキーを表示して終了コード 1 を返します。この検査は台帳と証拠ファイルの整合性を調べます。配布物を使った再実行の結果は別途確認します。
 
 ### 旧版の掲載例を確認する
 
@@ -420,4 +419,4 @@ AOJ の53解答は公開サンプル86件、AtCoder の128解答は固定版の�
 
 [配列をキーにする例](../tests/cases/packed_hash_keys/main.rusk) のように、空の `IntArray` も辞書や集合のキーにできます。登録後に元の配列を変更しても、登録済みのキーは変わりません。ハッシュの数値や走査順は版をまたいで保証されません。
 
-旧ランタイムの C++ シンボルや旧版専用の内部名に直接依存している間は `--compat=0.1` を使ってください。
+旧ランタイムの C++ シンボルや旧版専用の内部名に直接依存している間は旧処理系を使ってください。

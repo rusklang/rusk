@@ -20,18 +20,16 @@ Linux x86-64 用の配布アーカイブを利用する場合は、[Releases](ht
   archive=rusk-0.2.0-x86_64-unknown-linux-gnu.tar.gz
   sha256sum --check "$archive.sha256"
   dest=$(mktemp -d)
-  tar -xzf "$archive" -C "$dest" rusk rusk-0.1
+  tar -xzf "$archive" -C "$dest" rusk
   install -Dm755 "$dest/rusk" "$HOME/.local/bin/rusk"
-  install -Dm755 "$dest/rusk-0.1" "$HOME/.local/bin/rusk-0.1"
-  rm -f "$dest/rusk" "$dest/rusk-0.1"
+  rm -f "$dest/rusk"
   rmdir "$dest"
 )
 export PATH="$HOME/.local/bin:$PATH"
 rusk --version
-rusk --compat=0.1 --version
 ```
 
-配布版では `rusk 0.2.0` と `rusk 0.1.1` が表示されます。ソースビルドの場合は、旧版を使うときに `RUSK_LEGACY` に 0.1.1 の実行ファイルのパスを指定します。
+`rusk 0.2.0` と表示されたら準備完了です。
 
 ## 実行する
 
@@ -50,7 +48,7 @@ printf '4\n3 1 4 2\n' | ./main
 
 [API リファレンス](library/api.md) では、関数名のほか、引数の型や説明文から標準ライブラリを検索できます。コマンドラインでは `rusk search sum` を使います。
 
-0.1.1 のプログラムを移すときは、[移行ガイド](migration-0.2.md) で代入と関数の引数を確認してください。通常の引数は配列も含めてコピーされます。呼び出し元を更新する場合は関数の仮引数に `ref` を付けます。
+通常の引数は配列も含めてコピーされます。呼び出し元を更新する場合は関数の仮引数に `ref` を付けます。
 
 ## 次に読む
 

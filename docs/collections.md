@@ -4,7 +4,7 @@
 
 座標圧縮は `let c = Compress([40, 10, 40]);` と書きます。`c.ids([40, 10, 40])` は `[1, 0, 1]`、`c[0]` は `10` を返します。番号は `sort` と同じ全順序で決まり、`bisect_left(x)` と `bisect_right(x)` はそれぞれ x 未満・x 以下の登録値の個数を返します。`id(x)` に未登録の値を渡した場合や、負の番号・範囲外の番号で逆引きした場合は実行時エラーです。構築後に入力や逆引きした値を書き換えても、表は変わりません。
 
-`slice(source, left, right)` は半開区間を保持します。`Vec`、`IntArray`、`Deque`、固定長の `Array` を受け取り、区間を省くと全体を選びます。0.2.0 では所有元をコピーするので、`view[0] = x` はそのスライスだけを更新します。呼び出し元の列を更新する関数には `ref` で元の列を渡してください。`readonly_slice` は添字代入できない読み取り専用のコピーを返します。`copy_to_vec()` は区間の要素を取り出します。0.1 の共有ビューと `Slice.version` に依存するコードは `--compat=0.1` で実行できます。
+`slice(source, left, right)` は半開区間を保持します。`Vec`、`IntArray`、`Deque`、固定長の `Array` を受け取り、区間を省くと全体を選びます。0.2.0 では所有元をコピーするので、`view[0] = x` はそのスライスだけを更新します。呼び出し元の列を更新する関数には `ref` で元の列を渡してください。`readonly_slice` は添字代入できない読み取り専用のコピーを返します。`copy_to_vec()` は区間の要素を取り出します。
 
 同じキーを複数格納するには `MultiSet::<T>()` を使います。`len()` は重複を含む要素数、`count(key)` はそのキーの個数です。`erase_one(key)` は削除できたかを返し、`erase_all(key)` は削除した個数を返します。比較で同順位になる要素は挿入順に走査できます。
 
@@ -32,7 +32,7 @@
 
 ## 連結性と履歴
 
-標準の `UnionFind` と `RollbackUnionFind` は `uf.unite(a, b)` で集合を併合します。`let checkpoint = uf.snapshot();` と `uf.rollback(checkpoint);` で後者の状態を復元できます。0.2.0 は併合時の頂点番号を履歴にコピーします。0.1.1 は引数との共有が残り得るため、両版で使うコードで併合後に頂点変数を書き換える場合は `uf.unite(copy(a), copy(b))` と書けます。
+標準の `UnionFind` と `RollbackUnionFind` は `uf.unite(a, b)` で集合を併合します。`let checkpoint = uf.snapshot();` と `uf.rollback(checkpoint);` で後者の状態を復元できます。0.2.0 は併合時の頂点番号を履歴にコピーします。
 
 `PotentializedUnionFind(n, identity, combine, inverse)` は群の積と逆元を関数またはラムダで受け取ります。`constrain(u, v, delta)` は併合の成否と矛盾を区別し、`diff(u, v)` は同じ成分なら相対ポテンシャルを返します。
 

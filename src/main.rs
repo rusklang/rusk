@@ -5,7 +5,6 @@ mod compiler;
 mod diagnostics;
 mod format;
 mod hir;
-mod legacy;
 mod lir;
 mod metadata;
 mod source;
@@ -14,9 +13,7 @@ mod types;
 
 use compiler::TranspileTarget;
 use std::{
-    env,
-    ffi::OsStr,
-    fs,
+    env, fs,
     io::{self, Write},
     path::{Path, PathBuf},
     process::{Command, ExitCode, Stdio},
@@ -156,22 +153,12 @@ fn run(command: cli::Operation) -> Result<(), String> {
 fn main() -> ExitCode {
     diagnostics::install_panic_hook();
     let _stage = diagnostics::enter(diagnostics::Stage::Arguments);
-    let mut args = env::args_os().skip(1).peekable();
-    let result = if args
-        .peek()
-        .is_some_and(|arg| arg == OsStr::new("--compat=0.1"))
-    {
-        args.next();
-        let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Compatibility);
-        legacy::run(args)
-    } else {
-        match CommandLine::parse_args(env::args_os()) {
-            Ok(cli) => run(cli.command).map(|()| ExitCode::SUCCESS),
-            Err(error) => error
-                .print()
-                .map(|()| ExitCode::from(error.exit_code() as u8))
-                .map_err(|e| format!("cannot write command-line diagnostic: {e}")),
-        }
+    let result = match CommandLine::parse_args(env::args_os()) {
+        Ok(cli) => run(cli.command).map(|()| ExitCode::SUCCESS),
+        Err(error) => error
+            .print()
+            .map(|()| ExitCode::from(error.exit_code() as u8))
+            .map_err(|e| format!("cannot write command-line diagnostic: {e}")),
     };
     match result {
         Ok(status) => status,

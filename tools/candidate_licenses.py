@@ -1,4 +1,4 @@
-"""Collect the notices for the normal dependencies of both shipped executables."""
+"""Collect the notices for the normal dependencies of the shipped executable."""
 import json
 from pathlib import Path
 from shutil import copy2, copytree
@@ -34,20 +34,19 @@ def notice_files(package):
     return notices
 
 
-def collect_notices(roots, target, cargo_flags, destination):
+def collect_notices(root, target, cargo_flags, destination):
     packages = {}
-    for root in roots:
-        for package in binary_dependencies(root, target, cargo_flags):
-            name = f'{package["name"]}-{package["version"]}'
-            if name in packages and packages[name]["id"] != package["id"]:
-                raise ValueError(f"distinct packages share notice directory {name}")
-            packages[name] = package
+    for package in binary_dependencies(root, target, cargo_flags):
+        name = f'{package["name"]}-{package["version"]}'
+        if name in packages and packages[name]["id"] != package["id"]:
+            raise ValueError(f"distinct packages share notice directory {name}")
+        packages[name] = package
 
     sysroot = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip())
     rust = sysroot / "share/doc/rust"
-    # Use the upstream notices archived by the pinned reference release for crates
+    # Use the upstream notices archived in this checkout for crates
     # that omitted their license text from their crates.io package.
-    upstream = roots[1] / "licenses"
+    upstream = root / "licenses"
     apache = rust / "licenses/Apache-2.0.txt"
     fallbacks = {
         "parol-macros-1.0.0": upstream / "parol-macros-1.0.0-MIT",
@@ -58,7 +57,7 @@ def collect_notices(roots, target, cargo_flags, destination):
         "syntree-0.18.0": apache,
         "xml_writer-0.4.0": apache,
     }
-    inventory = ["License notices for rusk and rusk-0.1", ""]
+    inventory = ["License notices for rusk", ""]
     for name, package in sorted(packages.items()):
         notices = notice_files(package)
         if not notices and name == "function_name-proc-macro-0.3.0":
