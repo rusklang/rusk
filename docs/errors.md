@@ -116,6 +116,32 @@ main.rusk:1:4: non-exhaustive match; missing: None
 
 `None => 0,` などを追加して、型が取り得る全ての場合を扱います。ガード付きの枝は、ガードが偽になる可能性があるため、網羅性の証明には使えません。
 
+### 到達しない腕
+
+```rusk
+let x=true;
+wt match x { _ => 0, true => 1, };
+```
+
+```text
+main.rusk:2:22: unreachable match arm
+```
+
+`true` の腕を先に置きます。先頭の `_` はどんな値も処理します。
+
+### 候補ごとに異なる束縛
+
+```rusk
+let a=Some(1);
+wt match a { Some(n) | None => 1, };
+```
+
+```text
+main.rusk:2:24: or-pattern alternatives must bind the same names with the same types
+```
+
+`None` からは `n` を取り出せません。使わない名前なら `Some(_)` にします。名前が必要なら [腕を分けます](patterns.md)。
+
 ## 実行時エラー
 
 ### 不正な入力
@@ -206,6 +232,19 @@ main.rusk:1:1: assertion failed
 ```
 
 標準ライブラリの関数で発生した場合は、呼び出し位置で渡した添字、区間、入力の大きさなどが関数の前提を満たすか確認します。
+
+### zip の長さが違う
+
+```rusk
+let v = [1, 2];
+wt zip(v, [3]).to_vec();
+```
+
+```text
+main.rusk:2:16: zip inputs have different lengths
+```
+
+一方だけが終わった位置で検出します。入力列の長さをそろえてください。
 
 ## 処理系の上限
 

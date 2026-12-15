@@ -3,12 +3,16 @@ import csv
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
+    "modules": [("", "1 2 3 6\n7\n"), ("", "12\n10\n40\n"),
+                ("", "0 3 7\n"), ("", "0 1 2\n2 1\n1 0\n")],
+    "patterns": [("", "zero\nsmall\ndone\n"), ("", "6\n8\n0\n"), ("", "3 1 Yes 100\n")],
     "compiler": [("", "42\n")],
     "extending": [("", "3\n")],
     "semantics": [
@@ -74,6 +78,7 @@ class Guides(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "main.rusk"
             binary = Path(tmp) / "main"
+            shutil.copytree(ROOT / "lib", Path(tmp) / "lib")
             for page in pages:
                 if page == ROOT / "docs/errors.md":
                     continue

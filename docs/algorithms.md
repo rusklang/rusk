@@ -1,5 +1,7 @@
 # アルゴリズム
 
+整数専用の `int_dict_set`、`tree_jump`、`dijkstra_int` などは [補助ライブラリ](modules.md) の明示的な取り込みが必要です。
+
 ## 数論とビット演算
 
 `lib/math/number-theory.rusk` は `Int` の `gcd`、`lcm`、`ceil_div`、`isqrt`、`is_prime` を提供します。`gcd` と `lcm` の結果は非負で、`Int` の範囲外ならエラーになります。`isqrt` は非負の整数の平方根を切り捨てます。
