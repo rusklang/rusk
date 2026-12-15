@@ -26,6 +26,10 @@
 
 `SegTree` は `Vec<T>` を受け取ります。`LazySegTree(values, identity, identity_action, operation, mapping, composition)` は半開区間に対する `apply_range(left, right, action)` を提供します。`mapping(action, total, length)` は作用後の集計値、`composition(newer, older)` は古い作用の後に新しい作用を適用した結果を返します。`get` と `prod` も遅延タグを子に伝播するため、木を変数に格納して呼び出します。
 
+**大きな入力での性能に注意してください。** 0.2.0 では構造体のコピーでヒープ確保が生じることがあります。特に `LazySegTree` で集計値に `ModInt`、作用に複数のフィールドを持つ構造体を使うと、遅延伝播のたびに確保と解放が繰り返されます。区間操作が O(log n) でも、数十万回の更新や集計で時間・メモリ制限を超える場合があります。
+
+区間加算と区間和なら、集計値も作用も `Int` で表せます。作用の適用は `total + delta * length`、合成は加算です。中間値が型の範囲に収まることを確認し、提出する形式で最大規模の入力を試してください。
+
 `PersistentSegTree(values, identity, operation)` は各版を保持できるセグメント木です。`let next = base.updated(i, value);` は根から更新位置までのノードだけを新しく作り、残りを元の版と共有します。各版を `get(i)` や `prod(l, r)` で読み取れます。要素と演算が定数時間なら、初期構築は O(n)、一点更新・区間クエリは O(log n) です。
 
 独自の型では、たとえば `fn __mul__(a: Box, b: Int) -> Box` で `a * b` の結果を定義できます。単項の符号、ビット演算、シフト、最小・最大も対応する演算フックを呼びます。`if x` は `__bool__(x)`、`!x` は定義されていれば `__not__(x)` を呼びます。標準の真偽変換・否定関数も、`[0, 3].map(__bool__)` のようにコールバックとして渡せます。`Vec` は空のとき偽で、`__bool__` だけを定義した型に対する `!x` はその結果を反転します。
