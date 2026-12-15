@@ -1,0 +1,18 @@
+let masks = [1, 2];
+let calls = 0;
+fn index(ref calls: Int) -> Int {
+    calls += 1;
+    return -1;
+}
+masks[index(calls)] |= 1 << 2 + 1;
+wt calls, masks;
+wt -2 ** 2, 2 ** 3 ** 2, 3 + 4 * 2, 8 - 3 - 2;
+wt 1 << 2 <? 5, 4 >? 2 <? 3, 1 | 3 ^ 2 & 6;
+wt true || false && false, (1 < 2 <= 2 != 3 == 3);
+let none = None::<Int>();
+wt none ?? Some(7) ?? (1 / 0);
+let left = 0;
+let right = 1;
+left = right = 5;
+right += 1;
+wt left, right;

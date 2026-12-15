@@ -1,229 +1,465 @@
-//! IEEE 754 binary64の浮動小数点値と演算です。
-
-/// IEEE 754の64ビット浮動小数点型です。
-extern type Float {
-    cpp_name: "double",
-    representation: "f64",
+//! IEEE 754 binary64. Decimal conversions round to nearest, ties to even.
+fn __pos__(a: Float) -> Float {
+    return a;
 }
-
-/// 正のゼロを返します。
-extern fn Float() -> Float {
-    lower: "0.0",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_zero",
-    code: "inline Obj<double> rusk_float_zero(Loc) { return make_obj<double>(0.0); }",
+fn __neg__(a: Float) -> Float {
+    return __float_from_bits__(__float_bits__(a) ^ -9223372036854775808);
 }
-
-/// 浮動小数点値をコピーします。
-extern fn Float(x: Float) -> Float {
-    lower: "*$0",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_copy_ctor",
-    code: "inline Obj<double> rusk_float_copy_ctor(Obj<double> x, Loc) { return make_obj<double>(*x); }",
-}
-
-/// 整数をFloatへ変換します。正確に表せない場合はFloatの精度へ丸めます。
-extern fn Float(x: Int) -> Float {
-    lower: "static_cast<double>(*$0)",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_from_int",
-    code: "inline Obj<double> rusk_float_from_int(Obj<std::int64_t> x, Loc) { return make_obj<double>(static_cast<double>(*x)); }",
-}
-
-/// 10進表記、指数表記、`nan`、`inf`、`-inf`を読み取ります。不正な入力や範囲外は実行時エラーです。
-extern fn Float(text: Str) -> Float {
-    lower: "rusk_parse_float(*$0, $loc)",
-    effects: "checked_read_fresh",
-    cpp_name: "rusk_float_from_str",
-    code: "inline Obj<double> rusk_float_from_str(Obj<std::string> text, Loc loc) { return make_obj<double>(rusk_parse_float(*text, loc)); }",
-}
-
-/// ゼロ方向に丸めてIntへ変換します。NaN・無限大・範囲外は実行時エラーです。
-extern fn Int(x: Float) -> Int {
-    lower: "rusk_float_to_int(*$0, $loc)",
-    effects: "checked_read_fresh",
-    cpp_name: "rusk_float_to_int",
-    code: "inline Obj<std::int64_t> rusk_float_to_int(Obj<double> x, Loc loc) { return make_obj<std::int64_t>(rusk_float_to_int(*x, loc)); }",
-}
-
-/// Floatへ読み戻せる短い十進表記を返します。必要に応じて指数表記を使います。
-extern fn Str(x: Float) -> Str {
-    effects: "checked_read_fresh",
-    cpp_name: "rusk_float_to_str",
-    code: "inline Obj<std::string> rusk_float_to_str(Obj<double> x, Loc loc) { return make_obj<std::string>(rusk_float_text(*x, -1, loc)); }",
-}
-
-/// 同じFloatの値を持つ独立した値を作ります。
-extern fn __copy__(x: Float) -> Float {
-    lower: "*$0",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_copy",
-    code: "inline Obj<double> rusk_float_copy(Obj<double> x, Loc) { return make_obj<double>(*x); }",
-}
-
-extern fn __assign__(x: Float, value: Float) {
-    lower: "*$0 = *$1",
-    operation: "assign",
-    effects: "write_first",
-    cpp_name: "rusk_float_assign",
-    code: "inline void rusk_float_assign(Obj<double> x, Obj<double> value, Loc) { *x = *value; }",
-}
-
-extern fn __add__(a: Float, b: Float) -> Float {
-    lower: "*$0 + *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_add",
-    code: "inline Obj<double> rusk_float_add(Obj<double> a, Obj<double> b, Loc) { return make_obj<double>(*a + *b); }",
-}
-
-extern fn __sub__(a: Float, b: Float) -> Float {
-    lower: "*$0 - *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_sub",
-    code: "inline Obj<double> rusk_float_sub(Obj<double> a, Obj<double> b, Loc) { return make_obj<double>(*a - *b); }",
-}
-
-extern fn __mul__(a: Float, b: Float) -> Float {
-    lower: "*$0 * *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_mul",
-    code: "inline Obj<double> rusk_float_mul(Obj<double> a, Obj<double> b, Loc) { return make_obj<double>(*a * *b); }",
-}
-
-extern fn __div__(a: Float, b: Float) -> Float {
-    lower: "*$0 / *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_div",
-    code: "inline Obj<double> rusk_float_div(Obj<double> a, Obj<double> b, Loc) { return make_obj<double>(*a / *b); }",
-}
-
-extern fn __neg__(x: Float) -> Float {
-    lower: "-*$0",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_neg",
-    code: "inline Obj<double> rusk_float_neg(Obj<double> x, Loc) { return make_obj<double>(-*x); }",
-}
-
-extern fn __pos__(x: Float) -> Float {
-    lower: "+*$0",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_pos",
-    code: "inline Obj<double> rusk_float_pos(Obj<double> x, Loc) { return make_obj<double>(+*x); }",
-}
-
-extern fn __eq__(a: Float, b: Float) -> Bool {
-    lower: "*$0 == *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_eq",
-    code: "inline Obj<bool> rusk_float_eq(Obj<double> a, Obj<double> b, Loc) { return make_obj<bool>(*a == *b); }",
-}
-
-extern fn __ne__(a: Float, b: Float) -> Bool {
-    lower: "*$0 != *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_ne",
-    code: "inline Obj<bool> rusk_float_ne(Obj<double> a, Obj<double> b, Loc) { return make_obj<bool>(*a != *b); }",
-}
-
-extern fn __lt__(a: Float, b: Float) -> Bool {
-    lower: "*$0 < *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_lt",
-    code: "inline Obj<bool> rusk_float_lt(Obj<double> a, Obj<double> b, Loc) { return make_obj<bool>(*a < *b); }",
-}
-
-extern fn __le__(a: Float, b: Float) -> Bool {
-    lower: "*$0 <= *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_le",
-    code: "inline Obj<bool> rusk_float_le(Obj<double> a, Obj<double> b, Loc) { return make_obj<bool>(*a <= *b); }",
-}
-
-extern fn __gt__(a: Float, b: Float) -> Bool {
-    lower: "*$0 > *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_gt",
-    code: "inline Obj<bool> rusk_float_gt(Obj<double> a, Obj<double> b, Loc) { return make_obj<bool>(*a > *b); }",
-}
-
-extern fn __ge__(a: Float, b: Float) -> Bool {
-    lower: "*$0 >= *$1",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_ge",
-    code: "inline Obj<bool> rusk_float_ge(Obj<double> a, Obj<double> b, Loc) { return make_obj<bool>(*a >= *b); }",
-}
-
 /// 絶対値を返します。
-extern fn abs(x: Float) -> Float {
-    lower: "std::fabs(*$0)",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_abs",
-    code: "inline Obj<double> rusk_float_abs(Obj<double> x, Loc) { return make_obj<double>(std::fabs(*x)); }",
+fn abs(a: Float) -> Float {
+    return __float_from_bits__(__float_bits__(a) & 9223372036854775807);
+}
+/// 値が NaN なら真を返します。
+fn is_nan(a: Float) -> Bool {
+    return a != a;
+}
+/// 値が正または負の無限大なら真を返します。
+fn is_inf(a: Float) -> Bool {
+    return __float_bits__(abs(a)) == 9218868437227405312;
+}
+/// 値が有限なら真を返します。
+fn is_finite(a: Float) -> Bool {
+    return __float_bits__(abs(a)) < 9218868437227405312;
+}
+fn float_trunc(a: Float) -> Float {
+    let bits = __float_bits__(a);
+    let exponent = ((bits >> 52) & 2047) - 1023;
+    if exponent < 0 {
+        return __float_from_bits__(bits & -9223372036854775808);
+    }
+    if exponent >= 52 {
+        return a;
+    }
+    return __float_from_bits__(bits & (-1 << (52 - exponent)));
+}
+/// 値以下の最大の整数を Float で返します。
+fn floor(a: Float) -> Float {
+    let n = float_trunc(a);
+    return if a < n {
+        n - 1.0
+    } else {
+        n
+    };
+}
+/// 値以上の最小の整数を Float で返します。
+fn ceil(a: Float) -> Float {
+    let n = float_trunc(a);
+    return if a > n {
+        n + 1.0
+    } else {
+        n
+    };
+}
+/// 最も近い整数に丸めた値を Float で返します。
+fn round(a: Float) -> Float {
+    let n = float_trunc(a);
+    if a - n >= 0.5 {
+        return n + 1.0;
+    }
+    if n - a >= 0.5 {
+        return n - 1.0;
+    }
+    return n;
+}
+/// 2値を比較します。どちらかが NaN の場合は None を返します。
+fn partial_cmp(a: Float, b: Float) -> Option<Ordering> {
+    if is_nan(a) || is_nan(b) {
+        return None;
+    }
+    if a < b {
+        return Some(Ordering::Less);
+    }
+    return Some(
+        if a > b {
+            Ordering::Greater
+        } else {
+            Ordering::Equal
+        }
+    );
+}
+fn float_order_key(a: Float) -> Int {
+    let bits = __float_bits__(a);
+    return if bits < 0 {
+        (~bits) ^ -9223372036854775808
+    } else {
+        bits
+    };
+}
+/// 符号付きゼロや NaN も区別する全順序で a が b より小さいかを返します。
+fn total_less(a: Float, b: Float) -> Bool {
+    return float_order_key(a) < float_order_key(b);
+}
+/// 符号付きゼロや NaN も区別する全順序で2値を比較します。
+fn total_cmp(a: Float, b: Float) -> Ordering {
+    return float_order_key(a) <=> float_order_key(b);
 }
 
-/// 負の無限大方向に丸めたFloatを返します。
-extern fn floor(x: Float) -> Float {
-    lower: "std::floor(*$0)",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_floor",
-    code: "inline Obj<double> rusk_float_floor(Obj<double> x, Loc) { return make_obj<double>(std::floor(*x)); }",
+fn float_at_least_power(num: BigInt, den: BigInt, power: Int) -> Bool {
+    return if power >= 0 {
+        num >= (den << power)
+    } else {
+        (num << -power) >= den
+    };
+}
+// Divide a positive rational by one unit in the last place, then round once.
+fn float_from_decimal(digits: Str, exponent: Int) -> (Float, Int) {
+    let order = digits.len() - 1 + exponent;
+    if order < -324 || order > 308 {
+        return (0.0, 2);
+    }
+    let num = BigInt(digits);
+    let den = BigInt(1);
+    if exponent >= 0 {
+        num *= BigInt(10) ** exponent;
+    } else {
+        den = BigInt(10) ** (-exponent);
+    }
+    let power = order * 3322 / 1000;
+    while !float_at_least_power(num, den, power) {
+        power -= 1;
+    }
+    while float_at_least_power(num, den, power + 1) {
+        power += 1;
+    }
+    let scale = max(power - 52, -1074);
+    if scale < 0 {
+        num = num << -scale;
+    } else {
+        den = den << scale;
+    }
+    let quotient = num / den;
+    let twice_rest = (num - quotient * den) << 1;
+    let mantissa = Int(quotient);
+    if twice_rest > den || (twice_rest == den && (mantissa & 1) != 0) {
+        mantissa += 1;
+    }
+    if mantissa == 9007199254740992 {
+        power += 1;
+        mantissa >>= 1;
+    }
+    if mantissa == 0 || power > 1023 {
+        return (0.0, 2);
+    }
+    let bits = if power < -1022 {
+        mantissa
+    } else {
+        ((power + 1022) << 52) + mantissa
+    };
+    return (__float_from_bits__(bits), 0);
+}
+/// 値が 0 の Float を返します。
+fn Float() -> Float {
+    return 0.0;
+}
+/// 引数の値を Float に変換します。
+fn Float(x: Float) -> Float {
+    return x;
+}
+/// 引数の値を Float に変換します。
+fn Float(x: Int) -> Float {
+    return __float_from_integer__(x);
+}
+/// 引数の値を Float に変換します。
+fn Float(x: Int128) -> Float {
+    return __float_from_integer__(x);
+}
+/// 文字列を Float に変換します。
+fn Float(text: Str) -> Float {
+    let (value, status) = float_parse(text);
+    __require__(status != 1, "invalid Float");
+    __require__(status != 2, "Float out of range");
+    return value;
 }
 
-/// 正の無限大方向に丸めたFloatを返します。
-extern fn ceil(x: Float) -> Float {
-    lower: "std::ceil(*$0)",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_ceil",
-    code: "inline Obj<double> rusk_float_ceil(Obj<double> x, Loc) { return make_obj<double>(std::ceil(*x)); }",
+fn float_parse(text: Str) -> (Float, Int) {
+    if text == "inf" || text == "+inf" {
+        return (__float_from_bits__(9218868437227405312), 0);
+    }
+    if text == "-inf" {
+        return (__float_from_bits__(-4503599627370496), 0);
+    }
+    if text == "nan" {
+        return (__float_from_bits__(9221120237041090560), 0);
+    }
+    let n = text.len();
+    if n == 0 {
+        return (0.0, 1);
+    }
+    let minus = text[0] == '-';
+    let i = Int(minus || text[0] == '+');
+    let digits = "";
+    let point = false;
+    let seen = false;
+    let fraction = 0;
+    // Every binary64 rounding boundary has fewer than 800 significant decimal digits.
+    // Beyond that prefix only a nonzero tail can affect a tie.
+    let discarded = 0;
+    let sticky = false;
+    while i < n {
+        let ch = text[i];
+        if ch == '.' && !point {
+            point = true;
+        } else if ch >= '0' && ch <= '9' {
+            seen = true;
+            if point {
+                fraction += 1;
+            }
+            if digits.len() == 800 {
+                discarded += 1;
+                if ch != '0' {
+                    sticky = true;
+                }
+            } else if ch != '0' || !digits.is_empty() {
+                digits.push_back(ch);
+            }
+        } else {
+            break;
+        }
+        i += 1;
+    }
+    if !seen {
+        return (0.0, 1);
+    }
+    let exponent = 0;
+    let valid_exponent = true;
+    if i < n && (text[i] == 'e' || text[i] == 'E') {
+        i += 1;
+        let neg = i < n && text[i] == '-';
+        if neg || (i < n && text[i] == '+') {
+            i += 1;
+        }
+        let start = i;
+        while i < n && text[i] >= '0' && text[i] <= '9' {
+            if exponent <= n + 400 {
+                exponent = exponent * 10 + (text[i] - '0');
+            }
+            i += 1;
+        }
+        valid_exponent = i != start;
+        if neg {
+            exponent = -exponent;
+        }
+    }
+    if sticky {
+        digits.push_back('1');
+        discarded -= 1;
+    }
+    let (result, status) = if digits.is_empty() {
+        (0.0, 0)
+    } else {
+        float_from_decimal(digits, exponent - fraction + discarded)
+    };
+    if status == 0 && (!valid_exponent || i != n) {
+        return (0.0, 1);
+    }
+    return (
+        if minus {
+            -result
+        } else {
+            result
+        },
+        status
+    );
 }
 
-/// 最も近い整数のFloatを返します。ちょうど中間ならゼロから離れる側に丸めます。
-extern fn round(x: Float) -> Float {
-    lower: "std::round(*$0)",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_round",
-    code: "inline Obj<double> rusk_float_round(Obj<double> x, Loc) { return make_obj<double>(std::round(*x)); }",
+fn float_zeros(n: Int) -> Str {
+    let s = "";
+    rep n {
+        s.push_back('0');
+    }
+    return s;
 }
-
-/// NaNか調べます。
-extern fn is_nan(x: Float) -> Bool {
-    lower: "std::isnan(*$0)",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_is_nan",
-    code: "inline Obj<bool> rusk_float_is_nan(Obj<double> x, Loc) { return make_obj<bool>(std::isnan(*x)); }",
+fn float_prefix(s: Str, n: Int) -> Str {
+    let prefix = "";
+    rep i, n {
+        prefix.push_back(s[i]);
+    }
+    return prefix;
 }
-
-/// 正または負の無限大か調べます。
-extern fn is_inf(x: Float) -> Bool {
-    lower: "std::isinf(*$0)",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_is_inf",
-    code: "inline Obj<bool> rusk_float_is_inf(Obj<double> x, Loc) { return make_obj<bool>(std::isinf(*x)); }",
+fn float_sign(x: Float) -> Str {
+    return if __float_bits__(x) < 0 {
+        "-"
+    } else {
+        ""
+    };
 }
-
-/// 有限値か調べます。
-extern fn is_finite(x: Float) -> Bool {
-    lower: "std::isfinite(*$0)",
-    effects: "read_fresh",
-    cpp_name: "rusk_float_is_finite",
-    code: "inline Obj<bool> rusk_float_is_finite(Obj<double> x, Loc) { return make_obj<bool>(std::isfinite(*x)); }",
+fn float_special(x: Float) -> Str {
+    if is_nan(x) {
+        return "nan";
+    }
+    return float_sign(x) + "inf";
 }
-
-/// 小数点以下の桁数を0〜1000で指定して固定小数点表記を返します。
-extern fn format_fixed(x: Float, digits: Int) -> Str {
-    effects: "checked_read_fresh",
-    cpp_name: "rusk_float_fixed",
-    code: "inline Obj<std::string> rusk_float_fixed(Obj<double> x, Obj<std::int64_t> digits, Loc loc) { return make_obj<std::string>(rusk_fixed_float(*x, *digits, loc)); }",
+// Exact decimal value and rounding boundaries share a common power of ten.
+// At a normal power of two, the spacing to the previous value is half as wide.
+fn float_interval(value: Float) -> (Str, Str, Str, Int, Bool) {
+    let bits = __float_bits__(abs(value));
+    let field = bits >> 52;
+    let mantissa = bits & 4503599627370495;
+    if field != 0 {
+        mantissa += 4503599627370496;
+    }
+    let power = max(field - 1075, -1074) - 2;
+    let factor = if power < 0 {
+        BigInt(5) ** (-power)
+    } else {
+        BigInt(1) << power
+    };
+    let m = 4 * mantissa;
+    let step = if field > 1 && mantissa == 4503599627370496 {
+        1
+    } else {
+        2
+    };
+    return (
+        Str(BigInt(m) * factor),
+        Str(BigInt(m - step) * factor),
+        Str(BigInt(m + 2) * factor),
+        max(0, -power),
+        (mantissa & 1) == 0
+    );
 }
-
-extern fn __read__() -> Float {
-    effects: "io_read_fresh",
-    cpp_name: "rusk_float_read",
-    code: "inline Obj<double> rusk_float_read(Loc loc) { return make_obj<double>(rusk_parse_float(read_token(loc), loc)); }",
+fn float_round_up(digits: Str, keep: Int) -> Bool {
+    if keep < 0 || keep >= digits.len() {
+        return false;
+    }
+    if digits[keep] != '5' {
+        return digits[keep] > '5';
+    }
+    for i in keep + 1 .. digits.len() {
+        if digits[i] != '0' {
+            return true;
+        }
+    }
+    return keep > 0 && (((digits[keep - 1] - '0') & 1) != 0);
 }
-
-extern fn __write__(x: Float) {
-    effects: "checked_io_write",
-    cpp_name: "rusk_float_write",
-    code: "inline void rusk_float_write(Obj<double> x, Loc loc) { rusk_write(rusk_float_text(*x, -1, loc)); }",
+fn float_fixed_digits(digits: Str, scale: Int) -> Str {
+    if scale <= 0 {
+        return digits + float_zeros(-scale);
+    }
+    let point = digits.len() - scale;
+    if point <= 0 {
+        return "0." + float_zeros(-point) + digits;
+    }
+    let result = float_prefix(digits, point);
+    result.push_back('.');
+    for i in point .. digits.len() {
+        result.push_back(digits[i]);
+    }
+    return result;
+}
+/// 小数点以下を precision 桁に丸めた固定小数点表記を返します。
+fn format_fixed(x: Float, precision: Int) -> Str {
+    __require__(0 <= precision && precision <= 1000, "Float precision must be in 0..1000 inclusive");
+    if !is_finite(x) {
+        return float_special(x);
+    }
+    if x == 0.0 {
+        return float_sign(x) + (
+            if precision == 0 {
+                "0"
+            } else {
+                "0." + float_zeros(precision)
+            }
+        );
+    }
+    let (digits, _, _, scale, _) = float_interval(x);
+    let keep = digits.len() - scale + precision;
+    let rounded = if keep <= 0 {
+        "0"
+    } else {
+        float_prefix(digits, min(keep, digits.len()))
+    };
+    if float_round_up(digits, keep) {
+        rounded = Str(BigInt(rounded) + BigInt(1));
+    }
+    if keep > digits.len() {
+        rounded += float_zeros(keep - digits.len());
+    }
+    return float_sign(x) + float_fixed_digits(rounded, precision);
+}
+// Compare candidate * 10^padding to a decimal boundary without allocating the padding.
+fn float_boundary(candidate: Str, padding: Int, bound: Str) -> Int {
+    let size = candidate.len() + padding;
+    if size != bound.len() {
+        return size - bound.len();
+    }
+    for i in 0 .. size {
+        let digit = if i < candidate.len() {
+            candidate[i]
+        } else {
+            '0'
+        };
+        if digit != bound[i] {
+            return digit - bound[i];
+        }
+    }
+    return 0;
+}
+fn float_within(candidate: Int, padding: Int, lo: Str, hi: Str, even: Bool) -> Bool {
+    if candidate == 0 {
+        return false;
+    }
+    let digits = Str(candidate);
+    let low = float_boundary(digits, padding, lo);
+    let high = float_boundary(digits, padding, hi);
+    return (low > 0 || (low == 0 && even)) && (high < 0 || (high == 0 && even));
+}
+/// 値を文字列に変換します。
+fn Str(x: Float) -> Str {
+    if !is_finite(x) {
+        return float_special(x);
+    }
+    let sign = float_sign(x);
+    if x == 0.0 {
+        return sign + "0";
+    }
+    let (digits, lower, upper, scale, even) = float_interval(x);
+    let count = 0;
+    let coefficient = 0;
+    for i in 0 .. min(17, digits.len()) {
+        coefficient = coefficient * 10 + (digits[i] - '0');
+        count = i + 1;
+        let drop = digits.len() - count;
+        let up = Int(float_round_up(digits, count));
+        let nearest = coefficient + up;
+        if float_within(nearest, drop, lower, upper, even) {
+            coefficient = nearest;
+            break;
+        }
+        let other = coefficient + (1 - up);
+        if float_within(other, drop, lower, upper, even) {
+            coefficient = other;
+            break;
+        }
+    }
+    let power = digits.len() - count - scale;
+    while coefficient % 10 == 0 {
+        coefficient /= 10;
+        power += 1;
+    }
+    let significant = Str(coefficient);
+    let exponential = significant.len() - 1 + power;
+    let scientific = float_fixed_digits(significant, significant.len() - 1);
+    scientific += if exponential < 0 {
+        "e-"
+    } else {
+        "e+"
+    };
+    let magnitude = abs(exponential);
+    if magnitude < 10 {
+        scientific.push_back('0');
+    }
+    scientific += Str(magnitude);
+    let plain = float_fixed_digits(significant, -power);
+    if scientific.len() < plain.len() {
+        return sign + scientific;
+    }
+    // Among equally long fixed-point spellings, use the closest integer.
+    if power >= 0 {
+        return format_fixed(x, 0);
+    }
+    return sign + plain;
+}
+fn __write__(x: Float) {
+    __write__(Str(x));
 }

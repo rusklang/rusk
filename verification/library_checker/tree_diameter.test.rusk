@@ -2,6 +2,6 @@
 
 in n: Int;
 in tree(n, padding: 0, weighted: true): Tree;
-let (length, path) := tree_diameter_path(tree);
+let (length, path) = tree_diameter_path(tree);
 wt length, path.len();
 wt path;

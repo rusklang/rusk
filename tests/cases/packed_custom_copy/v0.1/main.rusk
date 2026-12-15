@@ -1,0 +1,18 @@
+struct Score { value: Int; }
+fn __copy__(x: Score) -> Score { return Score { value: x.value + 1 }; }
+let scores := ValueArray(2, Score { value: 3 });
+wt scores.get(0).value;
+let detached = scores;
+wt detached[0].value, scores.pop_back().value;
+
+struct Alias { value: Int; }
+fn __copy__(x: Alias) -> Alias { return x; }
+let original := Alias { value: 1 };
+let aliases := ValueArray([original]);
+let alias := aliases.get(0);
+original.value = 7;
+wt alias.value, aliases[-1].value;
+
+struct Node { children: ValueArray<Node>; }
+let root := Node { children: ValueArray::<Node>() };
+wt root.children.len();

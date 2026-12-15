@@ -1,268 +1,308 @@
-//! ハッシュに基づく辞書・集合と、その走査操作です。要素の走査順は規定しません。
-
-// Types and hash policies use ordinary generic native type references.
-/// キーと値の組を保持する辞書です。格納時にキーをコピーします。
-extern type<K, V> Dict {
-    cpp_name: "RuskDict<{K},{V},@{value_call __hash_key__<K>(K)->Int},@{value_call __equal_key__<K>(K,K)->Bool}>",
-    representation: "dict<K,V>",
+//! ハッシュ値の版をまたぐ安定性と辞書・集合の走査順は保証しません。
+fn __hash__(x: Int) -> Int {
+    return x;
 }
-/// 重複しないキーの集合です。格納時にキーをコピーします。
-extern type<K> Set {
-    cpp_name: "RuskSet<{K},@{value_call __hash_key__<K>(K)->Int},@{value_call __equal_key__<K>(K,K)->Bool}>",
-    representation: "set<K>",
+fn __hash__(x: Bool) -> Int {
+    return if x {
+        1
+    } else {
+        0
+    };
+}
+fn __hash__(x: Char) -> Int {
+    return Int(x);
+}
+fn hash_combine(state: Int, part: Int) -> Int {
+    return ((state & 4294967295) * 1000003) ^ part;
+}
+fn hash_field<T>(state: Int, item: T) -> Int {
+    return hash_combine(state, __hash__(item));
+}
+fn __hash__(x: Str) -> Int {
+    let state = 0;
+    for ch in x {
+        state = hash_combine(state, Int(ch));
+    }
+    return state;
+}
+fn __hash__<T>(x: Vec<T>) -> Int {
+    let state = 0;
+    for item in x {
+        state = hash_combine(state, __hash__(item));
+    }
+    return state;
+}
+fn __hash__<T>(x: Option<T>) -> Int {
+    if let Some(item) = x {
+        return hash_combine(1, __hash__(item));
+    }
+    return 0;
 }
 
-// Internal policies delegate to the same hooks as ordinary Rusk code.
-fn __hash_key__<T>(value: T) -> Int {
+/// ハッシュ表のキーと値を格納する要素です。
+struct HashEntry<K, V> {
+    key: K;
+    value: V;
+    hash: Int;
+    next: Int;
+}
+/// ハッシュ値と等値比較でキーを検索する辞書です。
+struct Dict<K, V> {
+    buckets: Vec<Int>;
+    entries: Vec<HashEntry<K, V>>;
+}
+/// ハッシュ値と等値比較で重複を取り除く集合です。
+struct Set<K> {
+    buckets: Vec<Int>;
+    entries: Vec<HashEntry<K, Bool>>;
+}
+/// 空の Dict を作ります。
+fn Dict<K, V>() -> Dict<K, V> {
+    __check_hash_key__::<K>();
+    return Dict::<K, V> {
+        buckets: [],
+        entries: []
+    };
+}
+/// 空の Set を作ります。
+fn Set<K>() -> Set<K> {
+    __check_hash_key__::<K>();
+    return Set::<K> {
+        buckets: [],
+        entries: []
+    };
+}
+
+/// 型の等値比較と整合するハッシュ値を取得します。
+fn hash<T>(value: T) -> Int {
     return __hash__(value);
 }
-fn __equal_key__<T>(left: T, right: T) -> Bool {
-    return left == right;
+
+/// 型 V の引数なしコンストラクタを呼び出して初期値を作ります。
+fn hash_default_value<V>() -> V {
+    return V();
 }
 
-// Hash collection operations use ordinary generic extern resolution.
-
-/// 空の辞書を作ります。
-extern fn Dict<K, V>() -> Dict<K, V> {
-    effects: "read_fresh",
-    code: "Obj<@{Dict<K,V>}> @{fn}([[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Dict<K,V>}>(@{Dict<K,V>}{});}",
+fn hash_bucket(hash: Int, size: Int) -> Int {
+    return (hash ^ (hash >> 32) ^ (hash >> 16)) & (size - 1);
+}
+fn hash_find<D, K>(table: D, key: K, hash: Int) -> Int {
+    if table.entries.is_empty() {
+        return -1;
+    }
+    let i = table.buckets[hash_bucket(hash, table.buckets.len())];
+    while i >= 0 {
+        if table.entries[i].hash == hash && table.entries[i].key == key {
+            return i;
+        }
+        i = table.entries[i].next;
+    }
+    return -1;
+}
+fn hash_grow<D>(ref table: D) {
+    let size = max(8, 2 * table.buckets.len());
+    let buckets = [-1; size];
+    for i in 0 .. table.entries.len() {
+        let b = hash_bucket(table.entries[i].hash, size);
+        table.entries[i].next = buckets[b];
+        buckets[b] = i;
+    }
+    table.buckets = buckets;
+}
+fn hash_put<D, K, V>(ref table: D, key: K, value: V) -> Bool {
+    let hash = __hash__(key);
+    let i = hash_find(table, key, hash);
+    if i >= 0 {
+        table.entries[i].value = value;
+        return false;
+    }
+    if table.entries.len() >= table.buckets.len() {
+        hash_grow(table);
+    }
+    let b = hash_bucket(hash, table.buckets.len());
+    let head = table.buckets[b];
+    table.buckets[b] = table.entries.len();
+    table.entries.push_back(
+        HashEntry::<K, V> {
+            key: key,
+            value: value,
+            hash: hash,
+            next: head
+        }
+    );
+    return true;
 }
 
-/// 辞書の項目数を返します。
-extern fn len<K, V>(x: Dict<K, V>) -> Int {
-    effects: "checked_read_fresh",
-    code: "Obj<@{Int}> @{fn}(Obj<@{Dict<K,V>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Int}>(checked_int(x->entries.size(),loc));}",
+// バケットまたは直前の要素が持つリンクを更新します。
+fn hash_relink<D>(ref table: D, b: Int, old: Int, replacement: Int) {
+    let i = table.buckets[b];
+    if i == old {
+        table.buckets[b] = replacement;
+        return;
+    }
+    while table.entries[i].next != old {
+        i = table.entries[i].next;
+    }
+    table.entries[i].next = replacement;
+}
+fn hash_erase<D, K>(ref table: D, key: K) -> Bool {
+    let hash = __hash__(key);
+    let i = hash_find(table, key, hash);
+    if i < 0 {
+        return false;
+    }
+    let size = table.buckets.len();
+    hash_relink(table, hash_bucket(hash, size), i, table.entries[i].next);
+    let last = table.entries.len() - 1;
+    if i == last {
+        table.entries.pop_back();
+        return true;
+    }
+    hash_relink(table, hash_bucket(table.entries[last].hash, size), last, i);
+    let moved = table.entries.pop_back();
+    table.entries[i] = moved;
+    return true;
 }
 
-/// 辞書が空か調べます。
-extern fn is_empty<K, V>(x: Dict<K, V>) -> Bool {
-    effects: "read_fresh",
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Dict<K,V>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Bool}>(x->entries.empty());}",
+/// 要素数を返します。
+fn len<K, V>(d: Dict<K, V>) -> Int {
+    return d.entries.len();
+}
+/// 要素数を返します。
+fn len<K>(s: Set<K>) -> Int {
+    return s.entries.len();
+}
+/// 要素数が 0 なら真を返します。
+fn is_empty<K, V>(d: Dict<K, V>) -> Bool {
+    return d.entries.is_empty();
+}
+/// 要素数が 0 なら真を返します。
+fn is_empty<K>(s: Set<K>) -> Bool {
+    return s.entries.is_empty();
+}
+fn __bool__<K, V>(d: Dict<K, V>) -> Bool {
+    return !d.is_empty();
+}
+fn __bool__<K>(s: Set<K>) -> Bool {
+    return !s.is_empty();
+}
+fn __not__<K, V>(d: Dict<K, V>) -> Bool {
+    return d.is_empty();
+}
+fn __not__<K>(s: Set<K>) -> Bool {
+    return s.is_empty();
+}
+/// すべての要素を削除します。
+fn clear<K, V>(ref d: Dict<K, V>) {
+    d = Dict::<K, V>();
+}
+/// すべての要素を削除します。
+fn clear<K>(ref s: Set<K>) {
+    s = Set::<K>();
+}
+/// 指定したキーが登録されていれば真を返します。
+fn contains<K, V>(d: Dict<K, V>, key: K) -> Bool {
+    return hash_find(d, key, __hash__(key)) >= 0;
+}
+/// 指定したキーが登録されていれば真を返します。
+fn contains<K>(s: Set<K>, key: K) -> Bool {
+    return hash_find(s, key, __hash__(key)) >= 0;
+}
+/// 指定キーを削除し、削除できたかを返します。
+fn erase<K, V>(ref d: Dict<K, V>, key: K) -> Bool {
+    return hash_erase(d, key);
+}
+/// 指定キーを削除し、削除できたかを返します。
+fn erase<K>(ref s: Set<K>, key: K) -> Bool {
+    return hash_erase(s, key);
+}
+/// キーに対応する値を更新します。未登録なら新たに追加します。
+fn set<K, V>(ref d: Dict<K, V>, key: K, value: V) {
+    hash_put(d, key, value);
+}
+/// キーを追加します。新規に登録したときだけ真を返します。
+fn insert<K>(ref s: Set<K>, key: K) -> Bool {
+    return hash_put(s, key, true);
+}
+/// キーに対応する値を返します。未登録なら None です。
+fn get<K, V>(d: Dict<K, V>, key: K) -> Option<V> {
+    let i = hash_find(d, key, __hash__(key));
+    if i < 0 {
+        return None::<V>();
+    }
+    return Some(d.entries[i].value);
+}
+/// キーに対応する値を返します。未登録なら None です。
+fn get<K>(s: Set<K>, key: K) -> Option<K> {
+    let i = hash_find(s, key, __hash__(key));
+    if i < 0 {
+        return None::<K>();
+    }
+    return Some(s.entries[i].key);
+}
+fn __setitem__<K, V>(ref d: Dict<K, V>, key: K, value: V) -> V {
+    d.set(key, value);
+    return value;
+}
+fn __getitem__<K, V>(ref d: Dict<K, V>, key: K) -> V {
+    if let Some(value) = d.get(key) {
+        return value;
+    }
+    let value = hash_default_value::<V>();
+    d.set(key, value);
+    return value;
 }
 
-extern fn __bool__<K, V>(x: Dict<K, V>) -> Bool {
-    effects: "read_fresh",
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Dict<K,V>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Bool}>(!x->entries.empty());}",
+/// キーを配列にして返します。
+fn keys<K, V>(d: Dict<K, V>) -> Vec<K> {
+    let result: Vec<K> = [];
+    for i in 0 .. d.len() {
+        result.push_back(d.entries[i].key);
+    }
+    return result;
+}
+/// 値を配列にして返します。
+fn values<K, V>(d: Dict<K, V>) -> Vec<V> {
+    let result: Vec<V> = [];
+    for i in 0 .. d.len() {
+        result.push_back(d.entries[i].value);
+    }
+    return result;
+}
+/// キーを配列にして返します。
+fn keys<K>(s: Set<K>) -> Vec<K> {
+    let result: Vec<K> = [];
+    for i in 0 .. s.len() {
+        result.push_back(s.entries[i].key);
+    }
+    return result;
+}
+/// 値を配列にして返します。
+fn values<K>(s: Set<K>) -> Vec<K> {
+    return s.keys();
 }
 
-extern fn __not__<K, V>(x: Dict<K, V>) -> Bool {
-    effects: "read_fresh",
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Dict<K,V>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Bool}>(x->entries.empty());}",
+fn __iter_item__<K, V>(ref d: Dict<K, V>, i: Int) -> (K, V) {
+    return (d.entries[i].key, d.entries[i].value);
+}
+fn __iter_item__<K>(ref s: Set<K>, i: Int) -> K {
+    return s.entries[i].key;
 }
 
-/// 辞書のすべての項目を削除します。
-extern fn clear<K, V>(x: Dict<K, V>) -> Unit {
-    code: "void @{fn}(Obj<@{Dict<K,V>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);if(!x->entries.empty()){x->entries.clear();++x->version;}}",
+/// ハッシュ表から取り出した要素を順に走査します。
+struct HashIter<T> {
+    items: Vec<T>;
+    pos: Int;
 }
-
-/// 指定のキーが辞書に存在するか調べます。
-extern fn contains<K, V>(x: Dict<K, V>, key: K) -> Bool {
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Dict<K,V>}> x,Obj<@{K}> key,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Bool}>(x->entries.find(key)!=x->entries.end());}",
+fn __iter__<T>(it: HashIter<T>) -> HashIter<T> {
+    return it;
 }
-
-/// 辞書から指定のキーの項目を削除し、削除できたか返します。
-extern fn erase<K, V>(x: Dict<K, V>, key: K) -> Bool {
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Dict<K,V>}> x,Obj<@{K}> key,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto count=x->entries.erase(key);if(count)++x->version;return make_obj<@{Bool}>(count!=0);}",
+fn __iter_has_next__<T>(it: HashIter<T>) -> Bool {
+    return it.pos < it.items.len();
 }
-
-/// 空の集合を作ります。
-extern fn Set<K>() -> Set<K> {
-    effects: "read_fresh",
-    code: "Obj<@{Set<K>}> @{fn}([[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Set<K>}>(@{Set<K>}{});}",
-}
-
-/// 集合の要素数を返します。
-extern fn len<K>(x: Set<K>) -> Int {
-    effects: "checked_read_fresh",
-    code: "Obj<@{Int}> @{fn}(Obj<@{Set<K>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Int}>(checked_int(x->entries.size(),loc));}",
-}
-
-/// 集合が空か調べます。
-extern fn is_empty<K>(x: Set<K>) -> Bool {
-    effects: "read_fresh",
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Set<K>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Bool}>(x->entries.empty());}",
-}
-
-extern fn __bool__<K>(x: Set<K>) -> Bool {
-    effects: "read_fresh",
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Set<K>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Bool}>(!x->entries.empty());}",
-}
-
-extern fn __not__<K>(x: Set<K>) -> Bool {
-    effects: "read_fresh",
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Set<K>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Bool}>(x->entries.empty());}",
-}
-
-/// 集合のすべての要素を削除します。
-extern fn clear<K>(x: Set<K>) -> Unit {
-    code: "void @{fn}(Obj<@{Set<K>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);if(!x->entries.empty()){x->entries.clear();++x->version;}}",
-}
-
-/// 指定のキーが集合に存在するか調べます。
-extern fn contains<K>(x: Set<K>, key: K) -> Bool {
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Set<K>}> x,Obj<@{K}> key,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Bool}>(x->entries.find(key)!=x->entries.end());}",
-}
-
-/// 集合から指定のキーを削除し、削除できたか返します。
-extern fn erase<K>(x: Set<K>, key: K) -> Bool {
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Set<K>}> x,Obj<@{K}> key,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto count=x->entries.erase(key);if(count)++x->version;return make_obj<@{Bool}>(count!=0);}",
-}
-
-/// 辞書の既定値を構築します。配列は空配列を作り、それ以外は値型の引数なしコンストラクタを呼びます。
-extern fn hash_default_value<V>() -> V {
-    return_abi: "object",
-    code: "Obj<@{V}> @{fn}([[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);@{if_type V matches Vec<E> with E}return @{boxed_call __vec_new__()->V}(loc);@{else}return @{boxed_call V()->V}(loc);@{end}}",
-}
-
-/// キーに対応する共有値を `Some` に包んで返します。キーがなければ `None` です。
-extern fn get<K, V>(x: Dict<K, V>, key: K) -> Option<V> {
-    code: "Obj<@{Option<V>}> @{fn}(Obj<@{Dict<K,V>}> x,Obj<@{K}> key,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto it=x->entries.find(key);if(it==x->entries.end())return rusk_enum_make<@{Option<V>},1>();auto value=it->second;return rusk_enum_make<@{Option<V>},0>(value);}",
-}
-
-/// 格納されているキーのコピーを `Some` に包んで返します。キーがなければ `None` です。
-extern fn get<K>(x: Set<K>, key: K) -> Option<K> {
-    code: "Obj<@{Option<K>}> @{fn}(Obj<@{Set<K>}> x,Obj<@{K}> key,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto it=x->entries.find(key);if(it==x->entries.end())return rusk_enum_make<@{Option<K>},1>();auto value=@{boxed_call __copy__(K)->K}(*it,loc);return rusk_enum_make<@{Option<K>},0>(value);}",
-}
-
-/// キーをコピーして集合に追加し、新規に追加したか返します。
-extern fn insert<K>(x: Set<K>, key: K) -> Bool {
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Set<K>}> x,Obj<@{K}> key,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);if(x->entries.find(key)!=x->entries.end())return make_obj<@{Bool}>(false);auto copied=@{boxed_call __copy__(K)->K}(key,loc);auto inserted=x->entries.insert(copied);if(inserted.second)++x->version;return make_obj<@{Bool}>(inserted.second);}",
-}
-
-/// キーに対応する値を設定します。新規キーはコピーし、値は共有します。
-extern fn set<K, V>(x: Dict<K, V>, key: K, value: V) -> Unit {
-    code: "void @{fn}(Obj<@{Dict<K,V>}> x,Obj<@{K}> key,Obj<@{V}> value,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto it=x->entries.find(key);if(it!=x->entries.end()){auto displaced=std::move(it->second);it->second=value;displaced.reset();}else{auto copied=@{boxed_call __copy__(K)->K}(key,loc);auto inserted=x->entries.emplace(copied,value);if(inserted.second)++x->version;else{auto displaced=std::move(inserted.first->second);inserted.first->second=value;displaced.reset();}}}",
-}
-
-extern fn __setitem__<K, V>(x: Dict<K, V>, key: K, value: V) -> V {
-    return_abi: "object",
-    code: "Obj<@{V}> @{fn}(Obj<@{Dict<K,V>}> x,Obj<@{K}> key,Obj<@{V}> value,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto it=x->entries.find(key);if(it!=x->entries.end()){auto displaced=std::move(it->second);it->second=value;displaced.reset();}else{auto copied=@{boxed_call __copy__(K)->K}(key,loc);auto inserted=x->entries.emplace(copied,value);if(inserted.second)++x->version;else{auto displaced=std::move(inserted.first->second);inserted.first->second=value;displaced.reset();}}return value;}",
-}
-
-extern fn __getitem__<K, V>(x: Dict<K, V>, key: K) -> V {
-    return_abi: "object",
-    code: "Obj<@{V}> @{fn}(Obj<@{Dict<K,V>}> x,Obj<@{K}> key,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto it=x->entries.find(key);if(it!=x->entries.end())return it->second;auto copied=@{boxed_call __copy__(K)->K}(key,loc);auto value=@{boxed_call hash_default_value()->V}(loc);auto result=x->entries.emplace(copied,value);if(result.second)++x->version;return result.first->second;}",
-}
-
-/// 辞書のキーをコピーして配列に格納します。
-extern fn keys<K, V>(x: Dict<K, V>) -> Vec<K> {
-    code: "Obj<@{Vec<K>}> @{fn}(Obj<@{Dict<K,V>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto result=make_obj<@{Vec<K>}>(@{Vec<K>}{});result->reserve(x->entries.size());const auto version=x->version;const auto size=x->entries.size();auto position=x->entries.begin();while(true){if(x->version!=version||x->entries.size()!=size)fail(loc,\"container changed during key export\");if(position==x->entries.end())break;{auto original=position->first;auto copied=@{boxed_call __copy__(K)->K}(original,loc);result->push_back(copied);}if(x->version!=version||x->entries.size()!=size)fail(loc,\"container changed during key export\");++position;}return result;}",
-}
-
-/// 辞書の値を共有する配列を返します。
-extern fn values<K, V>(x: Dict<K, V>) -> Vec<V> {
-    code: "Obj<@{Vec<V>}> @{fn}(Obj<@{Dict<K,V>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto result=make_obj<@{Vec<V>}>(@{Vec<V>}{});result->reserve(x->entries.size());for(const auto& entry:x->entries)result->push_back(entry.second);return result;}",
-}
-
-/// 集合のキーをコピーして配列に格納します。
-extern fn keys<K>(x: Set<K>) -> Vec<K> {
-    code: "Obj<@{Vec<K>}> @{fn}(Obj<@{Set<K>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto result=make_obj<@{Vec<K>}>(@{Vec<K>}{});result->reserve(x->entries.size());const auto version=x->version;const auto size=x->entries.size();auto position=x->entries.begin();while(true){if(x->version!=version||x->entries.size()!=size)fail(loc,\"container changed during key export\");if(position==x->entries.end())break;{auto original=*position;auto copied=@{boxed_call __copy__(K)->K}(original,loc);result->push_back(copied);}if(x->version!=version||x->entries.size()!=size)fail(loc,\"container changed during key export\");++position;}return result;}",
-}
-
-/// 集合の要素をコピーして配列に格納します。
-extern fn values<K>(x: Set<K>) -> Vec<K> {
-    code: "Obj<@{Vec<K>}> @{fn}(Obj<@{Set<K>}> x,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);auto result=make_obj<@{Vec<K>}>(@{Vec<K>}{});result->reserve(x->entries.size());const auto version=x->version;const auto size=x->entries.size();auto position=x->entries.begin();while(true){if(x->version!=version||x->entries.size()!=size)fail(loc,\"container changed during key export\");if(position==x->entries.end())break;{auto original=*position;auto copied=@{boxed_call __copy__(K)->K}(original,loc);result->push_back(copied);}if(x->version!=version||x->entries.size()!=size)fail(loc,\"container changed during key export\");++position;}return result;}",
-}
-
-// Iterator state and operations use the same generic extern path as Vec.
-/// 辞書を走査する状態です。各要素はキーのコピーと値の共有からなるタプルです。
-extern type<K, V> Iter<Dict<K, V>> {
-    cpp_name: "RuskHashIterator<{Dict<K,V>}>",
-    representation: "iterator<Tuple<K,V>>",
-    retains: "owner:Dict<K,V>",
-}
-
-extern fn __iter__<K, V>(owner: Dict<K, V>) -> Iter<Dict<K, V>> {
-    effects: "read_fresh",
-    aliases: "return.owner=0",
-    code: "Obj<@{Iter<Dict<K,V>>}> @{fn}(Obj<@{Dict<K,V>}> owner,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Iter<Dict<K,V>>}>(@{Iter<Dict<K,V>>}(owner));}",
-}
-
-extern fn __iter__<K, V>(it: Iter<Dict<K, V>>) -> Iter<Dict<K, V>> {
-    effects: "read_fresh",
-    aliases: "return=0",
-    code: "Obj<@{Iter<Dict<K,V>>}> @{fn}(Obj<@{Iter<Dict<K,V>>}> it,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return it;}",
-}
-
-extern fn __iter_has_next__<K, V>(it: Iter<Dict<K, V>>) -> Bool {
-    depends: "__runtime_lazy_iterators__",
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Iter<Dict<K,V>>}> it,Loc loc){RuskHashLocation location_tracker(loc);if(it->finished)return make_obj<@{Bool}>(false);rusk_guard_iter(it,loc);if(it->position==it->end){it->finished=true;return make_obj<@{Bool}>(false);}return make_obj<@{Bool}>(true);}",
-}
-
-extern fn __iter_next__<K, V>(it: Iter<Dict<K, V>>) -> Tuple<K, V> {
-    depends: "__runtime_lazy_iterators__",
-    return_abi: "object",
-    code: "Obj<@{Tuple<K,V>}> @{fn}(Obj<@{Iter<Dict<K,V>>}> it,Loc loc){RuskHashLocation location_tracker(loc);if(!*@{boxed_call __iter_has_next__(Iter<Dict<K,V>>)->Bool}(it,loc))fail(loc,\"iterator exhausted\");RuskHashAdvanceGuard advancing(it->advancing,loc);auto original_key=it->position->first;auto key=@{boxed_call __copy__(K)->K}(original_key,loc);rusk_guard_iter(it,loc);auto value=it->position->second;++it->position;return make_obj<@{Tuple<K,V>}>(@{Tuple<K,V>}{key,value});}",
-}
-
-/// 現在の走査位置をコピーし、辞書を共有する別の走査状態を返します。
-extern fn __copy__<K, V>(it: Iter<Dict<K, V>>) -> Iter<Dict<K, V>> {
-    depends: "__runtime_lazy_iterators__",
-    effects: "checked_read_fresh",
-    aliases: "return.owner=0.owner",
-    lower_owned: "([&](){RuskHashLocation location_tracker($loc);rusk_guard_iter($0,$loc);auto result=make_obj<@{Iter<Dict<K,V>>}>(@{Iter<Dict<K,V>>}($0->owner));if($0->finished)result->finished=true;else result->position=$0->position;return result;}())",
-    code: "Obj<@{Iter<Dict<K,V>>}> @{fn}(Obj<@{Iter<Dict<K,V>>}> it,Loc loc){RuskHashLocation location_tracker(loc);rusk_guard_iter(it,loc);auto result=make_obj<@{Iter<Dict<K,V>>}>(@{Iter<Dict<K,V>>}(it->owner));if(it->finished)result->finished=true;else result->position=it->position;return result;}",
-}
-
-/// 集合を走査する状態です。走査で得る各キーはコピーです。
-extern type<K> Iter<Set<K>> {
-    cpp_name: "RuskHashIterator<{Set<K>}>",
-    representation: "iterator<K>",
-    retains: "owner:Set<K>",
-}
-
-extern fn __iter__<K>(owner: Set<K>) -> Iter<Set<K>> {
-    effects: "read_fresh",
-    aliases: "return.owner=0",
-    code: "Obj<@{Iter<Set<K>>}> @{fn}(Obj<@{Set<K>}> owner,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return make_obj<@{Iter<Set<K>>}>(@{Iter<Set<K>>}(owner));}",
-}
-
-extern fn __iter__<K>(it: Iter<Set<K>>) -> Iter<Set<K>> {
-    effects: "read_fresh",
-    aliases: "return=0",
-    code: "Obj<@{Iter<Set<K>>}> @{fn}(Obj<@{Iter<Set<K>>}> it,[[maybe_unused]] Loc loc){RuskHashLocation location_tracker(loc);return it;}",
-}
-
-extern fn __iter_has_next__<K>(it: Iter<Set<K>>) -> Bool {
-    depends: "__runtime_lazy_iterators__",
-    code: "Obj<@{Bool}> @{fn}(Obj<@{Iter<Set<K>>}> it,Loc loc){RuskHashLocation location_tracker(loc);if(it->finished)return make_obj<@{Bool}>(false);rusk_guard_iter(it,loc);if(it->position==it->end){it->finished=true;return make_obj<@{Bool}>(false);}return make_obj<@{Bool}>(true);}",
-}
-
-extern fn __iter_next__<K>(it: Iter<Set<K>>) -> K {
-    depends: "__runtime_lazy_iterators__",
-    return_abi: "object",
-    code: "Obj<@{K}> @{fn}(Obj<@{Iter<Set<K>>}> it,Loc loc){RuskHashLocation location_tracker(loc);if(!*@{boxed_call __iter_has_next__(Iter<Set<K>>)->Bool}(it,loc))fail(loc,\"iterator exhausted\");RuskHashAdvanceGuard advancing(it->advancing,loc);auto original=*it->position;auto value=@{boxed_call __copy__(K)->K}(original,loc);rusk_guard_iter(it,loc);++it->position;return value;}",
-}
-
-/// 現在の走査位置をコピーし、集合を共有する別の走査状態を返します。
-extern fn __copy__<K>(it: Iter<Set<K>>) -> Iter<Set<K>> {
-    depends: "__runtime_lazy_iterators__",
-    effects: "checked_read_fresh",
-    aliases: "return.owner=0.owner",
-    lower_owned: "([&](){RuskHashLocation location_tracker($loc);rusk_guard_iter($0,$loc);auto result=make_obj<@{Iter<Set<K>>}>(@{Iter<Set<K>>}($0->owner));if($0->finished)result->finished=true;else result->position=$0->position;return result;}())",
-    code: "Obj<@{Iter<Set<K>>}> @{fn}(Obj<@{Iter<Set<K>>}> it,Loc loc){RuskHashLocation location_tracker(loc);rusk_guard_iter(it,loc);auto result=make_obj<@{Iter<Set<K>>}>(@{Iter<Set<K>>}(it->owner));if(it->finished)result->finished=true;else result->position=it->position;return result;}",
-}
-
-/// 各キーと値をそれぞれの `copy` でコピーし、新しい辞書を作ります。
-extern fn __copy__<K, V>(x: Dict<K, V>) -> Dict<K, V> {
-    effects: "checked_read_fresh",
-    lower_owned: "([&](){RuskHashLocation location_tracker($loc);auto x=$0;[[maybe_unused]]auto key_hash=@{value_call __hash_key__<K>(K)->Int};[[maybe_unused]]auto key_equal=@{value_call __equal_key__<K>(K,K)->Bool};const auto version=x->version;const auto size=x->entries.size();auto guard=[&](){if(x->version!=version||x->entries.size()!=size)fail($loc,\"container changed during copy\");};auto result=make_obj<@{Dict<K,V>}>(@{Dict<K,V>}{});auto position=x->entries.begin();while(true){guard();if(position==x->entries.end())break;{auto original_key=position->first;auto key=@{boxed_call __copy__(K)->K}(original_key,$loc);guard();auto original_value=position->second;auto item=@{boxed_call __copy__(V)->V}(original_value,$loc);guard();result->entries.emplace(key,item);}guard();++position;}return result;}())",
-    lower_rooted: "([&](){RuskHashLocation location_tracker($loc);auto x=$0;[[maybe_unused]]auto key_hash=@{value_call __hash_key__<K>(K)->Int};[[maybe_unused]]auto key_equal=@{value_call __equal_key__<K>(K,K)->Bool};const auto version=x->version;const auto size=x->entries.size();auto guard=[&](){if(x->version!=version||x->entries.size()!=size)fail($loc,\"container changed during copy\");};auto result=make_obj<@{Dict<K,V>}>(@{Dict<K,V>}{});auto position=x->entries.begin();while(true){guard();if(position==x->entries.end())break;{auto original_key=position->first;auto key=@{boxed_call __copy__(K)->K}(original_key,$loc);guard();auto original_value=position->second;auto item=@{boxed_call __copy__(V)->V}(original_value,$loc);guard();result->entries.emplace(key,item);}guard();++position;}return result;}())",
-    code: "Obj<@{Dict<K,V>}> @{fn}(Obj<@{Dict<K,V>}> x,Loc loc){RuskHashLocation location_tracker(loc);[[maybe_unused]]auto key_hash=@{value_call __hash_key__<K>(K)->Int};[[maybe_unused]]auto key_equal=@{value_call __equal_key__<K>(K,K)->Bool};const auto version=x->version;const auto size=x->entries.size();auto guard=[&](){if(x->version!=version||x->entries.size()!=size)fail(loc,\"container changed during copy\");};auto result=make_obj<@{Dict<K,V>}>(@{Dict<K,V>}{});auto position=x->entries.begin();while(true){guard();if(position==x->entries.end())break;{auto original_key=position->first;auto key=@{boxed_call __copy__(K)->K}(original_key,loc);guard();auto original_value=position->second;auto item=@{boxed_call __copy__(V)->V}(original_value,loc);guard();result->entries.emplace(key,item);}guard();++position;}return result;}",
-}
-
-extern fn __assign__<K, V>(target: Dict<K, V>, source: Dict<K, V>) -> Unit {
-    code: "void @{fn}(Obj<@{Dict<K,V>}> target,Obj<@{Dict<K,V>}> source,Loc loc){RuskHashLocation location_tracker(loc);auto snapshot=@{rooted_call __copy__(Dict<K,V>)->Dict<K,V>}(source,loc);if(snapshot.use_count()>1)snapshot=make_obj<@{Dict<K,V>}>(*snapshot);target->entries.swap(snapshot->entries);++target->version;const auto version=target->version;const auto size=target->entries.size();auto guard=[&](){if(target->version!=version||target->entries.size()!=size)fail(loc,\"container changed during assignment\");};snapshot->entries.clear();guard();snapshot.reset();guard();}",
-}
-
-/// 各キーを `copy` でコピーし、新しい集合を作ります。
-extern fn __copy__<K>(x: Set<K>) -> Set<K> {
-    effects: "checked_read_fresh",
-    lower_owned: "([&](){RuskHashLocation location_tracker($loc);auto x=$0;[[maybe_unused]]auto key_hash=@{value_call __hash_key__<K>(K)->Int};[[maybe_unused]]auto key_equal=@{value_call __equal_key__<K>(K,K)->Bool};const auto version=x->version;const auto size=x->entries.size();auto guard=[&](){if(x->version!=version||x->entries.size()!=size)fail($loc,\"container changed during copy\");};auto result=make_obj<@{Set<K>}>(@{Set<K>}{});auto position=x->entries.begin();while(true){guard();if(position==x->entries.end())break;{auto original=*position;auto key=@{boxed_call __copy__(K)->K}(original,$loc);guard();result->entries.insert(key);}guard();++position;}return result;}())",
-    lower_rooted: "([&](){RuskHashLocation location_tracker($loc);auto x=$0;[[maybe_unused]]auto key_hash=@{value_call __hash_key__<K>(K)->Int};[[maybe_unused]]auto key_equal=@{value_call __equal_key__<K>(K,K)->Bool};const auto version=x->version;const auto size=x->entries.size();auto guard=[&](){if(x->version!=version||x->entries.size()!=size)fail($loc,\"container changed during copy\");};auto result=make_obj<@{Set<K>}>(@{Set<K>}{});auto position=x->entries.begin();while(true){guard();if(position==x->entries.end())break;{auto original=*position;auto key=@{boxed_call __copy__(K)->K}(original,$loc);guard();result->entries.insert(key);}guard();++position;}return result;}())",
-    code: "Obj<@{Set<K>}> @{fn}(Obj<@{Set<K>}> x,Loc loc){RuskHashLocation location_tracker(loc);[[maybe_unused]]auto key_hash=@{value_call __hash_key__<K>(K)->Int};[[maybe_unused]]auto key_equal=@{value_call __equal_key__<K>(K,K)->Bool};const auto version=x->version;const auto size=x->entries.size();auto guard=[&](){if(x->version!=version||x->entries.size()!=size)fail(loc,\"container changed during copy\");};auto result=make_obj<@{Set<K>}>(@{Set<K>}{});auto position=x->entries.begin();while(true){guard();if(position==x->entries.end())break;{auto original=*position;auto key=@{boxed_call __copy__(K)->K}(original,loc);guard();result->entries.insert(key);}guard();++position;}return result;}",
-}
-
-extern fn __assign__<K>(target: Set<K>, source: Set<K>) -> Unit {
-    code: "void @{fn}(Obj<@{Set<K>}> target,Obj<@{Set<K>}> source,Loc loc){RuskHashLocation location_tracker(loc);auto snapshot=@{rooted_call __copy__(Set<K>)->Set<K>}(source,loc);if(snapshot.use_count()>1)snapshot=make_obj<@{Set<K>}>(*snapshot);target->entries.swap(snapshot->entries);++target->version;const auto version=target->version;const auto size=target->entries.size();auto guard=[&](){if(target->version!=version||target->entries.size()!=size)fail(loc,\"container changed during assignment\");};snapshot->entries.clear();guard();snapshot.reset();guard();}",
+fn __iter_next__<T>(ref it: HashIter<T>) -> T {
+    __require__(it.__iter_has_next__(), "iterator exhausted");
+    let i = it.pos;
+    it.pos += 1;
+    return it.items[i];
 }

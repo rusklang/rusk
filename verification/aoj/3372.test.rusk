@@ -4,32 +4,32 @@ in n: Int;
 in tree(n): Tree;
 in weights(n): Vec<Int>;
 in removed(n - 1): Vec<Int>;
-let rooted := RootedTree(tree, 0);
-let weighted := Graph(n);
+let rooted = RootedTree(tree, 0);
+let weighted = Graph(n);
 for u in 0 .. n {
     for v in rooted.children(u) {
         weighted.add_edge(u, v, weights[v]);
     }
 }
-let queries := Lca(Tree(weighted), 0);
+let queries = Lca(Tree(weighted), 0);
 
-let deleted := [false; n];
+let deleted = [false; n];
 for vertex in removed {
     deleted[vertex - 1] = true;
 }
-let start := 0;
+let start = 0;
 while deleted[start] {
     start += 1;
 }
 let u = start;
 let v = start;
-let length := Int128(weights[start]);
-let results := [copy(length)];
+let length = Int128(weights[start]);
+let results = [length];
 removed.reverse_range(0, removed.len());
 for item in removed {
-    let vertex := item - 1;
-    let from_u := queries.distance(u, vertex) + Int128(weights[queries.lca(u, vertex)]);
-    let from_v := queries.distance(v, vertex) + Int128(weights[queries.lca(v, vertex)]);
+    let vertex = item - 1;
+    let from_u = queries.distance(u, vertex) + Int128(weights[queries.lca(u, vertex)]);
+    let from_v = queries.distance(v, vertex) + Int128(weights[queries.lca(v, vertex)]);
     if from_u >= from_v && from_u > length {
         v = vertex;
         length = from_u;
@@ -37,7 +37,7 @@ for item in removed {
         u = vertex;
         length = from_v;
     }
-    results.push_back(copy(length));
+    results.push_back(length);
 }
 results.reverse_range(0, results.len());
 for result in results {

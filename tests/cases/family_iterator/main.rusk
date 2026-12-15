@@ -1,0 +1,10 @@
+let n = 0;
+let it = (0 .. 4).enumerate(1).map((x: (Int, Int)) => x[0] + x[1] + n);
+let detached = it;
+n = 7;
+wt it.to_vec(), n;
+wt detached.to_vec(), n;
+let a = [1, 2, 3];
+let f = a.filter((x: Int) => x > 1);
+let c = () => f.to_vec();
+wt c(), f.to_vec();

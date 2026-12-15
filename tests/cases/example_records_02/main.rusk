@@ -1,0 +1,12 @@
+struct Point {
+    x: Int;
+    y: Int;
+}
+fn Point(x: Int, y: Int) -> Point {
+    return Point {
+        x: x,
+        y: y
+    };
+}
+let p = Point(1, 2);
+wt p.x, p.y; // 1 2

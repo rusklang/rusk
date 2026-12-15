@@ -1,0 +1,13 @@
+struct Cell { value: Int; }
+fn counted(ref count:Int,cell:Cell)->Cell { count+=1; return cell; }
+let count=0; let a=Cell { value:1 }; let old=a;
+let target = counted(count,a);
+target.value = (a=Cell { value:2 }).value;
+old = target;
+wt count,old.value,a.value;
+old.value = (old.value = 3);
+wt old.value;
+let state=0;
+struct Pair { first:Int; second:Int; }
+let pair=Pair { second:(state+=1), first:copy(state) };
+state=9; wt pair.first,pair.second,state;

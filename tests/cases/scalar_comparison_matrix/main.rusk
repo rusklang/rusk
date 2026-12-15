@@ -1,0 +1,28 @@
+fn check<T>(a: T, b: T) {
+    let x = copy(a);
+    assert(x == a && !(x != a));
+    assert(x <= a && x >= a && !(x < a) && !(x > a));
+    assert(x != b && !(x == b));
+    assert(x < b && x <= b && !(x > b) && !(x >= b));
+    assert(b > x && b >= x && !(b < x) && !(b <= x));
+    assert((x <=> b) == Ordering::Less);
+    assert((b <=> x) == Ordering::Greater);
+    assert((a <=> x) == Ordering::Equal);
+    x = b;
+    assert(x == b && x != a);
+}
+in low, high: Int128;
+check(-9223372036854775808, 9223372036854775807);
+check(low, high);
+check(false, true);
+check('A', 'a');
+check("a", "aa");
+check("", "a");
+check(Ordering::Less, Ordering::Equal);
+check(Ordering::Equal, Ordering::Greater);
+check([1, 2], [1, 2, 3]);
+check([2, 0], [2, 1]);
+check((1, "a"), (1, "b"));
+let unit = {};
+unit = copy(unit);
+wt low, high, true, 'x', "done";

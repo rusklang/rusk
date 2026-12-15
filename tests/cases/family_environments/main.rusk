@@ -1,0 +1,32 @@
+struct Item {
+    value: Int;
+}
+fn item_value(item: Item, offset: Int) -> Int {
+    return item.value + offset;
+}
+fn read_value<T>(item: T, offset: Int) -> Int {
+    return item_value(item, offset);
+}
+fn combine<T>(ref count: Int, item: T, offset: Int) -> Int {
+    count += 1;
+    return count + read_value(item, offset);
+}
+let combined = combine;
+let count = 0;
+let independent = count;
+{
+    let offset = 10;
+    let item = Item {
+        value: 1
+    };
+    wt combined(count, item, offset), combined(independent, item, offset), combined(
+        count,
+        item,
+        offset
+    );
+    let results: Vec<Int> = [];
+    for x in [item] {
+        results.push_back(combined(count, x, offset));
+    }
+    wt results;
+}

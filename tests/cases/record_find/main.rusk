@@ -1,0 +1,9 @@
+struct Item { key: Int; calls: Int; }
+fn __eq__(a: Item, b: Item) -> Bool { wr "x"; return a.key == b.key; }
+let calls = 0;
+let a = [Item { key: 3, calls: calls }, Item { key: 7, calls: calls }, Item { key: 7, calls: calls }];
+wt find(a, Item { key: 7, calls: 0 }) ?? -1, calls;
+wt find::<Int>([4, 5], 5) ?? -1;
+let nested: Vec<Vec<Int>> = [[], [1]];
+wt nested.find([]) ?? -1;
+wt ["a", "b"].find("b") ?? -1, ['a', 'b'].find('x').is_none();

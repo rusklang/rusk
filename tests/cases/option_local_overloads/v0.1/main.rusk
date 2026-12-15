@@ -1,0 +1,15 @@
+{
+    fn Some(x:Int)->Int{return x;}
+    wt Some(1),Option::<Int>::Some(2)??0;
+}
+wt Some(7)??0;
+{
+    fn Some(x:Str)->Int{return x.len();}
+    fn Some<T>(x:T,unused:Int)->T{return x;}
+    fn None(x:Int)->Int{return x+1;}
+    fn Option(x:Int)->Int{return x+2;}
+    fn try_read(x:Int)->Int{return x+3;}
+    wt Some("abc"),Some(8,0),None(9),Option(10),try_read(11);
+    let values:=[1];let held:=Some(values,0);held[0]=4;wt values;
+}
+let absent:Option<Int>:=None;wt absent??12,None::<Int>()??13,Option::<Int>()??14;

@@ -1,0 +1,11 @@
+extern fn chain<S,I,T,R>(value:S)->R {
+    code:"@{return R} @{fn}(Obj<@{S}> value,Loc loc){auto extract=@{call extract(I)->T};auto length=@{call length_of(T)->R};auto pair=@{call package(S)->I}(value,loc);return length(extract(pair,loc),loc);}",
+}
+fn package(value:Int)->(Int,Str){return (value,"abc");}
+fn extract(value:(Int,Str))->Str{return value[1];}
+fn length_of(value:Str)->Int{return value.len();}
+extern fn typed_empty<S,T>(source:S,values:Vec<T>)->Int {
+    code:"Obj<@{Int}> @{fn}(Obj<@{S}>,Obj<@{Vec<T>}> values,Loc){auto requirement=@{call choose_element(S)->T};(void)requirement;return make_obj<@{Int}>(values->size());}",
+}
+fn choose_element(x:Int)->Str{return "unused";}
+wt chain(4),typed_empty(1,[]);

@@ -1,0 +1,16 @@
+fn choose<T>(value:T, flag:Bool)->T {
+    let result:T;
+    do {
+        type Item = T;
+        let held:Item := value;
+        if flag { result:=held; continue; }
+        result:=held;
+    } while { let held:T := result; false };
+    return result;
+}
+wt choose(1,true),choose(2,false);
+let x:Int;
+do { x:=3; break; } while false;
+let y:Int;
+do {} while { y:=4; break; };
+wt x,y;

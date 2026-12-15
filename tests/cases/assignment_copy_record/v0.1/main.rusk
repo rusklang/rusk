@@ -1,0 +1,4 @@
+extern type Leaf {cpp_name:"std::int64_t",}
+extern fn leaf()->Leaf {cpp_name:"assignment_leaf",code:"Obj<std::int64_t> assignment_leaf(Loc){return make_obj<std::int64_t>(1);}",}
+extern fn __copy__(x:Leaf)->Leaf {cpp_name:"assignment_copy",code:"Obj<std::int64_t> assignment_copy(Obj<std::int64_t>,Loc loc){fail(loc,\"copy rejected\");}",}
+struct Row{n:Leaf;}let a:=Row{n:leaf()};let b:=Row{n:leaf()};wt "before";a=b;

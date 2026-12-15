@@ -1,0 +1,12 @@
+fn record(ref order: Int, digit: Int) -> Int {
+    order *= 10;
+    order += digit;
+    return digit;
+}
+fn identity<T>(x: T) -> T { return x; }
+let order = 0;
+wt record(order, 2) ** record(order, 3) ** record(order, 1), order;
+let matrix: Vec<Vec<Int>> = [[4]];
+wt identity::<Vec<Vec<Int>>>(matrix)[0][0]>>1;
+wt (-2) ** 63, (-9223372036854775808) ** 1, (-1i128) ** 9223372036854775807;
+wt is_nan((-1.0) ** 0.5), (~ ~7), (~ ~7i128);

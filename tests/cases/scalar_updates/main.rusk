@@ -1,0 +1,18 @@
+fn __iadd__(ref a: Int, b: Int) { a = a + b + 10; }
+let x = 1;
+x += 2;
+wt x;
+let v = [5];
+v[0] += 3;
+wt v;
+struct Box { n: Int; }
+let item = Box { n: 8 };
+item.n += 4;
+wt item.n;
+fn __getitem__(box: Box, index: Int) -> Int { return box.n; }
+fn __setitem__(ref box: Box, index: Int, value: Int) -> Int { box.n = value; return value; }
+item[0] += 7;
+wt item.n;
+let f = 1.5;
+f += 2.5;
+wt Int(f);

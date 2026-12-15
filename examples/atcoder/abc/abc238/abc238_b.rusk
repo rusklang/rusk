@@ -3,14 +3,14 @@
 // 角度の累積とソート
 in n: Int;
 in rotations(n): Vec<Int>;
-let cuts := [0, 360];
-let angle := 0;
+let cuts = [0, 360];
+let angle = 0;
 for rotation in rotations {
     angle = (angle + rotation) % 360;
-    cuts.push_back(copy(angle));
+    cuts.push_back(angle);
 }
 cuts.sort();
-let answer := 0;
+let answer = 0;
 for i in 1 .. cuts.len() {
     answer = max(answer, cuts[i] - cuts[i - 1]);
 }

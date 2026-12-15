@@ -1,0 +1,14 @@
+fn choose(value: Int) -> Int {
+    return value;
+}
+struct Item {
+    value: Int;
+}
+fn choose(item: Item) -> Int {
+    return item.value;
+}
+let operation = choose;
+let item = Item {
+    value: 7
+};
+wt operation(item);

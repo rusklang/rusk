@@ -1,0 +1,6 @@
+fn choose<T,U>(a:T,b:U)->Int { return 9; }
+fn choose<T>(a:T,b:Int)->Str { return "chosen"; }
+extern fn via<A,B,R>(a:A,b:B)->R {
+    code:"@{return R} @{fn}(Obj<@{A}> a,Obj<@{B}> b,Loc loc){return @{call choose(A,B)->R}(a,b,loc);}",
+}
+wt via(1,2);

@@ -1,0 +1,2 @@
+include "alpha.rusk";
+fn answer() -> Int { return alpha(); }

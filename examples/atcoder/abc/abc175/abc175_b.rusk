@@ -4,7 +4,7 @@
 in n: Int;
 in lengths(n): Vec<Int>;
 lengths.sort();
-let answer := 0;
+let answer = 0;
 for i in 0 .. n {
     for j in (i + 1) .. n {
         for k in (j + 1) .. n {

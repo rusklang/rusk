@@ -1,0 +1,10 @@
+let empty:Vec<Int> = [];
+let rows:Vec<Vec<Int>> = [[];2];
+rows[0].push_back(1); wt empty.len(),rows[0],rows[1].len();
+let x=1; let original=[[x,x],[x]];
+let detached:Vec<Vec<Int>> = original;
+detached[0][0]=9; x=2;
+wt original,detached;
+let words = ["a","b"]; let other = words;
+other[0][0]='Z'; wt words,other;
+let flags:Vec<Bool> = []; flags.push_back(true); wt flags;

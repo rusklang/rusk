@@ -1,0 +1,27 @@
+fn values(calls: Int) -> Vec<Option<Int>> {
+    calls += 1;
+    return [Some(1), None, Some(2), Some(3)];
+}
+let calls := 0;
+let guards := 0;
+outer: for let Some(n) in values(calls) if {
+    guards += 1;
+    if n == 1 { continue outer; }
+    n > 2
+} {
+    wt n;
+} else {
+    wt calls, guards;
+}
+let items: Vec<Option<Int>> := [Some(4), None];
+fn update(items: Vec<Option<Int>>) -> Int {
+    outer: for let Some(n) in items {
+        n += 10;
+        loop { break outer; }
+    } else {
+        return 0;
+    }
+    return items[0]?!;
+}
+wt update(items);
+for let 9 in [1, 2] {} else { wt "skipped"; }

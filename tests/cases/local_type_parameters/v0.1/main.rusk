@@ -1,0 +1,11 @@
+fn run<T>(value:T)->T {
+    struct Holder{value:T;}
+    enum Choice{Some(Holder),Empty}
+    let chosen:=Choice::Some(Holder{value:value});
+    return match chosen{Choice::Some(held)=>held.value,Choice::Empty=>value,};
+}
+fn shadow<T>(unused:T)->Int {
+    struct T{value:Int;}
+    let held:T:=T{value:8};return held.value;
+}
+wt run(7),run("a"),shadow("unused");

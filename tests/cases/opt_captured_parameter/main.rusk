@@ -1,0 +1,36 @@
+struct Holder {
+    value: Int;
+}
+fn rebound(x: Int) -> Int {
+    let saved = x;
+    x = 7;
+    return saved + x;
+}
+fn split(x: Int) -> Int {
+    let alias = x;
+    alias = 8;
+    return x + alias;
+}
+fn stored(x: Int) -> Int {
+    let holder = Holder {
+        value: x
+    };
+    return holder.value + 1;
+}
+fn captured(x: Int) -> Int {
+    let getter = () => x + 1;
+    return getter();
+}
+let value = 2;
+wt rebound(value), split(value), stored(value), captured(value), value;
+fn change(ref x: Int) {
+    x += 1;
+}
+change(value);
+wt value;
+fn identity(x: Int) -> Int {
+    return x;
+}
+let held = identity(value);
+value = 8;
+wt held;

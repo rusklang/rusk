@@ -1,0 +1,14 @@
+fn sum_op(a: Int, b: Int) -> Int {
+    return a + b;
+}
+fn add_mapping(action: Int, value: Int, length: Int) -> Int {
+    return value + action * length;
+}
+fn add_composition(newer: Int, older: Int) -> Int {
+    return newer + older;
+}
+let seg = LazySegTree([1, 2, 3, 4], 0, 0, sum_op, add_mapping, add_composition);
+seg.apply_range(1, 4, 5);
+wt seg.prod(0, 4); // 25
+seg.set(2, 0);
+wt seg.get(2), seg.prod(0, 4); // 0 17

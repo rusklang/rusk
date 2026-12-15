@@ -1,0 +1,18 @@
+fn view(value: Int) -> Int {
+    return value;
+}
+fn first(values: Vec<Int>) -> Int {
+    return values[0];
+}
+let original = 1;
+let a = view(original);
+original = 2;
+let detached = a;
+detached += 3;
+let values = [3, 4];
+let b = first(values);
+values[0] = 5;
+let explicit: Int = 7;
+wt a, detached, b, explicit + 1;
+explicit = 9;
+wt explicit;

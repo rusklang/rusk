@@ -4,7 +4,7 @@
 in n, k, q: Int;
 in positions(k), moves(q): Vec<Int>;
 for move in moves {
-    let index := move - 1;
+    let index = move - 1;
     if positions[index] == n {
         continue;
     }

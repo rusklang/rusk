@@ -1,44 +1,59 @@
-# Rusk
+# Rusk 0.2.0 を使う
 
-Ruskは競技プログラミング向けの言語です。ソースを単一のC++20ソースへ変換し、生成したC++をコンパイルして実行・提出します。このサイトはRuskの使い方、仕様、実装上の制限を説明します。
+Rusk 0.2.0 は競技プログラミング向けの言語処理系です。標準入力から整数列を読み、合計を出力する例を `main.rusk` に保存します。
 
 ```rusk
 in n: Int;
 in a(n): Vec<Int>;
-let best := 0;
-for x in a { best >?= x; }
-wt a.sum(), best;
+wt a.sum();
 ```
 
-入力が`4`と`3 1 4 2`なら、出力は`10 4`です。トップレベルに実行文を書き、`main`関数は定義しません。
+## インストールする
 
-## はじめる
+Rust stable でソースからビルドする場合はリポジトリのルートで `cargo install --path . --locked` を実行します。実行ファイルの生成には Clang、提出用 C++ のコンパイルには C++20 対応コンパイラを使います。
 
-1. [導入と実行](getting-started/index.md)で処理系を導入し、C++を生成する。
-2. [チュートリアル](getting-started/tutorial.md)で入力、配列、共有、関数、Optionを試す。
-3. [実行例の一覧](https://github.com/rusklang/rusk/blob/main/examples/README.md)から共有・配列走査・探索などのプログラムを選んで実行する。
-4. [言語リファレンス](reference/index.md)と[標準ライブラリ](library/index.md)で規則とAPIを調べる。
+Linux x86-64 用の配布アーカイブを利用する場合は、[Releases](https://github.com/rusklang/rusk/releases) から `rusk-0.2.0-x86_64-unknown-linux-gnu.tar.gz` とファイル名の末尾に `.sha256` が付いた検証用ファイルをダウンロードし、次の手順でインストールします。
 
-## Ruskの基本
+```sh
+(
+  set -eu
+  archive=rusk-0.2.0-x86_64-unknown-linux-gnu.tar.gz
+  sha256sum --check "$archive.sha256"
+  dest=$(mktemp -d)
+  tar -xzf "$archive" -C "$dest" rusk
+  install -Dm755 "$dest/rusk" "$HOME/.local/bin/rusk"
+  rm -f "$dest/rusk"
+  rmdir "$dest"
+)
+export PATH="$HOME/.local/bin:$PATH"
+rusk --version
+```
 
-`let b := a;`は同じオブジェクトを共有し、`let b = a;`はコピーします。宣言後の`a = value`は共有中の中身を更新し、`a := value`はその名前の共有先を変更します。整数にもこの規則が適用されます。
+`rusk 0.2.0` と表示されたら準備完了です。
 
-関数の引数・戻り値、配列・フィールドへの格納も共有を基本とします。必要な場所でコピーを明示し、`readonly`・`fixed`・`noescape`で変更や共有の持ち出しを制限できます。
+## 実行する
 
-## 目的から探す
+Clang が使える環境で次のコマンドを実行すると、合計の `10` が表示されます。
 
-| 目的 | ページ |
-|---|---|
-| 型と、コピー・比較・入出力の対応 | [型の一覧](reference/types.md) |
-| 演算子、優先順位、短絡と更新 | [演算子](reference/operators.md) |
-| 文法を厳密に調べる | [文法一覧](reference/grammar.md) |
-| 共有・コピー・更新・評価順 | [基本規則](reference/index.md)、[厳密な規則](reference/semantics.md) |
-| 型の定義、タプル、型引数、ファイル分割 | [構造体とinclude](reference/records.md) |
-| 関数とクロージャ | [関数](reference/functions.md)、[捕捉の詳細](reference/closures.md) |
-| 分岐、ループ、パターン | [制御構文](reference/control-flow.md)、[パターン](reference/patterns.md) |
-| 入力、出力、配列、辞書、データ構造 | [標準ライブラリ](library/index.md) |
-| 使える機能と制限 | [対応範囲](reference/status.md)、[エラー](reference/errors.md) |
-| これからの方向性 | [将来の方針と未決定事項](future.md) |
-| 処理系の実装・extern・テスト | [開発ガイド](development/index.md) |
+```sh
+rusk compile main.rusk -o main
+printf '4\n3 1 4 2\n' | ./main
+```
 
-現在の仕様と未実装の設計を分けて記載します。版ごとの経緯や測定時点の結果を調べる場合は[開発記録](development/history.md)を参照してください。
+`compile` は既定で最適化レベル `-O2` を使います。`rusk transpile main.rusk` で LLVM IR を確認できます。単一の C++20 ファイルを作る場合は `rusk transpile main.rusk --target cpp -o main.cpp` を使います。
+
+合計が表示されたら、[チュートリアル](tutorial.md) で配列の一部を集計し、更新にも対応してみましょう。
+
+## 関数を調べる
+
+[API リファレンス](library/api.md) では、関数名のほか、引数の型や説明文から標準ライブラリを検索できます。コマンドラインでは `rusk search sum` を使います。
+
+通常の引数は配列も含めてコピーされます。呼び出し元を更新する場合は関数の仮引数に `ref` を付けます。
+
+## 次に読む
+
+- [変数と演算](language.md) と [入出力](io.md) で基本的な書き方を確認できます。
+- [型とデータの構築](types.md)、[条件分岐と繰り返し](control-flow.md)、[関数とコピー](functions.md) には実行例があります。
+- [実践例](practice.md) で連結性、最短経路の復元、区間内の関数合成を試せます。
+- [コレクションとデータ構造](collections.md) と [アルゴリズム](algorithms.md) で問題に合う標準機能を探せます。
+- [コマンドライン](cli.md) で C++20 の提出用ファイルの作り方や整形方法を確認できます。

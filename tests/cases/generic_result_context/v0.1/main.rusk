@@ -1,0 +1,28 @@
+extern type<T> Cell { cpp_name: "std::shared_ptr<{T}>", }
+extern fn cell<T>(x:T)->Cell<T> {
+    code: "Obj<@{Cell<T>}> @{fn}(Obj<@{T}> x,Loc){return make_obj<@{Cell<T>}>(std::make_shared<@{T}>(*x));}",
+}
+extern fn get<T>(x:Cell<T>)->T {
+    code: "Obj<@{T}> @{fn}(Obj<@{Cell<T>}> x,Loc){return make_obj<@{T}>(**x);}",
+}
+extern fn put<T>(x:Cell<T>,v:T) {
+    code: "void @{fn}(Obj<@{Cell<T>}> x,Obj<@{T}> v,Loc){**x=*v;}",
+}
+
+extern fn empty<T>()->Cell<T> {
+    code: "Obj<@{Cell<T>}> @{fn}(Loc){return make_obj<@{Cell<T>}>(std::make_shared<@{T}>());}",
+}
+extern fn same<T>(x:T)->T { code: "Obj<@{T}> @{fn}(Obj<@{T}> x,Loc){return x;}", }
+extern fn empty_from<A,T>(x:A)->Cell<T> {
+    code: "Obj<@{Cell<T>}> @{fn}(Obj<@{A}>,Loc){return make_obj<@{Cell<T>}>(std::make_shared<@{T}>());}",
+}
+fn rusk_empty<T>()->Cell<T> { return empty(); }
+let a:Cell<Int>:=empty(); let b:Cell<Str>:=empty();
+put(a,7); put(b,"ok");
+let values:Vec<Int>:=same([]); values.push_back(get(a));
+let nested:Cell<Cell<Int>>:=cell(empty());
+let method:Cell<Int>:=3.empty_from();
+let method_values:Vec<Int>:=3.choose([]);
+let rusk:Cell<Int>:=rusk_empty();
+wt get(a),get(b),values,get(rusk),get(get(nested)),get(method),method_values.len();
+extern fn choose<A,T>(x:A,y:T)->T { code: "Obj<@{T}> @{fn}(Obj<@{A}>,Obj<@{T}> y,Loc){return y;}", }

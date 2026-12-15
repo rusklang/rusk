@@ -1,0 +1,39 @@
+struct Key {
+    value: Int;
+}
+fn __eq__(a: Key, b: Key) -> Bool {
+    return a.value == b.value;
+}
+fn compare(a: Vec<Key>, b: Vec<Key>) -> Bool {
+    return a == b;
+}
+wt compare(
+    [
+        Key {
+            value: 1
+        }
+    ],
+    [
+        Key {
+            value: 1
+        }
+    ]
+);
+
+struct Changed {
+    value: Int;
+}
+fn __eq__(a: Changed, b: Changed) -> Bool {
+    a.value = 2;
+    return a.value == b.value;
+}
+let values = [
+    Changed {
+        value: 1
+    }
+];
+wt values == [
+    Changed {
+        value: 2
+    }
+], values[0].value;

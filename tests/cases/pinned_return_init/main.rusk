@@ -1,0 +1,11 @@
+fn choose(flag: Bool) -> Int {
+    let x: Int;
+    if flag { return 1; } else { x=2; }
+    return x;
+}
+fn choose_other(flag: Bool) -> Int {
+    let x: Int;
+    if flag { x=3; } else { return 4; }
+    return x;
+}
+wt choose(true),choose(false),choose_other(true),choose_other(false);

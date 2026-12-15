@@ -1,0 +1,50 @@
+struct Token {
+    value: Int;
+}
+fn Token(x: Int) -> Token {
+    return Token {
+        value: x
+    };
+}
+fn value(x: Token) -> Int {
+    return x.value;
+}
+struct Acc {
+    token: Token;
+}
+let seed = Acc {
+    token: Token(5)
+};
+let result = scan(
+    [1, 2],
+    seed,
+    (a: Acc, x: Int) => {
+        a.token = Token(x);
+        a
+    }
+);
+wt value(seed.token), value(result[0].token), value(result[1].token), value(result[2].token);
+let initial = [0];
+let snapshots = scan(
+    [1, 2],
+    initial,
+    (a: Vec<Int>, x: Int) => {
+        a.push_back(x);
+        a
+    }
+);
+snapshots[1][0] = 9;
+wt initial, snapshots[0], snapshots[1], snapshots[2];
+let input = [[3], [4]];
+let collected = to_vec(input);
+collected[0][0] = 8;
+wt input[0][0], collected[1][0];
+let folded = fold(
+    [1, 2],
+    initial,
+    (a: Vec<Int>, x: Int) => {
+        a.push_back(x);
+        a
+    }
+);
+wt initial, folded;

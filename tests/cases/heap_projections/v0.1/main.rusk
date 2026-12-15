@@ -1,0 +1,11 @@
+struct Pair{left:Int;right:Int;}
+let pair:=Pair{left:0,right:0};let alias:=pair;
+let other:=Pair{left:0,right:0};
+readonly let source:=1;
+pair.left:=source;
+alias.right=2;other.left=3;other.right:=4;
+wt alias.left,alias.right,other.left,other.right;
+alias.left:=5;wt alias.left;
+struct Box{value:Int;}
+let b:=Box{value:0};readonly let view:=b;b.value=3;wt view.value;
+for i in 0..2{let a:=Box{value:0};let fresh:=Box{value:0};a.value:=source;fresh.value=i;wt fresh.value;}

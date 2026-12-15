@@ -1,0 +1,3 @@
+wt "before";
+let empty = None::<Unit>();
+empty.unwrap();

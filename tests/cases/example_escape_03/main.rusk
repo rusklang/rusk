@@ -1,0 +1,5 @@
+fn copied_first(values: Vec<Int>) -> Int {
+    return copy(values[0]);
+}
+
+wt copied_first([7]);

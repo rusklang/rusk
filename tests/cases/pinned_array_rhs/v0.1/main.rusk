@@ -1,0 +1,12 @@
+let a:Vec<Int> := [10,20,30];
+let i:=0;
+a[(i+=1)]+= (i+=1);
+wt a,i;
+a[0] = (a[0] := 99);
+wt a;
+let x:=1;
+let literal := [x, (x:=2)];
+wt literal;
+let b:Vec<Int> := [3];
+a[0] := (b[0] := 4);
+b[0]=5; wt a,b;

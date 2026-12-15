@@ -1,0 +1,10 @@
+fn clone(source: Dict<Int, Vec<Int>>) -> Dict<Int, Vec<Int>> {
+    return copy(source);
+}
+let d = Dict::<Int, Vec<Int>>();
+d.set(1, [4]);
+let independent = clone(d);
+let row = independent.get(1)?!;
+row[0] = 9;
+independent.set(1, row);
+wt d.get(1)?!, independent.get(1)?!;

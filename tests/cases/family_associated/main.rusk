@@ -1,0 +1,42 @@
+fn apply<T, F>(value: T, operation: F) -> Int {
+    return operation(value);
+}
+fn evaluate(value: Int) -> Int {
+    return value;
+}
+struct Item {
+    value: Int;
+    offset: Int;
+}
+fn evaluate(item: Item) -> Int {
+    return item.value + item.offset;
+}
+let operation = evaluate;
+{
+    let offset = 10;
+    wt operation(
+        Item {
+            value: 1,
+            offset: offset
+        }
+    ), apply(
+        Item {
+            value: 2,
+            offset: offset
+        },
+        operation
+    );
+    wt [
+        Item {
+            value: 3,
+            offset: offset
+        }
+    ].map(operation).to_vec();
+    offset = 20;
+    wt operation(
+        Item {
+            value: 1,
+            offset: offset
+        }
+    );
+}

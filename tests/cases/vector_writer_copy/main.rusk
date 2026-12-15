@@ -1,0 +1,17 @@
+struct Row {
+    value: Int;
+}
+fn __write__(row: Row) {
+    wr (row.value);
+    row.value += 1;
+}
+let rows = [
+    Row {
+        value: 1
+    },
+    Row {
+        value: 2
+    }
+];
+wt rows;
+wt rows;

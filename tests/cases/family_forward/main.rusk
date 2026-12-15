@@ -1,0 +1,8 @@
+{
+    before();
+    fn before() {
+        wt 7;
+    }
+    let operation = before;
+    operation();
+}

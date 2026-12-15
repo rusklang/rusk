@@ -1,0 +1,8 @@
+fn empty_size(a: Vec<Int>) -> Int { return a.len(); }
+fn set_first(ref a: Vec<Int>, value: Int) { a[0] = value; }
+let a: Vec<Int> = [];
+push_back(a, 1);
+set_first(a, 2);
+wt empty_size([]), a;
+a = [];
+wt len(a);

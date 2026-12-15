@@ -1,0 +1,4 @@
+let first = PersistentSegTree(["a", "b", "c"], "", (a: Str, b: Str) => a + b);
+let second = first.updated(1, "X");
+wt first.prod(0, 3), second.prod(0, 3); // abc aXc
+wt second.get(1); // X

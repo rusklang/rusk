@@ -1,0 +1,4 @@
+in i: Int;
+let a = [10, 20];
+a[i] = 30;
+wt a[i];

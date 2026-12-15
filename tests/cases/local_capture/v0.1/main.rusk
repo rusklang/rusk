@@ -1,0 +1,22 @@
+fn apply<F>(f: F, n: Int) -> Int { return f(n); }
+let op := {
+    let base := [3, 4];
+    fn sum(n: Int) -> Int {
+        if n == 0 { return base[0]; }
+        return base[1] + sum(n - 1);
+    }
+    sum
+};
+wt op(3), apply(op, 2);
+{
+    let offset := 2;
+    fn add(total: Int, value: Int) { total += offset + value; }
+    let total := 7;
+    add(total, 5);
+    wt total;
+}
+fn outer<T>(x: T) -> T {
+    fn identity(value: T) -> T { return value; }
+    return identity(x);
+}
+wt outer("ok"), outer(14);

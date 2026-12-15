@@ -1,0 +1,7 @@
+fn add_fields(a:Int,b:Int)->Int{return a+b;}
+{
+    struct Point{value:Int;}
+    fn __add__(a:Point,b:Point)->Point{return Point{value:add_fields(a.value,b.value)};}
+    let p:=Point{value:2};let q:=p+p;wt q.value;
+    let total:=[p,q].sum(Point{value:0});wt total.value;
+}

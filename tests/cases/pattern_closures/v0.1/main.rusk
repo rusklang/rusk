@@ -1,0 +1,9 @@
+enum Tag{A,B}
+let A:=9;let x:=7;
+let f:=(tag:Tag)=>match tag{A=>A,B=>x,};let detached=f;
+A=10;x=8;wt f(Tag::A),f(Tag::B),detached(Tag::A),detached(Tag::B);
+let text:="abc";let shadow:=text[0];
+let g:=(o:Option<Int>)=>if let Some(shadow)=o{shadow}else{0};
+shadow:='Q';text.push_back('!');wt g(Some(3)),text;
+let tag:=Tag::A;let nested:=()=>{()=>match tag{A=>A,B=>x,}};wt nested()();
+let branch:=(b:Bool)=>{if b{wt x;}return x;};wt branch(false);

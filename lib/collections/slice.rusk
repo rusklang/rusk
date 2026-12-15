@@ -1,228 +1,188 @@
-//! 所有元を保持する固定範囲の共有ビューです。構造変更後の使用は失敗します。
-/// 所有元・開始位置・長さを保持する共有ビューです。内部フィールドを直接変更しないでください。
+//! 所有元の値をコピーして半開区間を保持します。
+/// 所有元のコピーと、その中の連続した区間を保持します。
 struct Slice<S, T> {
-    /// 所有元への共有です。
+    /// 区間の元になった列のコピーです。
     owner: S;
-    /// 共有範囲の先頭です。
+    /// 元の列における先頭要素の位置です。
     start: Int;
-    /// 共有範囲の長さです。
+    /// 区間の要素数です。
     length: Int;
-    /// 作成時の構造変更カウンターです。
-    version: Int;
 }
-/// スライスの所有元の構造変更を検査します。
-fn __slice_validate__<S, T>(view: Slice<S, T>) {
-    assert(view.version == __sequence_version__(view.owner));
+/// 読み取り用のスライスです。
+struct ReadonlySlice<S, T> {
+    view: Slice<S, T>;
 }
-/// 現在の共有範囲の長さを返します。
+/// スライスの先頭から要素を取り出すイテレーターです。
+struct SliceIter<S, T> {
+    /// 走査するスライスです。
+    view: Slice<S, T>;
+    /// 次に読み取る要素の位置です。
+    index: Int;
+}
+
+fn make_slice<S, T>(owner: S, left: Int, right: Int) -> Slice<S, T> {
+    assert(0 <= left && left <= right && right <= owner.len());
+    return Slice::<S, T> {
+        owner: owner,
+        start: left,
+        length: right - left
+    };
+}
+/// 要素数を返します。
 fn len<S, T>(view: Slice<S, T>) -> Int {
-    __slice_validate__(view);
+    assert(0 <= view.start && view.start <= view.owner.len());
+    assert(0 <= view.length && view.length <= view.owner.len() - view.start);
     return view.length;
 }
-/// 現在の共有範囲が空か調べます。
+/// 要素数が 0 なら真を返します。
 fn is_empty<S, T>(view: Slice<S, T>) -> Bool {
     return view.len() == 0;
 }
-/// スライス内の添字を所有元の添字へ変換します。
-fn __slice_index__<S, T>(view: Slice<S, T>, position: Int) -> Int {
-    __slice_validate__(view);
-    let index = position;
-    if index < 0 {
-        index += view.length;
-    }
-    assert(0 <= index && index < view.length);
-    return view.start + index;
+fn slice_index<S, T>(view: Slice<S, T>, index: Int) -> Int {
+    let length = view.len();
+    let i = if index < 0 {
+        index + length
+    } else {
+        index
+    };
+    assert(0 <= i && i < length);
+    return view.start + i;
 }
-/// 範囲内の要素を取得します。整数配列の要素は独立した読み取り専用の値です。
-fn __getitem__<S, T>(view: Slice<S, T>, position: Int) -> T {
-    return view.owner[__slice_index__(view, position)];
+/// 指定した位置の要素を返します。
+fn get<S, T>(view: Slice<S, T>, index: Int) -> T {
+    return view.owner[slice_index(view, index)];
 }
-/// 範囲内の要素を取得します。
-fn get<S, T>(view: Slice<S, T>, position: Int) -> T {
-    return view[position];
+fn __getitem__<S, T>(view: Slice<S, T>, index: Int) -> T {
+    return view.get(index);
 }
-/// 範囲内の格納先を置き換えます。
-fn __setitem__<S, T>(view: Slice<S, T>, position: Int, value: T) -> T {
-    view.owner[__slice_index__(view, position)] := value;
+fn slice_store<T>(ref owner: Vec<T>, i: Int, value: T) {
+    owner[i] = value;
+}
+fn slice_store<T>(ref owner: Deque<T>, i: Int, value: T) {
+    owner.set(i, value);
+}
+fn slice_store<T, N: Int>(ref owner: Array<T, N>, i: Int, value: T) {
+    owner.set(i, value);
+}
+fn __setitem__<S, T>(ref view: Slice<S, T>, index: Int, value: T) -> T {
+    let i = slice_index(view, index);
+    slice_store(view.owner, i, value);
     return value;
 }
-/// 所有元全体をコピーして、同じ範囲を指す独立したスライスを返します。
-fn __copy__<S, T>(view: Slice<S, T>) -> Slice<S, T> {
-    __slice_validate__(view);
-    let owner = view.owner;
-    __slice_validate__(view);
-    return Slice::<S, T> {
-        owner: owner,
-        start: copy(view.start),
-        length: copy(view.length),
-        version: __sequence_version__(owner)
-    };
-}
-/// スライスの範囲内に、さらに共有ビューを作ります。
+/// 半開区間 [left, right) を表すスライスを作ります。
 fn slice<S, T>(view: Slice<S, T>, left: Int, right: Int) -> Slice<S, T> {
-    __slice_validate__(view);
-    assert(0 <= left && left <= right && right <= view.length);
-    return Slice::<S, T> {
-        owner: view.owner,
-        start: view.start + left,
-        length: right - left,
-        version: copy(view.version)
+    assert(0 <= left && left <= right && right <= view.len());
+    return make_slice::<S, T>(view.owner, view.start + left, view.start + right);
+}
+/// 対象の列を読み取り用のスライスに変換します。
+fn readonly_slice<S, T>(view: Slice<S, T>) -> ReadonlySlice<S, T> {
+    return ReadonlySlice::<S, T> {
+        view: view
     };
 }
-/// スライスを読み取り専用の共有経路として返します。
-fn readonly_slice<S, T>(view: Slice<S, T>) -> readonly Slice<S, T> {
-    __slice_validate__(view);
+/// 要素数を返します。
+fn len<S, T>(view: ReadonlySlice<S, T>) -> Int {
+    return view.view.len();
+}
+/// 要素数が 0 なら真を返します。
+fn is_empty<S, T>(view: ReadonlySlice<S, T>) -> Bool {
+    return view.view.is_empty();
+}
+/// 指定した位置の要素を返します。
+fn get<S, T>(view: ReadonlySlice<S, T>, index: Int) -> T {
+    return view.view.get(index);
+}
+fn __getitem__<S, T>(view: ReadonlySlice<S, T>, index: Int) -> T {
+    return view.get(index);
+}
+/// 半開区間 [left, right) を表すスライスを作ります。
+fn slice<S, T>(view: ReadonlySlice<S, T>, left: Int, right: Int) -> ReadonlySlice<S, T> {
+    return readonly_slice(slice(view.view, left, right));
+}
+/// 対象の列を読み取り用のスライスに変換します。
+fn readonly_slice<S, T>(view: ReadonlySlice<S, T>) -> ReadonlySlice<S, T> {
     return view;
 }
-/// スライスの現在位置を保持する走査状態です。
-struct SliceIter<S, T> {
-    /// 走査元の共有ビューです。
-    view: Slice<S, T>;
-    /// 次に取得する位置です。
-    index: Int;
+
+/// 走査順に要素をコピーした配列を返します。
+fn copy_to_vec<S, T>(view: Slice<S, T>) -> Vec<T> {
+    let result: Vec<T> = [];
+    let size = view.len();
+    for i in 0 .. size {
+        result.push_back(view.owner[view.start + i]);
+    }
+    return result;
 }
-/// 所有元を共有する走査状態を作ります。
+/// 走査順に要素をコピーした配列を返します。
+fn copy_to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T> {
+    return view.view.copy_to_vec();
+}
+/// 走査順に要素をコピーした配列を返します。
+fn to_vec<S, T>(view: Slice<S, T>) -> Vec<T> {
+    return view.copy_to_vec();
+}
+/// 走査順に要素をコピーした配列を返します。
+fn to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T> {
+    return view.copy_to_vec();
+}
+
 fn __iter__<S, T>(view: Slice<S, T>) -> SliceIter<S, T> {
-    __slice_validate__(view);
     return SliceIter::<S, T> {
         view: view,
         index: 0
     };
 }
-/// 現在の走査状態を共有します。
+fn __iter__<S, T>(view: ReadonlySlice<S, T>) -> SliceIter<S, T> {
+    return __iter__(view.view);
+}
 fn __iter__<S, T>(it: SliceIter<S, T>) -> SliceIter<S, T> {
     return it;
 }
-/// 次の要素が存在するか調べます。
 fn __iter_has_next__<S, T>(it: SliceIter<S, T>) -> Bool {
-    __slice_validate__(it.view);
-    return it.index < it.view.length;
+    return it.index < it.view.len();
 }
-/// 次の要素を返して位置を進めます。
-fn __iter_next__<S, T>(it: SliceIter<S, T>) -> T {
-    assert(__iter_has_next__(it));
-    let value := it.view[it.index];
+fn __iter_next__<S, T>(ref it: SliceIter<S, T>) -> T {
+    __require__(it.index < it.view.len(), "iterator exhausted");
+    let i = it.index;
     it.index += 1;
-    return value;
-}
-/// 所有元を共有し、走査位置だけ独立にコピーします。
-fn __copy__<S, T>(it: SliceIter<S, T>) -> SliceIter<S, T> {
-    __slice_validate__(it.view);
-    return SliceIter::<S, T> {
-        view: it.view,
-        index: copy(it.index)
-    };
+    return it.view[i];
 }
 
-/// 所有元の構造変更カウンターを取得します。
-extern fn __sequence_version__(a: IntArray) -> Int {
-    depends: "__runtime_extended_sequences__",
-    code: "Obj<std::int64_t> rusk_std_slice_1(Obj<RuskIntArray> a,[[maybe_unused]] Loc loc){return make_obj<std::int64_t>(static_cast<std::int64_t>(a->version));}",
-    cpp_name: "rusk_std_slice_1",
-    effects: "read_fresh",
-}
-
-/// 半開区間[left,right)の共有ビューを作ります。構造変更後の使用は失敗します。
-fn slice(owner: IntArray, left: Int, right: Int) -> Slice<IntArray, Int> {
-    assert(0 <= left && left <= right && right <= owner.len());
-    return Slice::<IntArray, Int> {
-        owner: owner,
-        start: left,
-        length: right - left,
-        version: __sequence_version__(owner)
-    };
-}
-
-/// 所有元全体の共有ビューを作ります。
-fn slice(owner: IntArray) -> Slice<IntArray, Int> {
-    return slice(owner, 0, owner.len());
-}
-
-/// 所有元全体を読み取り専用で共有するビューを作ります。
-fn readonly_slice(owner: IntArray) -> readonly Slice<IntArray, Int> {
-    return slice(owner);
-}
-
-/// 所有元の構造変更カウンターを取得します。
-extern fn __sequence_version__<T>(a: Deque<T>) -> Int {
-    code: "Obj<@{Int}> @{fn}(Obj<@{Deque<T>}> a,[[maybe_unused]] Loc loc){return make_obj<std::int64_t>(static_cast<std::int64_t>(a->version));}",
-    effects: "read_fresh",
-}
-
-/// 半開区間[left,right)の共有ビューを作ります。構造変更後の使用は失敗します。
-fn slice<T>(owner: Deque<T>, left: Int, right: Int) -> Slice<Deque<T>, T> {
-    assert(0 <= left && left <= right && right <= owner.len());
-    return Slice::<Deque<T>, T> {
-        owner: owner,
-        start: left,
-        length: right - left,
-        version: __sequence_version__(owner)
-    };
-}
-
-/// 所有元全体の共有ビューを作ります。
-fn slice<T>(owner: Deque<T>) -> Slice<Deque<T>, T> {
-    return slice(owner, 0, owner.len());
-}
-
-/// 所有元全体を読み取り専用で共有するビューを作ります。
-fn readonly_slice<T>(owner: Deque<T>) -> readonly Slice<Deque<T>, T> {
-    return slice(owner);
-}
-
-/// 所有元の構造変更カウンターを取得します。
-extern fn __sequence_version__<T, N: Int>(a: Array<T, N>) -> Int {
-    code: "Obj<@{Int}> @{fn}(Obj<@{Array<T,N>}> a,[[maybe_unused]] Loc loc){return make_obj<std::int64_t>(static_cast<std::int64_t>(a->version));}",
-    effects: "read_fresh",
-}
-
-/// 半開区間[left,right)の共有ビューを作ります。構造変更後の使用は失敗します。
-fn slice<T, N: Int>(owner: Array<T, N>, left: Int, right: Int) -> Slice<Array<T, N>, T> {
-    assert(0 <= left && left <= right && right <= owner.len());
-    return Slice::<Array<T, N>, T> {
-        owner: owner,
-        start: left,
-        length: right - left,
-        version: __sequence_version__(owner)
-    };
-}
-
-/// 所有元全体の共有ビューを作ります。
-fn slice<T, N: Int>(owner: Array<T, N>) -> Slice<Array<T, N>, T> {
-    return slice(owner, 0, owner.len());
-}
-
-/// 所有元全体を読み取り専用で共有するビューを作ります。
-fn readonly_slice<T, N: Int>(owner: Array<T, N>) -> readonly Slice<Array<T, N>, T> {
-    return slice(owner);
-}
-
-/// 半開区間[left,right)の共有ビューを作ります。構造変更後の使用は失敗します。
+/// 半開区間 [left, right) を表すスライスを作ります。
 fn slice<T>(owner: Vec<T>, left: Int, right: Int) -> Slice<Vec<T>, T> {
-    assert(0 <= left && left <= right && right <= owner.len());
-    return Slice::<Vec<T>, T> {
-        owner: owner,
-        start: left,
-        length: right - left,
-        version: __sequence_version__(owner)
-    };
+    return make_slice::<Vec<T>, T>(owner, left, right);
 }
-
-/// 所有元全体の共有ビューを作ります。
+/// 列全体を表すスライスを作ります。
 fn slice<T>(owner: Vec<T>) -> Slice<Vec<T>, T> {
     return slice(owner, 0, owner.len());
 }
-
-/// 所有元全体を読み取り専用で共有するビューを作ります。
-fn readonly_slice<T>(owner: Vec<T>) -> readonly Slice<Vec<T>, T> {
-    return slice(owner);
+/// 対象の列を読み取り用のスライスに変換します。
+fn readonly_slice<T>(owner: Vec<T>) -> ReadonlySlice<Vec<T>, T> {
+    return readonly_slice(slice(owner));
 }
-/// スライスの要素をコピーして、所有元から独立した配列へ変換します。
-fn copy_to_vec<S, T>(view: Slice<S, T>) -> Vec<T> {
-    let result: Vec<T> := [];
-    for i in 0 .. view.len() {
-        result.push_back(copy(view[i]));
-    }
-    __slice_validate__(view);
-    return result;
+
+/// 半開区間 [left, right) を表すスライスを作ります。
+fn slice<T>(owner: Deque<T>, left: Int, right: Int) -> Slice<Deque<T>, T> {
+    return make_slice::<Deque<T>, T>(owner, left, right);
+}
+/// 列全体を表すスライスを作ります。
+fn slice<T>(owner: Deque<T>) -> Slice<Deque<T>, T> {
+    return slice(owner, 0, owner.len());
+}
+/// 対象の列を読み取り用のスライスに変換します。
+fn readonly_slice<T>(owner: Deque<T>) -> ReadonlySlice<Deque<T>, T> {
+    return readonly_slice(slice(owner));
+}
+
+/// 半開区間 [left, right) を表すスライスを作ります。
+fn slice<T, N: Int>(owner: Array<T, N>, left: Int, right: Int) -> Slice<Array<T, N>, T> {
+    return make_slice::<Array<T, N>, T>(owner, left, right);
+}
+/// 列全体を表すスライスを作ります。
+fn slice<T, N: Int>(owner: Array<T, N>) -> Slice<Array<T, N>, T> {
+    return slice(owner, 0, owner.len());
+}
+/// 対象の列を読み取り用のスライスに変換します。
+fn readonly_slice<T, N: Int>(owner: Array<T, N>) -> ReadonlySlice<Array<T, N>, T> {
+    return readonly_slice(slice(owner));
 }

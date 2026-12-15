@@ -1,0 +1,17 @@
+let x:=1;
+let a:Vec<Int> := [x, 2];
+let held:=a[0];
+x=3; wt a;
+a[0]=4; wt x,held,a;
+let y:=10;
+(a[0]):=y;
+held=5; y=11;
+wt a,x,held;
+a[-1]+=1; wt a[-2],a[-1];
+let b:=a;
+push_back(b,x); x=6;
+wt len(a),a;
+let result: Int;
+result := (a[0] := y := 12);
+result=13;
+wt a,y;

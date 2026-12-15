@@ -1,0 +1,12 @@
+struct A {
+    value: Int;
+}
+fn combine(a: A, b: A) -> Int {
+    return a.value;
+}
+let a = {
+    A {
+        value: 7
+    }
+};
+wt combine(a, a);

@@ -1,0 +1,13 @@
+let factory = (start: Int) => {
+    fn next(ref count: Int) -> Int {
+        count += 1;
+        return count;
+    }
+    (next, start)
+};
+let (first, a) = factory(0);
+let (second, b) = factory(100);
+wt first(a), second(b), first(a);
+let detached = first;
+let saved = a;
+wt detached(saved), first(a);

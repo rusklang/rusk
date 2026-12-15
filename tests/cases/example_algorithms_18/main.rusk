@@ -1,0 +1,3 @@
+in n: Int, roads(n): Tree;
+let rooted = RootedTree(roads, 0);
+wt rooted.postorder();

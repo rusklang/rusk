@@ -1,0 +1,15 @@
+outer: loop {
+    let a=if false{break outer;}else{10};
+    let b=if true{20}else{continue outer;};
+    let c=Some(30)??{break outer;};
+    let flag=false&&{break outer;true};
+    wt a,b,c,flag;
+    wt 3<2<{break outer;9};
+    wt 1>2<{break outer;9}<10;
+    break outer;
+}
+let initialized:Int;
+outer: loop{let x=if true{(initialized=5)}else{break outer;};wt initialized,x;break;}
+let n=0;
+outer: while {n+=1;if n==3{break outer;}else {};true}{wt n;}
+outer: loop{let x=None::<Int>()??{break outer;};wt 99;}

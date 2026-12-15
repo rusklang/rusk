@@ -1,0 +1,13 @@
+fn view(x: Int) -> Int {
+    return x;
+}
+fn append<T>(ref xs: Vec<T>, x: T) {
+    xs.push_back(x);
+}
+let a = 1;
+let xs: Vec<Int> = [a, view(2)];
+append(xs, view(3));
+xs[0] = view(4);
+wt xs.len(), xs.pop_back();
+xs.clear();
+wt xs.len();

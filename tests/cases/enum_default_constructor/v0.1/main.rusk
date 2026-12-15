@@ -1,0 +1,8 @@
+enum Color { Red, Blue }
+fn Color() -> Color { wt "default"; return Color::Blue; }
+fn make<T>() -> T { return T(); }
+let value := make::<Color>();
+wt value == Color::Blue;
+let colors := Dict::<Int,Color>();
+wt colors[1] == Color::Blue;
+wt colors[1] == Color::Blue;

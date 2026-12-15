@@ -1,0 +1,14 @@
+fn same_type<T>(a: T, b: T) -> Int {
+    return a.value;
+}
+let factory = (value: Int) => {
+    struct Item {
+        value: Int;
+    }
+    Item {
+        value: value
+    }
+};
+let a = factory(1);
+let b = factory(2);
+wt same_type(a, b);

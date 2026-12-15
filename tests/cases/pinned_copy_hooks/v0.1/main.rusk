@@ -1,0 +1,24 @@
+struct Score { value:Int; }
+fn __copy__(x:Score)->Score{return Score{value:x.value+10};}
+let original:=Score{value:1};let detached=original;
+wt detached.value,copy(original).value;
+let repeated:=[original;2];let cloned= [original];
+wt repeated[0].value,repeated[1].value,cloned[0].value;
+let alias:=detached;detached=original;wt alias.value;
+{
+    struct Local { value:Int; }
+    let offset:=20;
+    fn __copy__(x:Local)->Local{return Local{value:x.value+offset};}
+    let first:=Local{value:2};let second=first;
+    let scalar=3;let xs=[1,2];
+    wt second.value,copy(first).value,scalar,xs;
+}
+struct Box<T>{value:T;}
+fn __copy__<T>(x:Box<T>)->Box<T>{return Box::<T>{value:x.value};}
+let number:=5;let box:=Box::<Int>{value:number};let shared=box;
+shared.value=7;wt number;
+shared=box;wt box.value,shared.value;
+enum Choice{Item(Int),Empty}
+fn __copy__(x:Choice)->Choice{return Choice::Item(99);}
+let choice=Choice::Empty;
+wt match choice{Item(x)=>x,Empty=>0,};

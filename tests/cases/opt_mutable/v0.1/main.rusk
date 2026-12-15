@@ -1,0 +1,20 @@
+
+fn total(n:Int)->Int{
+ let value:=0;let alias:=value;
+ for i in 0..n{alias+=i;}return value;
+}
+fn flag()->Bool{let value:=true;let alias:=value;alias=false;return value;}
+fn letter()->Char{let value:='a';let alias:=value;alias='z';return alias;}
+let result:=total(5);let saved:=result;result=99;wt result,saved,flag(),letter();
+fn choose(n:Int)->Int{let value:=1;let alias:=value;if n>0{alias+=2;return value;}alias+=4;return alias;}
+wt choose(1),choose(0);
+let x:=1;let alias:=x;x:=2;alias=3;wt x,alias;
+let captured:=1;let read:=()=>captured;captured+=1;wt read();
+let stored:=1;let values:=[stored];stored+=2;wt values;
+let numbers:=[1,2];for x in numbers{x+=10;}wt numbers;
+fn change_then_read(observed:Int, changed:Int)->Int {
+    changed+=1;
+    return observed+0;
+}
+let shared:=10;let observed:=shared;let changed:=observed;
+wt change_then_read(observed,changed),shared;

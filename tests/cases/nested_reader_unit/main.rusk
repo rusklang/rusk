@@ -1,0 +1,5 @@
+fn __read__() -> Unit {
+    in ignored: Int;
+}
+in units(2, 2): Vec<Vec<Unit>>;
+wt units.len(), units[0].len();

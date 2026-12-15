@@ -1,0 +1,9 @@
+let rows: Vec<Vec<Int>> = [[1, 2], [3, 4]];
+let pair: (Int, Str) = (5, "five");
+let selected: Option<Int> = Some(pair[0]);
+let counts = Dict::<Str, Int>();
+counts["apple"] += 1;
+let seen = Set::<(Int, Int)>();
+seen.insert((0, 1));
+wt rows[1], pair, selected ?? 0;
+wt counts["apple"], seen.contains((0, 1));

@@ -1,0 +1,10 @@
+let original:=1;
+readonly let view:=original;
+original=2;wt view;
+view:=3;wt original,view;
+let detached=view;detached+=1;wt view,detached;
+mutable let other:=9;other=10;other:=11;wt other;
+readonly fixed let both:=7;wt both;
+fixed mutable let writable:=1;writable+=2;wt writable;
+readonly let answer:Int;
+if true{answer:=5;}else{answer:=6;}wt answer;

@@ -1,0 +1,7 @@
+extern fn token(n:Int)->Unit{return_abi:"object",cpp_name:"token",code:"Obj<Unit> token(Obj<std::int64_t> n,Loc){return Obj<Unit>(new Unit{},[n](auto* p){++*n;delete p;});}",}
+extern fn same(a:Unit,b:Unit)->Bool{cpp_name:"same",code:"Obj<bool> same(Obj<Unit> a,Obj<Unit> b,Loc){return make_obj<bool>(a==b);}",}
+let count:=0;
+{let original:=token(count);let option:=Some(original);let held:=option.unwrap();wt same(original,held),count;option=None::<Unit>();wt same(original,held),count;}
+wt count;
+fn inspect(readonly noescape option:Option<Int>)->Int{return copy(option.unwrap());}
+wt inspect(Some(7));

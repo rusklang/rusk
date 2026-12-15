@@ -1,0 +1,15 @@
+
+fn read_value<T>(item:T)->Int{return item_value(item);}
+let operation:={
+    let count:=0;
+    fn combine<T>(item:T)->Int{count+=1;return count+read_value(item);}
+    combine
+};
+let detached=operation;
+{
+    let offset:=10;
+    struct Item{value:Int;}
+    fn item_value(item:Item)->Int{return item.value+offset;}
+    wt operation(Item{value:1}),detached(Item{value:1}),operation(Item{value:1});
+    wt [Item{value:1}].map(operation).to_vec();
+}

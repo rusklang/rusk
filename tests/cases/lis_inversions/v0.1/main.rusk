@@ -1,0 +1,9 @@
+
+let a := [3, 1, 2, 2, 4, 3];
+wt longest_increasing_subsequence(a), longest_increasing_subsequence(a, strict: false);
+wt longest_increasing_subsequence_lengths(a);
+wt longest_increasing_subsequence_restore(a);
+wt longest_increasing_subsequence_restore(a, strict: false);
+wt inversion_number(a), inversion_number(["z","a","a"]);
+let empty: Vec<Int> := [];
+wt longest_increasing_subsequence(empty), longest_increasing_subsequence_restore(empty).len(), inversion_number(empty);

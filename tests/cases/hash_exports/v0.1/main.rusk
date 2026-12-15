@@ -1,0 +1,25 @@
+let d = Dict::<Int, Int>();
+let s = Set::<Int>();
+for n in 0 .. 128 { d.set(n, n * 2); assert(s.insert(n)); }
+for n in 0 .. 128 {
+    if n % 3 != 0 { assert(d.erase(n)); assert(s.erase(n)); }
+}
+let keys = d.keys();
+let items = d.values();
+let members = s.keys();
+let exported = s.values();
+let saved = copy(s);
+let other = copy(d);
+s.clear();
+d.clear();
+wt d.is_empty(), s.is_empty(), d.erase(0), s.erase(0);
+keys.sort();
+items.sort();
+members.sort();
+exported.sort();
+wt keys == members, members == exported, keys.len(), items.len();
+for i in 0 .. keys.len() {
+    assert(keys[i] == 3 * i && items[i] == 6 * i);
+    assert(saved.get(keys[i])?! == keys[i] && other.get(keys[i])?! == items[i]);
+}
+wt saved.get(2).is_none(), other.get(2).is_none();

@@ -1,0 +1,24 @@
+struct Leaf {
+    value: Int;
+}
+fn __copy__(x: Leaf) -> Leaf {
+    assert(x.value != 1);
+    return x;
+}
+
+enum E {
+    Value(Leaf),
+    Empty
+}
+let a = E::Empty;
+let b = E::Value(
+    Leaf {
+        value: 1
+    }
+);
+a = b;
+wt "before";
+a = match b {
+    Value(x) => E::Value(copy(x)),
+    Empty => E::Empty,
+};

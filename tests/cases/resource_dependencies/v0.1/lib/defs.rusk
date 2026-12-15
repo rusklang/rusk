@@ -1,0 +1,4 @@
+extern symbol Alpha{code_file:"alpha.hpp",depends:"Zeta",}
+extern symbol Zeta{code_file:"zeta.hpp",}
+extern fn answer()->Int{cpp_name:"native_answer",code:"Obj<std::int64_t> native_answer(Loc){return make_obj<std::int64_t>(alpha());}",}
+extern fn marker()->Str{cpp_name:"native_marker",code:"Obj<std::string> native_marker(Loc){return make_obj<std::string>(literal_marker());}",}

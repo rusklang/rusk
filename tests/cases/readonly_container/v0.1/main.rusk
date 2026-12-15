@@ -1,0 +1,6 @@
+fn view(x:Int)->readonly Int{return x;}
+fn append<T>(xs:Vec<T>,x:T){xs.push_back(x);}
+readonly let a:=1;
+let xs:Vec<readonly Int>:=[a,view(2)];
+append(xs,view(3));xs[0]:=view(4);
+wt xs.len(),xs.pop_back();xs.clear();wt xs.len();

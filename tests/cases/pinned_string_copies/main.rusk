@@ -1,0 +1,9 @@
+let s="abc";
+s[1]='z'; wt s,s[-1];
+{ let c=s[0]; c='A'; }
+s.push_back('d'); s+="ef"; wt s,s.len(),s.contains("ze");
+if s[0]=='A' { s.push_back('!'); }
+wt s;
+wt Int('A'),Char(66),Int(true),Bool(0),Str(123),Str('x'),Int("-12");
+wt 'c'-'a','a'+2,'c'-2;
+let detached=s.copy(); detached[0]='x'; wt s,detached;

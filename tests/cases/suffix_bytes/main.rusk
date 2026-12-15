@@ -1,0 +1,5 @@
+let text = read_line();
+let order = suffix_array(text);
+wt order;
+wt lcp_array(text, order);
+wt z_algorithm(text);

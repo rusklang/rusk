@@ -1,0 +1,44 @@
+in kind: Int;
+if kind == 0 {
+    let uf = RollbackUnionFind(0);
+    uf.rollback(1);
+}
+if kind == 1 {
+    let uf = RollbackUnionFind(0);
+    wt uf.size(0);
+}
+if kind == 2 {
+    let t = PersistentSegTree([1], 0, (a: Int, b: Int) => a + b);
+    t.updated(1, 0);
+}
+if kind == 3 {
+    let g = Graph(2);
+    g.add_edge(0, -1);
+}
+if kind == 4 {
+    dijkstra(Graph(2, [(0, 1, -1)]), 0);
+}
+if kind == 5 {
+    minimum_spanning_forest(Graph(2, [(0, 1, 1)], directed: true));
+}
+if kind == 6 {
+    dijkstra(2, [(1, 1, -1)], 0);
+}
+if kind == 7 {
+    topological_sort(2, [(0, 2)]);
+}
+if kind == 8 {
+    lcp_array("aba", [0, 0, 1]);
+}
+if kind == 9 {
+    lcp_array("aba", [0, 1, 2]);
+}
+if kind == 10 {
+    crt([(0, 0)]);
+}
+if kind == 11 {
+    crt([(0, 9223372036854775807), (0, 2)]);
+}
+if kind == 12 {
+    isqrt(-1);
+}

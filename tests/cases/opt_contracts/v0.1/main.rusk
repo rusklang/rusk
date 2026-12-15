@@ -1,0 +1,8 @@
+
+fn plain(x:Int)->Int{return x+1;}
+fn annotated(readonly noescape x:Int)->Int{return x+1;}
+fn write(x:Int){x+=1;}
+fn escape_result(x:Int)->Int{return x;}
+extern fn opaque(x:Int)->Int{cpp_name:"opaque",code:"Obj<std::int64_t> opaque(Obj<std::int64_t> x,Loc){return x;}",}
+fn unknown(x:Int)->Int{return opaque(x);}
+let x:=1;write(x);wt plain(x),annotated(x),escape_result(x),unknown(x);

@@ -1,0 +1,5 @@
+
+let n:=0;let it:=(0..4).map((x:Int)=>x+(n+=1));
+let detached=it;wt it.to_vec(),n;wt detached.to_vec(),n;
+let a:=[1,2,3];let f:=a.filter((x:Int)=>x>1);let c=()=>f.to_vec();
+wt c(),f.to_vec();

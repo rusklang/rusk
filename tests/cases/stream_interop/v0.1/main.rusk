@@ -1,0 +1,5 @@
+extern fn external_read()->Int {
+ cpp_name:"external_read",
+ code:"Obj<std::int64_t> external_read(Loc){std::int64_t n; std::cin>>n; std::cout<<\"external \"; return make_obj<std::int64_t>(n);}",
+}
+in first:Int; wt first; let second:=external_read(); in third:Int; wt second,third;

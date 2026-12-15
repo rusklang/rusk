@@ -5,7 +5,7 @@ while let Some(text) = try_read::<Str>() {
             break;
         }
         digits => {
-            let sum := 0;
+            let sum = 0;
             for i in 0 .. digits.len() {
                 sum += Int(digits[i]) - Int('0');
             }

@@ -1,0 +1,6 @@
+readonly let values := [2, 4];
+let snapshots := values.scan(0, (sum: Int, readonly x: Int) => x);
+snapshots[1] = 9;
+wt snapshots, values;
+let end := values.fold(0, (sum: Int, readonly x: Int) => x);
+wt end;

@@ -1,0 +1,15 @@
+let operation={
+    let n=8;
+    fn outer()->Int {return inner();}
+    fn inner()->Int {return n;}
+    outer
+};
+wt operation();
+{
+    let n=9;
+    fn outer()->Int {
+        fn inner()->Int {return n;}
+        return inner();
+    }
+    wt outer();
+}

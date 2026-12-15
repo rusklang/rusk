@@ -1,0 +1,27 @@
+let value = {
+    let a = [7];
+    a[0]
+};
+wt value;
+fn replace(ref a: Vec<Int>) {
+    a[0] = 9;
+}
+let a = [1];
+for x in a {
+    replace(a);
+    wt x;
+}
+wt a;
+let b = [2];
+for x in b {
+    b[0] = 8;
+    wt x;
+}
+wt b;
+let c = [3];
+let i = 0;
+for x in c {
+    i = 1;
+    wt x;
+}
+wt i;

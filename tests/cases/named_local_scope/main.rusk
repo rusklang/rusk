@@ -1,0 +1,12 @@
+fn choose(x: Int) -> Int {
+    return 7;
+}
+fn via<T>(x: T) -> Int {
+    return choose(x);
+}
+{
+    fn choose(x: Int) -> Str {
+        return "wrong scope";
+    }
+    wt via(1);
+}

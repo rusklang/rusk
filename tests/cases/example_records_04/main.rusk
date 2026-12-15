@@ -1,0 +1,4 @@
+let (x, (y, _)) = (1, (2, 3));
+for (number, word) in [(1, "one"), (2, "two")] {
+    wt number, word;
+}

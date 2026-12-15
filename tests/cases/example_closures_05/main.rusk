@@ -1,0 +1,10 @@
+let calls = 0;
+let values = [1, 2, 3, 4, 5];
+let it = values.filter((x: Int) => x % 2 == 1).map((x: Int) => x * 10);
+wt calls;
+if __iter_has_next__(it) {
+    wt __iter_next__(it);
+    calls += 1;
+}
+wt calls;
+wt it.to_vec();

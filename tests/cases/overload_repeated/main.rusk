@@ -1,0 +1,5 @@
+fn repeated<T>(a:T,b:T)->Int { return 2; }
+fn repeated<T>(a:T,b:Int)->Int { return 1; }
+fn nested<T,U>(a:Vec<(T,U)>,b:Int)->Int { return 1; }
+fn nested<T,U>(a:T,b:U)->Int { return 2; }
+wt repeated(1,2),nested([(1,"a")],2);

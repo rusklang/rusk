@@ -6,9 +6,9 @@ in n: Int;
 in sorted(n): Vec<Int>;
 in q: Int;
 in queries(q): Vec<Int>;
-let count := 0;
+let count = 0;
 for query in queries {
-    let position := sorted.bisect_left(query);
+    let position = sorted.bisect_left(query);
     if position < n && sorted[position] == query {
         count += 1;
     }

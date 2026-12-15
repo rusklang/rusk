@@ -1,0 +1,7 @@
+fn next(ref counter: Int) -> Int {
+    counter += 1;
+    return copy(counter);
+}
+let count = 0;
+wt 0 < next(count) < 3, count;
+wt 3 < next(count) < next(count), count;

@@ -1,0 +1,20 @@
+
+extern symbol observation { code:"std::int64_t copy_trace=0;", }
+extern type Score { cpp_name:"std::int64_t", }
+extern fn score(n:Int)->Score {
+    cpp_name:"make_score",
+    code:"Obj<std::int64_t> make_score(Obj<std::int64_t> n,Loc){return n;}",
+}
+extern fn __copy__(n:Score)->Score {
+    cpp_name:"copy_score",
+    code:"Obj<std::int64_t> copy_score(Obj<std::int64_t> n,Loc){copy_trace=copy_trace*10+*n;return make_obj<std::int64_t>(*n);}",
+}
+extern fn trace()->Int {
+    cpp_name:"read_copy_trace",
+    code:"Obj<std::int64_t> read_copy_trace(Loc){return make_obj<std::int64_t>(copy_trace);}",
+}
+enum Scores { Pair(Score,Int,Score), Empty }
+let s:=Scores::Pair(score(1),9,score(2));wt trace();
+let detached=s;wt trace();
+s=Scores::Empty;wt trace();
+s=detached;wt trace();

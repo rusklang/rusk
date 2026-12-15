@@ -1,0 +1,10 @@
+extern symbol read_order {code:"std::int64_t input_order=0;",}
+extern type Step{cpp_name:"std::int64_t",}
+extern fn number(x:Step)->Int{cpp_name:"step_number",code:"Obj<std::int64_t> step_number(Obj<std::int64_t> x,Loc){return x;}",}
+extern fn step(x:Int)->Step{cpp_name:"step",code:"Obj<std::int64_t> step(Obj<std::int64_t> x,Loc){return x;}",}
+extern fn __read__()->Step {
+    cpp_name:"ordered_integer",code:"Obj<std::int64_t> ordered_integer(Loc loc){auto value=read_token(loc);input_order=input_order*10+std::stoll(value);return make_obj<std::int64_t>(std::stoll(value));}",
+}
+extern fn order()->Int{cpp_name:"get_input_order",code:"Obj<std::int64_t> get_input_order(Loc){return make_obj<std::int64_t>(input_order);}",}
+fn __read__()->(Step,Step){in value:Step;return (value,step(9));}
+in nested:((Step,Step),Step,(Step,Step));wt number(nested[0][0]),number(nested[0][1]),number(nested[1]),number(nested[2][0]),number(nested[2][1]),order();

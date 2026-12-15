@@ -1,0 +1,40 @@
+struct Entry {
+    value: ModInt998244353;
+}
+fn increment(ref entry: Entry) {
+    entry.value += ModInt998244353(1);
+}
+fn replace(entry: Entry) -> Entry {
+    entry = Entry {
+        value: ModInt998244353(8)
+    };
+    return entry;
+}
+fn next(entry: Entry, delta: ModInt998244353) -> ModInt998244353 {
+    return entry.value + delta;
+}
+fn wrap(value: ModInt998244353) -> Entry {
+    return Entry {
+        value: value
+    };
+}
+fn replace_value(ref entry: Entry) -> ModInt998244353 {
+    entry.value = ModInt998244353(9);
+    return entry.value;
+}
+let entry = wrap(ModInt998244353(2));
+increment(entry);
+let alternative = replace(entry);
+wt entry.value.value(), next(entry, alternative.value).value();
+wt next(entry, replace_value(entry)).value(), entry.value.value();
+wt (
+    entry.value + {
+        entry.value = ModInt998244353(40);
+        ModInt998244353(1)
+    }
+).value();
+let previous = entry.value;
+entry = alternative;
+wt entry.value.value(), previous.value();
+increment(entry);
+wt entry.value.value(), alternative.value.value();

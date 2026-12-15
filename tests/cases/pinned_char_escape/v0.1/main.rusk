@@ -1,0 +1,8 @@
+fn escaped() -> Char { let local:="abc"; return local[1]; }
+let c:=escaped(); c='Z'; wt c;
+let s:="abc"; let owner:=s;
+let first:=s[0]; let alias:=first;
+s:="other"; owner="XYZ"; wt first,alias,s;
+first:='q'; alias:='r';
+owner.push_back('!'); wt owner,first,alias;
+let detached:=copy(owner[0]); owner.push_back('?'); wt detached,owner;

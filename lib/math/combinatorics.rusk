@@ -11,15 +11,15 @@ struct Combinations<P: Int> {
 /// 素数Pについて、0以上P未満の上限まで表を作ります。
 fn Combinations<P: Int>(limit: Int) -> Combinations<P> {
     assert(0 <= limit && limit < P && is_prime(P));
-    let factorials := [ModInt::<P>(1); limit + 1];
+    let factorials = [ModInt::<P>(1); limit + 1];
     for i in 1 .. (limit + 1) {
-        factorials[i] := factorials[i - 1] * i;
+        factorials[i] = factorials[i - 1] * i;
     }
-    let inverses := [ModInt::<P>(); limit + 1];
-    inverses[limit] := factorials[limit].inv();
+    let inverses = [ModInt::<P>(); limit + 1];
+    inverses[limit] = factorials[limit].inv();
     for offset in 0 .. limit {
-        let i := limit - offset;
-        inverses[i - 1] := inverses[i] * i;
+        let i = limit - offset;
+        inverses[i - 1] = inverses[i] * i;
     }
     return Combinations::<P> {
         factorials: factorials,

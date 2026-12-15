@@ -1,0 +1,10 @@
+fn order_int(a:Int,b:Int)->Ordering{return a<=>b;}
+fn check(readonly noescape direction:Int)->Bool {
+    struct Item{value:Int;}
+    fn __cmp__(a:Item,b:Item)->Ordering {
+        if direction>0{return order_int(a.value,b.value);}
+        return order_int(b.value,a.value);
+    }
+    return __total_less__::<Item>(Item{value:1},Item{value:2});
+}
+wt check(1),check(-1);

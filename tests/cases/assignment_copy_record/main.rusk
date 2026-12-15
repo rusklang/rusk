@@ -1,0 +1,26 @@
+struct Leaf {
+    value: Int;
+}
+fn __copy__(x: Leaf) -> Leaf {
+    assert(x.value != 1);
+    return x;
+}
+
+struct Row {
+    n: Leaf;
+}
+let a = Row {
+    n: Leaf {
+        value: 0
+    }
+};
+let b = Row {
+    n: Leaf {
+        value: 1
+    }
+};
+a = b;
+wt "before";
+a = Row {
+    n: copy(b.n)
+};

@@ -1,0 +1,2 @@
+let option = Some(2);
+wt option.is_some();

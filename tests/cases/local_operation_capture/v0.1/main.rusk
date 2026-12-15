@@ -1,0 +1,7 @@
+fn extract<T>(x:T)->Int{return adjusted(x);}
+{
+    let offset:=10;
+    struct Item{value:Int;}
+    fn adjusted(x:Item)->Int{return x.value+offset;}
+    let item:=Item{value:2};wt extract(item);
+}

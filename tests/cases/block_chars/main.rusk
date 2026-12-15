@@ -1,0 +1,39 @@
+fn first(flag: Bool) -> Char {
+    return {
+        let text = "abc";
+        if flag {
+            text[0]
+        } else {
+            let c = text[1];
+            c
+        }
+    };
+}
+wt first(true), first(false);
+
+let text = "abc";
+outer: for i in 0 .. 5 {
+    let value = {
+        let c = text[0];
+        if i == 0 {
+            continue outer;
+        } else if i == 2 {
+            break outer;
+        } else {
+            c
+        }
+    };
+    value = 'Z';
+    text[0] = value;
+}
+text.push_back('!');
+wt text;
+
+let state = 0;
+let callback = {
+    (ref state: Int) => {
+        state += 1;
+        state
+    }
+};
+wt callback(state), callback(state);

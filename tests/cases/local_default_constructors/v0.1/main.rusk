@@ -1,0 +1,9 @@
+fn zero<T>()->T{return T();}
+{
+    struct Point{value:Int;}
+    fn Point()->Point{return Point{value:7};}
+    let p:Point:=zero();wt p.value;
+    struct Box<T>{value:T;}
+    fn Box<T>()->Box<T>{return Box::<T>{value:T()};}
+    let b:Box<Int>:=zero();wt b.value;
+}

@@ -1,0 +1,25 @@
+struct Entry {
+    rank: Int;
+    data: Vec<Int>;
+}
+fn __lt__(a: Entry, b: Entry) -> Bool {
+    return a.rank < b.rank;
+}
+let entry = Entry {
+    rank: 1,
+    data: [10]
+};
+let held = entry.data;
+entry <?= Entry {
+    rank: 2,
+    data: [20]
+};
+held[0] = 11;
+entry.data = held;
+wt entry.data;
+let detached = entry <? Entry {
+    rank: 1,
+    data: [30]
+};
+detached.data[0] = 99;
+wt entry.data, detached.data;

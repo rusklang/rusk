@@ -1,115 +1,133 @@
-//! 整数範囲とその走査状態です。
-
-/// `start..end` で作る、終端を含まない整数範囲です。
-extern type Range {
-    cpp_name: "RuskRange",
+/// start..end は end を含まない整数範囲です。
+struct Range {
+    start: Int;
+    end: Int;
 }
-/// 整数範囲の次の位置と終端を保持する走査状態です。
-extern type RangeIter {
-    cpp_name: "RuskRangeIter",
-    representation: "iterator<Int>",
+/// 範囲内の整数を小さい順に走査します。
+struct RangeIter {
+    next: Int;
+    end: Int;
 }
-/// 現在の位置と終端をコピーした範囲の走査状態を返します。
-extern fn __copy__(it: RangeIter) -> RangeIter {
-    lower_owned: "make_obj<RuskRangeIter>(*$0)",
-    effects: "read_fresh",
-    code: "Obj<RuskRangeIter> copy_range_iterator(Obj<RuskRangeIter> it, [[maybe_unused]] Loc loc) { return make_obj<RuskRangeIter>(*it); }",
-    cpp_name: "copy_range_iterator",
-}
-extern fn __range__(start: Int, end: Int) -> Range {
-    effects: "read_fresh",
-    cpp_name: "basic_function_0",
-    code: "Obj<RuskRange> basic_function_0(Obj<std::int64_t> start, Obj<std::int64_t> end, [[maybe_unused]] Loc loc) { return make_obj<RuskRange>(RuskRange{*start,*end}); }",
-}
-extern fn __iter__(r: Range) -> RangeIter {
-    effects: "read_fresh",
-    cpp_name: "basic_function_1",
-    code: "Obj<RuskRangeIter> basic_function_1(Obj<RuskRange> r, [[maybe_unused]] Loc loc) { return make_obj<RuskRangeIter>(RuskRangeIter{r->start,r->end}); }",
-}
-extern fn __iter_has_next__(it: RangeIter) -> Bool {
-    lower: "($0->next < $0->end)",
-    effects: "read_fresh",
-    cpp_name: "basic_function_2",
-    code: "Obj<bool> basic_function_2(Obj<RuskRangeIter> it, [[maybe_unused]] Loc loc) { return make_obj<bool>(it->next<it->end); }",
-}
-extern fn __iter_next__(it: RangeIter) -> Int {
-    lower: "rusk_range_next($0, $loc)",
-    effects: "checked_cursor_step",
-    cpp_name: "basic_function_3",
-    code: "Obj<std::int64_t> basic_function_3(Obj<RuskRangeIter> it, [[maybe_unused]] Loc loc) { if(it->next>=it->end) fail(loc,\"iterator exhausted\"); auto value=it->next; ++it->next; return make_obj<std::int64_t>(value); }",
+/// 範囲内の整数を大きい順に走査します。
+struct ReverseRangeIter {
+    start: Int;
+    end: Int;
 }
 
-/// 先頭から一定の間隔で値を生成する整数範囲です。
-extern type SteppedRange {
-    depends: "__runtime_stepped_range__",
-    cpp_name: "RuskSteppedRange",
+fn __range__(start: Int, end: Int) -> Range {
+    return Range {
+        start: start,
+        end: end
+    };
+}
+fn __iter__(range: Range) -> RangeIter {
+    return RangeIter {
+        next: range.start,
+        end: range.end
+    };
+}
+fn __iter__(it: RangeIter) -> RangeIter {
+    return it;
+}
+fn __iter_has_next__(it: RangeIter) -> Bool {
+    return it.next < it.end;
+}
+fn __iter_next__(ref it: RangeIter) -> Int {
+    __require__(it.next < it.end, "iterator exhausted");
+    let value = it.next;
+    it.next += 1;
+    return value;
 }
 
-/// 刻み付き整数範囲の残りを保持する走査状態です。
-extern type SteppedRangeIter {
-    depends: "__runtime_stepped_range__",
-    cpp_name: "RuskSteppedRangeIter",
-    representation: "iterator<Int>",
+/// 要素を逆順に取り出すイテレーターを返します。
+fn reversed(range: Range) -> ReverseRangeIter {
+    return ReverseRangeIter {
+        start: range.start,
+        end: range.end
+    };
+}
+fn __iter__(it: ReverseRangeIter) -> ReverseRangeIter {
+    return it;
+}
+fn __iter_has_next__(it: ReverseRangeIter) -> Bool {
+    return it.start < it.end;
+}
+fn __iter_next__(ref it: ReverseRangeIter) -> Int {
+    __require__(it.start < it.end, "iterator exhausted");
+    it.end -= 1;
+    return it.end;
 }
 
-/// 半開区間の先頭から正のstepずつ進む範囲を返します。空区間は空のままです。
-/// stepが0以下なら実行時エラーです。構築・各反復ともにO(1)です。
-extern fn step_by(source: Range, step: Int) -> SteppedRange {
-    depends: "__runtime_stepped_range__",
-    effects: "checked_read_fresh",
-    cpp_name: "rusk_step_by_range",
-    code: "inline Obj<RuskSteppedRange> rusk_step_by_range(Obj<RuskRange> source, Obj<std::int64_t> step, Loc loc) { return make_obj<RuskSteppedRange>(rusk_make_stepped_range(*source, *step, loc)); }",
+/// 一定の間隔で整数を取り出す範囲です。
+struct SteppedRange {
+    first: Int;
+    last: Int;
+    step: Int;
+    empty: Bool;
+}
+/// 指定した間隔で範囲を走査します。
+struct SteppedRangeIter {
+    remaining: SteppedRange;
 }
 
-/// 刻み付き範囲に含まれる値を、最後の値から逆順に走査します。
-extern fn reversed(source: SteppedRange) -> SteppedRangeIter {
-    depends: "__runtime_stepped_range__",
-    effects: "read_fresh",
-    cpp_name: "rusk_reversed_stepped_range",
-    code: "inline Obj<RuskSteppedRangeIter> rusk_reversed_stepped_range(Obj<RuskSteppedRange> source, Loc) { return make_obj<RuskSteppedRangeIter>(RuskSteppedRangeIter{{source->last, source->first, -source->step, source->empty}}); }",
+/// 範囲の先頭から正の整数 step ごとに進む範囲を作ります。
+fn step_by(range: Range, step: Int) -> SteppedRange {
+    __require__(step > 0, "step_by requires a positive step");
+    let last = range.start;
+    if range.start < range.end {
+        // 両端の距離が Int の最大値より大きい場合も、最後の要素は Int に収まります。
+        let distance = Int128(range.end) - Int128(range.start) - 1i128;
+        last = Int(Int128(range.end) - 1i128 - distance % Int128(step));
+    }
+    return SteppedRange {
+        first: range.start,
+        last: last,
+        step: step,
+        empty: range.start >= range.end
+    };
+}
+fn __iter__(range: SteppedRange) -> SteppedRangeIter {
+    return SteppedRangeIter {
+        remaining: range
+    };
+}
+/// 要素を逆順に取り出すイテレーターを返します。
+fn reversed(range: SteppedRange) -> SteppedRangeIter {
+    return SteppedRangeIter {
+        remaining: SteppedRange {
+            first: range.last,
+            last: range.first,
+            step: -range.step,
+            empty: range.empty
+        }
+    };
+}
+fn __iter__(it: SteppedRangeIter) -> SteppedRangeIter {
+    return it;
+}
+fn __iter_has_next__(it: SteppedRangeIter) -> Bool {
+    return !it.remaining.empty;
+}
+fn __iter_next__(ref it: SteppedRangeIter) -> Int {
+    __require__(!it.remaining.empty, "iterator exhausted");
+    let value = it.remaining.first;
+    if value == it.remaining.last {
+        it.remaining.empty = true;
+    } else {
+        it.remaining.first += it.remaining.step;
+    }
+    return value;
 }
 
-extern fn __iter__(source: SteppedRange) -> SteppedRangeIter {
-    depends: "__runtime_stepped_range__",
-    effects: "read_fresh",
-    cpp_name: "rusk_iter_stepped_range",
-    code: "inline Obj<RuskSteppedRangeIter> rusk_iter_stepped_range(Obj<RuskSteppedRange> source, Loc) { return make_obj<RuskSteppedRangeIter>(RuskSteppedRangeIter{*source}); }",
+fn __copy__(it: RangeIter) -> RangeIter {
+    return it;
 }
-
-extern fn __iter__(it: SteppedRangeIter) -> SteppedRangeIter {
-    depends: "__runtime_stepped_range__",
-    effects: "read_fresh",
-    aliases: "return=0",
-    cpp_name: "rusk_iter_stepped_cursor",
-    code: "inline Obj<RuskSteppedRangeIter> rusk_iter_stepped_cursor(Obj<RuskSteppedRangeIter> it, Loc) { return it; }",
+fn __copy__(it: ReverseRangeIter) -> ReverseRangeIter {
+    return it;
 }
-
-extern fn __iter_has_next__(it: SteppedRangeIter) -> Bool {
-    depends: "__runtime_stepped_range__",
-    effects: "read_fresh",
-    lower: "(!$0->remaining.empty)",
-    cpp_name: "rusk_iter_has_next_stepped_range",
-    code: "inline Obj<bool> rusk_iter_has_next_stepped_range(Obj<RuskSteppedRangeIter> it, Loc) { return make_obj<bool>(!it->remaining.empty); }",
+fn __copy__(range: SteppedRange) -> SteppedRange {
+    return range;
 }
-
-extern fn __iter_next__(it: SteppedRangeIter) -> Int {
-    depends: "__runtime_stepped_range__",
-    effects: "checked_cursor_step",
-    lower: "rusk_stepped_range_next($0, $loc)",
-    cpp_name: "rusk_iter_next_stepped_range",
-    code: "inline Obj<std::int64_t> rusk_iter_next_stepped_range(Obj<RuskSteppedRangeIter> it, Loc loc) { return make_obj<std::int64_t>(rusk_stepped_range_next(it, loc)); }",
-}
-
-extern fn __copy__(source: SteppedRange) -> SteppedRange {
-    depends: "__runtime_stepped_range__",
-    effects: "read_fresh",
-    cpp_name: "rusk_copy_stepped_range",
-    code: "inline Obj<RuskSteppedRange> rusk_copy_stepped_range(Obj<RuskSteppedRange> source, Loc) { return make_obj<RuskSteppedRange>(*source); }",
-}
-
-extern fn __copy__(it: SteppedRangeIter) -> SteppedRangeIter {
-    depends: "__runtime_stepped_range__",
-    effects: "read_fresh",
-    cpp_name: "rusk_copy_stepped_cursor",
-    code: "inline Obj<RuskSteppedRangeIter> rusk_copy_stepped_cursor(Obj<RuskSteppedRangeIter> it, Loc) { return make_obj<RuskSteppedRangeIter>(*it); }",
+fn __copy__(it: SteppedRangeIter) -> SteppedRangeIter {
+    return it;
 }

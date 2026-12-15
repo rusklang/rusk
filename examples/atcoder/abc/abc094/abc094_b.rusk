@@ -3,5 +3,5 @@
 // 二分探索
 in n, m, x: Int;
 in gates(m): Vec<Int>;
-let left := gates.bisect_left(x);
+let left = gates.bisect_left(x);
 wt min(left, m - left);

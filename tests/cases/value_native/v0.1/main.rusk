@@ -1,0 +1,13 @@
+
+extern fn constant<N:Int>()->Int{code:"Obj<std::int64_t> @{fn}(Loc){return make_obj<std::int64_t>(@{N});}",}
+extern type<N:Int> Native{cpp_name:"std::array<std::int64_t,@{N}>",}
+fn offset<N:Int>(x:Int)->Int{return x+N;}
+fn outer<N:Int>()->Int{
+    struct Local<K:Int>{value:Int;}
+    fn inner<K:Int>(x:Local<K>)->Int{return K+x.value;}
+    let x:=Local::<N>{value:2};
+    return inner(x);
+}
+let unused:Native<3>;
+let f:=offset::<3>;
+wt constant::<-7>(),constant::<-9223372036854775808>(),f(4),outer::<5>();

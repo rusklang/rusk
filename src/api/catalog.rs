@@ -1,10 +1,17 @@
-use crate::frontend::{
-    ast::{AccessMode, BindingMode, DeclaredName, EscapeMode, Name, Span, Stmt},
-    source::Documented,
-};
+use crate::syntax::ast;
+use crate::syntax::ast::{Expression, GenericParameter, Lexeme, TypeName, TypedBinding};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+
+mod comments;
 mod walk;
+
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Span {
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Origin {
@@ -79,58 +86,37 @@ impl Entry {
 pub(super) struct Parameter {
     name: String,
     ty: String,
-    binding: Option<&'static str>,
-    access: Option<&'static str>,
-    escape: Option<&'static str>,
+    by_ref: bool,
     named_only: bool,
     default: Option<String>,
 }
 impl Parameter {
-    fn new((name, ty): (DeclaredName, Name)) -> Self {
+    fn new(arg: &TypedBinding) -> Self {
         Self {
-            name: name.name.text,
-            ty: type_text(&ty.text),
-            binding: name.binding.map(|a| match a.mode {
-                BindingMode::Fixed => "fixed",
-                BindingMode::Rebindable => "rebindable",
+            name: arg.name.text.clone(),
+            ty: type_text(&arg.ty),
+            by_ref: arg.by_ref,
+            named_only: arg.named,
+            default: arg.default.as_ref().map(|expr| match expr {
+                Expression::Number(t)
+                | Expression::Char(t)
+                | Expression::Str(t)
+                | Expression::Name(t) => t.text.clone(),
+                Expression::Bool { value, .. } => value.to_string(),
+                Expression::Unit(_) => "()".into(),
+                _ => "…".into(),
             }),
-            access: name.access.map(|a| match a.mode {
-                AccessMode::Readonly => "readonly",
-                AccessMode::Mutable => "mutable",
-            }),
-            escape: name.escape.map(|a| match a.mode {
-                EscapeMode::Noescape => "noescape",
-                EscapeMode::Escape => "escape",
-            }),
-            named_only: name.keyword.is_some(),
-            default: name
-                .keyword
-                .and_then(|keyword| keyword.default)
-                .map(|default| {
-                    use crate::frontend::ast::{ExprKind, ParameterDefault};
-                    match default {
-                        ParameterDefault::Expression(expr) => match expr.kind {
-                            ExprKind::Literal(_, value) => value,
-                            ExprKind::Var(name) => name.text,
-                            _ => "…".into(),
-                        },
-                        ParameterDefault::Function(_) => "…".into(),
-                    }
-                }),
         }
     }
     fn signature(&self) -> String {
-        let mut text = String::new();
-        for modifier in [self.binding, self.access, self.escape]
-            .into_iter()
-            .flatten()
-        {
-            text.push_str(modifier);
-            text.push(' ');
-        }
+        let mut text = if self.by_ref {
+            String::from("ref ")
+        } else {
+            String::new()
+        };
         text.push_str(&self.name);
         text.push_str(": ");
-        text.push_str(&type_text(&self.ty));
+        text.push_str(&self.ty);
         if let Some(default) = &self.default {
             text.push_str(" = ");
             text.push_str(default);
@@ -141,9 +127,10 @@ impl Parameter {
         json!({
             "name": self.name,
             "type": self.ty,
-            "binding": self.binding,
-            "access": self.access,
-            "escape": self.escape,
+            "binding": null,
+            "access": null,
+            "escape": null,
+            "by_ref": self.by_ref,
             "named_only": self.named_only,
             "default": self.default,
         })
@@ -156,15 +143,45 @@ pub(super) struct Catalog {
     pub entries: Vec<Entry>,
 }
 impl Catalog {
-    pub fn extend(&mut self, origin: Origin, mut source: Documented) {
-        let mut identifiers = BTreeMap::<String, usize>::new();
+    pub fn add(
+        &mut self,
+        origin: Origin,
+        path: &str,
+        text: &str,
+        unit: &ast::File,
+        private: &[&str],
+        opaque: &[&str],
+    ) {
+        let (description, mut notes) = comments::collect(text);
+        self.files.push(File {
+            origin,
+            path: path.into(),
+            description,
+        });
         let mut add = |mut entry: Entry| {
-            if let Some(file) = source.files.get_mut(&entry.position.file) {
-                entry.description = file
-                    .declarations
-                    .remove(&(entry.position.line, entry.position.column));
-            }
-            let id = identifier(&entry);
+            let pos = &entry.position;
+            entry.description = notes.remove(&(pos.line, pos.column));
+            entry.internal = origin == Origin::Standard
+                && (!entry.scope.is_empty()
+                    || entry.name.starts_with("__")
+                    || private.contains(&entry.name.as_str())
+                    || entry
+                        .owner
+                        .as_deref()
+                        .is_some_and(|o| opaque.contains(&o) || o.starts_with("__")));
+            self.entries.push(entry);
+        };
+        walk::Declarations::new(origin, path, &mut add).items(&unit.items);
+    }
+
+    pub fn finish(&mut self) {
+        self.files
+            .sort_by(|a, b| (a.origin, &a.path).cmp(&(b.origin, &b.path)));
+        self.entries
+            .sort_by(|a, b| (a.origin, &a.position).cmp(&(b.origin, &b.position)));
+        let mut identifiers = BTreeMap::<String, usize>::new();
+        for entry in &mut self.entries {
+            let id = identifier(entry);
             let count = identifiers.entry(id.clone()).or_default();
             *count += 1;
             entry.id = if *count == 1 {
@@ -172,132 +189,83 @@ impl Catalog {
             } else {
                 format!("{id}-{count}")
             };
-            self.entries.push(entry);
-        };
-        walk::Declarations::new(origin, &mut add).statements(&source.statements);
-        self.files
-            .extend(source.files.into_iter().map(|(path, docs)| File {
-                origin,
-                path,
-                description: docs.file,
-            }));
-        self.entries.sort_by(|a, b| {
-            (
-                &a.origin,
-                &a.position.file,
-                a.position.line,
-                a.position.column,
-            )
-                .cmp(&(
-                    &b.origin,
-                    &b.position.file,
-                    b.position.line,
-                    b.position.column,
-                ))
-        });
+        }
     }
 }
 
 fn entry(
     origin: Origin,
-    name: Name,
+    file: &str,
+    name: &Lexeme,
     kind: &'static str,
     signature: String,
     owner: Option<String>,
 ) -> Entry {
-    let internal =
-        origin == Origin::Standard && (kind == "extern symbol" || name.text.starts_with("__"));
     Entry {
         origin,
-        name: name.text.split('<').next().unwrap_or_default().into(),
-        position: name.span,
+        name: name.text.clone(),
         kind,
         signature,
         owner,
         scope: vec![],
         description: None,
+        position: Span {
+            file: file.into(),
+            line: name.position.line,
+            column: name.position.column,
+        },
         id: String::new(),
         type_parameters: vec![],
         parameters: vec![],
         return_type: None,
-        internal,
+        internal: false,
     }
 }
 
-fn type_entry(origin: Origin, name: Name, kind: &'static str, generics: Vec<Name>) -> Entry {
-    let type_parameters = generics
-        .into_iter()
-        .map(|p| {
-            p.constant
-                .map_or(p.text.clone(), |kind| format!("{}: {kind}", p.text))
+fn generics(params: &[GenericParameter]) -> Vec<String> {
+    params
+        .iter()
+        .map(|p| match &p.kind {
+            Some(kind) => format!("{}: {}", p.name.text, kind.text),
+            None => p.name.text.clone(),
         })
-        .collect::<Vec<_>>();
-    let signature = if kind == "extern type" && !type_parameters.is_empty() {
-        format!(
-            "{kind}<{}> {}",
-            type_parameters.join(", "),
-            type_text(&name.text)
-        )
-    } else {
-        format!(
-            "{kind} {}{}",
-            type_text(&name.text),
-            generic_suffix(&type_parameters)
-        )
-    };
-    let mut entry = entry(origin, name, kind, signature, None);
-    entry.type_parameters = type_parameters;
-    entry
+        .collect()
 }
 
-fn function(
-    origin: Origin,
-    name: Name,
-    kind: &'static str,
-    generics: Vec<Name>,
-    arguments: Vec<(DeclaredName, Name)>,
-    result: Option<Name>,
-) -> Entry {
-    let type_parameters = generics
-        .into_iter()
-        .map(|p| {
-            p.constant
-                .map_or(p.text.clone(), |kind| format!("{}: {kind}", p.text))
-        })
-        .collect::<Vec<_>>();
-    let parameters = arguments
-        .into_iter()
-        .map(Parameter::new)
-        .collect::<Vec<_>>();
-    let result = result.map_or_else(|| "Unit".into(), |result| result.text);
-    let keyword = if kind == "function" {
-        "fn"
+fn type_text(ty: &TypeName) -> String {
+    let arguments = ty.arguments.iter().map(type_text).collect::<Vec<_>>();
+    if ty.name.text == "Tuple" && arguments.len() >= 2 {
+        format!("({})", arguments.join(", "))
     } else {
-        "extern fn"
-    };
-    let mut parameter_signatures = parameters
+        format!("{}{}", ty.name.text, generic_suffix(&arguments))
+    }
+}
+
+fn function(origin: Origin, file: &str, f: &ast::Function) -> Entry {
+    let type_parameters = generics(&f.type_parameters);
+    let parameters = f.parameters.iter().map(Parameter::new).collect::<Vec<_>>();
+    let result = f
+        .result
+        .as_ref()
+        .map_or_else(|| "Unit".to_owned(), type_text);
+    let mut args = parameters
         .iter()
         .map(Parameter::signature)
         .collect::<Vec<_>>();
-    if let Some(first_named) = parameters.iter().position(|parameter| parameter.named_only) {
-        parameter_signatures.insert(first_named, "*".into());
+    if let Some(index) = parameters.iter().position(|p| p.named_only) {
+        args.insert(index, "*".into());
     }
     let signature = format!(
-        "{keyword} {}{}({}) -> {}",
-        name.text,
+        "fn {}{}({}) -> {result}",
+        f.name.text,
         generic_suffix(&type_parameters),
-        parameter_signatures.join(", "),
-        type_text(&result),
+        args.join(", ")
     );
-    let mut entry = entry(origin, name, kind, signature, None);
-    entry.type_parameters = type_parameters;
-    entry.parameters = parameters;
-    entry.return_type = Some(type_text(&result));
-    entry
-}
-
-fn type_text(ty: &str) -> String {
-    crate::frontend::ast::display_type(ty)
+    let mut e = entry(origin, file, &f.name, "function", signature, None);
+    e.type_parameters = type_parameters;
+    e.parameters = parameters;
+    e.return_type = Some(result);
+    e
 }
 
 fn generic_suffix(parameters: &[String]) -> String {
@@ -331,32 +299,65 @@ fn identifier(entry: &Entry) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{source::SourceFiles, syntax};
+
+    fn inspect(origin: Origin, text: &str) -> Catalog {
+        let path = "api.rusk";
+        let mut sources = SourceFiles::default();
+        let file = sources.add(path.into(), None);
+        let cst = syntax::parse_cst(text, path.as_ref()).unwrap();
+        let unit = ast::lower(&cst, file, &sources).unwrap();
+        let mut catalog = Catalog::default();
+        catalog.add(origin, path, text, &unit, &[], &[]);
+        catalog.finish();
+        catalog
+    }
+
     #[test]
     fn standard_local_declarations_are_internal_but_user_locals_remain_visible() {
-        let files = [(
-            "api.rusk",
-            "fn public(){fn helper(){}struct Local{value:Int;}}",
-        )];
         for origin in [Origin::Standard, Origin::User] {
-            let source = crate::frontend::source::documented_embedded("api.rusk", &files).unwrap();
-            let mut catalog = Catalog::default();
-            catalog.extend(origin, source);
+            let catalog = inspect(origin, "fn public(){fn helper(){}struct Local{value:Int;}}");
             assert_eq!(catalog.entries.len(), 4);
-            let public = catalog
-                .entries
-                .iter()
-                .find(|entry| entry.name == "public")
-                .unwrap();
-            assert!(!public.internal);
-            assert!(public.scope.is_empty());
-            for local in catalog
-                .entries
-                .iter()
-                .filter(|entry| entry.name != "public")
-            {
-                assert!(!local.scope.is_empty());
-                assert_eq!(local.internal, origin == Origin::Standard);
+            for entry in catalog.entries {
+                assert_eq!(entry.scope.is_empty(), entry.name == "public");
+                assert_eq!(
+                    entry.internal,
+                    origin == Origin::Standard && entry.name != "public"
+                );
             }
         }
+    }
+
+    #[test]
+    fn attaches_markdown_to_declarations_fields_and_variants() {
+        let text = "// license\n//! 概要\n\n//! # Examples\n/// a type\nstruct S{\n/// field\nx:Int;}\n/// choice\nenum E{\n/// variant\nA(Int)}\n/// function\n///\n///     wt f(1);\nfn f(x:Int)->Int{return x;}";
+        for source in [text.to_string(), text.replace('\n', "\r\n")] {
+            let catalog = inspect(Origin::User, &source);
+            assert_eq!(catalog.files[0].description, "概要\n\n# Examples");
+            let notes: Vec<_> = catalog
+                .entries
+                .iter()
+                .map(|e| (e.name.as_str(), e.description.as_deref()))
+                .collect();
+            assert_eq!(
+                notes,
+                [
+                    ("S", Some("a type")),
+                    ("x", Some("field")),
+                    ("E", Some("choice")),
+                    ("A", Some("variant")),
+                    ("f", Some("function\n\n    wt f(1);"))
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn blank_lines_ordinary_comments_and_inline_comments_do_not_attach() {
+        let text = "/// separated\n\nfn a(){}\n/// interrupted\n// ordinary\nfn b(){}\nfn c(){} /// inline\nfn d(){}\n//! late file comment\nfn e(){}\n/// before include\ninclude \"missing.rusk\";fn f(){}\n//// ignored\nfn g(){}";
+        let catalog = inspect(Origin::User, text);
+        assert!(catalog.files[0].description.is_empty());
+        assert_eq!(catalog.entries.len(), 7);
+        assert!(catalog.entries.iter().all(|e| e.description.is_none()));
     }
 }

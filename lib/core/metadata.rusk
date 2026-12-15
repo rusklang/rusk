@@ -1,44 +1,23 @@
-//! このプログラムを生成したRuskコンパイラの情報です。
-
-/// 生成に使ったコンパイラの版を返します。β版は prerelease の版名を持ちます。
-extern fn compiler_version() -> Str {
-    cpp_name: "rusk_metadata_version",
-    effects: "read_fresh",
-    code: "Obj<std::string> rusk_metadata_version(Loc){return make_obj<std::string>(rusk_compiler_version);}",
+/// プログラムを生成した処理系の版です。
+fn compiler_version() -> Str {
+    return __compiler_version__();
 }
-
-extern fn __compiler_revision__() -> Str {
-    cpp_name: "rusk_metadata_revision",
-    effects: "read_fresh",
-    code: "Obj<std::string> rusk_metadata_revision(Loc){return make_obj<std::string>(rusk_compiler_revision);}",
+/// 処理系と標準ライブラリの公開元です。
+fn compiler_source_url() -> Str {
+    return __compiler_source_url__();
 }
-
-/// 生成に使ったコンパイラのGitリビジョンを返します。取得できなければNoneです。
+/// ビルド時の Git リビジョンです。ソースアーカイブから情報を得られなければ None です。
 fn compiler_revision() -> Option<Str> {
-    let revision := __compiler_revision__();
-    if revision.len() == 0 {
-        return Option::<Str>::None;
+    let revision = __compiler_revision__();
+    if revision.is_empty() {
+        return None;
     }
-    return Option::<Str>::Some(revision);
+    return Some(revision);
 }
-
-/// コンパイラと標準ライブラリの公開元URLを返します。
-extern fn compiler_source_url() -> Str {
-    cpp_name: "rusk_metadata_source_url",
-    effects: "read_fresh",
-    code: "Obj<std::string> rusk_metadata_source_url(Loc){return make_obj<std::string>(rusk_compiler_source_url);}",
-}
-
-extern fn __compiler_modified__() -> Bool {
-    cpp_name: "rusk_metadata_modified",
-    effects: "read_fresh",
-    code: "Obj<bool> rusk_metadata_modified(Loc){return make_obj<bool>(rusk_compiler_modified);}",
-}
-
-/// コンパイラのビルド時にGit作業ツリーの変更があったかを返します。リビジョン不明ならNoneです。
+/// ビルド時の作業ツリーに変更があったかを返します。
 fn compiler_modified() -> Option<Bool> {
-    if let Some(revision) = compiler_revision() {
-        return Option::<Bool>::Some(__compiler_modified__());
+    if __compiler_revision__().is_empty() {
+        return None;
     }
-    return Option::<Bool>::None;
+    return Some(__compiler_modified__());
 }

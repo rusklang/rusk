@@ -1,0 +1,13 @@
+in mode, n: Int;
+let a = IntArray();
+let b = ValueArray::<Str>();
+if mode == 0 { wt IntArray(n, 3).len(); }
+if mode == 1 { wt ValueArray(n, 3).len(); }
+if mode == 2 { wt ValueArray(n, "v").len(); }
+if mode == 3 { a.resize(n, 7); wt a.len(); }
+if mode == 4 { wt a.pop_back(); }
+if mode == 5 { wt b.pop_back(); }
+if mode == 6 { wt a.get(n); }
+if mode == 7 { wt b.get(n); }
+if mode == 8 { a.set(n, 0); }
+if mode == 9 { b.set(n, "x"); }

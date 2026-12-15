@@ -1,84 +1,47 @@
 site_name: Rusk
-site_description: 競技プログラミング向け言語 Rusk の仕様・ライブラリ・開発ガイド
-site_url: https://rusklang.github.io/rusk/
-repo_url: https://github.com/rusklang/rusk
+site_description: 競技プログラミング向け言語 Rusk の入門、言語仕様、標準ライブラリ、開発ガイド
 repo_name: rusklang/rusk
 edit_uri: edit/main/docs/
+site_url: https://rusklang.github.io/rusk/
+repo_url: https://github.com/rusklang/rusk
 strict: true
+site_dir: target/site
 theme:
   name: material
   language: ja
   features:
-    - navigation.tabs
-    - navigation.tabs.sticky
-    - search.highlight
-    - search.suggest
     - content.code.copy
-    - toc.follow
+    - search.highlight
 nav:
-  - ホーム: index.md
-  - はじめに:
-      - 導入と実行: getting-started/index.md
-      - 小さなプログラムで学ぶ: getting-started/tutorial.md
-      - コマンドライン: getting-started/cli.md
-      - ソースの整形: getting-started/formatting.md
-  - 言語リファレンス:
-      - 基本構文と共有: reference/index.md
-      - 型と関数:
-          - 型の一覧: reference/types.md
-          - 構造体・タプル・型引数: reference/records.md
-          - 演算子: reference/operators.md
-          - 関数: reference/functions.md
-          - 関数の受け渡しと捕捉: reference/closures.md
-      - 制御とパターン:
-          - 分岐とループ: reference/control-flow.md
-          - ブロック式とループラベル: reference/blocks-labels.md
-          - enumとmatch: reference/enums.md
-          - パターンとガード: reference/patterns.md
-          - 分岐式・Option・比較の連鎖: reference/expressions.md
-      - 共有と契約:
-          - fixedとrebindable: reference/bindings.md
-          - readonlyとmutable: reference/access.md
-          - noescapeとescape: reference/escape.md
-          - 型・共有・評価の規則: reference/semantics.md
-      - 文法と制限:
-          - 文法一覧（EBNF）: reference/grammar.md
-          - 対応機能と制限: reference/status.md
-          - エラーと制限: reference/errors.md
-  - ライブラリ:
-      - 標準ライブラリ: library/index.md
-      - APIリファレンス: library/api.md
-      - 入出力: library/input-output.md
-      - 配列と文字列: library/sequences.md
-      - 数値・配列・整列コンテナと順列: library/extended.md
-      - 辞書・集合と不在を返す操作: library/collections.md
-      - Ruskで記述したデータ構造: library/data-structures.md
-      - 関数を使う操作とデータ構造: library/algorithms.md
-  - 開発ガイド:
-      - 構成と開発の入口: development/index.md
-      - 現在の作業計画: development/plan.md
-      - リリースと配布: development/release.md
-      - 将来の方針: future.md
-      - 処理系とライブラリの境界: development/architecture.md
-      - 変換パイプラインとIR: development/pipeline.md
-      - extern・C++参照・契約: development/extern.md
-      - テストの実行: development/verification.md
-      - 性能と最適化: development/performance.md
-      - ドキュメントの編集と公開: development/documentation.md
-      - 標準ライブラリの命名とAPI設計: development/stdlib-api.md
-      - 文書コメント: development/doc-comments.md
-      - 過去の開発記録: development/history.md
-not_in_nav: |
-  /development/beta*.md
-  /development/enums.md
-  /development/pipeline-history.md
-  /library/beta*.md
-  /reference/beta*.md
-  /reference/minmax.md
+  - はじめに: index.md
+  - チュートリアル: tutorial.md
+  - コマンドライン: cli.md
+  - 言語仕様:
+      - 変数と演算: language.md
+      - 演算子: operators.md
+      - 文法一覧（EBNF）: grammar.md
+      - 入出力と文字列: io.md
+      - 型推論・スコープ・寿命: semantics.md
+      - 型とデータの構築: types.md
+      - 条件分岐と繰り返し: control-flow.md
+      - パターンと網羅性: patterns.md
+      - 関数とコピー: functions.md
+      - ファイル分割と補助ライブラリ: modules.md
+      - エラーと制限事項: errors.md
+  - 標準ライブラリ:
+      - 競技プログラミングの実践例: practice.md
+      - コレクションとデータ構造: collections.md
+      - アルゴリズム: algorithms.md
+  - API リファレンス: library/api.md
+  - 0.1.1 からの移行: migration-0.2.md
+  - 開発者向け:
+      - コンパイラの構成: compiler.md
+      - 標準ライブラリと文書の拡張: extending.md
+      - 文書と実装の対応: coverage.md
+      - 検証と配布: release-candidate.md
 markdown_extensions:
   - md_in_html
   - attr_list
-  - admonition
   - fenced_code
   - tables
 hooks:

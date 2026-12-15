@@ -1,143 +1,305 @@
 %start Rusk
-%title "Rusk beta prototype"
+%title "Rusk"
 %line_comment "//"
 %%
-Rusk: { Statement };
-Statement: SimpleStatement | BlockStatement | StatementExpr ';'^;
+
+// Program and function declarations.
+Rusk: Directives Item { Item };
+Directives: { Directive };
+Directive: '#' Identifier;
+Item: Include | Statement;
+Include: IncludeKeyword StringLiteral ';';
+
+FunctionDeclaration
+    : FnKeyword Identifier@name [ TypeParameters ] '(' [ FunctionParameters ] ')'
+      [ FunctionResult ] Block@body
+    ;
+TypeParameters: '<' GenericParameter { ',' GenericParameter } RightAngle;
+GenericParameter: Identifier@name [ TypeColon Identifier@kind ];
+TypeArguments: TypeScope TypeOpen TypeName { ListComma TypeName } TypeClose;
+TypeScope: '::' ?= /(?:\s|\/\/[^\r\n]*[\r\n])*</;
+VariantScope: /[:][:]/ ?= /(?:\s|\/\/[^\r\n]*[\r\n])*[A-Za-z_]/;
+VariantConstructor: VariantScope Identifier@variant;
+ListComma: ',';
+FunctionResult: TypeArrow TypeName;
+FunctionParameters: ParameterSlot { ListComma ParameterSlot };
+ParameterSlot: Star | ParameterValue;
+Star: '*';
+ParameterValue: TypedBinding [ ParameterDefault ];
+ParameterDefault: '=' Expression;
+Bindings: TypedBinding { ',' TypedBinding };
+TypedBinding: [ RefKeyword ] Identifier@name TypeColon TypeName@ty;
+TypeColon: ':';
+TypeArrow: '->';
+TypeName: NamedType | TupleType | NumberLiteral | NegativePattern | TrueLiteral | FalseLiteral;
+NamedType: Identifier [ TypeOpen TypeList TypeClose ];
+TypeList: TypeName { ListComma TypeName };
+TupleType: '(' TypeName ListComma TypeList ')';
+TypeOpen: '<';
+// A closing angle may also be the first byte of >>, >= or >>=.
+TypeClose: RightAngle | JointRight;
+RightAngle: '>' ?! /[>=]/;
+JointRight: '>' ?= /[>=]/;
+
+// Statements and their blocks.
+Statement
+    : CommonStatement
+    | TupleAssignment
+    | PlaceStatement
+    | IfStatement
+    | MatchStatement
+    | BlockStatement
+    ;
 BlockStatement: Block [ ';' ];
-SimpleStatement: Include | EnumDef | MatchStatement | StructDef | TypeAlias | Function | Return | ExternType | ExternFn | ExternSymbol | Let | Input | Read | Output | If | For | Rep | While | DoWhile | Loop | Break | Continue | LabeledLoop;
-LabeledLoop: LoopLabel LoopStatement;
-LoopLabel: /[a-zA-Z_][a-zA-Z0-9_]*(?:[ \t\r\n]|\/\/[^\r\n]*[\r\n])*:/ ?= /(?:[ \t\r\n]|\/\/[^\r\n]*[\r\n])*(?:for|rep|rrep|while|do|loop)[^a-zA-Z0-9_]/;
-LoopStatement: For | Rep | While | DoWhile | Loop;
-Include: 'include'^ StringLiteral ';'^;
-EnumDef: 'enum'^ Identifier [ TypeParameters ] '{'^ [ EnumVariants ] '}'^;
-EnumVariants: EnumVariant { ','^ EnumVariant } [ ','^ ];
-EnumVariant: Identifier [ '('^ VariantTypes ')'^ ];
-VariantTypes: TypeName { ','^ TypeName };
-MatchStatement: MatchExpr [ ';' ];
-MatchExpr: 'match' Expr '{'^ { MatchArm } '}'^;
-MatchArm: Pattern [ Guard ] '=>'^ ArmBody;
-Guard: 'if'^ GuardExpr;
-GuardExpr: MatchExpr | IfExpr | NonLambdaExpr;
-Pattern: PatternAtom { '|'^ PatternAtom };
-PatternAtom: NamedPattern | Literal | NegativePattern | ParenPattern;
-NegativePattern: '-'^ NumberLiteral;
-NamedPattern: Reference [ NamedPatternTail ];
-NamedPatternTail: '('^ [ PatternList ] ')'^ | PatternRecord;
-PatternList: Pattern { ','^ Pattern } [ ','^ ];
-ParenPattern: '(' [ Pattern ParenPatternTail ] ')'^;
-ParenPatternTail: ',' Pattern { ','^ Pattern } [ ','^ ] | ;
-PatternRecord: '{'^ [ PatternFields ] '}'^;
-PatternFields: PatternField { ','^ PatternField } [ ','^ ];
-PatternField: Identifier [ ':'^ Pattern ] | '..';
-ArmBody: Block [ ','^ ] | StatementExpr ','^ | IfExpr ','^ | MatchExpr ','^;
-StructDef: 'struct'^ Identifier [ TypeParameters ] '{'^ { StructField } '}'^;
-StructField: Identifier ':'^ TypeName ';'^;
-TypeAlias: 'type'^ Identifier '='^ TypeName ';'^;
-Function: 'fn'^ Identifier [ TypeParameters ] '('^ FunctionParameters ')'^ [ '->'^ TypeName ] Block;
-TypeParameters: '<'^ TypeParameter { ','^ TypeParameter } '>'^;
-TypeParameter: Identifier [ ':'^ Identifier ];
-Return: 'return' [ Expr ] ';'^;
-ExternType: 'extern'^ 'type'^ [ TypeParameters ] TypeName '{'^ Properties '}'^;
-ExternFn: 'extern'^ 'fn'^ Identifier [ TypeParameters ] '('^ FunctionParameters ')'^ [ '->'^ TypeName ] '{'^ Properties '}'^;
-ExternSymbol: 'extern'^ 'symbol'^ Identifier '{'^ Properties '}'^;
-FunctionParameters: [ FunctionParameter { ','^ FunctionParameter } ];
-FunctionParameter: '*' | Parameter [ '='^ Expr ];
-Parameters: [ Parameter { ','^ Parameter } ];
-Parameter: BindingModifiers Identifier ':'^ TypeName;
-BindingModifiers: { BindingModifier };
-BindingModifier: 'fixed' | 'rebindable' | 'readonly' | 'mutable' | 'noescape' | 'escape';
-TypeName: ReadonlyType | NamedType | TupleType | ConstantArgument;
-ReadonlyType: 'readonly' TypeName;
-ConstantArgument: IntLiteral | NegativeIntArgument | BoolLiteral;
-NegativeIntArgument: '-' IntLiteral;
-NamedType: Identifier [ TypeArguments ];
-TypeArguments: '<'^ TypeName { ','^ TypeName } '>'^;
-TupleType: '('^ TypeName ','^ TypeName { ','^ TypeName } ')'^;
-Properties: { Property };
-Property: Identifier ':'^ StringLiteral ','^;
-Let: BindingModifiers 'let'^ Pattern [ ':'^ TypeName ] [ LetInitOp Expr [ LetElse ] ] ';'^;
-LetElse: 'else' Block;
-Binding: Identifier | '(' Binding ','^ Binding { ','^ Binding } ')'^;
-LetInitOp: ':=' | '=';
-Input: 'in'^ InputItem { ','^ InputItem } ';'^;
-Read: 'rd'^ InputName { ','^ InputName } ';'^;
-InputItem: InputName { ','^ InputName } ':'^ TypeName;
-InputName: Identifier [ Invoke ];
-Output: OutputKeyword ExprList ';'^;
-OutputKeyword: 'wt' | 'wr' | 'wf';
-Block: '{' BlockItems '}'^;
-BlockItems: SimpleStatement BlockItems | BlockStatement BlockItems | StatementExpr BlockTail | ;
-BlockTail: ';'^ BlockItems | ;
-ExprList: [ Expr { ','^ Expr } ];
-If: 'if' Condition Block { ElseIf } [ ElseBlock ] [ ';' ];
-ElseIf: 'else'^ 'if' Condition Block;
-ElseBlock: 'else'^ Block;
-Condition: LetCondition | Expr;
-LetCondition: 'let'^ Pattern '='^ Expr [ Guard ];
-For: 'for'^ ForHead Block [ ElseBlock ];
-ForHead: ForBindingHead | ForLetHead;
-ForBindingHead: Binding 'in'^ Expr;
-ForLetHead: 'let'^ Pattern 'in'^ Expr [ Guard ];
-Rep: RepHead Block [ ElseBlock ];
+CommonStatement
+    : FunctionDeclaration
+    | StructDeclaration
+    | EnumDeclaration
+    | TypeAlias
+    | Declaration
+    | Input
+    | ReadInto
+    | Output
+    | ReturnStatement
+    | Iteration
+    | BreakStatement
+    | ContinueStatement
+    ;
+StructDeclaration: StructKeyword Identifier@name [ TypeParameters ] StructOpen { StructField } '}';
+// A field name and a colon distinguish a record literal from the block after a condition.
+// A block starting with a loop label uses the same brace, then a LoopLabelName token.
+PlainBrace: '{' ?! /(?:\s|\/\/[^\r\n]*[\r\n])*[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/[^\r\n]*[\r\n])*:[^:]/;
+StructOpen: PlainBrace | RecordBrace;
+RecordBrace: '{' ?= /(?:\s|\/\/[^\r\n]*[\r\n])*[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/[^\r\n]*[\r\n])*:[^:]/;
+StructField: Identifier@name TypeColon TypeName@ty ';';
+EnumDeclaration: EnumKeyword Identifier@name [ TypeParameters ] PlainBrace [ EnumVariants ] '}';
+EnumVariants: EnumVariant { ListComma EnumVariant } [ ListComma ];
+EnumVariant: Identifier [ '(' [ TypeList ] ')' ];
+TypeAlias: TypeKeyword Identifier@name '=' TypeName@target ';';
+Declaration: LetKeyword Pattern [ Annotation ] [ Initializer ] ';';
+Initializer: '=' Expression DeclarationEnd;
+DeclarationEnd: [ ElseKeyword Block ];
+Annotation: TypeColon TypeName;
+TupleAssignment: TuplePlaces '=' Expression ';';
+TuplePlaces: '(' AssignmentPlace ListComma AssignmentPlace { ListComma AssignmentPlace } [ ListComma ] ')';
+AssignmentPlace: NamedPlace | TuplePlaces;
+NamedPlace: Identifier { PlaceStep };
+PlaceStatement: Identifier { PlaceStep } PlaceAction ';';
+PlaceAction: AssignValue | CallChain;
+CallChain: CallStart { PostfixPart };
+CallStart: CallArguments | MethodCall;
+AssignValue: AssignmentOperator Expression;
+PlaceStep: Index | Field;
+Field: FieldDot Identifier;
+FieldDot: '.' ?! /(?:\s|\/\/[^\r\n]*[\r\n])*[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/[^\r\n]*[\r\n])*(?:\(|::)/;
+AssignmentOperator: '=' | CompoundOperator | RightShiftAssign;
+RightShiftAssign: JointRight JointRight '=';
+CompoundOperator: /(?:<<|\*\*|<\?|>\?|[+\-*\/%&|^])=/;
+Input: InputKeyword InputBindings ';';
+InputBindings: InputBinding { ',' InputBinding };
+InputBinding: InputTarget { ',' InputTarget } TypeColon TypeName@ty;
+ReadInto: ReadKeyword InputTarget { ',' InputTarget } ';';
+InputTarget: Identifier@name [ InputLength ];
+InputLength: '(' CallItems ')';
+Output: OutputKeyword [ Arguments ] ';';
+ReturnStatement: ReturnKeyword [ Expression ] ';';
+
+Condition: PatternCondition | Expression;
+PatternCondition: LetPattern '=' Expression PatternGuard;
+LetPattern: LetKeyword Pattern;
+Pattern: PatternAtom { '|' PatternAtom };
+PatternAtom: NamedPattern | Literal | NegativePattern | GroupedPattern;
+GroupedPattern: '(' [ Pattern [ PatternTail [ ListComma ] ] ] ')';
+PatternTail: ListComma Pattern { ListComma Pattern };
+NamedPattern: Identifier [ PatternSuffix ];
+PatternSuffix: PayloadPattern | TypedPattern;
+TypedPattern: [ TypeArguments ] PatternBody;
+PatternBody: VariantPattern | RecordPattern;
+VariantPattern: VariantScope Identifier@variant [ PayloadPattern ];
+RecordPattern: StructOpen [ RecordPatternFields ] '}';
+RecordPatternFields: RecordPatternField { ListComma RecordPatternField } [ ListComma ];
+RecordPatternField: RangeDots | FieldPattern;
+FieldPattern: Identifier [ TypeColon Pattern ];
+PayloadPattern: '(' [ Pattern [ PatternTail ] [ ListComma ] ] ')';
+NegativePattern: '-' NumberLiteral;
+PatternGuard: [ IfKeyword Expression ];
+IfStatement: IfKeyword Condition@condition Block@then_block [ ElseClause ];
+ElseClause: ElseKeyword ElseBranch;
+ElseBranch: Block | IfStatement;
+Iteration: [ LoopLabel ] LoopForm;
+LoopLabel: LoopLabelName TypeColon;
+LoopForm: DoStatement | WhileStatement | LoopStatement | RepStatement | ForStatement;
+DoStatement: DoKeyword Block@body WhileKeyword Expression@condition DoEnd;
+DoEnd: LoopElse | ';';
+WhileStatement: WhileKeyword Condition@condition Block@body [ LoopElse ];
+LoopStatement: LoopKeyword Block;
+ForStatement: ForKeyword ForHead Block@body [ LoopElse ];
+ForHead: NamedFor | PatternFor | TupleFor;
+TupleFor: '(' Pattern PatternTail ')' InputKeyword ForSource;
+NamedFor: Identifier@name InputKeyword ForSource;
+PatternFor: LetPattern InputKeyword ForSource PatternGuard;
+RepStatement: RepHead Block@body [ LoopElse ];
 RepHead: ForwardRep | ReverseRep;
-ForwardRep: 'rep' RepBounds;
-ReverseRep: 'rrep' IndexedRep;
-RepBounds: IndexedRep | Expr;
-IndexedRep: Identifier ','^ Expr [ RepEnd ];
-RepEnd: ','^ Expr [ RepStep ];
-RepStep: ','^ Expr;
-While: 'while'^ Condition Block [ 'else'^ Block ];
-DoWhile: 'do'^ Block 'while' Expr DoWhileEnd;
-DoWhileEnd: ';'^ | ElseBlock;
-Loop: 'loop'^ Block;
-Break: 'break' [ Identifier ] ';'^;
-Continue: 'continue' [ Identifier ] ';'^;
-Expr: MatchExpr | IfExpr | PlainExpr;
-PlainExpr: Lambda | Binary [ ExprTail ];
-ExprTail: AssignOp Expr | '=>'^ Expr;
-NonLambdaExpr: Binary [ AssignOp GuardExpr ];
-IfExpr: 'if' Condition Block { ElseIf } ElseBlock;
-StatementExpr: Lambda | StatementBinary [ AssignOp Expr ];
-StatementBinary: StatementUnary { BinaryOp Unary };
-StatementUnary: UnaryOp Unary | StatementPower;
-StatementPower: StatementPostfix [ PowerTail ];
-StatementPostfix: NonBlockPrimary { Suffix };
-Binary: Unary { BinaryOp Unary };
-BinaryOp: '??' | '..' | '||' | '&&' | '|' | '^' | '&' | '==' | '!=' | LeftAngleOp | '<=' | RightAngleOp | '>=' | '<=>' | '<?' | '>?' | '+' | '-' | '*' | '/' | '%';
-LeftAngleOp: '<' [ '<' ];
-RightAngleOp: '>' [ '>' ];
-AssignOp: ':=' | '=' | '+=' | '-=' | '*=' | '/=' | '%=' | '**=' | '&=' | '|=' | '^=' | LeftShiftAssign | RightShiftAssign | '<?=' | '>?=';
-LeftShiftAssign: '<' '<=';
-RightShiftAssign: '>' '>=';
-Unary: UnaryOp Unary | Power;
-Power: Postfix [ PowerTail ];
-PowerTail: '**' Unary;
-Postfix: Primary { Suffix };
-Suffix: Index | Member | Invoke | Unwrap;
+ForwardRep: RepKeyword RepBounds;
+ReverseRep: RrepKeyword IndexedRep;
+RepBounds: IndexedRep | Expression;
+IndexedRep: Identifier@name ',' Expression@first [ RepEnd ];
+RepEnd: ',' Expression@end [ RepStep ];
+RepStep: ',' Expression;
+ForSource: Expression@first;
+LoopElse: ElseKeyword Block;
+BreakStatement: BreakKeyword [ Identifier ] ';';
+ContinueStatement: ContinueKeyword [ Identifier ] ';';
+Block: BlockHead { Statement } '}';
+BlockHead: PlainBrace | LabelledBlockHead;
+LabelledBlockHead: RecordBrace LoopLabel LoopForm;
+
+// Expression precedence, from lowest to highest.
+Expression: Lambda | LogicalExpression [ ExpressionTail ];
+ExpressionTail: Coalescing | AssignmentTail;
+AssignmentTail: AssignmentOperator Expression;
+Lambda: '(' [ Bindings ] ')' ArmArrow Expression;
+LogicalExpression: OrExpression@first [ RangeEnd ];
+RangeEnd: RangeDots OrExpression@end;
+RangeDots: '..';
+OrExpression: LogicalAnd { Disjunction };
+Coalescing: CoalesceOperator Expression;
+CoalesceOperator: '??';
+Disjunction: '||' LogicalAnd;
+LogicalAnd: BitOr { Conjunction };
+Conjunction: '&&' BitOr;
+
+BitOr: BitXor { BitOrTail };
+BitOrTail: '|' BitXor;
+BitXor: BitAnd { BitXorTail };
+BitXorTail: '^' BitAnd;
+BitAnd: Compared { BitAndTail };
+BitAndTail: '&' Compared;
+
+Compared: ThreeWay { Comparison };
+Comparison: Equal | NotEqual | Less | LessEqual | Greater | GreaterEqual;
+Equal: '==' ThreeWay;
+NotEqual: '!=' ThreeWay;
+Less: '<' ThreeWay;
+LessEqual: '<=' ThreeWay;
+Greater: RightAngle ThreeWay;
+GreaterEqual: JointRight '=' ThreeWay;
+
+ThreeWay: Extremum [ ThreeWayTail ];
+ThreeWayTail: Spaceship Extremum;
+Spaceship: '<=>';
+
+Extremum: Shift { ExtremumOperator };
+ExtremumOperator: Minimum | Maximum;
+Minimum: '<?' Shift;
+Maximum: '>?' Shift;
+
+Shift: Sum { ShiftOperator };
+ShiftOperator: ShiftLeft | ShiftRight;
+ShiftLeft: '<<' Sum;
+ShiftRight: JointRight RightAngle Sum;
+
+Sum: Product { Additive };
+Additive: Add | Subtract;
+Add: '+' Product;
+Subtract: '-' Product;
+
+Product: Unary { Multiplicative };
+Multiplicative: Multiply | Divide | Remainder;
+Multiply: '*' Unary;
+Divide: '/' Unary;
+Remainder: '%' Unary;
+
+Unary: Negation | UnaryPlus | BitNot | LogicalNot | Power;
+Power: Postfix [ Exponent ];
+Exponent: '**' Unary;
+Postfix: Primary { PostfixPart };
+PostfixPart: Index | MethodCall | Field | Unwrap | CallBody;
 Unwrap: '?!';
-Invoke: '('^ [ Arguments ] ')'^;
-Arguments: Argument { ','^ Argument };
-Argument: [ ArgumentLabel ] Expr;
-ArgumentLabel: Identifier ':'^;
-Member: '.'^ Identifier;
-Index: '[' Expr ']'^;
-UnaryOp: '+' | '-' | '!' | '~';
-Array: '[' [ Expr ArrayTail ] ']'^;
-ArrayTail: ';'^ Expr | { ','^ Expr };
-Primary: Block | NonBlockPrimary;
-NonBlockPrimary: Array | Literal | Reference [ RecordFields ] | '(' Expr [ TupleTail ] ')'^;
-Lambda: '(' Parameters ')'^ '=>'^ Expr;
-Reference: Identifier [ '::'^ TypeArguments ] { '::'^ Identifier };
-TupleTail: ','^ Expr { ','^ Expr } [ ','^ ];
-RecordFields: '{'^ FieldValue { ','^ FieldValue } [ ','^ ] '}'^;
-FieldValue: Identifier ':'^ Expr;
-Literal: NumberLiteral | StringLiteral | CharLiteral | BoolLiteral;
-NumberLiteral: FloatLiteral | Int128Literal | IntLiteral;
-BoolLiteral: 'true' | 'false';
-IntLiteral: /[0-9]+/;
-Int128Literal: /[0-9]+i128/;
-FloatLiteral: /(?:[0-9]+\.[0-9]+(?:[eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+)/;
-StringLiteral: /"(\\.|[^"\\])*"/;
-CharLiteral: /'(\\.|[^'\\])'/;
-Identifier: /[a-zA-Z_][a-zA-Z0-9_]*/;
+MethodCall: MethodDot Identifier CallArguments;
+// A method name is followed by its arguments or explicit type arguments.
+MethodDot: '.' ?= /(?:\s|\/\/[^\r\n]*[\r\n])*[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/[^\r\n]*[\r\n])*(?:\(|::)/;
+Index: '[' Expression ']';
+LogicalNot: '!' Unary;
+Negation: '-' Unary;
+UnaryPlus: '+' Unary;
+BitNot: '~' Unary;
+Literal: NumberLiteral | CharLiteral | StringLiteral | TrueLiteral | FalseLiteral;
+Primary
+    : Literal
+    | NamedValue
+    | Parenthesized
+    | IfExpression
+    | MatchExpression
+    | VectorLiteral
+    | ValueBlock
+    ;
+MatchStatement: MatchKeyword Expression PlainBrace { StatementArm } '}' [ ';' ];
+StatementArm: ArmHead ArmArrow Block [ ',' ];
+MatchExpression: MatchKeyword Expression PlainBrace { ValueArm } '}';
+ValueArm: ArmHead ArmValue;
+ArmHead: Pattern PatternGuard;
+ArmValue: BlockArrow ValueBlock [ ',' ] | ExprArrow Expression ',';
+// A braced match arm may omit its comma. A lambda accepts both arrow forms.
+ArmArrow: BlockArrow | ExprArrow;
+BlockArrow: '=>' ?= /(?:\s|\/\/[^\r\n]*[\r\n])*\{/;
+ExprArrow: '=>' ?! /(?:\s|\/\/[^\r\n]*[\r\n])*\{/;
+VectorLiteral: '[' [ VectorElements ] ']';
+VectorElements: Expression [ VectorTail ];
+VectorTail: RepeatElements | MoreElements;
+RepeatElements: ';' Expression;
+MoreElements: ',' Expression { ',' Expression };
+Parenthesized: '(' Expression [ ListComma Arguments [ ListComma ] ] ')';
+IfExpression
+    : IfKeyword@keyword Condition@condition ValueBlock@then_value
+      ElseKeyword ElseValue
+    ;
+ValueBlock: BlockHead ValueItems '}';
+ValueItems: { CommonStatement } [ Expression [ DiscardedValue ] ];
+DiscardedValue: ';' ValueItems;
+ElseValue: ValueBlock | IfExpression;
+
+RecordValue: RecordBrace RecordEntry { ',' RecordEntry } [ ',' ] '}';
+RecordEntry: Identifier TypeColon Expression;
+NamedValue: Identifier [ NamedTail ];
+NamedTail: TypeArguments [ ValueBody ] | ValueBody;
+ValueBody: RecordValue | VariantConstructor;
+CallArguments: [ TypeArguments ] CallBody;
+CallBody: '(' [ CallItems ] ')';
+CallItems: CallItem { ListComma CallItem };
+CallItem: [ ArgumentLabel ] Expression;
+ArgumentLabel: Identifier TypeColon;
+Arguments: Expression { ',' Expression };
+
+// Keywords must end at an identifier boundary.
+StructKeyword: 'struct' ?= /[^A-Za-z0-9_]/;
+EnumKeyword: 'enum' ?= /[^A-Za-z0-9_]/;
+TypeKeyword: 'type' ?= /[^A-Za-z0-9_]/;
+RefKeyword: 'ref' ?= /[^A-Za-z0-9_]/;
+IncludeKeyword: 'include' ?= /[^A-Za-z0-9_]/;
+FnKeyword: 'fn' ?= /[^A-Za-z0-9_]/;
+LetKeyword: 'let' ?= /[^A-Za-z0-9_]/;
+ReadKeyword: 'rd' ?= /[^A-Za-z0-9_]/;
+InputKeyword: 'in' ?= /[^A-Za-z0-9_]/;
+OutputKeyword: /w[trf]/ ?= /[^A-Za-z0-9_]/;
+ReturnKeyword: 'return' ?= /[^A-Za-z0-9_]/;
+MatchKeyword: 'match' ?= /[^A-Za-z0-9_]/;
+IfKeyword: 'if' ?= /[^A-Za-z0-9_]/;
+ElseKeyword: 'else' ?= /[^A-Za-z0-9_]/;
+DoKeyword: 'do' ?= /[^A-Za-z0-9_]/;
+WhileKeyword: 'while' ?= /[^A-Za-z0-9_]/;
+LoopKeyword: 'loop' ?= /[^A-Za-z0-9_]/;
+RepKeyword: 'rep' ?= /[^A-Za-z0-9_]/;
+RrepKeyword: 'rrep' ?= /[^A-Za-z0-9_]/;
+ForKeyword: 'for' ?= /[^A-Za-z0-9_]/;
+BreakKeyword: 'break' ?= /[^A-Za-z0-9_]/;
+ContinueKeyword: 'continue' ?= /[^A-Za-z0-9_]/;
+TrueLiteral: 'true' ?= /[^A-Za-z0-9_]/;
+FalseLiteral: 'false' ?= /[^A-Za-z0-9_]/;
+
+NumberLiteral: /(?:[0-9]+\.[0-9]+(?:[eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+|[0-9]+(?:i128)?)/;
+CharLiteral: /'(\\.|[^'\\\r\n])'/;
+StringLiteral: /"(\\.|[^"\\\r\n])*"/;
+// Resolve keywords first, then loop labels, then ordinary identifiers.
+LoopLabelName: /[_A-Za-z][_A-Za-z0-9]*/ ?= /(?:\s|\/\/[^\r\n]*[\r\n])*:(?:\s|\/\/[^\r\n]*[\r\n])*(?:while|do|for|rep|rrep|loop)[^A-Za-z0-9_]/;
+Identifier: /[A-Za-z_][A-Za-z0-9_]*/;

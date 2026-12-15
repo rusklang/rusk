@@ -1,0 +1,4 @@
+// Input: A N M (0 <= A < 1e9, N >= 0, 1 <= M <= 1e9).
+// Output A^N modulo M, using recursion.
+in a, n, modulus: Int;
+wt pow_mod(a, n, modulus);

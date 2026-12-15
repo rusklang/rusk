@@ -1,37 +1,85 @@
-//! 辞書順の順列操作と、独立した配列を返す遅延列挙です。
-
-/// 配列の構造変更を検出する内部カウンターです。
-extern fn __sequence_version__<T>(values: Vec<T>) -> Int {
-    effects: "read_fresh",
-    code: "Obj<std::int64_t> @{fn}(Obj<@{Vec<T>}> values,Loc){return make_obj<std::int64_t>(static_cast<std::int64_t>(values->version));}",
+// Break ties by the original index so argsort is stable.
+fn permutation_before<T>(ref values: Vec<T>, i: Int, j: Int) -> Bool {
+    let order = values[i] <=> values[j];
+    if is_equal(order) {
+        return i < j;
+    }
+    return is_less(order);
 }
-/// 半開区間を、その要素の共有先を交換して反転します。
-fn reverse_range<T>(values: Vec<T>, left: Int, right: Int) {
-    assert(0 <= left && left <= right && right <= values.len());
-    let i = left;
-    let j = right;
-    while i < j {
-        j -= 1;
-        if i < j {
-            let held := values[i];
-            values[i] := values[j];
-            values[j] := held;
-            i += 1;
+
+fn permutation_sift<T>(ref values: Vec<T>, ref order: Vec<Int>, root: Int, end: Int) {
+    let index = order[root];
+    while root < end / 2 {
+        let child = 2 * root + 1;
+        if child + 1 < end && permutation_before(values, order[child], order[child + 1]) {
+            child += 1;
         }
+        if !permutation_before(values, index, order[child]) {
+            break;
+        }
+        order[root] = order[child];
+        root = child;
+    }
+    order[root] = index;
+}
+
+/// 値を昇順に並べるための添字列を返します。
+fn argsort<T>(values: Vec<T>) -> Vec<Int> {
+    let n = values.len();
+    let order = [0; n];
+    for i in 0 .. n {
+        order[i] = i;
+    }
+    let parent = n / 2;
+    while parent > 0 {
+        parent -= 1;
+        permutation_sift(values, order, parent, n);
+    }
+    let end = n;
+    while end > 1 {
+        end -= 1;
+        let largest = order[0];
+        order[0] = order[end];
+        order[end] = largest;
+        permutation_sift(values, order, 0, end);
+    }
+    return order;
+}
+
+/// 結果の p[i] 番目が i となる逆順列を返します。
+fn inverse_permutation(p: Vec<Int>) -> Vec<Int> {
+    let inverse = [-1; p.len()];
+    for i in 0 .. p.len() {
+        let target = p[i];
+        assert(0 <= target && target < p.len());
+        assert(inverse[target] == -1);
+        inverse[target] = i;
+    }
+    return inverse;
+}
+
+/// 半開区間 [left, right) の要素を逆順に並べ替えます。
+fn reverse_range<T>(ref values: Vec<T>, left: Int, right: Int) {
+    assert(0 <= left && left <= right && right <= values.len());
+    while right - left > 1 {
+        right -= 1;
+        let held = values[left];
+        values[left] = values[right];
+        values[right] = held;
+        left += 1;
     }
 }
-/// 比較関数の実行中に配列が構造変更されていないことを検査します。
-fn __permutation_less__<T, F>(values: Vec<T>, left: Int, right: Int, compare: F) -> Bool {
-    let version := __sequence_version__(values);
-    let result := compare(values[left], values[right]);
-    assert(version == __sequence_version__(values));
-    return result;
-}
-/// 比較関数の順序で次の順列へ更新します。末尾なら先頭に戻してfalseです。
-fn next_permutation_by_comp<T, F>(values: Vec<T>, compare: F) -> Bool {
-    let pivot := values.len() - 2;
+
+fn advance_permutation<T, F>(ref values: Vec<T>, backward: Bool, before: F) -> Bool {
+    let pivot = values.len() - 2;
     while pivot >= 0 {
-        if __permutation_less__(values, pivot, pivot + 1, compare) {
+        if (
+            if backward {
+                before(values[pivot + 1], values[pivot])
+            } else {
+                before(values[pivot], values[pivot + 1])
+            }
+        ) {
             break;
         }
         pivot -= 1;
@@ -40,38 +88,52 @@ fn next_permutation_by_comp<T, F>(values: Vec<T>, compare: F) -> Bool {
         reverse_range(values, 0, values.len());
         return false;
     }
-    let last := values.len() - 1;
-    while !__permutation_less__(values, pivot, last, compare) {
+    let last = values.len() - 1;
+    while (
+        if backward {
+            !before(values[last], values[pivot])
+        } else {
+            !before(values[pivot], values[last])
+        }
+    ) {
         last -= 1;
     }
-    let held := values[pivot];
-    values[pivot] := values[last];
-    values[last] := held;
+    let held = values[pivot];
+    values[pivot] = values[last];
+    values[last] = held;
     reverse_range(values, pivot + 1, values.len());
     return true;
 }
-/// 全順序で次の順列へ更新します。末尾なら昇順に戻してfalseです。
-fn next_permutation<T>(values: Vec<T>) -> Bool {
-    return next_permutation_by_comp(values, (a: T, b: T) => __total_less__(a, b));
+
+/// 辞書順で次の順列に並べ替えます。次の順列がなければ偽を返します。
+fn next_permutation<T>(ref values: Vec<T>) -> Bool {
+    return advance_permutation(values, false, __total_less__);
 }
-/// 全順序で前の順列へ更新します。先頭なら降順に戻してfalseです。
-fn prev_permutation<T>(values: Vec<T>) -> Bool {
-    return next_permutation_by_comp(values, (a: T, b: T) => __total_less__(b, a));
+/// 辞書順で前の順列に並べ替えます。前の順列がなければ偽を返します。
+fn prev_permutation<T>(ref values: Vec<T>) -> Bool {
+    return advance_permutation(values, true, __total_less__);
 }
-/// 比較関数の順序で前の順列へ更新します。
-fn prev_permutation_by_comp<T, F>(values: Vec<T>, compare: F) -> Bool {
-    return next_permutation_by_comp(values, (a: T, b: T) => compare(b, a));
+
+/// 辞書順で次の順列に並べ替えます。次の順列がなければ偽を返します。
+fn next_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool {
+    return advance_permutation(values, false, before);
 }
-/// 重複を除いた辞書順の順列を列挙する状態です。
+/// 辞書順で前の順列に並べ替えます。前の順列がなければ偽を返します。
+fn prev_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool {
+    return advance_permutation(values, true, before);
+}
+
+/// 辞書順で次に返す順列を保持します。
 struct Permutations<T> {
-    /// 列挙用の内部配列。直接変更しないでください。
+    /// 次に返す要素の並びです。
     values: Vec<T>;
-    /// 次の順列があるかを保持します。
+    /// まだ返せる順列があるかを示します。
     available: Bool;
-    /// 列挙処理への再入を検査します。
+    /// 順列を取り出す操作の実行中かを示します。
     busy: Bool;
 }
-/// 入力をコピーして昇順から列挙します。空配列の順列は1個です。
+
+/// 要素を小さい順に並べた状態から辞書順に順列を列挙します。
 fn permutations<T>(values: Vec<T>) -> Permutations<T> {
     let initial = values;
     initial.sort();
@@ -81,58 +143,37 @@ fn permutations<T>(values: Vec<T>) -> Permutations<T> {
         busy: false
     };
 }
-/// 同じ列挙状態を使って走査します。独立した状態にはcopyを使います。
+
 fn __iter__<T>(it: Permutations<T>) -> Permutations<T> {
     return it;
 }
-/// 次の順列が存在するか調べます。
+
 fn __iter_has_next__<T>(it: Permutations<T>) -> Bool {
     assert(!it.busy);
     return it.available;
 }
-/// 現在の順列を要素ごとにコピーして返し、次へ進みます。
-fn __iter_next__<T>(it: Permutations<T>) -> Vec<T> {
+
+fn __iter_next__<T>(ref it: Permutations<T>) -> Vec<T> {
     assert(!it.busy && it.available);
     it.busy = true;
     let result = it.values;
-    it.available = next_permutation(it.values);
+    let next = it.values;
+    it.available = next_permutation(next);
+    it.values = next;
     it.busy = false;
     return result;
 }
-/// 現在位置と内部配列を独立にコピーします。
+
 fn __copy__<T>(it: Permutations<T>) -> Permutations<T> {
     assert(!it.busy);
-    return Permutations::<T> {
-        values: copy(it.values),
-        available: copy(it.available),
-        busy: false
-    };
+    return it;
 }
 
-/// 全順序で値を並べたときの元の添字を返します。同順位は元の順序を保ちます。
-fn argsort<T>(values: Vec<T>) -> Vec<Int> {
-    let indices := (0 .. values.len()).to_vec();
-    let version := __sequence_version__(values);
-    sort_by_comp(
-        indices,
-        (left: Int, right: Int) => {
-            assert(__sequence_version__(values) == version);
-            let less := __total_less__(values[left], values[right]);
-            assert(__sequence_version__(values) == version);
-            less
-        }
-    );
-    return indices;
-}
-
-/// 0始まりの置換の逆置換を返します。重複や範囲外の値は実行時エラーです。
-fn inverse_permutation(p: Vec<Int>) -> Vec<Int> {
-    let inverse := [-1; p.len()];
-    for i in 0 .. p.len() {
-        let target := p[i];
-        assert(0 <= target && target < p.len());
-        assert(inverse[target] == -1);
-        inverse[target] = i;
+/// 走査順に要素をコピーした配列を返します。
+fn to_vec<T>(it: Permutations<T>) -> Vec<Vec<T>> {
+    let values: Vec<Vec<T>> = [];
+    for item in it {
+        values.push_back(item);
     }
-    return inverse;
+    return values;
 }

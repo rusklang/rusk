@@ -1,0 +1,13 @@
+struct Row{key:Int;id:Int;visits:Vec<Int>;}
+fn __cmp__(a:Row,b:Row)->Ordering{a.visits[0]+=1;return a.key<=>b.key;}
+fn __eq__(a:Row,b:Row)->Bool{a.visits[0]+=1;return a.key==b.key;}
+let visits=[0];
+let rows=[Row{key:1,id:0,visits:visits},Row{key:0,id:1,visits:visits},Row{key:1,id:2,visits:visits}];
+let ordered=sorted(rows);for row in ordered{wt row.id;}
+ordered[0].key=8;wt rows[1].key;ordered[0].key=0;
+sort(rows);for row in rows{wt row.id;}
+let key=Row{key:1,id:99,visits:visits};
+wt bisect_left(rows,key),bisect_right(rows,key),contains(rows,key),contains(rows,Row{key:9,id:99,visits:visits}),visits[0]>0;
+let empty:Vec<Int>=[];sort(empty);wt sorted(empty).len(),bisect_left(empty,3),bisect_right(empty,3),contains(empty,3);
+let values=[3,1,2,1];let view=sorted(values);wt values,view;
+view[0]=9;wt values;sort(values);wt values;

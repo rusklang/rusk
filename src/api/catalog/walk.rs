@@ -1,348 +1,361 @@
-//! Walk every syntactic scope without type checking or specializing bodies.
+//! Traverse the parsed file before overload resolution and specialization.
 use super::*;
-use crate::frontend::ast::{Condition, Expr, ExprKind, Initializer};
-
-pub(super) struct Declarations<'a, F> {
+use ast::{Expression as E, Statement as S, TypeDefinition};
+pub(super) struct Declarations<'a> {
     origin: Origin,
-    add: &'a mut F,
+    file: &'a str,
+    add: &'a mut dyn FnMut(Entry),
     scope: Vec<String>,
-    children: Vec<BTreeMap<(String, String), usize>>,
+    counts: BTreeMap<String, usize>,
 }
-impl<'a, F: FnMut(Entry)> Declarations<'a, F> {
-    pub(super) fn new(origin: Origin, add: &'a mut F) -> Self {
+
+impl<'a> Declarations<'a> {
+    pub(super) fn new(origin: Origin, file: &'a str, add: &'a mut dyn FnMut(Entry)) -> Self {
         Self {
             origin,
+            file,
             add,
             scope: vec![],
-            children: vec![BTreeMap::new()],
+            counts: BTreeMap::new(),
         }
     }
-    pub(super) fn statements(&mut self, statements: &[Stmt]) {
-        for statement in statements {
-            self.statement(statement, "");
+
+    pub(super) fn items(&mut self, items: &[ast::Item]) {
+        for item in items {
+            match item {
+                ast::Item::Function(f) => self.function(f),
+                ast::Item::Statement(s) => self.statement(s),
+                ast::Item::Include(_) => {}
+            }
         }
     }
-    fn emit(&mut self, mut entry: Entry) {
-        entry.scope = self.scope.clone();
-        entry.internal |= self.origin == Origin::Standard && !entry.scope.is_empty();
-        (self.add)(entry);
+
+    fn emit(&mut self, mut e: Entry) {
+        e.scope = self.scope.clone();
+        (self.add)(e);
     }
-    fn within(&mut self, file: &str, base: &str, numbered: bool, visit: impl FnOnce(&mut Self)) {
-        let count = self
-            .children
-            .last_mut()
-            .unwrap()
-            .entry((file.into(), base.into()))
-            .or_default();
-        *count += 1;
+
+    fn within(&mut self, base: &str, numbered: bool, visit: impl FnOnce(&mut Self)) {
+        let n = self.counts.entry(base.into()).or_default();
+        *n += 1;
         let label = if numbered {
-            format!("{base} {count}")
-        } else if *count > 1 {
-            format!("{base} [{count}]")
+            format!("{base} {n}")
+        } else if *n > 1 {
+            format!("{base} [{n}]")
         } else {
             base.into()
         };
         self.scope.push(label);
-        self.children.push(BTreeMap::new());
+        let outer = std::mem::take(&mut self.counts);
         visit(self);
-        self.children.pop();
+        self.counts = outer;
         self.scope.pop();
     }
-    fn statement(&mut self, statement: &Stmt, inherited_file: &str) {
-        let file = statement_file(statement).unwrap_or(inherited_file);
-        match statement {
-            Stmt::TypeAlias(name, target) => self.emit(entry(
-                self.origin,
-                name.clone(),
-                "type alias",
-                format!("type {} = {}", name.text, type_text(&target.text)),
-                None,
-            )),
-            Stmt::Struct(name, generics, fields) => {
-                self.emit(type_entry(
+
+    fn function(&mut self, f: &ast::Function) {
+        let e = function(self.origin, self.file, f);
+        let signature = e.signature.clone();
+        self.emit(e);
+        self.within(&signature, false, |this| {
+            for arg in &f.parameters {
+                if let Some(default) = &arg.default {
+                    this.expression(default);
+                }
+            }
+            this.statements(&f.body);
+        });
+    }
+
+    fn declaration(&mut self, d: &ast::TypeDeclaration) {
+        let name = &d.name;
+        let (kind, params) = match &d.definition {
+            TypeDefinition::Alias(ty) => {
+                self.emit(entry(
                     self.origin,
-                    name.clone(),
-                    "struct",
-                    generics.clone(),
+                    self.file,
+                    name,
+                    "type alias",
+                    format!("type {} = {}", name.text, type_text(ty)),
+                    None,
                 ));
+                return;
+            }
+            TypeDefinition::Record { parameters, .. } => ("struct", parameters),
+            TypeDefinition::Enum { parameters, .. } => ("enum", parameters),
+        };
+        let params = generics(params);
+        let mut e = entry(
+            self.origin,
+            self.file,
+            name,
+            kind,
+            format!("{kind} {}{}", name.text, generic_suffix(&params)),
+            None,
+        );
+        e.type_parameters = params;
+        self.emit(e);
+        match &d.definition {
+            TypeDefinition::Record { fields, .. } => {
                 for (field, ty) in fields {
                     self.emit(entry(
                         self.origin,
-                        field.clone(),
+                        self.file,
+                        field,
                         "field",
-                        format!("{}: {}", field.text, type_text(&ty.text)),
+                        format!("{}: {}", field.text, type_text(ty)),
                         Some(name.text.clone()),
                     ));
                 }
             }
-            Stmt::Enum(name, generics, variants) => {
-                self.emit(type_entry(
-                    self.origin,
-                    name.clone(),
-                    "enum",
-                    generics.clone(),
-                ));
+            TypeDefinition::Enum { variants, .. } => {
                 for (variant, payload) in variants {
-                    let signature = if payload.is_empty() {
-                        variant.text.clone()
-                    } else {
-                        format!(
-                            "{}({})",
-                            variant.text,
-                            payload
-                                .iter()
-                                .map(|ty| type_text(&ty.text))
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        )
-                    };
+                    let mut sig = variant.text.clone();
+                    if !payload.is_empty() {
+                        sig.push_str(&format!(
+                            "({})",
+                            payload.iter().map(type_text).collect::<Vec<_>>().join(", ")
+                        ));
+                    }
                     self.emit(entry(
                         self.origin,
-                        variant.clone(),
+                        self.file,
+                        variant,
                         "variant",
-                        signature,
+                        sig,
                         Some(name.text.clone()),
                     ));
                 }
             }
-            Stmt::Type(name, _) => {
-                self.emit(type_entry(self.origin, name.clone(), "extern type", vec![]))
-            }
-            Stmt::GenericExternType(name, generics, _) => self.emit(type_entry(
-                self.origin,
-                name.clone(),
-                "extern type",
-                generics.clone(),
-            )),
-            Stmt::Symbol(name, _) => self.emit(entry(
-                self.origin,
-                name.clone(),
-                "extern symbol",
-                format!("extern symbol {}", name.text),
-                None,
-            )),
-            Stmt::Function(name, params, result, _) => self.emit(function(
-                self.origin,
-                name.clone(),
-                "extern function",
-                vec![],
-                params.clone(),
-                result.clone(),
-            )),
-            Stmt::GenericExternFunction(name, generics, params, result, properties) => {
-                let mut entry = function(
-                    self.origin,
-                    name.clone(),
-                    "extern function",
-                    generics.clone(),
-                    params.clone(),
-                    result.clone(),
-                );
-                entry.internal |=
-                    self.origin == Origin::Standard && properties.contains_key("derive");
-                self.emit(entry);
-            }
-            Stmt::UserFunction(name, generics, params, result, body) => {
-                let entry = function(
-                    self.origin,
-                    name.clone(),
-                    "function",
-                    generics.clone(),
-                    params.clone(),
-                    result.clone(),
-                );
-                let signature = entry.signature.clone();
-                self.emit(entry);
-                self.within(file, &signature, false, |this| {
-                    this.function_body(body, file)
-                });
-            }
-            Stmt::Block(statements, tail) => self.within(file, "block", true, |this| {
-                this.block(statements, tail.as_deref(), file)
-            }),
-            Stmt::Labeled(_, body) | Stmt::Loop(body) => self.statement(body, file),
-            Stmt::If(condition, body, otherwise) | Stmt::While(condition, body, otherwise) => {
-                self.condition(condition);
-                self.statement(body, file);
-                if let Some(otherwise) = otherwise {
-                    self.statement(otherwise, file);
+            TypeDefinition::Alias(_) => unreachable!(),
+        }
+    }
+
+    fn statements(&mut self, body: &[S]) {
+        for s in body {
+            self.statement(s);
+        }
+    }
+
+    fn block(&mut self, body: &[S]) {
+        self.within("block", true, |this| this.statements(body));
+    }
+
+    fn statement(&mut self, s: &S) {
+        match s {
+            S::Function(f) => self.function(f),
+            S::TypeDeclaration(d) => self.declaration(d),
+            S::Block(body) => self.block(body),
+            S::Assign(a) => self.assignment(a),
+            S::Call(c) => self.call(c),
+            S::Read(inputs) => {
+                for input in inputs {
+                    self.expressions(&input.lengths);
                 }
             }
-            Stmt::For(binding, source, body, otherwise) => {
-                self.expression(source);
-                if let Some(guard) = binding.guard() {
-                    self.expression(guard);
-                }
-                self.statement(body, file);
-                if let Some(otherwise) = otherwise {
-                    self.statement(otherwise, file);
-                }
-            }
-            Stmt::DoWhile(body, condition, otherwise) => {
-                self.statement(body, file);
-                self.expression(condition);
-                if let Some(otherwise) = otherwise {
-                    self.statement(otherwise, file);
-                }
-            }
-            Stmt::Let(_, _, Some(Initializer::Shared(value) | Initializer::Copied(value))) => {
-                self.expression(value)
-            }
-            Stmt::LetElse(binding) => {
-                let (Initializer::Shared(value) | Initializer::Copied(value)) =
-                    &binding.initializer;
+            S::Discard(x) | S::Return { value: Some(x), .. } => self.expression(x),
+            S::Write(xs, _) => self.expressions(xs),
+            S::Let { value, failure, .. } => {
                 self.expression(value);
-                self.statement(&binding.otherwise, file);
+                if let Some((_, body)) = failure {
+                    self.block(body);
+                }
             }
-            Stmt::Return(_, Some(value)) | Stmt::Expr(value) | Stmt::Match(value) => {
-                self.expression(value)
+            S::Match(m) => self.match_arms(m, |this, body| this.block(body)),
+            S::While {
+                test_after_body,
+                condition,
+                body,
+                else_block,
+                ..
+            } => {
+                if *test_after_body {
+                    self.block(body);
+                    self.condition(condition);
+                } else {
+                    self.condition(condition);
+                    self.block(body);
+                }
+                if !else_block.is_empty() {
+                    self.block(else_block);
+                }
             }
-            Stmt::Input(items) => {
-                for item in items {
-                    for arg in &item.args {
-                        self.expression(&arg.value);
+            S::For {
+                binding,
+                source,
+                body,
+                else_block,
+                ..
+            } => {
+                match source.as_ref() {
+                    ast::ForSource::Sequence(x) => self.expression(x),
+                    ast::ForSource::Range {
+                        start, end, step, ..
+                    } => {
+                        self.expression(start);
+                        self.expression(end);
+                        if let Some(step) = step {
+                            self.expression(step);
+                        }
                     }
                 }
-            }
-            Stmt::Output(_, _, values) => {
-                for value in values {
-                    self.expression(value);
+                if let ast::ForBinding::Pattern(p) = binding {
+                    self.guard(p);
+                }
+                self.block(body);
+                if !else_block.is_empty() {
+                    self.block(else_block);
                 }
             }
-            Stmt::Let(_, _, None)
-            | Stmt::Return(_, None)
-            | Stmt::Include(_, _)
-            | Stmt::Break(_, _)
-            | Stmt::Continue(_, _) => {}
+            S::If {
+                condition,
+                then_block,
+                else_block,
+            } => {
+                self.condition(condition);
+                self.block(then_block);
+                if !else_block.is_empty() {
+                    self.block(else_block);
+                }
+            }
+            S::Uninitialized { .. }
+            | S::Break(..)
+            | S::Continue(..)
+            | S::Return { value: None, .. } => {}
         }
     }
-    fn function_body(&mut self, body: &Stmt, file: &str) {
-        if let Stmt::Block(statements, tail) = body {
-            self.block(statements, tail.as_deref(), file);
-        } else {
-            self.statement(body, file);
+
+    fn condition(&mut self, c: &ast::Condition) {
+        match c {
+            ast::Condition::Expression(x) => self.expression(x),
+            ast::Condition::Pattern { pattern, value } => {
+                self.expression(value);
+                self.guard(pattern);
+            }
         }
     }
-    fn block(&mut self, statements: &[Stmt], tail: Option<&Expr>, file: &str) {
-        for statement in statements {
-            self.statement(statement, file);
-        }
-        if let Some(tail) = tail {
-            self.expression(tail);
+
+    fn guard(&mut self, p: &ast::GuardedPattern) {
+        if let Some(g) = &p.guard {
+            self.expression(g);
         }
     }
-    fn condition(&mut self, condition: &Condition) {
-        self.expression(condition.expression());
-        if let Some(guard) = condition.guard() {
-            self.expression(guard);
+
+    fn match_arms<T>(&mut self, m: &ast::Match<T>, visit: impl Fn(&mut Self, &T)) {
+        self.expression(&m.subject);
+        self.within("match", true, |this| {
+            for (p, body) in &m.arms {
+                this.within("arm", true, |this| {
+                    this.guard(p);
+                    visit(this, body);
+                });
+            }
+        });
+    }
+
+    fn assignment(&mut self, a: &ast::Assignment) {
+        for index in &a.indices {
+            if let ast::Projection::Index(_, x) = index {
+                self.expression(x);
+            }
+        }
+        self.expression(&a.value);
+    }
+
+    fn call(&mut self, c: &ast::Call) {
+        if let Some(x) = &c.callee {
+            self.expression(x);
+        }
+        self.expressions(&c.arguments);
+    }
+
+    fn expressions(&mut self, xs: &[E]) {
+        for x in xs {
+            self.expression(x);
         }
     }
-    fn expression(&mut self, expression: &Expr) {
-        let file = &expression.span.file;
-        match &expression.kind {
-            ExprKind::Literal(_, _) | ExprKind::Var(_) => {}
-            ExprKind::Block(statements, tail) => self.within(file, "block", true, |this| {
-                this.block(statements, tail.as_deref(), file)
+
+    fn expression(&mut self, e: &E) {
+        match e {
+            E::Assignment { target, .. } => self.assignment(target),
+            E::Block {
+                statements, tail, ..
+            } => self.within("block", true, |this| {
+                this.statements(statements);
+                this.expression(tail);
             }),
-            ExprKind::Lambda(_, body) => self.within(file, "lambda", true, |this| {
-                if let ExprKind::Block(statements, tail) = &body.kind {
-                    this.block(statements, tail.as_deref(), file);
+            E::Lambda { body, .. } => self.within("lambda", true, |this| {
+                if let E::Block {
+                    statements, tail, ..
+                } = body.as_ref()
+                {
+                    this.statements(statements);
+                    this.expression(tail);
                 } else {
                     this.expression(body);
                 }
             }),
-            ExprKind::Match(value, arms) => {
-                self.expression(value);
-                self.within(file, "match", true, |this| {
-                    for (i, arm) in arms.iter().enumerate() {
-                        this.within(file, &format!("arm {}", i + 1), false, |this| {
-                            if let Some(guard) = &arm.guard {
-                                this.expression(guard);
-                            }
-                            this.expression(&arm.body);
-                        });
-                    }
-                });
+            E::Match(m) => self.match_arms(m, Self::expression),
+            E::Tuple { elements, .. }
+            | E::Vector { elements, .. }
+            | E::Variant {
+                payload: elements, ..
+            } => self.expressions(elements),
+            E::Record { fields, .. } => {
+                for (_, x) in fields {
+                    self.expression(x);
+                }
             }
-            ExprKind::If(condition, yes, no) => {
+            E::Field {
+                receiver: operand, ..
+            }
+            | E::LogicalNot { operand, .. }
+            | E::Negate { operand, .. }
+            | E::Positive { operand, .. }
+            | E::BitNot { operand, .. } => self.expression(operand),
+            E::RepeatVector {
+                value: left,
+                length: right,
+                ..
+            }
+            | E::Index {
+                vector: left,
+                index: right,
+                ..
+            }
+            | E::Coalesce {
+                option: left,
+                fallback: right,
+                ..
+            }
+            | E::Binary { left, right, .. } => {
+                self.expression(left);
+                self.expression(right);
+            }
+            E::Call(c) | E::ThreeWay(c) => self.call(c),
+            E::If {
+                condition,
+                then_value,
+                else_value,
+                ..
+            } => {
                 self.condition(condition);
-                self.expression(yes);
-                self.expression(no);
+                self.expression(then_value);
+                self.expression(else_value);
             }
-            ExprKind::Array(values) | ExprKind::Tuple(values) => {
-                for value in values {
-                    self.expression(value);
+            E::Compare { left, first, rest } => {
+                self.expression(left);
+                self.expression(&first.right);
+                for part in rest {
+                    self.expression(&part.right);
                 }
             }
-            ExprKind::Record(_, fields) => {
-                for (_, value) in fields {
-                    self.expression(value);
-                }
-            }
-            ExprKind::Call(_, args) => {
-                for arg in args {
-                    self.expression(&arg.value);
-                }
-            }
-            ExprKind::Invoke(callee, args) => {
-                self.expression(callee);
-                for arg in args {
-                    self.expression(&arg.value);
-                }
-            }
-            ExprKind::Field(owner, _)
-            | ExprKind::Unwrap(owner)
-            | ExprKind::Unary(_, owner)
-            | ExprKind::ReverseRange(owner) => self.expression(owner),
-            ExprKind::CompareChain(first, rest) => {
-                self.expression(first);
-                for (_, next, _) in rest {
-                    self.expression(next);
-                }
-            }
-            ExprKind::Repeat(a, b)
-            | ExprKind::Range(a, b)
-            | ExprKind::SteppedRange(a, b)
-            | ExprKind::Coalesce(a, b)
-            | ExprKind::Index(a, b)
-            | ExprKind::Logical(_, a, b)
-            | ExprKind::Binary(_, a, b)
-            | ExprKind::Assign(_, a, b) => {
-                self.expression(a);
-                self.expression(b);
-            }
+            E::Unit(_)
+            | E::Number(_)
+            | E::Char(_)
+            | E::Str(_)
+            | E::Bool { .. }
+            | E::Name(_)
+            | E::SpecializedFunction(..) => {}
         }
-    }
-}
-
-fn statement_file(statement: &Stmt) -> Option<&str> {
-    match statement {
-        Stmt::Struct(name, _, _)
-        | Stmt::Enum(name, _, _)
-        | Stmt::TypeAlias(name, _)
-        | Stmt::Type(name, _)
-        | Stmt::GenericExternType(name, _, _)
-        | Stmt::Symbol(name, _)
-        | Stmt::Function(name, _, _, _)
-        | Stmt::GenericExternFunction(name, _, _, _, _)
-        | Stmt::UserFunction(name, _, _, _, _)
-        | Stmt::Labeled(name, _) => Some(&name.span.file),
-        Stmt::Return(span, _)
-        | Stmt::Include(_, span)
-        | Stmt::Break(span, _)
-        | Stmt::Continue(span, _) => Some(&span.file),
-        Stmt::Block(statements, tail) => statements
-            .iter()
-            .find_map(statement_file)
-            .or_else(|| tail.as_ref().map(|e| e.span.file.as_str())),
-        Stmt::Let(binding, _, _) => Some(&binding.span().file),
-        Stmt::For(binding, _, _, _) => Some(&binding.span().file),
-        Stmt::LetElse(binding) => Some(&binding.pattern.span.file),
-        Stmt::If(condition, _, _) | Stmt::While(condition, _, _) => Some(&condition.span().file),
-        Stmt::DoWhile(_, condition, _) => Some(&condition.span.file),
-        Stmt::Loop(body) => statement_file(body),
-        Stmt::Expr(value) | Stmt::Match(value) => Some(&value.span.file),
-        Stmt::Input(items) => items.first().map(|item| item.name.span.file.as_str()),
-        Stmt::Output(_, span, _) => Some(&span.file),
     }
 }

@@ -1,0 +1,6 @@
+let counts = Counter(["b", "a", "b"]);
+wt counts.mode()?!; // b 2
+let values = MexUpdate([0, 1, 1]);
+wt values.mex(); // 2
+values.set(1, 2);
+wt values.mex(); // 3

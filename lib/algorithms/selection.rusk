@@ -1,50 +1,220 @@
-/// 指定位置を先頭にするように回転します。middleは0以上len以下です。
-extern fn rotate<T>(a: Vec<T>, middle: Int) -> Unit {
-    code: "void @{fn}(Obj<@{Vec<T>}> a,Obj<@{Int}> middle,[[maybe_unused]] Loc loc){if(*middle<0||static_cast<std::uint64_t>(*middle)>a->size())fail(loc,\"rotation index out of range\");std::rotate(a->begin(),a->begin()+*middle,a->end());++a->version;}",
-    effects: "checked_resize_first",
+/// middle 番目が先頭に来るように配列を左に循環移動します。
+fn rotate<T>(ref values: Vec<T>, middle: Int) {
+    let n = values.len();
+    __require__(0 <= middle && middle <= n, "rotation index out of range");
+    if middle == 0 || middle == n {
+        return;
+    }
+    // Fill each disjoint cycle from its next source, keeping the first value.
+    let moved = 0;
+    let start = 0;
+    while moved < n {
+        let first = values[start];
+        let i = start;
+        loop {
+            let source = if i < n - middle {
+                i + middle
+            } else {
+                i - (n - middle)
+            };
+            moved += 1;
+            if source == start {
+                values[i] = first;
+                break;
+            }
+            values[i] = values[source];
+            i = source;
+        }
+        start += 1;
+    }
 }
 
-/// n番目を確定し、前後を分割します。n==lenも使えます。
-extern fn nth_element<T>(a: Vec<T>, n: Int) -> Unit {
-    code: "void @{fn}(Obj<@{Vec<T>}> a,Obj<@{Int}> n,[[maybe_unused]] Loc loc){if(*n<0||static_cast<std::uint64_t>(*n)>a->size())fail(loc,\"selection index out of range\");auto version=a->version;auto snapshot=*a;auto compare=[&](const auto& x,const auto& y){if(a->version!=version)fail(loc,\"container changed during callback\");auto result=@{value_call __total_less__<T>(T,T)->Bool}(x,y,loc);if(a->version!=version)fail(loc,\"container changed during callback\");return result;};std::nth_element(snapshot.begin(),snapshot.begin()+*n,snapshot.end(),compare);if(a->version!=version)fail(loc,\"container changed during callback\");a->swap(snapshot);++a->version;}",
+fn selection_swap<T>(ref values: Vec<T>, a: Int, b: Int) {
+    if a == b {
+        return;
+    }
+    let held = values[a];
+    values[a] = values[b];
+    values[b] = held;
 }
 
-/// 先頭n要素へ小さい順にn個を並べます。
-extern fn partial_sort<T>(a: Vec<T>, n: Int) -> Unit {
-    code: "void @{fn}(Obj<@{Vec<T>}> a,Obj<@{Int}> n,[[maybe_unused]] Loc loc){if(*n<0||static_cast<std::uint64_t>(*n)>a->size())fail(loc,\"selection index out of range\");auto version=a->version;auto snapshot=*a;auto compare=[&](const auto& x,const auto& y){if(a->version!=version)fail(loc,\"container changed during callback\");auto result=@{value_call __total_less__<T>(T,T)->Bool}(x,y,loc);if(a->version!=version)fail(loc,\"container changed during callback\");return result;};std::partial_sort(snapshot.begin(),snapshot.begin()+*n,snapshot.end(),compare);if(a->version!=version)fail(loc,\"container changed during callback\");a->swap(snapshot);++a->version;}",
+// Sift one element down the max-heap at values[start .. start + count].
+fn selection_sift<T>(ref values: Vec<T>, start: Int, root: Int, count: Int) {
+    let held = values[start + root];
+    while root < count / 2 {
+        let child = root * 2 + 1;
+        if child + 1 < count && __total_less__(values[start + child], values[start + child + 1]) {
+            child += 1;
+        }
+        if !__total_less__(held, values[start + child]) {
+            break;
+        }
+        values[start + root] = values[start + child];
+        root = child;
+    }
+    values[start + root] = held;
 }
 
-/// 隣り合う等しい要素を1個にまとめて縮め、新しい長さを返します。
-extern fn unique<T>(a: Vec<T>) -> Int {
-    code: "Obj<@{Int}> @{fn}(Obj<@{Vec<T>}> a,[[maybe_unused]] Loc loc){auto version=a->version;auto snapshot=*a;auto same=[&](const auto& x,const auto& y){if(a->version!=version)fail(loc,\"container changed during callback\");auto result=@{value_call __eq__(T,T)->Bool}(x,y,loc);if(a->version!=version)fail(loc,\"container changed during callback\");return result;};auto last=std::unique(snapshot.begin(),snapshot.end(),same);snapshot.erase(last,snapshot.end());if(a->version!=version)fail(loc,\"container changed during callback\");a->swap(snapshot);++a->version;return make_obj<std::int64_t>(checked_int(a->size(),loc));}",
+// Keep the smallest count elements in the prefix heap, then sort that prefix.
+fn selection_heap<T>(ref values: Vec<T>, start: Int, end: Int, count: Int) {
+    if count == 0 {
+        return;
+    }
+    let root = count / 2;
+    while root > 0 {
+        root -= 1;
+        selection_sift(values, start, root, count);
+    }
+    for i in (start + count) .. end {
+        if __total_less__(values[i], values[start]) {
+            selection_swap(values, start, i);
+            selection_sift(values, start, 0, count);
+        }
+    }
+    while count > 1 {
+        count -= 1;
+        selection_swap(values, start, start + count);
+        selection_sift(values, start, 0, count);
+    }
 }
 
-/// 述語がtrueの要素を前へ安定に集め、境界位置を返します。
-extern fn partition<T, F>(a: Vec<T>, predicate: F) -> Int {
-    code: "Obj<@{Int}> @{fn}(Obj<@{Vec<T>}> a,Obj<@{F}> predicate,[[maybe_unused]] Loc loc){auto version=a->version;auto snapshot=*a;auto keep=[&](const auto& x){if(a->version!=version)fail(loc,\"container changed during callback\");auto result=*@{invoke F(T)->Bool}(predicate,x,loc);if(a->version!=version)fail(loc,\"container changed during callback\");return result;};auto end=std::stable_partition(snapshot.begin(),snapshot.end(),keep);auto n=end-snapshot.begin();if(a->version!=version)fail(loc,\"container changed during callback\");a->swap(snapshot);++a->version;return make_obj<std::int64_t>(checked_int(n,loc));}",
+/// 小さい方から n 個の要素を先頭に昇順で並べます。
+fn partial_sort<T>(ref values: Vec<T>, n: Int) {
+    let size = values.len();
+    __require__(0 <= n && n <= size, "selection index out of range");
+    selection_heap(values, 0, size, n);
 }
 
-/// 昇順の2配列にmerge_sortedを適用し、要素を共有する新しい配列を返します。
-extern fn merge_sorted<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
-    code: "Obj<@{Vec<T>}> @{fn}(Obj<@{Vec<T>}> left,Obj<@{Vec<T>}> right,[[maybe_unused]] Loc loc){auto lv=left->version,rv=right->version;auto a=*left,b=*right;auto result=make_obj<@{Vec<T>}>(@{Vec<T>}{});auto compare=[&](const auto& x,const auto& y){if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");auto result=@{value_call __total_less__<T>(T,T)->Bool}(x,y,loc);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;};std::merge(a.begin(),a.end(),b.begin(),b.end(),std::back_inserter(*result),compare);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;}",
+/// 昇順に並べたときの n 番目の値をその位置に置き、前後を分割します。
+fn nth_element<T>(ref values: Vec<T>, n: Int) {
+    let lo = 0;
+    let hi = values.len();
+    __require__(0 <= n && n <= hi, "selection index out of range");
+    if n == hi {
+        return;
+    }
+    let budget = 0;
+    let width = hi;
+    while width > 1 {
+        width /= 2;
+        budget += 2;
+    }
+    while hi - lo > 1 {
+        if budget == 0 {
+            selection_heap(values, lo, hi, n - lo + 1);
+            return;
+        }
+        budget -= 1;
+        let pivot = values[lo + (hi - lo) / 2];
+        let less = lo;
+        let scan = lo;
+        let greater = hi;
+        while scan < greater {
+            if __total_less__(values[scan], pivot) {
+                selection_swap(values, less, scan);
+                less += 1;
+                scan += 1;
+            } else if __total_less__(pivot, values[scan]) {
+                greater -= 1;
+                selection_swap(values, scan, greater);
+            } else {
+                scan += 1;
+            }
+        }
+        if n < less {
+            hi = less;
+        } else if n >= greater {
+            lo = greater;
+        } else {
+            return;
+        }
+    }
 }
 
-/// 昇順の2配列にset_unionを適用し、要素を共有する新しい配列を返します。
-extern fn set_union<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
-    code: "Obj<@{Vec<T>}> @{fn}(Obj<@{Vec<T>}> left,Obj<@{Vec<T>}> right,[[maybe_unused]] Loc loc){auto lv=left->version,rv=right->version;auto a=*left,b=*right;auto result=make_obj<@{Vec<T>}>(@{Vec<T>}{});auto compare=[&](const auto& x,const auto& y){if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");auto result=@{value_call __total_less__<T>(T,T)->Bool}(x,y,loc);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;};std::set_union(a.begin(),a.end(),b.begin(),b.end(),std::back_inserter(*result),compare);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;}",
+/// 昇順の2列を重複を残したまま併合します。
+fn merge_sorted<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+    let result: Vec<T> = [];
+    let i = 0;
+    let j = 0;
+    while i < left.len() || j < right.len() {
+        if j == right.len() || (i < left.len() && !__total_less__(right[j], left[i])) {
+            result.push(left[i]);
+            i += 1;
+        } else {
+            result.push(right[j]);
+            j += 1;
+        }
+    }
+    return result;
 }
 
-/// 昇順の2配列にset_intersectionを適用し、要素を共有する新しい配列を返します。
-extern fn set_intersection<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
-    code: "Obj<@{Vec<T>}> @{fn}(Obj<@{Vec<T>}> left,Obj<@{Vec<T>}> right,[[maybe_unused]] Loc loc){auto lv=left->version,rv=right->version;auto a=*left,b=*right;auto result=make_obj<@{Vec<T>}>(@{Vec<T>}{});auto compare=[&](const auto& x,const auto& y){if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");auto result=@{value_call __total_less__<T>(T,T)->Bool}(x,y,loc);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;};std::set_intersection(a.begin(),a.end(),b.begin(),b.end(),std::back_inserter(*result),compare);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;}",
+// Consume one copy from each input on a tie. Unmatched occurrences
+// belong to the left or right remainder, including duplicate runs.
+fn selection_set<T>(
+    ref left: Vec<T>,
+    ref right: Vec<T>,
+    keep_left: Bool,
+    keep_both: Bool,
+    keep_right: Bool
+) -> Vec<T> {
+    let result: Vec<T> = [];
+    let i = 0;
+    let j = 0;
+    while i < left.len() || j < right.len() {
+        if j == right.len() || (i < left.len() && __total_less__(left[i], right[j])) {
+            if keep_left {
+                result.push(left[i]);
+            }
+            i += 1;
+        } else if i == left.len() || __total_less__(right[j], left[i]) {
+            if keep_right {
+                result.push(right[j]);
+            }
+            j += 1;
+        } else {
+            if keep_both {
+                result.push(left[i]);
+            }
+            i += 1;
+            j += 1;
+        }
+    }
+    return result;
 }
 
-/// 昇順の2配列にset_differenceを適用し、要素を共有する新しい配列を返します。
-extern fn set_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
-    code: "Obj<@{Vec<T>}> @{fn}(Obj<@{Vec<T>}> left,Obj<@{Vec<T>}> right,[[maybe_unused]] Loc loc){auto lv=left->version,rv=right->version;auto a=*left,b=*right;auto result=make_obj<@{Vec<T>}>(@{Vec<T>}{});auto compare=[&](const auto& x,const auto& y){if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");auto result=@{value_call __total_less__<T>(T,T)->Bool}(x,y,loc);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;};std::set_difference(a.begin(),a.end(),b.begin(),b.end(),std::back_inserter(*result),compare);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;}",
+/// 昇順の2列の和集合を返します。同じ値は出現回数の大きい方を採用します。
+fn set_union<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+    return selection_set(left, right, true, true, true);
+}
+/// 昇順の2列の共通部分を返します。同じ値は出現回数の小さい方を採用します。
+fn set_intersection<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+    return selection_set(left, right, false, true, false);
+}
+/// 昇順の左の列から右の列の要素を出現回数分取り除きます。
+fn set_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+    return selection_set(left, right, true, false, false);
+}
+/// 昇順の2列で出現回数の異なる値を、その差の個数だけ返します。
+fn set_symmetric_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+    return selection_set(left, right, true, false, true);
 }
 
-/// 昇順の2配列にset_symmetric_differenceを適用し、要素を共有する新しい配列を返します。
-extern fn set_symmetric_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
-    code: "Obj<@{Vec<T>}> @{fn}(Obj<@{Vec<T>}> left,Obj<@{Vec<T>}> right,[[maybe_unused]] Loc loc){auto lv=left->version,rv=right->version;auto a=*left,b=*right;auto result=make_obj<@{Vec<T>}>(@{Vec<T>}{});auto compare=[&](const auto& x,const auto& y){if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");auto result=@{value_call __total_less__<T>(T,T)->Bool}(x,y,loc);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;};std::set_symmetric_difference(a.begin(),a.end(),b.begin(),b.end(),std::back_inserter(*result),compare);if(left->version!=lv||right->version!=rv)fail(loc,\"container changed during callback\");return result;}",
+/// 条件を満たす要素を手前に集め、両側の順序を保ちます。
+fn partition<T, F>(ref values: Vec<T>, predicate: F) -> Int {
+    let tail: Vec<T> = [];
+    let boundary = 0;
+    for i in 0 .. values.len() {
+        let item = values[i];
+        let keep: Bool = predicate(item);
+        if keep {
+            values[boundary] = item;
+            boundary += 1;
+        } else {
+            tail.push(item);
+        }
+    }
+    for i in 0 .. tail.len() {
+        values[boundary + i] = tail[i];
+    }
+    return boundary;
 }

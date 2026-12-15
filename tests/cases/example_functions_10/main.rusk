@@ -1,0 +1,9 @@
+fn apply<T, F>(value: T, operation: F) -> T {
+    return operation(value);
+}
+let operation = copy;
+wt apply(3, operation), apply("abc", operation); // 3 abc
+fn duplicate<T>(value: T) -> T {
+    return value + value;
+}
+wt [1, 2].map(duplicate).to_vec(); // 2 4

@@ -1,0 +1,38 @@
+fn Vacant<T>() -> Option<T> {
+    return None;
+}
+fn tick(ref count: Int) -> Int {
+    count += 1;
+    return count;
+}
+fn native_function() -> Int {
+    return 20;
+}
+fn ordinary_function() -> Int {
+    return 30;
+}
+let absent: Option<Vec<Int>> = Vacant();
+let held = absent ?? [7];
+held[0] = 8;
+wt held;
+let expected: Int = Vacant() ?? 9;
+wt expected, Vacant::<Int>() ?? 10;
+let unit: Option<Unit> = Vacant();
+wt unit.is_none();
+let count = 0;
+wt tick(count), tick(count), tick(count);
+let native = native_function;
+let ordinary = ordinary_function;
+wt native(), ordinary();
+{
+    let Vacant = Some(11);
+    let tick = 12;
+    wt Vacant ?? 0, tick;
+}
+let capture = () => {
+    let empty: Option<Int> = Vacant();
+    return empty;
+};
+wt capture() ?? 13;
+let standard: Option<Int> = None;
+wt standard ?? 14;

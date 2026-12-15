@@ -1,0 +1,14 @@
+fn Unit() -> Unit {
+    wt "unit";
+    return {};
+}
+let values = Dict::<Str, Unit>();
+let original = {};
+values.set("x", original);
+wt values.get("x").is_some(), values.contains("x"), values.len();
+let inserted = values["new"];
+let existing = values["new"];
+wt values.contains("new"), values.len();
+let held = values.values();
+values.clear();
+wt held.len(), values.is_empty();

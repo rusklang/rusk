@@ -1,0 +1,11 @@
+extern type Leaf{cpp_name:"std::int64_t",}
+enum Choice{Pair(Leaf,Int),Empty}
+extern symbol observation{code:"std::function<void()> change_source;",}
+extern fn leaf()->Leaf{cpp_name:"leaf",code:"Obj<std::int64_t> leaf(Loc){return make_obj<std::int64_t>(4);}",}
+extern fn value(x:Leaf)->Int{cpp_name:"value_leaf",code:"Obj<std::int64_t> value_leaf(Obj<std::int64_t> x,Loc){return x;}",}
+extern fn watch<F>(f:F){code:"void @{fn}(Obj<@{F}> f,Loc loc){change_source=[f,loc](){@{invoke F()->Unit}(f,loc);};}",}
+extern fn unwatch(){cpp_name:"unwatch",code:"void unwatch(Loc){change_source={};}",}
+extern fn __copy__(x:Leaf)->Leaf{cpp_name:"copy_leaf",code:"Obj<std::int64_t> copy_leaf(Obj<std::int64_t> x,Loc){if(change_source)change_source();return make_obj<std::int64_t>(*x);}",}
+let source:=Choice::Pair(leaf(),7);watch(()=>{source=Choice::Empty;});let copied=source;unwatch();
+wt match source{Pair(x,n)=>false,Empty=>true,};
+wt match copied{Pair(x,n)=>(value(x),n),Empty=>(0,0),};

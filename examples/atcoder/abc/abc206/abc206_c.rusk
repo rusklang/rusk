@@ -4,15 +4,15 @@
 in n: Int;
 in a(n): Vec<Int>;
 a.sort();
-let answer := n * (n - 1) / 2;
-let start := 0;
+let answer = n * (n - 1) / 2;
+let start = 0;
 while start < n {
-    let end := start + 1;
+    let end = start + 1;
     while end < n && a[end] == a[start] {
         end += 1;
     }
-    let count := end - start;
+    let count = end - start;
     answer -= count * (count - 1) / 2;
-    start := end;
+    start = end;
 }
 wt answer;

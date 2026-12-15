@@ -1,0 +1,5 @@
+let operation = {
+    fn square(x:Int)->Int { return x*x; }
+    square
+};
+wt operation(4);

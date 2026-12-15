@@ -1,0 +1,29 @@
+fn get<T>(source:Option<T>, fallback:T)->T {
+    let Option::<T>::Some(value): Option<T> := source else { return fallback; };
+    return value;
+}
+wt get(Some(4),8),get(None::<Str>(),"fallback");
+let item := Some([3]);
+let seen := 0;
+for current in [None::<Vec<Int>>(),item] {
+    let Some(value) := current else { continue; };
+    value[0] += 1;
+    seen += 1;
+}
+wt item?!,seen;
+loop {
+    let Some(copied) = item else { break; };
+    copied[0] += 1;
+    wt copied,item?!;
+    break;
+}
+let outer := 10;
+loop {
+    let Some(outer) := None::<Int>() else { wt outer; break; };
+    wt outer;
+}
+fn early()->Int {
+    let Some(x): Option<Int> := { return 6; } else { return 9; };
+    return x;
+}
+wt early();

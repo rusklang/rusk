@@ -1,0 +1,12 @@
+let a := [1,2];
+a.push_back(3);
+wt a.len(), a.copy()[1], a[0].copy();
+let independent:=a.copy();
+independent[0]=9;
+wt a,independent;
+let old:=a;
+a.push_back((a:=[8])[0]);
+wt old,a;
+let value:=1;
+wt value.__add__(2), value;
+[0;0].len().__write__(); wt;

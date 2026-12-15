@@ -1,0 +1,3 @@
+in height, width: Int;
+in grid(height): Vec<Str>;
+wt grid_shortest_path(grid, height, width);

@@ -1,0 +1,27 @@
+enum Boxed<T> {
+    Value(T),
+    Empty
+}
+let text = "abc";
+let c = text[0];
+let f0 = () => c;
+let e = Boxed::Value(f0);
+let f = match e {
+    Value(func) => func,
+    Empty => f0,
+};
+e = Boxed::Empty;
+c = 'Q';
+text = "new";
+let updated = f();
+updated = 'Z';
+wt text, updated, f();
+let borrows = Boxed::Value(text[0]);
+let old = match borrows {
+    Value(ch) => ch,
+    Empty => '?',
+};
+borrows = Boxed::Empty;
+old = 'x';
+text.push_back('!');
+wt old, text;

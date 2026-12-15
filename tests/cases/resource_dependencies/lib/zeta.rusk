@@ -1,0 +1,2 @@
+fn zeta() -> Int { return 4; }
+fn marker() -> Str { return "/* RUSK_IO_RUNTIME */ @{Int} {Int}"; }

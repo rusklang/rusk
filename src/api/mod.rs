@@ -1,5 +1,6 @@
 //! Source-based API inspection shared by search and documentation generation.
 mod catalog;
+mod guide;
 use crate::{
     cli::{DocArgs, LibraryArgs, SearchArgs},
     diagnostics::{Stage, enter},
@@ -64,11 +65,35 @@ fn load(args: &LibraryArgs) -> Result<Catalog, String> {
     let _stage = enter(Stage::SourceLoading);
     let mut catalog = Catalog::default();
     if args.file.is_none() || args.stdlib {
-        catalog.extend(Origin::Standard, crate::stdlib::documented()?);
+        let mut sources = crate::source::SourceFiles::default();
+        let builtins = "<stdlib/core/builtins.rusk-api>";
+        let signatures = include_str!("../../lib/core/builtins.rusk-api");
+        let modules = crate::compiler::documented_modules();
+        for (name, text, private, hidden) in
+            modules.chain([(builtins, signatures, &[][..], Vec::new())])
+        {
+            let file = sources.add(name.into(), None);
+            let cst = crate::syntax::parse_cst(text, name.as_ref())?;
+            let unit = crate::syntax::ast::lower(&cst, file, &sources)?;
+            let start = catalog.entries.len();
+            catalog.add(Origin::Standard, name, text, &unit, private, &hidden);
+            if name == builtins {
+                for entry in &mut catalog.entries[start..] {
+                    if entry.kind == "struct" {
+                        entry.kind = "builtin type";
+                        entry.signature = entry.signature.replacen("struct ", "type ", 1);
+                    }
+                }
+            }
+        }
+        guide::attach(&mut catalog.entries)?;
     }
     if let Some(file) = &args.file {
-        catalog.extend(Origin::User, crate::frontend::source::documented(file)?);
+        crate::compiler::inspect_sources(file, &mut |path, text, unit| {
+            catalog.add(Origin::User, &path.to_string_lossy(), text, unit, &[], &[]);
+        })?;
     }
+    catalog.finish();
     Ok(catalog)
 }
 
@@ -88,11 +113,16 @@ fn rank(entry: &Entry, query: &str) -> Option<u8> {
         Some(1)
     } else if qualified.contains(query) || entry.signature.to_lowercase().contains(query) {
         Some(2)
-    } else if entry
-        .description
-        .as_ref()
-        .is_some_and(|description| description.to_lowercase().contains(query))
-    {
+    } else if entry.description.as_ref().is_some_and(|description| {
+        let searchable = if entry.origin == Origin::Standard {
+            description
+                .split_once("\n\n前提条件　")
+                .map_or(description.as_str(), |(intro, _)| intro)
+        } else {
+            description
+        };
+        searchable.to_lowercase().contains(query)
+    }) {
         Some(3)
     } else {
         None
@@ -109,6 +139,13 @@ fn summary(markdown: &str) -> Option<&str> {
 fn markdown(catalog: &Catalog, entries: &[&Entry], source_url: Option<&str>) -> String {
     let mut output = String::from("# APIリファレンス\n\n");
     output.push_str("Ruskソースの宣言と文書コメントから生成した一覧です。\n");
+    if entries.iter().any(|entry| entry.origin == Origin::Standard) {
+        output.push_str("\n標準ライブラリの計算量は、特記がなければ要素の演算・比較・コピー・コールバックを各 O(1) として数えます。");
+        output.push_str(
+            "引数や戻り値の値コピー、共有していた領域を更新するときの複製は別に考えます。",
+        );
+        output.push_str("たとえば配列を丸ごと複製すれば、要素数に比例した処理が加わります。\n");
+    }
     let mut entries = entries.iter().peekable();
     for file in &catalog.files {
         let belongs_to_file =

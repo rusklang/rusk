@@ -1,0 +1,1 @@
+let x:Int; while (x:=0) {} wt x;

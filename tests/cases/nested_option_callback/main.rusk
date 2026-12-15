@@ -1,0 +1,17 @@
+struct Box<T> { value: T; }
+let d = Dict::<Str, Option<Vec<Int>>>();
+d.set("a", Some([1]));
+let all = [Box::<Dict<Str, Option<Vec<Int>>>> {value: d}];
+let detached = all;
+let row = all[0].value.get("a")?!.unwrap();
+row[0] = 5;
+let changed = all[0].value;
+changed.set("a", Some(row));
+all[0].value = changed;
+wt all[0].value.get("a")?!.unwrap(), detached[0].value.get("a")?!.unwrap();
+let state = 0;
+let callback = () => state + 1;
+let o = Some(callback);
+let copied = o;
+state = 9;
+wt o?!(), copied?!(), state;

@@ -1,0 +1,31 @@
+let counter = 1;
+let bump = (ref state: Int, amount: Int) => (state += amount);
+let shared = bump;
+let detached = counter;
+wt bump(counter, 2), shared(counter, 3), counter;
+wt bump(detached, 10), counter;
+let saved = counter;
+counter = 100;
+wt bump(saved, 1), counter;
+let n = 5;
+let rebind = () => n + 1;
+wt rebind(), rebind(), n;
+let text = "abc";
+let f = () => text[0];
+let c = f();
+c = 'Z';
+text[0] = c;
+wt text;
+let stored = [bump];
+stored[0](saved, 1);
+wt shared(saved, 0);
+struct Box<F> {
+    callback: F;
+}
+fn Box<F>(callback: F) -> Box<F> {
+    return Box::<F> {
+        callback: callback
+    };
+}
+let boxed = Box(bump);
+wt boxed.callback(saved, 2);

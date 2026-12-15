@@ -1,0 +1,6 @@
+
+{
+    let text:="ab";let n:=text[0];
+    fn constant<T>(x:T)->Int {return match x {n=>7,};}
+    n:='x';text.push_back('!');wt constant(1),text;
+}

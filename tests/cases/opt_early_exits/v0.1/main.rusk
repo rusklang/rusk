@@ -1,0 +1,9 @@
+
+fn run(flag:Bool){
+ let text:="ab";let chars:=[text[0]];
+ {let c:=chars[0];let alias:=c;if flag{chars=[];}else{chars[0]:='z';chars=[];}wt alias;}
+ text.push_back('!');wt text;
+}
+run(true);run(false);
+let a:=[1,2,3];let saved:=0;
+for x in a{if x>1{saved:=x;}if x==2{continue;}wt x;}a=[];wt saved;

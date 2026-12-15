@@ -1,0 +1,9 @@
+let offset = 10;
+offset = 20;
+let add = (x: Int) => {
+    let answer = x + offset;
+    answer
+};
+wt add(2);
+offset = 100;
+wt add(2);

@@ -1,0 +1,45 @@
+fn apply<T, F>(value: T, *, callback: F) -> T {
+    return callback(value);
+}
+wt apply(4, callback: (x: Int) => x + 3);
+let use = apply;
+wt use(4, callback: (x: Int) => x + 4);
+
+fn captured(base: Int, saved: Int, *, result: Int = base + saved) -> Int {
+    return result;
+}
+fn generic<T>(base: T, saved: T, *, result: T = base + saved) -> T {
+    return result;
+}
+{
+    let offset = 3;
+    offset += 1;
+    let saved = offset;
+    {
+        let override_value = 100;
+        let local_use = captured;
+        let poly = generic;
+        wt captured(2, saved), generic(2, saved), captured(2, saved, result: override_value), local_use(
+            3,
+            saved
+        ), poly(4, saved);
+    }
+}
+fn select_native<T>(x: T, *, value: T = x) -> T {
+    return value;
+}
+wt select_native(8), 8.select_native(value: 10);
+fn plain_native(*, value: Int = 6) -> Int {
+    return value;
+}
+fn choose(*, left: Int) -> Int {
+    return left + 1;
+}
+fn choose(*, right: Int) -> Int {
+    return right + 2;
+}
+wt plain_native(), plain_native(value: 9), choose(left: 5), choose(right: 5);
+fn borrowed(source: Int, *, other: Int = source) -> Int {
+    return other + 1;
+}
+wt borrowed(8);

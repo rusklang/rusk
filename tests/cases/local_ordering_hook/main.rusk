@@ -1,0 +1,21 @@
+fn compare_fields(a: Int, b: Int) -> Ordering {
+    return a <=> b;
+}
+struct Item {
+    value: Int;
+}
+fn __cmp__(a: Item, b: Item) -> Ordering {
+    return compare_fields(a.value, b.value);
+}
+{
+    let values = [
+        Item {
+            value: 2
+        },
+        Item {
+            value: 1
+        }
+    ];
+    values.sort();
+    wt values.map((item: Item) => item.value).to_vec();
+}

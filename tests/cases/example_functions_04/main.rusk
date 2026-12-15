@@ -1,0 +1,11 @@
+fn update(ref x: Int) {
+    x = 9;
+}
+fn set_first(ref a: Vec<Int>, x: Int) {
+    a[0] = x;
+}
+let n = 1;
+update(n);
+let a = [2, 3];
+set_first(a, 8);
+wt n, a;

@@ -1,0 +1,29 @@
+fn detached_int(value: Int) -> Int {
+    return value;
+}
+fn vector_size_as_row<T>(value: Vec<T>) -> Vec<Int> {
+    return [value.len()];
+}
+fn call_detached<F>(callback: F) -> Int {
+    return callback();
+}
+fn from_vector(values: Vec<Int>) -> Vec<Int> {
+    let alias = values;
+    return vector_size_as_row(alias);
+}
+
+fn from_callback(value: Int) -> Int {
+    return call_detached(() => value);
+}
+
+let value = 3;
+let independent = detached_int(value);
+independent = 7;
+let indirect = detached_int;
+wt value, independent, indirect(value), from_callback(value);
+
+let values = [1, 2];
+let copied = from_vector(values);
+wt values, copied;
+copied[0] = 9;
+wt values, copied;

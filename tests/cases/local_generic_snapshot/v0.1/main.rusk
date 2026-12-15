@@ -1,0 +1,10 @@
+
+{
+    let n:=1;
+    fn outer()->Int {
+        fn read<T>(unused:T)->Int {return n;}
+        n:=2;
+        return read(0);
+    }
+    wt outer(),n;
+}

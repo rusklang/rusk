@@ -1,0 +1,21 @@
+fn plain(x: Int) -> Int {
+    return x + 1;
+}
+fn annotated(x: Int) -> Int {
+    return x + 1;
+}
+fn write(ref x: Int) {
+    x += 1;
+}
+fn escape_result(x: Int) -> Int {
+    return x;
+}
+fn opaque(x: Int) -> Int {
+    return x;
+}
+fn unknown(x: Int) -> Int {
+    return opaque(x);
+}
+let x = 1;
+write(x);
+wt plain(x), annotated(x), escape_result(x), unknown(x);

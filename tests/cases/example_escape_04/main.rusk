@@ -1,0 +1,7 @@
+fn append<T>(ref values: Vec<T>, value: T) {
+    values.push_back(value);
+}
+
+let values: Vec<Int> = [];
+append(values, 1);
+wt values;

@@ -1,0 +1,12 @@
+fn next<T>(ref count: Int, unused: T) -> Int {
+    count += 1;
+    return count;
+}
+let operation = (ref count: Int) => {
+    let a = next(count, 0);
+    let b = next(count, "a");
+    (a, b)
+};
+let state = 0;
+let detached = state;
+wt operation(detached), operation(state);

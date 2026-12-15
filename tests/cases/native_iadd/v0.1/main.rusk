@@ -1,0 +1,5 @@
+extern fn __iadd__(a: Int, b: Int) {
+ cpp_name: "custom_iadd",
+ code: "void custom_iadd(Obj<std::int64_t> a, Obj<std::int64_t> b, Loc) { *a += *b + 100; }",
+}
+let a:=1; let b:=a; a+=2; wt a,b;

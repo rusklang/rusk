@@ -1,0 +1,1 @@
+let a:=6; let b:=3; wt a&b,a|b,a^b,(-1)&8,1|2^3&6,a,b; assert((a&b)==2);

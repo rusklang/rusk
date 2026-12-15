@@ -1,0 +1,10 @@
+struct Row {value:Int;}
+extern symbol input_state {code:"Obj<std::int64_t> input_length;",}
+extern fn watch(n:Int) {cpp_name:"watch_input_length",code:"void watch_input_length(Obj<std::int64_t> n,Loc){input_length=n;}",}
+extern fn read_row(shape:Row)->Row {
+    cpp_name:"reader::row",
+    code:"namespace reader {auto row(auto shape,Loc loc){++*input_length;shape->field_0=make_obj<std::int64_t>(rusk_read_int(loc));return shape;}}",
+}
+fn __read__()->Row{return read_row(Row{value:0});}
+let n:=2;watch(n);in rows(n):Vec<Row>;wt rows.len(),rows[0].value,rows[1].value,n;
+in tail:Int;wt tail;

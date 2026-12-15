@@ -1,0 +1,1 @@
+fn resource_leaf() -> Int { return 7; }

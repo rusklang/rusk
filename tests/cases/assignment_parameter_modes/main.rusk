@@ -1,0 +1,31 @@
+struct Row {
+    n: Int;
+}
+enum E {
+    Value(Int),
+    Empty
+}
+fn replace<T>(x: T, y: T) -> T {
+    x = y;
+    return x;
+}
+fn replace_in_place<T>(ref x: T, y: T) {
+    x = y;
+}
+let row = Row {
+    n: 1
+};
+let changed = replace(
+    row,
+    Row {
+        n: 2
+    }
+);
+wt row.n, changed.n;
+replace_in_place(row, changed);
+wt row.n;
+let e = E::Value(1);
+let cleared = replace(e, E::Empty);
+wt e == E::Empty, cleared == E::Empty;
+replace_in_place(e, cleared);
+wt e == E::Empty;

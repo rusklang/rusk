@@ -6,14 +6,14 @@ struct Card {
     position: Int;
 }
 in n: Int;
-let cards: Vec<Card> := [];
+let cards: Vec<Card> = [];
 for i in 0 .. n {
     in s: Str;
     cards.push_back(
         Card {
             suit: s[0],
             value: Int(s[1]) - Int('0'),
-            position: copy(i)
+            position: i
         }
     );
 }
@@ -27,10 +27,10 @@ for i in 0 .. n {
         if cards[j].value < cards[minimum].value {
             minimum = j;
         }
-    }(cards[i], cards[minimum]) := (cards[minimum], cards[i]);
+    }(cards[i], cards[minimum]) = (cards[minimum], cards[i]);
 }
 wt cards.map((card: Card) => Str(card.suit) + Str(card.value)).to_vec();
-let same := true;
+let same = true;
 for i in 0 .. n {
     if cards[i].position != stable[i].position {
         same = false;

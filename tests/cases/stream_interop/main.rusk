@@ -1,0 +1,10 @@
+fn read_middle() -> Int {
+    in n: Int;
+    wr "external ";
+    return n;
+}
+in first: Int;
+wt first;
+let second = read_middle();
+in third: Int;
+wt second, third;

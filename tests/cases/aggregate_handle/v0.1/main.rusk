@@ -1,0 +1,10 @@
+extern type Handle{cpp_name:"std::int64_t",}
+extern fn handle()->Handle{cpp_name:"handle",code:"Obj<std::int64_t> handle(Loc){return make_obj<std::int64_t>(7);}",}
+extern fn number(x:Handle)->Int{cpp_name:"number",code:"Obj<std::int64_t> number(Obj<std::int64_t> x,Loc){return x;}",}
+struct Inner{value:Handle;}
+struct Outer{inner:Inner;}
+enum Choice{Value(Outer),Empty}
+let original:=Outer{inner:Inner{value:handle()}};let shared:=original;
+wt number(shared.inner.value);
+let pair:=(original,handle());wt number(pair[1]);
+let value:=Choice::Value(original);match value{Value(x)=>{wt number(x.inner.value);},Empty=>{},};

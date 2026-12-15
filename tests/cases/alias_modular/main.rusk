@@ -1,0 +1,13 @@
+type Mint = ModInt998244353;
+type Amounts = Vec<Mint>;
+fn identity<T>(x: T) -> T {
+    return x;
+}
+let x: ModInt998244353;
+x = ModInt998244353(-1);
+let amounts: Amounts = [x, ModInt::<998244353>(2)];
+let sum: ModInt998244353 = identity::<Mint>(amounts[0] + amounts[1]);
+wt ModInt998244353(), x, sum;
+let y: ModInt1000000007;
+y = ModInt1000000007(-1);
+wt ModInt1000000007(), y, y + ModInt::<1000000007>(2);

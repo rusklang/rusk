@@ -1,0 +1,40 @@
+fn present<T>(value: T) -> Option<T> {
+    return Some(value);
+}
+fn absent<T>() -> Option<T> {
+    return None;
+}
+fn extract<T>(value: Option<T>) -> T {
+    return value.unwrap();
+}
+fn read_one<T>() -> Option<T> {
+    return try_read::<T>();
+}
+let x = 3;
+let saved = present(x);
+let detached = extract(saved);
+detached = 8;
+wt x, detached, saved.is_some(), saved.is_none(), ! !saved, !saved;
+let missing = absent::<Int>();
+let empty = Option::<Int>();
+wt missing.is_none(), empty.is_none();
+let array = present::<Vec<Int>>([]);
+wt extract(array).len();
+let pair = read_one::<(Int, Str)>();
+wt extract(pair);
+struct Row {
+    value: Int;
+}
+fn __read__() -> Row {
+    in n: Int;
+    return Row {
+        value: n
+    };
+}
+let row = read_one::<Row>();
+wt extract(row).value;
+fn __read__() -> Unit {
+    in n: Int;
+}
+let unit = read_one::<Unit>();
+wt unit.is_some(), read_one::<Unit>().is_none();

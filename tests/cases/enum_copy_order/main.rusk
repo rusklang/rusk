@@ -1,0 +1,32 @@
+struct Score {
+    n: Int;
+}
+fn score(n: Int) -> Score {
+    return Score {
+        n: n
+    };
+}
+fn __copy__(x: Score) -> Score {
+    wt x.n;
+    return score(x.n);
+}
+enum Scores {
+    Pair(Score, Int, Score),
+    Empty
+}
+fn detached(x: Scores) -> Scores {
+    return match x {
+        Pair(a, n, b) => Scores::Pair(copy(a), n, copy(b)),
+        Empty => Scores::Empty,
+    };
+}
+let s = Scores::Pair(score(1), 9, score(2));
+wt "start";
+let held = detached(s);
+s = Scores::Empty;
+wt "empty";
+s = detached(held);
+wt match s {
+    Pair(a, n, b) => (a.n, n, b.n),
+    Empty => (0, 0, 0),
+};

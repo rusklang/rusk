@@ -1,0 +1,6 @@
+in kind: Int;
+if kind == 0 { let a:=[1];wt a[-2]; }
+if kind == 1 { let a:=[1];wt a[1]; }
+if kind == 2 { let a:=[1,2];for x in a{a.push_back(3);wt x;} }
+if kind == 3 { let a:=[1];let it:=a.__iter__();wt it.__iter_next__();wt it.__iter_next__(); }
+if kind == 4 { let text:="ab";let chars:=[text[0]];{let c:=chars[0];let alias:=c;chars=[];wt alias;text.push_back('!');} }

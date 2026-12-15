@@ -25,7 +25,7 @@ def searchable_reference(markdown):
             elif (delimiter[0] == fence[0] and len(delimiter) >= len(fence)
                   and not line[len(delimiter):].strip()):
                 fence = None
-        if fence is None and re.fullmatch(r'## `[^`]+\.rusk`', line):
+        if fence is None and re.fullmatch(r'## `[^`]+\.rusk(?:-api)?`', line):
             if entry_open:
                 output.append('\n</section>\n')
                 entry_open = False
@@ -62,9 +62,12 @@ def searchable_reference(markdown):
 def on_files(files, config):
     revision = os.environ.get('GITHUB_SHA', 'main')
     source_url = f"{config.repo_url.rstrip('/')}/blob/{revision}/lib"
+    command = [os.environ["RUSK"]] if os.environ.get("RUSK") else [
+        "cargo", "run", "--quiet", "--locked", "--",
+    ]
     try:
         api = subprocess.run(
-            ['cargo', 'run', '--quiet', '--locked', '--', 'doc', '--source-url', source_url],
+            [*command, 'doc', '--source-url', source_url],
             cwd=ROOT, check=True, stdout=subprocess.PIPE,
         )
     except (OSError, subprocess.CalledProcessError) as error:
@@ -73,3 +76,17 @@ def on_files(files, config):
         config, 'library/api.md', content=searchable_reference(api.stdout.decode('utf-8')),
     ))
     return files
+
+def on_page_markdown(markdown, page, config, files):
+    # The same guides are also read directly from the repository.
+    if page.file.src_uri in ("grammar.md", "operators.md", "semantics.md", "patterns.md"):
+        # GitHub needs escaped pipes inside table code spans. Python-Markdown
+        # treats them as ordinary code and would show the backslash.
+        return re.sub(r"^\|.*$", lambda line: line[0].replace(r"\|", "|"), markdown, flags=re.M)
+    if page.file.src_uri not in {"migration-0.2.md", "practice.md", "release-candidate.md"}:
+        return markdown
+    revision = os.environ.get('GITHUB_SHA', 'main')
+    base = config.repo_url.rstrip('/')
+    return re.sub(r'\]\(\.\./([^)]+)\)',
+                  lambda m: f"]({base}/{'tree' if m[1].endswith('/') else 'blob'}/{revision}/{m[1]})",
+                  markdown)

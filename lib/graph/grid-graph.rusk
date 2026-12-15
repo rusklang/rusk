@@ -1,33 +1,55 @@
-/// 壁を避けた上下左右移動で左上から右下への最短距離を返します。到達不能なら-1です。
-fn grid_shortest_path(grid: Vec<Str>, h: Int, w: Int) -> Int {
-    assert(h > 0 && w > 0 && grid.len() == h);
-    for row in grid {
-        assert(row.len() == w);
+fn grid_visit(ref distance: Vec<Int>, ref queue: Vec<Int>, cell: Int, next_distance: Int) {
+    if distance[cell] == -1 {
+        distance[cell] = next_distance;
+        queue.push(cell);
     }
-    if grid[0][0] == '#' || grid[h - 1][w - 1] == '#' {
+}
+
+/// 壁を避けて上下左右に移動し、左上から右下への最短距離を返します。到達できなければ -1 です。
+fn grid_shortest_path(grid: Vec<Str>, height: Int, width: Int) -> Int {
+    assert(height > 0 && width > 0 && grid.len() == height);
+    for line in grid {
+        assert(line.len() == width);
+    }
+    if grid[0][0] == '#' || grid[height - 1][width - 1] == '#' {
         return -1;
     }
-    let distance := [[-1; w]; h];
-    let queue_r := [0];
-    let queue_c := [0];
-    let head := 0;
-    distance[0][0] = 0;
-    let directions := [[1, 0], [-1, 0], [0, 1], [0, -1]];
-    while head < queue_r.len() {
-        let r := queue_r[head];
-        let c := queue_c[head];
-        head += 1;
-        for d in directions {
-            let nr := r + d[0];
-            let nc := c + d[1];
-            if 0 <= nr && nr < h && 0 <= nc && nc < w {
-                if grid[nr][nc] != '#' && distance[nr][nc] < 0 {
-                    distance[nr][nc] = distance[r][c] + 1;
-                    queue_r.push_back(nr);
-                    queue_c.push_back(nc);
-                }
+
+    let distance = [-1; height * width];
+    for row in 0 .. height {
+        let line = grid[row];
+        for column in 0 .. width {
+            if line[column] == '#' {
+                distance[row * width + column] = -2;
             }
         }
     }
-    return distance[h - 1][w - 1];
+    let goal = distance.len() - 1;
+    let queue = [0];
+    let head = 0;
+    distance[0] = 0;
+    while head < queue.len() {
+        let cell = queue[head];
+        head = head + 1;
+        if cell == goal {
+            return distance[cell];
+        }
+
+        let row = cell / width;
+        let column = cell % width;
+        let next_distance = distance[cell] + 1;
+        if row > 0 {
+            grid_visit(distance, queue, cell - width, next_distance);
+        }
+        if row + 1 < height {
+            grid_visit(distance, queue, cell + width, next_distance);
+        }
+        if column > 0 {
+            grid_visit(distance, queue, cell - 1, next_distance);
+        }
+        if column + 1 < width {
+            grid_visit(distance, queue, cell + 1, next_distance);
+        }
+    }
+    return -1;
 }

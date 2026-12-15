@@ -1,0 +1,128 @@
+//! 演算子を関数名で呼び出す場合と、関数値として渡す場合に使います。
+
+fn __bitand__(a: Int, b: Int) -> Int {
+    return a & b;
+}
+fn __bitor__(a: Int, b: Int) -> Int {
+    return a | b;
+}
+fn __bitxor__(a: Int, b: Int) -> Int {
+    return a ^ b;
+}
+fn __add__(a: Int, b: Int) -> Int {
+    return a + b;
+}
+fn __sub__(a: Int, b: Int) -> Int {
+    return a - b;
+}
+fn __mul__(a: Int, b: Int) -> Int {
+    return a * b;
+}
+fn __div__(a: Int, b: Int) -> Int {
+    return a / b;
+}
+fn __mod__(a: Int, b: Int) -> Int {
+    return a % b;
+}
+fn __neg__(x: Int) -> Int {
+    return -x;
+}
+fn __pos__(x: Int) -> Int {
+    return +x;
+}
+fn __pow__(x: Int, amount: Int) -> Int {
+    return x ** amount;
+}
+fn __shl__(x: Int, amount: Int) -> Int {
+    return x << amount;
+}
+fn __shr__(x: Int, amount: Int) -> Int {
+    return x >> amount;
+}
+fn __bitnot__(x: Int) -> Int {
+    return ~x;
+}
+
+fn __add__(a: Int128, b: Int128) -> Int128 {
+    return a + b;
+}
+fn __sub__(a: Int128, b: Int128) -> Int128 {
+    return a - b;
+}
+fn __mul__(a: Int128, b: Int128) -> Int128 {
+    return a * b;
+}
+fn __div__(a: Int128, b: Int128) -> Int128 {
+    return a / b;
+}
+fn __mod__(a: Int128, b: Int128) -> Int128 {
+    return a % b;
+}
+fn __neg__(x: Int128) -> Int128 {
+    return -x;
+}
+fn __pos__(x: Int128) -> Int128 {
+    return +x;
+}
+fn __bitand__(a: Int128, b: Int128) -> Int128 {
+    return a & b;
+}
+fn __bitor__(a: Int128, b: Int128) -> Int128 {
+    return a | b;
+}
+fn __bitxor__(a: Int128, b: Int128) -> Int128 {
+    return a ^ b;
+}
+fn __pow__(x: Int128, amount: Int) -> Int128 {
+    return x ** amount;
+}
+fn __shl__(x: Int128, amount: Int) -> Int128 {
+    return x << amount;
+}
+fn __shr__(x: Int128, amount: Int) -> Int128 {
+    return x >> amount;
+}
+fn __bitnot__(x: Int128) -> Int128 {
+    return ~x;
+}
+
+fn __add__(a: Float, b: Float) -> Float {
+    return a + b;
+}
+fn __sub__(a: Float, b: Float) -> Float {
+    return a - b;
+}
+fn __mul__(a: Float, b: Float) -> Float {
+    return a * b;
+}
+fn __div__(a: Float, b: Float) -> Float {
+    return a / b;
+}
+fn __pow__(base: Float, exponent: Float) -> Float {
+    return base ** exponent;
+}
+
+fn __add__(c: Char, n: Int) -> Char {
+    return c + n;
+}
+fn __sub__(c: Char, n: Int) -> Char {
+    return c - n;
+}
+fn __sub__(a: Char, b: Char) -> Int {
+    return a - b;
+}
+
+fn __add__(a: Str, b: Str) -> Str {
+    return a + b;
+}
+
+fn __add__<T>(a: Vec<T>, b: Vec<T>) -> Vec<T> {
+    return a + b;
+}
+
+fn __iadd__(ref a: Str, b: Str) -> Unit {
+    a += b;
+}
+fn __iadd__<T>(ref a: Vec<T>, b: Vec<T>) -> Unit {
+    a += b;
+}

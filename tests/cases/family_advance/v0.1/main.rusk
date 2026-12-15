@@ -1,0 +1,8 @@
+
+let next:={
+    let count:=0;
+    fn advance<T>(unused:T)->Int{count+=1;return count;}
+    advance
+};
+let detached=next;
+wt detached(0),detached("a"),next(0),next("a");

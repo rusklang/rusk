@@ -1,0 +1,10 @@
+let outer:=10;
+let f:=(n:Int)=>{if n<0{return outer;}let local:=n+1;local*2};
+wt f(-1),f(2);
+let detached=f;outer=20;wt f(-1),detached(-1);
+let x:=99;let local:=()=>{let x:=1;x+2};wt local(),x;
+let held:={let state:=0;()=>{state+=1;state}};wt held(),held();
+let nested:=()=>{let temp:=5;(x:Int)=>{let y:=temp+x;y}};wt nested()(2);
+fn calculate<T>(value:T)->T{return {let held:=value;held};}
+wt calculate(8);
+let explicit:=(flag:Bool)=>{if flag{return 4;}else{return 5;}};wt explicit(true),explicit(false);

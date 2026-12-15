@@ -1,0 +1,5 @@
+in kind: Int;
+if kind == 0 { let a:Vec<Int>:=[];let q:=PriorityQueue(a,(a:Int,b:Int)=>a<b);q.pop(); }
+if kind == 1 { let a:Vec<Int>:=[];let q:=PriorityQueue(a,(a:Int,b:Int)=>a<b);q.top(); }
+if kind == 2 { let seg:=SegTree([1],0,(a:Int,b:Int)=>a+b);wt seg.max_right(0,(x:Int)=>false); }
+if kind == 3 { let a:Vec<Int>:=[];a.pop_back(); }

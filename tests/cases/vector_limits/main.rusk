@@ -1,0 +1,8 @@
+in op, n: Int;
+if op == 0 {
+    let a = [0; n];
+    wt a.len();
+} else {
+    in values(n): Vec<Int>;
+    wt values.len();
+}

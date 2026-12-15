@@ -1,6 +1,6 @@
 # 配布バイナリに同梱するライセンス
 
-`tools/release_licenses.py` は、Linux x86-64 版の対象クレートと Rust 標準ライブラリのライセンス情報を `THIRD-PARTY-LICENSES` に収録します。
+`tools/candidate_licenses.py` は、Linux x86-64 版の対象クレートと Rust 標準ライブラリのライセンス情報を `THIRD-PARTY-LICENSES` に収録します。
 
 crates.io のパッケージから省かれている MIT の本文は、次の公開元から取得しました。
 

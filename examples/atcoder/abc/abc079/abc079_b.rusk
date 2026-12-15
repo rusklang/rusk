@@ -2,7 +2,7 @@
 // https://atcoder.jp/contests/abc079/tasks/abc079_b
 // 漸化式
 in n: Int;
-let lucas := [2, 1];
+let lucas = [2, 1];
 for i in 2 .. (n + 1) {
     lucas.push_back(lucas[i - 1] + lucas[i - 2]);
 }

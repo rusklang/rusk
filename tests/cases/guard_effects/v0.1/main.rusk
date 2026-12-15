@@ -1,0 +1,25 @@
+fn next(calls:Int)->Option<Int> {
+    calls += 1;
+    if calls < 3 { return Some(copy(calls)); }
+    return None;
+}
+let calls := 0;
+let guards := 0;
+if let Some(x) = None::<Int>() if (guards += 100) { wt x; } else { wt guards; }
+let assigned:Int;
+if let Some(x) = next(calls) if { guards += 1; assigned := 5; x := 9; true } {
+    wt x,assigned,calls,guards;
+}
+let result := if let Some(x) = Some(7) if x < 4 { x } else if true { 8 } else { 9 };
+wt result;
+calls = 0;
+while let Some(x) = next(calls) if { guards += 1; x < 2 } {
+    wt x;
+} else {
+    wt calls,guards;
+}
+fn exits(value:Option<Int>)->Int {
+    if let Some(n) = value if { return n; } { wt n; }
+    return -1;
+}
+wt exits(Some(6)),exits(None::<Int>());

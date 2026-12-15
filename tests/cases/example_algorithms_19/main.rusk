@@ -1,0 +1,5 @@
+let roads = Tree(4, [(0, 2), (0, 1), (2, 3)]);
+let tree = RootedTree(roads, 0);
+wt tree.preorder();
+wt tree.postorder();
+wt tree.children(0), tree.depth(3);

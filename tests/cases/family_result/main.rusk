@@ -1,0 +1,9 @@
+fn apply<F, R>(f: F) -> R {
+    return f();
+}
+fn zero<T>() -> T {
+    return T();
+}
+let number: Int = apply(zero);
+let text: Str = apply(zero);
+wt number, text.len();

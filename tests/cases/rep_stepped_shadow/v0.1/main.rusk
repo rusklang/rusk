@@ -1,0 +1,25 @@
+fn mark(log:Vec<Int>, value:Int)->Int {
+    log.push_back(value);
+    return value;
+}
+let log:Vec<Int>:=[];
+let values:Vec<Int>:=[];
+readonly let step:readonly Int:=3;
+rep i, mark(log,2), mark(log,10), mark(log,3) { values.push_back(i); }
+wt values,log;
+values=[];
+log=[];
+rrep i, mark(log,2), mark(log,10), mark(log,3) { values.push_back(i); }
+wt values,log;
+rep i, 4, 4, 2 { wt i; } else { wt 0; }
+rrep i, 5, 4, 2 { wt i; } else { wt 1; }
+outer: rrep i, 2, 10, step {
+    if i==8 { continue outer; }
+    wt i;
+    if i==5 { break outer; }
+} else { wt 99; }
+{
+    fn step_by(source:Range, step:Int)->Range { return 90..91; }
+    fn reversed(source:SteppedRange)->Range { return 90..91; }
+    rrep i, 2, 10, 3 { wt i; break; }
+}

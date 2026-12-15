@@ -1,0 +1,5 @@
+struct Score { value: Float; }
+fn score(x: Int) -> Score { return Score { value: Float(x) }; }
+fn __add__(a: Score, b: Score) -> Score { return Score { value: a.value + b.value }; }
+fn __write__(x: Score) { wr x.value; }
+wt score(2) + score(3);

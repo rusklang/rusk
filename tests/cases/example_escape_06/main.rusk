@@ -1,0 +1,9 @@
+fn invoke<F>(callback: F) -> Int {
+    return callback();
+}
+fn discard_result<F>(callback: F) {
+    callback();
+}
+let value = 3;
+wt invoke(() => value + 1);
+discard_result(() => value);

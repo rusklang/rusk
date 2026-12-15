@@ -1,0 +1,7 @@
+let offset = 10;
+offset = 20;
+let f = (x: Int) => x + offset;
+wt f(1); // 21：作成時の値を使う
+
+offset = 30;
+wt f(1); // 21：外側の結び直しには追従しない

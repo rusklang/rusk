@@ -1,0 +1,5 @@
+fn pair(a: Int, b: Int) -> Int { return a * 10 + b; }
+let a = 1;
+wt pair(a, (a = 2));
+wt pair(a, (a = 3));
+wt a;

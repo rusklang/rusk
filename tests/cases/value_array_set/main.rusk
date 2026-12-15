@@ -1,0 +1,9 @@
+fn grow(ref a: Vec<Int>) -> Int { a.push_back(3); return 9; }
+let a = [1, 2];
+let next = grow(a);
+a[-1] = next;
+wt a;
+let outer = [[5]];
+let detached = outer[0];
+detached[0] = 8;
+wt outer[0], detached;

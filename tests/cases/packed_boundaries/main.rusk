@@ -1,0 +1,13 @@
+in mode, n: Int;
+let a = [];
+let b: Vec<Str> = [];
+if mode == 0 { wt [3; n].len(); }
+if mode == 1 { wt [true; n].len(); }
+if mode == 2 { wt ["v"; n].len(); }
+if mode == 3 { a.resize(n, 7); wt a.len(); }
+if mode == 4 { wt a.pop_back(); }
+if mode == 5 { wt b.pop_back(); }
+if mode == 6 { wt a[n]; }
+if mode == 7 { wt b[n]; }
+if mode == 8 { a[n] = 0; }
+if mode == 9 { b[n] = "x"; }

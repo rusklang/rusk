@@ -1,0 +1,1 @@
+in a, b: Int; in s: Str; in c: Char; wt a+b, s, c, true, false; wt;

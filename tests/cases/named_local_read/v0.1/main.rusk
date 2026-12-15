@@ -1,0 +1,9 @@
+
+{
+    let n:=10;
+    fn read()->Int {return n;}
+    n=20;wt read();
+    n:=30;wt read(),n;
+    fn next()->Int {n+=1;return n;}
+    wt next(),n,read();
+}

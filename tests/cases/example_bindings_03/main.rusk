@@ -1,0 +1,7 @@
+let values = [1, 2];
+values[0] = 3;
+values.push_back(4);
+let alias = values;
+alias = [9];
+
+wt values, alias;

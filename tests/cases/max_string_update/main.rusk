@@ -1,0 +1,5 @@
+let s = "abc";
+let held = s[0];
+s >?= "a";
+s >?= "zzzz";
+wt s, held;

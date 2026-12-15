@@ -1,0 +1,14 @@
+wt factorial(6), even(10), even(11);
+fn factorial(n: Int) -> Int {
+    if n<=1 { return 1; }
+    return n*factorial(n-1);
+}
+fn even(n: Int) -> Bool {
+    if n==0 { return true; } else { return odd(n-1); }
+}
+fn odd(n: Int) -> Bool {
+    if n==0 { return false; } else { return even(n-1); }
+}
+fn measure(x: Int) -> Int { return x+1; }
+fn measure(x: Vec<Int>) -> Int { return x.len(); }
+wt measure(3), [1,2].measure();

@@ -1,0 +1,13 @@
+fn summarize(readonly noescape values: Vec<Int>) {
+    wt values.all((readonly x: Int) => x > 0);
+    wt values.any((readonly x: Int) => x == 2);
+    wt values.fold(0, (sum: Int, readonly x: Int) => { sum += x; sum });
+    wt values.scan(0, (sum: Int, readonly x: Int) => sum + x);
+    let cursor := values.filter((readonly x: Int) => x > 1);
+    wt cursor.any((readonly x: Int) => x == 2);
+    for x in cursor { wt x; }
+    wt values.map((readonly x: Int) => x + 1).fold(0, (sum: Int, readonly x: Int) => sum + x);
+}
+summarize([1, 2, 3]);
+let empty: Vec<Int> := [];
+summarize(empty);

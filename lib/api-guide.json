@@ -1,0 +1,2568 @@
+[
+  {
+    "signatures": [
+      "fn sum(values: Vec<Int>) -> Int",
+      "fn sum(values: Vec<Int>, initial: Int) -> Int",
+      "fn sum<T>(values: Vec<T>) -> T",
+      "fn sum<T>(values: Vec<T>, initial: T) -> T",
+      "fn sum<S, I, T>(source: S, initial: T) -> T",
+      "fn sum<S, I, T>(source: S) -> T"
+    ],
+    "requires": "加算結果が要素型に収まること。初期値を省く場合は要素型の既定値から始める。",
+    "cost": "n 要素なら加算 n 回。反復可能な入力は末尾まで走査する。",
+    "example": [
+      "wt sum([1, 2]), sum([1, 2], 10);",
+      "wt sum([0.5, 1.0]), sum([0.5, 1.0], 2.0);",
+      "wt sum(1 .. 4), sum(1 .. 4, 10);"
+    ],
+    "output": [
+      "3 13",
+      "1.5 3.5",
+      "6 16"
+    ]
+  },
+  {
+    "signatures": [
+      "fn argmin<T>(values: Vec<T>) -> Option<Int>",
+      "fn min<T>(values: Vec<T>) -> Option<T>",
+      "fn argmax<T>(values: Vec<T>) -> Option<Int>",
+      "fn max<T>(values: Vec<T>) -> Option<T>",
+      "fn min<S, I, T>(source: S) -> Option<T>",
+      "fn max<S, I, T>(source: S) -> Option<T>",
+      "fn argmin<S, I, T>(source: S) -> Option<Int>",
+      "fn argmax<S, I, T>(source: S) -> Option<Int>"
+    ],
+    "requires": "順序を持つ要素の有限列を渡す。空列の結果は None。同値なら最初の位置を選ぶ。",
+    "cost": "n 要素なら比較は最大 n − 1 回（空なら 0 回）。",
+    "example": [
+      "let a = [3, 1, 1];",
+      "wt min(a)?!, max(a)?!, argmin(a)?!, argmax(a)?!;",
+      "let r = 2 .. 5;",
+      "wt min(r)?!, max(r)?!, argmin(r)?!, argmax(r)?!;"
+    ],
+    "output": [
+      "1 3 1 0",
+      "2 4 0 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn argmin_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int>",
+      "fn argmax_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int>",
+      "fn min_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T>",
+      "fn max_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T>",
+      "fn min_by_comp<S, I, T, F>(source: S, before: F) -> Option<T>",
+      "fn max_by_comp<S, I, T, F>(source: S, before: F) -> Option<T>",
+      "fn argmin_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int>",
+      "fn argmax_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int>"
+    ],
+    "requires": "before は狭義弱順序を表す二項述語。空列では None を返す。",
+    "cost": "n 要素を走査し、述語の呼び出しは最大 max(0, n − 1) 回。",
+    "example": [
+      "fn desc(x: Int, y: Int) -> Bool { return x > y; }",
+      "let a = [2, 1, 3];",
+      "wt min_by_comp(a, desc)?!, max_by_comp(a, desc)?!;",
+      "wt argmin_by_comp(a, desc)?!, argmax_by_comp(a, desc)?!;",
+      "let r = 2 .. 5;",
+      "wt min_by_comp(r, desc)?!, max_by_comp(r, desc)?!;",
+      "wt argmin_by_comp(r, desc)?!, argmax_by_comp(r, desc)?!;"
+    ],
+    "output": [
+      "3 1",
+      "2 1",
+      "4 2",
+      "2 0"
+    ]
+  },
+  {
+    "signatures": [
+      "fn find<T>(values: Vec<T>, target: T) -> Option<Int>"
+    ],
+    "requires": "要素と検索値が等値比較できること。見つからない場合は None。",
+    "cost": "長さ n に対して最大 n 回の比較。",
+    "example": [
+      "wt [3, 2, 2].find(2)?!;"
+    ],
+    "output": [
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "fn sort_by_comp<T, F>(ref values: Vec<T>, before: F) -> Unit",
+      "fn sort<T>(ref values: Vec<T>) -> Unit",
+      "fn sort_by_key<T, F>(ref values: Vec<T>, key: F) -> Unit"
+    ],
+    "requires": "変更可能な配列を渡す。比較は狭義弱順序とし、キーを使う場合はキー同士を比較できること。",
+    "cost": "要素数 n に対して O(n log n)。キーは要素ごとに 1 回求める。",
+    "example": [
+      "fn desc(x: Int, y: Int) -> Bool { return x > y; }",
+      "let a = [3, -2, 1];",
+      "a.sort_by_comp(desc);",
+      "wt a;",
+      "a.sort_by_key((x: Int) => abs(x));",
+      "wt a;",
+      "a.sort();",
+      "wt a;"
+    ],
+    "output": [
+      "3 1 -2",
+      "1 -2 3",
+      "-2 1 3"
+    ]
+  },
+  {
+    "signatures": [
+      "fn sorted<T>(values: Vec<T>) -> Vec<T>",
+      "fn inversion_number<T>(values: Vec<T>) -> Int128",
+      "fn argsort<T>(values: Vec<T>) -> Vec<Int>"
+    ],
+    "requires": "要素が順序比較できること。同値の要素は入力順を保ち、転倒には数えない。",
+    "cost": "要素数 n に対して O(n log n)。",
+    "example": [
+      "let a = [2, 1, 1];",
+      "wt a.sorted();",
+      "wt a.inversion_number();",
+      "wt a.argsort();"
+    ],
+    "output": [
+      "1 1 2",
+      "2",
+      "1 2 0"
+    ]
+  },
+  {
+    "signatures": [
+      "fn bisect_left<T>(ref values: Vec<T>, target: T) -> Int",
+      "fn bisect_right<T>(ref values: Vec<T>, target: T) -> Int"
+    ],
+    "requires": "昇順に整列した配列を渡す。該当位置が末尾なら長さを返す。",
+    "cost": "長さ n に対して O(log(n + 1))。",
+    "example": [
+      "let a = [1, 3, 3, 5];",
+      "wt a.bisect_left(3), a.bisect_right(3);"
+    ],
+    "output": [
+      "1 3"
+    ]
+  },
+  {
+    "signatures": [
+      "fn unique<T>(ref values: Vec<T>) -> Int"
+    ],
+    "requires": "等値比較できる要素を使う。離れた重複も除く場合は先に整列する。",
+    "cost": "要素数 n に対して O(n)。",
+    "example": [
+      "let a = [1, 1, 2, 1];",
+      "wt a.unique();",
+      "wt a;"
+    ],
+    "output": [
+      "3",
+      "1 2 1"
+    ]
+  },
+  {
+    "signatures": [
+      "fn reverse<T>(ref values: Vec<T>) -> Unit",
+      "fn reverse_range<T>(ref values: Vec<T>, left: Int, right: Int) -> Unit"
+    ],
+    "requires": "配列全体または 0 ≤ left ≤ right ≤ 配列長 を満たす半開区間を指定する。",
+    "cost": "反転対象の長さ k に対して O(k)。",
+    "example": [
+      "let a = [1, 2, 3];",
+      "a.reverse();",
+      "a.reverse_range(0, 2);",
+      "wt a;"
+    ],
+    "output": [
+      "2 3 1"
+    ]
+  },
+  {
+    "signatures": [
+      "fn inverse_permutation(p: Vec<Int>) -> Vec<Int>"
+    ],
+    "requires": "0 以上 n 未満の整数が一度ずつ現れる長さ n の配列を渡す。",
+    "cost": "要素数 n に対して O(n)。",
+    "example": [
+      "wt inverse_permutation([2, 0, 1]);"
+    ],
+    "output": [
+      "1 2 0"
+    ]
+  },
+  {
+    "signatures": [
+      "fn next_permutation<T>(ref values: Vec<T>) -> Bool",
+      "fn prev_permutation<T>(ref values: Vec<T>) -> Bool",
+      "fn next_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool",
+      "fn prev_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool"
+    ],
+    "requires": "比較に狭義弱順序を使う。順列の端を越えると反対の端へ移って false を返す。",
+    "cost": "長さ n に対して最悪 O(n)。",
+    "example": [
+      "fn desc(x: Int, y: Int) -> Bool { return x > y; }",
+      "let a = [1, 2];",
+      "wt a.next_permutation(), a.prev_permutation();",
+      "wt a.next_permutation_by_comp(desc), a.prev_permutation_by_comp(desc);",
+      "wt a;"
+    ],
+    "output": [
+      "Yes Yes",
+      "No No",
+      "1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Permutations<T>",
+      "Permutations::values: Vec<T>",
+      "Permutations::available: Bool",
+      "Permutations::busy: Bool",
+      "fn permutations<T>(values: Vec<T>) -> Permutations<T>",
+      "fn to_vec<T>(it: Permutations<T>) -> Vec<Vec<T>>"
+    ],
+    "requires": "順序比較できる配列から生成する。走査中に状態を書き換えない。全件の保存には順列数に応じたメモリが必要。",
+    "cost": "長さ n で初期整列 O(n log n)、フィールド参照 O(1)、異なる順列 p 件の配列化 O((n + 1)p)。",
+    "example": [
+      "let it: Permutations<Int> = permutations([2, 1]);",
+      "wt it.values;",
+      "wt it.available, it.busy;",
+      "wt it.to_vec().len();"
+    ],
+    "output": [
+      "1 2",
+      "Yes No",
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn min(a: Int, b: Int) -> Int",
+      "fn max(a: Int, b: Int) -> Int",
+      "fn abs(x: Int) -> Int"
+    ],
+    "requires": "Int を渡す。abs では最小の負数を避ける（正の値が範囲外）。",
+    "cost": "O(1)。",
+    "example": [
+      "wt min(3, -2), max(3, -2), abs(-2);"
+    ],
+    "output": [
+      "-2 3 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn popcount(x: Int) -> Int",
+      "fn trailing_zeros(x: Int) -> Int"
+    ],
+    "requires": "Int のビット表現を対象にする。",
+    "cost": "O(1)。",
+    "example": [
+      "wt popcount(12), trailing_zeros(12);"
+    ],
+    "output": [
+      "2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn first_true<F>(left: Int, right: Int, predicate: F) -> Int"
+    ],
+    "requires": "left ≤ right とし、述語は区間内で偽から真へのみ変化すること。全て偽なら right を返す。",
+    "cost": "区間長 n に対して述語を O(log(n + 1)) 回呼ぶ。",
+    "example": [
+      "wt first_true(0, 10, (x: Int) => x * x >= 20);"
+    ],
+    "output": [
+      "5"
+    ]
+  },
+  {
+    "signatures": [
+      "fn rotate<T>(ref values: Vec<T>, middle: Int) -> Unit"
+    ],
+    "requires": "0 ≤ middle ≤ 配列長。両端なら変更しない。",
+    "cost": "要素数 n に対して O(n)。",
+    "example": [
+      "let a = [1, 2, 3];",
+      "a.rotate(1);",
+      "wt a;"
+    ],
+    "output": [
+      "2 3 1"
+    ]
+  },
+  {
+    "signatures": [
+      "fn partial_sort<T>(ref values: Vec<T>, n: Int) -> Unit",
+      "fn nth_element<T>(ref values: Vec<T>, n: Int) -> Unit"
+    ],
+    "requires": "長さ m に対し 0 ≤ n ≤ m。nth_element の n は 0 始まりで、m なら何もしない。",
+    "cost": "partial_sort は O(m log(n + 1))（n = 0 なら定数時間）、nth_element は最悪 O(m log m)。",
+    "example": [
+      "let a = [4, 1, 3, 2];",
+      "a.nth_element(2);",
+      "wt a[2];",
+      "a.partial_sort(2);",
+      "wt a[0], a[1];"
+    ],
+    "output": [
+      "3",
+      "1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn merge_sorted<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
+      "fn set_union<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
+      "fn set_intersection<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
+      "fn set_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
+      "fn set_symmetric_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>"
+    ],
+    "requires": "左右とも同じ順序で昇順に整列しておく。重複は多重集合として扱う。",
+    "cost": "左右の長さ n, m に対して O(n + m)。",
+    "example": [
+      "let a = [1, 1, 2];",
+      "let b = [1, 3];",
+      "wt merge_sorted(a, b);",
+      "wt set_union(a, b);",
+      "wt set_intersection(a, b);",
+      "wt set_difference(a, b);",
+      "wt set_symmetric_difference(a, b);"
+    ],
+    "output": [
+      "1 1 1 2 3",
+      "1 1 2 3",
+      "1",
+      "1 2",
+      "1 2 3"
+    ]
+  },
+  {
+    "signatures": [
+      "fn partition<T, F>(ref values: Vec<T>, predicate: F) -> Int"
+    ],
+    "requires": "変更可能な配列と、要素を受け取り Bool を返す述語を渡す。",
+    "cost": "長さ n に対して O(n) 回の判定。",
+    "example": [
+      "let a = [3, 1, 2];",
+      "wt a.partition((x: Int) => x < 3);"
+    ],
+    "output": [
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn all<S, F>(source: S, predicate: F) -> Bool",
+      "fn any<S, F>(source: S, predicate: F) -> Bool"
+    ],
+    "requires": "各要素を Bool に写す述語を渡す。空なら all は true、any は false。",
+    "cost": "長さ n に対し最大 n 回判定し、結論が出た時点で終了する。",
+    "example": [
+      "let a = [1, 3];",
+      "wt a.all((x: Int) => x > 0), a.any((x: Int) => x < 0);"
+    ],
+    "output": [
+      "Yes No"
+    ]
+  },
+  {
+    "signatures": [
+      "fn fold<S, A, F>(source: S, seed: A, callback: F) -> A",
+      "fn scan<S, A, F>(source: S, seed: A, callback: F) -> Vec<A>"
+    ],
+    "requires": "累積値と次の要素から、累積値と同じ型の値を返す関数を渡す。",
+    "cost": "n 要素なら関数を n 回呼ぶ。scan は初期値を含め n + 1 個を保存する。",
+    "example": [
+      "let a = [1, 2, 3];",
+      "wt a.fold(10, (s: Int, x: Int) => s + x);",
+      "wt a.scan(10, (s: Int, x: Int) => s + x);"
+    ],
+    "output": [
+      "16",
+      "10 11 13 16"
+    ]
+  },
+  {
+    "signatures": [
+      "struct HashEntry<K, V>",
+      "struct Dict<K, V>",
+      "struct Set<K>",
+      "fn Dict<K, V>() -> Dict<K, V>",
+      "fn Set<K>() -> Set<K>"
+    ],
+    "requires": "キーに等値比較と整合するハッシュが必要。HashEntry は表が管理する不透明な要素で、追加には set や insert を使う。",
+    "cost": "空の表は O(1)。要素の追加は良好な分散の下で償却 O(1)、最悪 O(n)。",
+    "example": [
+      "let d: Dict<Int, Str> = Dict::<Int, Str>();",
+      "let s: Set<Int> = Set::<Int>();",
+      "d.set(2, \"two\");",
+      "s.insert(2);",
+      "wt d[2], s.contains(2);"
+    ],
+    "output": [
+      "two Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn hash<T>(value: T) -> Int"
+    ],
+    "requires": "ハッシュ可能な値を渡す。版をまたいで同じ値になる保証はない。",
+    "cost": "Int は O(1)。文字列や配列は各要素のハッシュ計算の合計に比例する。",
+    "example": [
+      "wt hash([1, 2]) == hash([1, 2]);"
+    ],
+    "output": [
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn hash_default_value<V>() -> V"
+    ],
+    "requires": "型 V に引数なしのコンストラクタが必要。",
+    "cost": "V の既定値を 1 回構築する。Int なら O(1)。",
+    "example": [
+      "wt hash_default_value::<Int>();"
+    ],
+    "output": [
+      "0"
+    ]
+  },
+  {
+    "signatures": [
+      "fn len<K, V>(d: Dict<K, V>) -> Int",
+      "fn len<K>(s: Set<K>) -> Int",
+      "fn is_empty<K, V>(d: Dict<K, V>) -> Bool",
+      "fn is_empty<K>(s: Set<K>) -> Bool",
+      "fn clear<K, V>(ref d: Dict<K, V>) -> Unit",
+      "fn clear<K>(ref s: Set<K>) -> Unit"
+    ],
+    "requires": "初期化済みの表を渡す。clear の対象は変更できる変数にする。",
+    "cost": "長さと空判定、新しい空の表への置換は O(1)。古い要素 n 個の破棄は最大 O(n)。",
+    "example": [
+      "let d = Dict::<Int, Int>();",
+      "let s = Set::<Int>();",
+      "d.set(2, 4);",
+      "s.insert(2);",
+      "wt d.len(), s.len();",
+      "d.clear();",
+      "s.clear();",
+      "wt d.is_empty(), s.is_empty();"
+    ],
+    "output": [
+      "1 1",
+      "Yes Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn contains<K, V>(d: Dict<K, V>, key: K) -> Bool",
+      "fn contains<K>(s: Set<K>, key: K) -> Bool",
+      "fn erase<K, V>(ref d: Dict<K, V>, key: K) -> Bool",
+      "fn erase<K>(ref s: Set<K>, key: K) -> Bool",
+      "fn set<K, V>(ref d: Dict<K, V>, key: K, value: V) -> Unit",
+      "fn insert<K>(ref s: Set<K>, key: K) -> Bool",
+      "fn get<K, V>(d: Dict<K, V>, key: K) -> Option<V>",
+      "fn get<K>(s: Set<K>, key: K) -> Option<K>"
+    ],
+    "requires": "登録中にキーの等値性やハッシュを変えない。get は未登録なら None を返す。",
+    "cost": "ハッシュと等値比較を定数時間とすると、良好な分散の下で平均 O(1)（追加は償却）、最悪 O(n)。",
+    "example": [
+      "let d = Dict::<Int, Int>();",
+      "let s = Set::<Int>();",
+      "d.set(2, 4);",
+      "s.insert(2);",
+      "wt d.contains(2), s.contains(2);",
+      "wt d.get(2)?!, s.get(2)?!;",
+      "wt d.erase(2), s.erase(2);"
+    ],
+    "output": [
+      "Yes Yes",
+      "4 2",
+      "Yes Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn keys<K, V>(d: Dict<K, V>) -> Vec<K>",
+      "fn values<K, V>(d: Dict<K, V>) -> Vec<V>",
+      "fn keys<K>(s: Set<K>) -> Vec<K>",
+      "fn values<K>(s: Set<K>) -> Vec<K>",
+      "struct HashIter<T>"
+    ],
+    "requires": "列挙順には依存しないこと。HashIter の内部状態は非公開。通常は表を直接 for で走査する。",
+    "cost": "n 件の配列化・全走査に O(n)。",
+    "example": [
+      "let d = Dict::<Int, Int>();",
+      "let s = Set::<Int>();",
+      "d.set(2, 4);",
+      "s.insert(2);",
+      "wt d.keys(), d.values();",
+      "wt s.keys(), s.values();",
+      "for k in s { wt k; }"
+    ],
+    "output": [
+      "2 4",
+      "2 2",
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "enum PotentialMerge",
+      "PotentialMerge::Merged",
+      "PotentialMerge::AlreadyConsistent",
+      "PotentialMerge::Contradiction",
+      "fn potential_leader(ref parents: Vec<Int>, ref weights: Vec<Int>, vertex: Int) -> Int",
+      "fn potential_diff(ref parents: Vec<Int>, ref weights: Vec<Int>, u: Int, v: Int) -> Option<Int>",
+      "fn potential_constrain(ref parents: Vec<Int>, ref weights: Vec<Int>, u: Int, v: Int, delta: Int) -> PotentialMerge"
+    ],
+    "requires": "親を −1、重みを 0 で同じ長さ n に初期化し、0 以上 n 未満の頂点を指定する。差と途中の加減算は Int の範囲内に収める。",
+    "cost": "併合・代表元・差の問い合わせは経路圧縮とサイズ併合で償却 O(α(n))。結果の判別は O(1)。",
+    "example": [
+      "let p = [-1; 2];",
+      "let w = [0; 2];",
+      "for delta in [5, 5, 6] {",
+      "    wt match potential_constrain(p, w, 0, 1, delta) {",
+      "        Merged => \"new\",",
+      "        AlreadyConsistent => \"same\",",
+      "        Contradiction => \"conflict\",",
+      "    };",
+      "}",
+      "wt potential_leader(p, w, 0) == potential_leader(p, w, 1);",
+      "wt potential_diff(p, w, 0, 1)?!;"
+    ],
+    "output": [
+      "new",
+      "same",
+      "conflict",
+      "Yes",
+      "5"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Slice<S, T>",
+      "Slice::owner: S",
+      "Slice::start: Int",
+      "Slice::length: Int",
+      "struct SliceIter<S, T>",
+      "SliceIter::view: Slice<S, T>",
+      "SliceIter::index: Int",
+      "fn len<S, T>(view: Slice<S, T>) -> Int",
+      "fn is_empty<S, T>(view: Slice<S, T>) -> Bool",
+      "fn get<S, T>(view: Slice<S, T>, index: Int) -> T",
+      "fn slice<S, T>(view: Slice<S, T>, left: Int, right: Int) -> Slice<S, T>",
+      "fn readonly_slice<S, T>(view: Slice<S, T>) -> ReadonlySlice<S, T>"
+    ],
+    "requires": "半開区間は 0 ≤ left ≤ right ≤ 長さ。get は長さ n に対し −n 以上 n 未満。所有元のコピーを保持し、走査位置は先頭からの相対位置。",
+    "cost": "所有元の値コピーを除き、区間の作成・長さの取得・添字変換は O(1)。",
+    "example": [
+      "let a: Slice<Vec<Int>, Int> = [2, 4, 6].slice(1, 3);",
+      "wt a.owner, a.start, a.length;",
+      "wt a.len(), a.is_empty(), a.get(-1);",
+      "let it = SliceIter::<Vec<Int>, Int> { view: a, index: 0 };",
+      "wt it.view.get(it.index);",
+      "wt a.slice(0, 1).readonly_slice().get(0);"
+    ],
+    "output": [
+      "2 4 6 1 2",
+      "2 No 6",
+      "4",
+      "4"
+    ]
+  },
+  {
+    "signatures": [
+      "struct ReadonlySlice<S, T>",
+      "fn len<S, T>(view: ReadonlySlice<S, T>) -> Int",
+      "fn is_empty<S, T>(view: ReadonlySlice<S, T>) -> Bool",
+      "fn get<S, T>(view: ReadonlySlice<S, T>, index: Int) -> T",
+      "fn slice<S, T>(view: ReadonlySlice<S, T>, left: Int, right: Int) -> ReadonlySlice<S, T>",
+      "fn readonly_slice<S, T>(view: ReadonlySlice<S, T>) -> ReadonlySlice<S, T>"
+    ],
+    "requires": "長さ n に対し −n ≤ index < n。部分区間は 0 ≤ left ≤ right ≤ n に限る。読み取り専用のため代入はできない。",
+    "cost": "値コピーを除き O(1)。",
+    "example": [
+      "let a: ReadonlySlice<Vec<Int>, Int> = [2, 3].readonly_slice();",
+      "wt a.len(), a.is_empty(), a.get(-1);",
+      "wt a.slice(1, 2).readonly_slice().get(0);"
+    ],
+    "output": [
+      "2 No 3",
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "fn copy_to_vec<S, T>(view: Slice<S, T>) -> Vec<T>",
+      "fn copy_to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T>",
+      "fn to_vec<S, T>(view: Slice<S, T>) -> Vec<T>",
+      "fn to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T>"
+    ],
+    "requires": "有効な区間を渡す。結果は対象区間をコピーした独立の配列。",
+    "cost": "区間長 k に対して O(k)。",
+    "example": [
+      "let a = [3, 4, 5].slice(0, 2);",
+      "let b = a.readonly_slice();",
+      "wt a.copy_to_vec(), b.copy_to_vec();",
+      "wt a.to_vec(), b.to_vec();"
+    ],
+    "output": [
+      "3 4 3 4",
+      "3 4 3 4"
+    ]
+  },
+  {
+    "signatures": [
+      "fn slice<T>(owner: Vec<T>, left: Int, right: Int) -> Slice<Vec<T>, T>",
+      "fn slice<T>(owner: Vec<T>) -> Slice<Vec<T>, T>",
+      "fn readonly_slice<T>(owner: Vec<T>) -> ReadonlySlice<Vec<T>, T>"
+    ],
+    "requires": "引数なしでは全体、区間指定では 0 ≤ left ≤ right ≤ 長さ。作成後に元の列を変更しても区間には反映されない。",
+    "cost": "区間情報は O(1)。長さ n の所有元を実際に複製する場合は O(n)。",
+    "example": [
+      "let a = [2, 3];",
+      "wt a.slice(1, 2).get(0), a.slice().len(), a.readonly_slice().get(0);"
+    ],
+    "output": [
+      "3 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn slice<T>(owner: Deque<T>, left: Int, right: Int) -> Slice<Deque<T>, T>",
+      "fn slice<T>(owner: Deque<T>) -> Slice<Deque<T>, T>",
+      "fn readonly_slice<T>(owner: Deque<T>) -> ReadonlySlice<Deque<T>, T>"
+    ],
+    "requires": "引数なしでは全体、区間指定では 0 ≤ left ≤ right ≤ 長さ。作成後に元の列を変更しても区間には反映されない。",
+    "cost": "区間情報は O(1)。長さ n の所有元を実際に複製する場合は O(n)。",
+    "example": [
+      "let a = Deque::<Int>();",
+      "a.push_back(2);",
+      "a.push_back(3);",
+      "wt a.slice(1, 2).get(0), a.slice().len(), a.readonly_slice().get(0);"
+    ],
+    "output": [
+      "3 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn slice<T, N: Int>(owner: Array<T, N>, left: Int, right: Int) -> Slice<Array<T, N>, T>",
+      "fn slice<T, N: Int>(owner: Array<T, N>) -> Slice<Array<T, N>, T>",
+      "fn readonly_slice<T, N: Int>(owner: Array<T, N>) -> ReadonlySlice<Array<T, N>, T>"
+    ],
+    "requires": "引数なしでは全体、区間指定では 0 ≤ left ≤ right ≤ 長さ。作成後に元の列を変更しても区間には反映されない。",
+    "cost": "区間情報は O(1)。長さ n の所有元を実際に複製する場合は O(n)。",
+    "example": [
+      "let a = Array::<Int, 2>([2, 3]);",
+      "wt a.slice(1, 2).get(0), a.slice().len(), a.readonly_slice().get(0);"
+    ],
+    "output": [
+      "3 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn clear<T>(ref a: Vec<T>) -> Unit"
+    ],
+    "requires": "変更可能な配列を渡す。",
+    "cost": "空配列への置換は O(1)。元の n 要素を破棄する費用は最大 O(n)。",
+    "example": [
+      "let a = [1];",
+      "a.clear();",
+      "wt a.len();"
+    ],
+    "output": [
+      "0"
+    ]
+  },
+  {
+    "signatures": [
+      "fn resize<T>(ref a: Vec<T>, n: Int, value: T) -> Unit"
+    ],
+    "requires": "新しい長さ n は非負。短縮すると後ろの要素を失う。",
+    "cost": "同じ長さなら O(1)。変更時は要素のコピーと破棄をそれぞれ定数時間とすると、元の長さ m と新しい長さ n に対して O(m + n + 1)。",
+    "example": [
+      "let a = [1];",
+      "a.resize(3, 2);",
+      "wt a;"
+    ],
+    "output": [
+      "1 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn contains<T>(a: Vec<T>, needle: T) -> Bool"
+    ],
+    "requires": "要素同士が等値比較できること。",
+    "cost": "長さ n に対し最大 n 回の比較。",
+    "example": [
+      "wt [2, 4].contains(4);"
+    ],
+    "output": [
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "type Unit",
+      "fn assert(condition: Bool) -> Unit"
+    ],
+    "requires": "条件に Bool を渡す。偽なら実行時エラー。戻り値 Unit は出力には使わない。",
+    "cost": "条件式の評価後は O(1)。",
+    "example": [
+      "fn check(x: Int) -> Unit { assert(x > 0); }",
+      "check(3);",
+      "wt 3;"
+    ],
+    "output": [
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "type Bool",
+      "fn Bool() -> Bool",
+      "fn Bool(x: Bool) -> Bool",
+      "fn Bool(x: Int) -> Bool",
+      "fn Bool(x: Int128) -> Bool",
+      "fn Bool(x: BigInt) -> Bool",
+      "fn Bool(x: Char) -> Bool",
+      "fn Bool(x: Str) -> Bool",
+      "fn Bool<T>(x: Vec<T>) -> Bool"
+    ],
+    "requires": "数値と文字はコード値を含めゼロかどうか、列は空かどうかを判定する。文字列の内容は解析しない。",
+    "cost": "固定幅の値、長さの判定は O(1)。多倍長整数では桁数を d として最大 O(d)。",
+    "example": [
+      "let b: Bool = Bool();",
+      "wt b, Bool(true), Bool(0), Bool(Int128(2)), Bool(BigInt(0));",
+      "wt Bool('A'), Bool(\"0\"), Bool([0]);"
+    ],
+    "output": [
+      "No Yes No Yes No",
+      "Yes Yes Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "type Char",
+      "fn Char() -> Char",
+      "fn Char(x: Char) -> Char",
+      "fn Char(x: Bool) -> Char",
+      "fn Char(x: Int) -> Char",
+      "fn Char(x: Str) -> Char"
+    ],
+    "requires": "数値は ASCII の 0〜127、文字列は ASCII 1 文字に限る。",
+    "cost": "O(1)。",
+    "example": [
+      "let x: Char = Char(65);",
+      "wt Int(Char()), Int(Char(true)), Char(x), Char(\"B\");"
+    ],
+    "output": [
+      "0 1 A B"
+    ]
+  },
+  {
+    "signatures": [
+      "type Str",
+      "fn Str() -> Str",
+      "fn Str(x: Int) -> Str",
+      "fn Str(x: Bool) -> Str",
+      "fn Str(x: Str) -> Str",
+      "fn Str(x: Char) -> Str",
+      "fn Str(x: Vec<Char>) -> Str"
+    ],
+    "requires": "文字と文字列は ASCII。配列から作る場合は要素型を Char にする。",
+    "cost": "固定幅値は O(1)、文字列・文字配列は長さ n に対して最大 O(n)。",
+    "example": [
+      "let s: Str = Str();",
+      "wt s.len(), Str(42), Str(false), Str(\"ab\"), Str('c');",
+      "wt Str(['a', 'b']);"
+    ],
+    "output": [
+      "0 42 No ab c",
+      "ab"
+    ]
+  },
+  {
+    "signatures": [
+      "type Int",
+      "type Int128",
+      "type Float",
+      "fn Int() -> Int",
+      "fn Int(x: Int) -> Int",
+      "fn Int(x: Int128) -> Int",
+      "fn Int(x: Bool) -> Int",
+      "fn Int(x: Char) -> Int",
+      "fn Int(x: Str) -> Int",
+      "fn Int(x: Float) -> Int",
+      "fn Int128() -> Int128",
+      "fn Int128(x: Int) -> Int128",
+      "fn Int128(x: Int128) -> Int128",
+      "fn Int128(x: Bool) -> Int128",
+      "fn Int128(x: Str) -> Int128",
+      "fn Int128(x: Float) -> Int128"
+    ],
+    "requires": "文字列には変換先の範囲内の十進整数を指定する。Float からの変換は有限かつ切り捨て後に表現可能な範囲に限る。",
+    "cost": "固定幅値は O(1)、文字列は長さ n に対して O(n)。",
+    "example": [
+      "let x: Int = Int(3);",
+      "let y: Int128 = Int128(x);",
+      "let z: Float = 2.5;",
+      "wt Int(), Int(y), Int(true), Int('A'), Int(\"42\"), Int(z);",
+      "wt Int128(), Int128(y), Int128(false), Int128(\"42\"), Int128(z);"
+    ],
+    "output": [
+      "0 3 1 65 42 2",
+      "0 3 0 42 2"
+    ]
+  },
+  {
+    "signatures": [
+      "enum Option<T>",
+      "Option::Some(T)",
+      "Option::None",
+      "fn Some<T>(value: T) -> Option<T>",
+      "fn None<T>() -> Option<T>",
+      "fn Option<T>() -> Option<T>",
+      "fn is_some<T>(x: Option<T>) -> Bool",
+      "fn is_none<T>(x: Option<T>) -> Bool",
+      "fn unwrap<T>(x: Option<T>) -> T"
+    ],
+    "requires": "None の要素型は文脈か型引数で指定する。unwrap は Some の場合だけ呼べる。",
+    "cost": "内容のコピーを除き O(1)。",
+    "example": [
+      "let a: Option<Int> = Some(3);",
+      "let b: Option<Int> = None;",
+      "let c = Option::<Int>();",
+      "let d = None::<Int>();",
+      "wt a.is_some(), b.is_none(), c.is_none(), d.is_none();",
+      "wt a.unwrap();"
+    ],
+    "output": [
+      "Yes Yes Yes Yes",
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "fn try_read<T>() -> Option<T>"
+    ],
+    "requires": "入力可能な型を指定する。入力終了と書式エラーは別で、壊れたトークンを None としては扱えない。",
+    "cost": "Int の場合、読み進めたバイト数に比例する。",
+    "example": [
+      "wt try_read::<Int>()?!;",
+      "wt try_read::<Int>().is_none();"
+    ],
+    "input": [
+      "42"
+    ],
+    "output": [
+      "42",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn read_line() -> Str"
+    ],
+    "requires": "読み取り位置から行末までを読む。空白で区切らない。",
+    "cost": "行のバイト数 n に対して O(n + 1)。",
+    "example": [
+      "wt read_line();"
+    ],
+    "input": [
+      "a b"
+    ],
+    "output": [
+      "a b"
+    ]
+  },
+  {
+    "signatures": [
+      "fn contains(s: Str, needle: Str) -> Bool",
+      "fn contains(s: Str, needle: Char) -> Bool"
+    ],
+    "requires": "同じ ASCII 列内の連続部分を探す。",
+    "cost": "長さ n の文字列から 1 文字を探す場合は O(n)、長さ m の部分文字列は最悪 O(nm + 1) が上界。",
+    "example": [
+      "let a = \"abc\";",
+      "wt a.contains(\"bc\"), a.contains('d');"
+    ],
+    "output": [
+      "Yes No"
+    ]
+  },
+  {
+    "signatures": [
+      "fn len(a: Str) -> Int",
+      "fn is_empty(a: Str) -> Bool",
+      "fn push(ref a: Str, value: Char) -> Unit",
+      "fn push_back(ref a: Str, value: Char) -> Unit"
+    ],
+    "requires": "追加には変更可能な文字列と ASCII 文字を使う。",
+    "cost": "長さと空判定は O(1)。追加で再確保やコピーがあれば長さ n に対して O(n)。",
+    "example": [
+      "let s = \"a\";",
+      "s.push('b');",
+      "s.push_back('c');",
+      "wt s, s.len(), s.is_empty();"
+    ],
+    "output": [
+      "abc 3 No"
+    ]
+  },
+  {
+    "signatures": [
+      "type Vec<T>",
+      "fn len<T>(a: Vec<T>) -> Int",
+      "fn is_empty<T>(a: Vec<T>) -> Bool",
+      "fn push<T>(ref a: Vec<T>, value: T) -> Unit",
+      "fn push_back<T>(ref a: Vec<T>, value: T) -> Unit",
+      "fn pop<T>(ref a: Vec<T>) -> T",
+      "fn pop_back<T>(ref a: Vec<T>) -> T"
+    ],
+    "requires": "追加・削除には変更可能な配列を使う。空の配列からは取り出せない。",
+    "cost": "長さと空判定、末尾削除は O(1)。末尾追加は償却 O(1)、再確保時 O(n)。",
+    "example": [
+      "let a: Vec<Int> = [];",
+      "a.push(2);",
+      "a.push_back(3);",
+      "wt a.len(), a.pop(), a.pop_back(), a.is_empty();"
+    ],
+    "output": [
+      "2 3 2 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn abs(a: Float) -> Float",
+      "fn is_nan(a: Float) -> Bool",
+      "fn is_inf(a: Float) -> Bool",
+      "fn is_finite(a: Float) -> Bool",
+      "fn floor(a: Float) -> Float",
+      "fn ceil(a: Float) -> Float",
+      "fn round(a: Float) -> Float"
+    ],
+    "requires": "Float を渡す。round はちょうど中間なら 0 から遠い整数を選ぶ。",
+    "cost": "O(1)。",
+    "example": [
+      "let x = -2.5;",
+      "wt abs(x), is_nan(x), is_inf(x), is_finite(x);",
+      "wt floor(x), ceil(x), round(x);"
+    ],
+    "output": [
+      "2.5 No No Yes",
+      "-3 -2 -3"
+    ]
+  },
+  {
+    "signatures": [
+      "fn partial_cmp(a: Float, b: Float) -> Option<Ordering>",
+      "fn total_less(a: Float, b: Float) -> Bool",
+      "fn total_cmp(a: Float, b: Float) -> Ordering"
+    ],
+    "requires": "通常の比較は NaN を含むと順序が定まらない。符号付きゼロも区別して並べる場合は全順序を選ぶ。",
+    "cost": "O(1)。",
+    "example": [
+      "wt partial_cmp(-0.0, 0.0)?!.is_equal();",
+      "wt total_less(-0.0, 0.0), total_cmp(-0.0, 0.0).is_less();"
+    ],
+    "output": [
+      "Yes",
+      "Yes Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn Float() -> Float",
+      "fn Float(x: Float) -> Float",
+      "fn Float(x: Int) -> Float",
+      "fn Float(x: Int128) -> Float",
+      "fn Float(text: Str) -> Float"
+    ],
+    "requires": "文字列は有効な浮動小数点表記とする。大きな整数を変換すると精度を失うことがある。",
+    "cost": "固定幅の値は O(1)。文字列は長さ n の走査と、有効桁数に上限のある多倍長演算を行う。",
+    "example": [
+      "wt Float(), Float(1.5), Float(2), Float(Int128(3));",
+      "wt Float(\"1.25\");"
+    ],
+    "output": [
+      "0 1.5 2 3",
+      "1.25"
+    ]
+  },
+  {
+    "signatures": [
+      "fn format_fixed(x: Float, precision: Int) -> Str",
+      "fn Str(x: Float) -> Str",
+      "fn Str(x: Int128) -> Str"
+    ],
+    "requires": "固定小数点の小数部は 0〜1000 桁を指定する。",
+    "cost": "固定幅数の変換に加え、固定小数点では指定桁数 p に対して O(p + 1) の出力領域が必要。",
+    "example": [
+      "wt format_fixed(1.5, 3), Str(1.25), Str(Int128(-4));"
+    ],
+    "output": [
+      "1.500 1.25 -4"
+    ]
+  },
+  {
+    "signatures": [
+      "fn abs(x: Int128) -> Int128"
+    ],
+    "requires": "最小の負数は絶対値を Int128 で表せないため除く。",
+    "cost": "O(1)。",
+    "example": [
+      "wt abs(Int128(-5));"
+    ],
+    "output": [
+      "5"
+    ]
+  },
+  {
+    "signatures": [
+      "fn compiler_version() -> Str",
+      "fn compiler_source_url() -> Str",
+      "fn compiler_revision() -> Option<Str>",
+      "fn compiler_modified() -> Option<Bool>"
+    ],
+    "requires": "引数は不要。Git 情報のないビルドではリビジョンと変更状態の両方が None になる。",
+    "cost": "ビルド時に決まる固定長の情報を読むため O(1)。",
+    "example": [
+      "wt compiler_version().is_empty(), compiler_source_url().is_empty();",
+      "wt compiler_revision().is_some() == compiler_modified().is_some();"
+    ],
+    "output": [
+      "No No",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn copy<T>(value: T) -> T"
+    ],
+    "requires": "値の型がコピー可能であること。",
+    "cost": "スカラーは O(1)。配列の複製は要素ごとのコピー費用の合計。",
+    "example": [
+      "let a = [1];",
+      "let b = copy(a);",
+      "b[0] = 2;",
+      "wt a, b;"
+    ],
+    "output": [
+      "1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "enum Ordering",
+      "Ordering::Less",
+      "Ordering::Equal",
+      "Ordering::Greater",
+      "fn is_less(order: Ordering) -> Bool",
+      "fn is_equal(order: Ordering) -> Bool",
+      "fn is_greater(order: Ordering) -> Bool",
+      "fn Str(order: Ordering) -> Str"
+    ],
+    "requires": "比較結果または Ordering のいずれかのバリアントを使う。",
+    "cost": "O(1)。",
+    "example": [
+      "let o: Ordering = 1 <=> 2;",
+      "wt o.is_less(), Ordering::Equal.is_equal(), Ordering::Greater.is_greater();",
+      "wt Str(Ordering::Less);"
+    ],
+    "output": [
+      "Yes Yes Yes",
+      "Less"
+    ]
+  },
+  {
+    "signatures": [
+      "fn sequence_element_less<T>(a: T, b: T) -> Bool"
+    ],
+    "requires": "同じ型の 2 要素に対して小なり比較が定義されていること。",
+    "cost": "比較 1 回。Int なら O(1)。",
+    "example": [
+      "wt sequence_element_less(1, 2);"
+    ],
+    "output": [
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Array<T, N: Int>",
+      "fn Array<T, N: Int>(values: Vec<T>) -> Array<T, N>",
+      "fn Array<T, N: Int>(value: T) -> Array<T, N>",
+      "fn len<T, N: Int>(a: Array<T, N>) -> Int",
+      "fn is_empty<T, N: Int>(a: Array<T, N>) -> Bool",
+      "fn get<T, N: Int>(a: Array<T, N>, i: Int) -> T",
+      "fn set<T, N: Int>(ref a: Array<T, N>, i: Int, value: T) -> Unit",
+      "fn to_vec<T, N: Int>(a: Array<T, N>) -> Vec<T>",
+      "struct ArrayIter<T, N: Int>"
+    ],
+    "requires": "N は非負の定数で、配列からの構築では長さも N に合わせる。添字は −N 以上 N 未満。走査には for を使う。",
+    "cost": "長さ・空判定・添字操作は O(1)。N 要素の初期化・複製・全走査は O(N)。",
+    "example": [
+      "let a: Array<Int, 2> = Array::<Int, 2>([1, 2]);",
+      "let b = Array::<Int, 2>(0);",
+      "a.set(0, 3);",
+      "wt a.len(), a.is_empty(), a.get(-1), b.to_vec();",
+      "for x in a { wt x; }"
+    ],
+    "output": [
+      "2 No 2 0 0",
+      "3",
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct BitVec",
+      "fn BitVec(size: Int, value: Bool) -> BitVec",
+      "fn BitVec() -> BitVec",
+      "fn len(a: BitVec) -> Int",
+      "fn get(a: BitVec, index: Int) -> Bool",
+      "fn set(ref a: BitVec, index: Int, value: Bool) -> Unit",
+      "fn flip(ref a: BitVec, index: Int) -> Unit"
+    ],
+    "requires": "長さ n は非負、添字は −n 以上 n 未満。書き換えには変更可能な変数を使う。",
+    "cost": "初期化は O(1 + n/64) ワード、長さ・取得・設定・反転は O(1)。",
+    "example": [
+      "wt BitVec().len();",
+      "let a: BitVec = BitVec(3, false);",
+      "a.set(1, true);",
+      "a.flip(-1);",
+      "wt a.len(), a.get(1), a.get(2);"
+    ],
+    "output": [
+      "0",
+      "3 Yes Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Bits<N: Int>",
+      "fn Bits<N: Int>(value: Bool) -> Bits<N>",
+      "fn len<N: Int>(a: Bits<N>) -> Int",
+      "fn get<N: Int>(a: Bits<N>, i: Int) -> Bool",
+      "fn flip<N: Int>(ref a: Bits<N>, i: Int) -> Unit",
+      "fn set<N: Int>(ref a: Bits<N>, i: Int, value: Bool) -> Unit"
+    ],
+    "requires": "長さ n は非負、添字は −n 以上 n 未満。書き換えには変更可能な変数を使う。",
+    "cost": "初期化は O(1 + n/64) ワード、長さ・取得・設定・反転は O(1)。",
+    "example": [
+      "let a: Bits<3> = Bits::<3>(false);",
+      "a.set(1, true);",
+      "a.flip(-1);",
+      "wt a.len(), a.get(1), a.get(2);"
+    ],
+    "output": [
+      "3 Yes Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn BitVec(text: Str) -> BitVec",
+      "fn count(a: BitVec) -> Int",
+      "fn any(a: BitVec) -> Bool",
+      "fn all(a: BitVec) -> Bool",
+      "fn none(a: BitVec) -> Bool",
+      "fn Str(a: BitVec) -> Str",
+      "struct BitVecIter",
+      "fn to_vec(a: BitVec) -> Vec<Bool>"
+    ],
+    "requires": "文字列は 0 と 1 のみで構成し、固定長の場合は型の長さに合わせる。走査には for を使う。",
+    "cost": "n ビットの集計は最悪 O(1 + n/64) ワード、文字列・配列との変換と全走査は O(n)。",
+    "example": [
+      "let b = BitVec(\"101\");",
+      "wt b.count(), b.any(), b.all(), b.none();",
+      "wt Str(b), b.to_vec();",
+      "for bit in b { wt bit; }"
+    ],
+    "output": [
+      "2 Yes No No",
+      "101 Yes No Yes",
+      "Yes",
+      "No",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn Bits<N: Int>(text: Str) -> Bits<N>",
+      "fn count<N: Int>(a: Bits<N>) -> Int",
+      "fn all<N: Int>(a: Bits<N>) -> Bool",
+      "fn any<N: Int>(a: Bits<N>) -> Bool",
+      "fn none<N: Int>(a: Bits<N>) -> Bool",
+      "fn Str<N: Int>(a: Bits<N>) -> Str",
+      "fn to_vec<N: Int>(a: Bits<N>) -> Vec<Bool>",
+      "struct BitsIter<N: Int>"
+    ],
+    "requires": "文字列は 0 と 1 のみで構成し、固定長の場合は型の長さに合わせる。走査には for を使う。",
+    "cost": "n ビットの集計は最悪 O(1 + n/64) ワード、文字列・配列との変換と全走査は O(n)。",
+    "example": [
+      "let b = Bits::<3>(\"101\");",
+      "wt b.count(), b.any(), b.all(), b.none();",
+      "wt Str(b), b.to_vec();",
+      "for bit in b { wt bit; }"
+    ],
+    "output": [
+      "2 Yes No No",
+      "101 Yes No Yes",
+      "Yes",
+      "No",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Compress<T>",
+      "fn Compress<T>(values: Vec<T>) -> Compress<T>",
+      "fn len<T>(table: Compress<T>) -> Int",
+      "fn is_empty<T>(table: Compress<T>) -> Bool",
+      "fn bisect_left<T>(table: Compress<T>, key: T) -> Int",
+      "fn bisect_right<T>(table: Compress<T>, key: T) -> Int",
+      "fn id<T>(table: Compress<T>, key: T) -> Int",
+      "fn ids<T>(table: Compress<T>, values: Vec<T>) -> Vec<Int>"
+    ],
+    "requires": "比較できる値を渡す。id・ids は登録済みの値だけを受け付ける。未登録の値の挿入位置は bisect 系で調べる。",
+    "cost": "入力 n 個の構築は O(n log n)。長さと空判定は O(1)、異なる値 k 個からの検索は 1 件 O(log(k + 1))。",
+    "example": [
+      "let t: Compress<Int> = Compress([40, 10, 40]);",
+      "wt t.len(), t.is_empty(), t.id(40);",
+      "wt t.bisect_left(10), t.bisect_right(10);",
+      "wt t.ids([40, 10]);"
+    ],
+    "output": [
+      "2 No 1",
+      "0 1",
+      "1 0"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Counter<K>",
+      "Counter::counts: OrderedDict<K, Int>",
+      "Counter::frequency: OrderedSet<(Int, K)>",
+      "Counter::total_count: Int",
+      "fn Counter<K>() -> Counter<K>",
+      "fn Counter<K>(values: Vec<K>) -> Counter<K>",
+      "fn len<K>(counter: Counter<K>) -> Int",
+      "fn is_empty<K>(counter: Counter<K>) -> Bool",
+      "fn get<K>(counter: Counter<K>, key: K) -> Int",
+      "fn lower_bound<K>(counter: Counter<K>, key: K) -> Option<K>",
+      "fn upper_bound<K>(counter: Counter<K>, key: K) -> Option<K>",
+      "fn total<K>(counter: Counter<K>) -> Int"
+    ],
+    "requires": "順序を持つキーを使う。個数、頻度順の索引、総数は更新関数で同期させる。",
+    "cost": "異なるキー k 個に対し検索・境界は O(log(k + 1))、長さ・総数・フィールド参照は O(1)。n 要素からの構築は O(n log(k + 1))。",
+    "example": [
+      "let a: Counter<Int> = Counter([2, 2, 1]);",
+      "wt Counter::<Int>().is_empty(), a.len(), a.total();",
+      "wt a.get(2), a.lower_bound(1)?!, a.upper_bound(1)?!;",
+      "wt a.counts.len(), a.frequency.len(), a.total_count;"
+    ],
+    "output": [
+      "Yes 2 3",
+      "2 1 2",
+      "2 2 3"
+    ]
+  },
+  {
+    "signatures": [
+      "fn set<K>(ref counter: Counter<K>, key: K, amount: Int) -> Unit",
+      "fn inc<K>(ref counter: Counter<K>, key: K, amount: Int) -> Unit",
+      "fn inc<K>(ref counter: Counter<K>, key: K) -> Unit",
+      "fn dec<K>(ref counter: Counter<K>, key: K, amount: Int) -> Unit",
+      "fn dec<K>(ref counter: Counter<K>, key: K) -> Unit"
+    ],
+    "requires": "指定量も更新後の個数も非負とし、総数は Int に収める。0 個のキーは削除される。",
+    "cost": "異なるキー k 個に対し O(log(k + 2))。",
+    "example": [
+      "let a: Counter<Int> = Counter([2, 2, 1]);",
+      "a.set(1, 3);",
+      "a.inc(1, 2);",
+      "a.inc(2);",
+      "a.dec(1);",
+      "a.dec(2, 2);",
+      "wt a.get(1), a.get(2);"
+    ],
+    "output": [
+      "4 1"
+    ]
+  },
+  {
+    "signatures": [
+      "fn mode<K>(counter: Counter<K>) -> Option<(K, Int)>",
+      "fn most_common<K>(counter: Counter<K>, limit: Int) -> Vec<(K, Int)>",
+      "fn most_common<K>(counter: Counter<K>) -> Vec<(K, Int)>"
+    ],
+    "requires": "limit は非負。頻度が同じなら小さいキーから返す。",
+    "cost": "k 種類のうち最頻値だけなら O(1)、上位 r 件なら O(log(k + 1) + r)、全件なら O(k)。",
+    "example": [
+      "let a: Counter<Int> = Counter([2, 2, 1]);",
+      "wt a.mode()?!;",
+      "wt a.most_common(1).len(), a.most_common().len();"
+    ],
+    "output": [
+      "2 2",
+      "1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Deque<T>",
+      "fn Deque<T>() -> Deque<T>",
+      "fn Deque<T>(values: Vec<T>) -> Deque<T>",
+      "fn len<T>(q: Deque<T>) -> Int",
+      "fn is_empty<T>(q: Deque<T>) -> Bool",
+      "fn get<T>(q: Deque<T>, i: Int) -> T",
+      "fn set<T>(ref q: Deque<T>, i: Int, value: T) -> Unit"
+    ],
+    "requires": "要素数 n に対し −n ≤ i < n。書き換えには変更可能な変数を渡す。",
+    "cost": "空の構築、長さ、添字操作は O(1)。配列からの初期化は O(n)。",
+    "example": [
+      "let q: Deque<Int> = Deque([3, 4]);",
+      "q.set(0, 2);",
+      "wt Deque::<Int>().is_empty(), q.len(), q.get(0);"
+    ],
+    "output": [
+      "Yes 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn push_back<T>(ref q: Deque<T>, value: T) -> Unit",
+      "fn push_front<T>(ref q: Deque<T>, value: T) -> Unit",
+      "fn front<T>(q: Deque<T>) -> T",
+      "fn back<T>(q: Deque<T>) -> T",
+      "fn pop_back<T>(ref q: Deque<T>) -> T",
+      "fn pop_front<T>(ref q: Deque<T>) -> T",
+      "fn clear<T>(ref q: Deque<T>) -> Unit",
+      "fn to_vec<T>(q: Deque<T>) -> Vec<T>",
+      "struct DequeIter<T>"
+    ],
+    "requires": "両端の参照・取り出しには 1 個以上必要。走査には for を使う。",
+    "cost": "両端の追加は償却 O(1)、参照・取り出しは O(1)。全走査・配列化・全要素の破棄は O(n)。",
+    "example": [
+      "let q = Deque::<Int>();",
+      "q.push_back(2);",
+      "q.push_front(1);",
+      "wt q.front(), q.back(), q.to_vec();",
+      "for x in q { wt x; }",
+      "wt q.pop_front(), q.pop_back();",
+      "q.clear();"
+    ],
+    "output": [
+      "1 2 1 2",
+      "1",
+      "2",
+      "1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct FenwickTree<T>",
+      "FenwickTree::tree: Vec<T>",
+      "FenwickTree::zero: T",
+      "fn FenwickTree<T>(n: Int, zero: T) -> FenwickTree<T>",
+      "fn apply<T>(ref fw: FenwickTree<T>, position: Int, delta: T) -> Unit",
+      "fn prefix_prod<T>(fw: FenwickTree<T>, end: Int) -> T",
+      "fn prod<T>(fw: FenwickTree<T>, left: Int, right: Int) -> T",
+      "fn FenwickTree<T>(values: Vec<T>, zero: T) -> FenwickTree<T>"
+    ],
+    "requires": "可換な加算とゼロ元を指定する。区間和には減算も必要。位置は 0 以上 n 未満、区間は 0 ≤ left ≤ right ≤ n。",
+    "cost": "構築は O(n)、フィールド参照は O(1)、加算・累積和・区間和は O(log(n + 1))。",
+    "example": [
+      "let fw: FenwickTree<Int> = FenwickTree([1, 2, 3], 0);",
+      "let empty = FenwickTree(3, 0);",
+      "wt empty.tree.len(), empty.zero;",
+      "fw.apply(1, 4);",
+      "wt fw.prefix_prod(2), fw.prod(1, 3);"
+    ],
+    "output": [
+      "4 0",
+      "7 9"
+    ]
+  },
+  {
+    "signatures": [
+      "struct LazySegTree<S, F, Op, Map, Compose>",
+      "LazySegTree::length: Int",
+      "LazySegTree::size: Int",
+      "LazySegTree::values: Vec<S>",
+      "LazySegTree::lazy: Vec<F>",
+      "LazySegTree::has_lazy: Vec<Bool>",
+      "LazySegTree::identity: S",
+      "LazySegTree::identity_action: F",
+      "LazySegTree::operation: Op",
+      "LazySegTree::mapping: Map",
+      "LazySegTree::composition: Compose",
+      "fn LazySegTree<S, F, Op, Map, Compose>(values: Vec<S>, identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> LazySegTree<S, F, Op, Map, Compose>",
+      "fn apply_range<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int, action: F) -> Unit",
+      "fn prod<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int) -> S",
+      "fn set<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, position: Int, value: S) -> Unit",
+      "fn get<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, position: Int) -> S"
+    ],
+    "requires": "結合的な演算と単位元を使う。作用は区間の結合と整合させ、合成には新しい作用、古い作用の順に渡す。位置は 0 以上 n 未満、半開区間は 0 ≤ left ≤ right ≤ n。内部配列は直接更新しない。",
+    "cost": "長さ n の構築は O(n)、フィールド参照は O(1)、区間操作と一点の取得・代入は O(log(n + 1))。",
+    "example": [
+      "fn plus(x: Int, y: Int) -> Int { return x + y; }",
+      "fn add(d: Int, x: Int, n: Int) -> Int { return x + d * Int(n); }",
+      "let a = LazySegTree([1, 2], Int(0), Int(0), plus, add, plus);",
+      "a.apply_range(0, 2, Int(3));",
+      "wt a.prod(0, 2);",
+      "a.set(0, Int(7));",
+      "wt a.get(0), a.length, a.size;"
+    ],
+    "output": [
+      "9",
+      "7 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct MexUpdate",
+      "MexUpdate::values: Vec<Int>",
+      "MexUpdate::counts: Vec<Int>",
+      "MexUpdate::missing: OrderedSet<Int>",
+      "fn MexUpdate(n: Int) -> MexUpdate",
+      "fn MexUpdate(values: Vec<Int>) -> MexUpdate",
+      "fn set(ref table: MexUpdate, position: Int, value: Int) -> Unit",
+      "fn mex(table: MexUpdate) -> Int"
+    ],
+    "requires": "長さ n は非負、更新位置は 0 以上 n 未満。値は範囲外でもよい。個数表と未出現集合は直接変更しない。",
+    "cost": "構築 O(n log(n + 1))、更新 O(log(n + 1))、mex とフィールド参照 O(1)。",
+    "example": [
+      "let a: MexUpdate = MexUpdate([0, 2]);",
+      "wt MexUpdate(3).mex(), a.mex();",
+      "a.set(1, 1);",
+      "wt a.mex(), a.values.len(), a.counts[1], a.missing.len();"
+    ],
+    "output": [
+      "0 1",
+      "2 2 1 1"
+    ]
+  },
+  {
+    "signatures": [
+      "struct MultiSetBucket",
+      "struct MultiSetSlot<K>",
+      "struct MultiSet<K>",
+      "fn MultiSet<K>() -> MultiSet<K>",
+      "fn len<K>(s: MultiSet<K>) -> Int",
+      "fn is_empty<K>(s: MultiSet<K>) -> Bool",
+      "fn contains<K>(s: MultiSet<K>, key: K) -> Bool",
+      "fn count<K>(s: MultiSet<K>, key: K) -> Int",
+      "fn clear<K>(ref s: MultiSet<K>) -> Unit",
+      "fn insert<K>(ref s: MultiSet<K>, key: K) -> Unit",
+      "fn erase_one<K>(ref s: MultiSet<K>, key: K) -> Bool",
+      "fn erase_all<K>(ref s: MultiSet<K>, key: K) -> Int"
+    ],
+    "requires": "同値なキーを同じグループにまとめられる順序が必要。バケットや格納位置は内部で管理する。",
+    "cost": "空の構築・要素数は O(1)。異なるキー k 個の検索・挿入・1 件削除は償却 O(log(k + 2))。一括削除は削除数に比例する処理も必要。",
+    "example": [
+      "let a: MultiSet<Int> = MultiSet::<Int>();",
+      "a.insert(1);",
+      "a.insert(1);",
+      "a.insert(3);",
+      "wt a.len(), a.contains(1), a.count(1);",
+      "wt a.erase_one(1), a.erase_all(1);",
+      "a.clear();",
+      "wt a.is_empty();"
+    ],
+    "output": [
+      "3 Yes 2",
+      "Yes 1",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn lower_bound<K>(s: MultiSet<K>, key: K) -> Option<K>",
+      "fn upper_bound<K>(s: MultiSet<K>, key: K) -> Option<K>",
+      "fn first<K>(s: MultiSet<K>) -> Option<K>",
+      "fn last<K>(s: MultiSet<K>) -> Option<K>",
+      "fn keys<K>(s: MultiSet<K>) -> Vec<K>",
+      "fn to_vec<K>(s: MultiSet<K>) -> Vec<K>",
+      "struct MultiSetIter<K>"
+    ],
+    "requires": "キー順に走査する。境界や両端が存在しないときは None。",
+    "cost": "異なるキー k 個の境界と両端は O(log(k + 2))。重複込み n 件の配列化・走査用配列の作成は O(n)。",
+    "example": [
+      "let a: MultiSet<Int> = MultiSet::<Int>();",
+      "a.insert(1);",
+      "a.insert(1);",
+      "a.insert(3);",
+      "wt a.lower_bound(1)?!, a.upper_bound(1)?!;",
+      "wt a.first()?!, a.last()?!;",
+      "wt a.keys(), a.to_vec();",
+      "for x in a { wt x; }"
+    ],
+    "output": [
+      "1 3",
+      "1 3",
+      "1 1 3 1 1 3",
+      "1",
+      "1",
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "struct OrderedDictNode<K, V>",
+      "struct OrderedDict<K, V>",
+      "fn OrderedDict<K, V>() -> OrderedDict<K, V>",
+      "fn len<K, V>(tree: OrderedDict<K, V>) -> Int",
+      "fn is_empty<K, V>(tree: OrderedDict<K, V>) -> Bool",
+      "fn clear<K, V>(ref tree: OrderedDict<K, V>) -> Unit",
+      "fn set<K, V>(ref tree: OrderedDict<K, V>, key: K, value: V) -> Unit",
+      "fn erase<K, V>(ref tree: OrderedDict<K, V>, key: K) -> Bool",
+      "fn contains<K, V>(tree: OrderedDict<K, V>, key: K) -> Bool",
+      "fn count<K, V>(tree: OrderedDict<K, V>, key: K) -> Int",
+      "fn get<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<V>"
+    ],
+    "requires": "順序を持つキーを使う。AVL 木の節は辞書が管理する。同じキーへの set は上書きになる。",
+    "cost": "空の構築・長さと空判定は O(1)。n 件の検索・削除は O(log(n + 2))、挿入も償却で同じ。全消去の破棄費用は確保済みの節数に比例し得る。",
+    "example": [
+      "let a: OrderedDict<Int, Int> = OrderedDict::<Int, Int>();",
+      "a.set(1, 10);",
+      "a.set(3, 30);",
+      "wt a.len(), a.is_empty(), a.contains(1), a.count(3);",
+      "wt a.get(1)?!, a.erase(3);",
+      "a.clear();",
+      "wt a.len();"
+    ],
+    "output": [
+      "2 No Yes 1",
+      "10 Yes",
+      "0"
+    ]
+  },
+  {
+    "signatures": [
+      "fn lower_bound<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<K>",
+      "fn upper_bound<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<K>",
+      "fn first<K, V>(tree: OrderedDict<K, V>) -> Option<K>",
+      "fn last<K, V>(tree: OrderedDict<K, V>) -> Option<K>",
+      "struct OrderedDictIter<K, V>",
+      "fn keys<K, V>(tree: OrderedDict<K, V>) -> Vec<K>",
+      "fn values<K, V>(tree: OrderedDict<K, V>) -> Vec<V>"
+    ],
+    "requires": "探索結果がなければ None。走査と配列化はキーの昇順で行う。",
+    "cost": "n 件の木の境界・両端の取得は O(log(n + 2))。全走査と配列化は O(n)。",
+    "example": [
+      "let a: OrderedDict<Int, Int> = OrderedDict::<Int, Int>();",
+      "a.set(1, 10);",
+      "a.set(3, 30);",
+      "wt a.lower_bound(1)?!, a.upper_bound(1)?!;",
+      "wt a.first()?!, a.last()?!;",
+      "wt a.keys(), a.values();",
+      "for (k, v) in a { wt k, v; }"
+    ],
+    "output": [
+      "1 3",
+      "1 3",
+      "1 3 10 30",
+      "1 10",
+      "3 30"
+    ]
+  },
+  {
+    "signatures": [
+      "struct OrderedSet<K>",
+      "struct OrderedSetIter<K>",
+      "fn OrderedSet<K>() -> OrderedSet<K>",
+      "fn len<K>(s: OrderedSet<K>) -> Int",
+      "fn is_empty<K>(s: OrderedSet<K>) -> Bool",
+      "fn clear<K>(ref s: OrderedSet<K>) -> Unit",
+      "fn contains<K>(s: OrderedSet<K>, key: K) -> Bool",
+      "fn count<K>(s: OrderedSet<K>, key: K) -> Int",
+      "fn insert<K>(ref s: OrderedSet<K>, key: K) -> Bool",
+      "fn erase<K>(ref s: OrderedSet<K>, key: K) -> Bool"
+    ],
+    "requires": "キーに順序が必要。重複は保持しない。走査には for を使う。",
+    "cost": "空の構築・長さ・空判定は O(1)。検索と変更は償却 O(log(n + 2))、全走査は O(n)。全消去時は確保した節の破棄費用がかかる。",
+    "example": [
+      "let a: OrderedSet<Int> = OrderedSet::<Int>();",
+      "a.insert(1);",
+      "a.insert(3);",
+      "wt a.len(), a.contains(1), a.count(1);",
+      "for k in a { wt k; }",
+      "wt a.erase(1);",
+      "a.clear();",
+      "wt a.is_empty();"
+    ],
+    "output": [
+      "2 Yes 1",
+      "1",
+      "3",
+      "Yes",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn first<K>(s: OrderedSet<K>) -> Option<K>",
+      "fn last<K>(s: OrderedSet<K>) -> Option<K>",
+      "fn lower_bound<K>(s: OrderedSet<K>, key: K) -> Option<K>",
+      "fn upper_bound<K>(s: OrderedSet<K>, key: K) -> Option<K>",
+      "fn keys<K>(s: OrderedSet<K>) -> Vec<K>"
+    ],
+    "requires": "昇順の境界を求める。該当するキーがなければ None。",
+    "cost": "n 件の最小値は O(1)、最大値・境界探索は O(log(n + 2))、配列化は O(n)。",
+    "example": [
+      "let a: OrderedSet<Int> = OrderedSet::<Int>();",
+      "a.insert(1);",
+      "a.insert(3);",
+      "wt a.lower_bound(1)?!, a.upper_bound(1)?!;",
+      "wt a.first()?!, a.last()?!;",
+      "wt a.keys();"
+    ],
+    "output": [
+      "1 3",
+      "1 3",
+      "1 3"
+    ]
+  },
+  {
+    "signatures": [
+      "struct PersistentSegTreeNode<T>",
+      "struct PersistentSegTree<T, Op>",
+      "PersistentSegTree::length: Int",
+      "PersistentSegTree::root: PersistentSegTreeNode<T>",
+      "PersistentSegTree::identity: T",
+      "PersistentSegTree::operation: Op",
+      "fn PersistentSegTree<T, Op>(values: Vec<T>, identity: T, operation: Op) -> PersistentSegTree<T, Op>",
+      "fn updated<T, Op>(tree: PersistentSegTree<T, Op>, index: Int, value: T) -> PersistentSegTree<T, Op>",
+      "fn prod<T, Op>(tree: PersistentSegTree<T, Op>, left: Int, right: Int) -> T",
+      "fn get<T, Op>(tree: PersistentSegTree<T, Op>, index: Int) -> T"
+    ],
+    "requires": "結合的な演算と単位元が必要。節の内部は非公開。0 以上 n 未満の位置を指定して更新版を受け取る。区間は 0 ≤ left ≤ right ≤ n。",
+    "cost": "構築は O(n)、木のフィールド参照は O(1)。一点取得・更新・区間積は O(log(n + 1))。更新で新しく作る節も O(log(n + 1)) 個。",
+    "example": [
+      "fn plus(x: Int, y: Int) -> Int { return x + y; }",
+      "let a = PersistentSegTree([1, 2], 0, plus);",
+      "let b = a.updated(0, 9);",
+      "wt a.get(0), b.get(0), b.prod(0, 2);",
+      "let root: PersistentSegTreeNode<Int> = a.root;",
+      "wt a.length, a.identity;"
+    ],
+    "output": [
+      "1 9 11",
+      "2 0"
+    ]
+  },
+  {
+    "signatures": [
+      "struct PotentializedUnionFind<T, Combine, Inverse>",
+      "PotentializedUnionFind::parents: Vec<Int>",
+      "PotentializedUnionFind::weights: Vec<T>",
+      "PotentializedUnionFind::identity: T",
+      "PotentializedUnionFind::combine: Combine",
+      "PotentializedUnionFind::inverse: Inverse",
+      "fn PotentializedUnionFind<T, Combine, Inverse>(n: Int, identity: T, combine: Combine, inverse: Inverse) -> PotentializedUnionFind<T, Combine, Inverse>",
+      "fn leader<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, vertex: Int) -> Int",
+      "fn same<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int) -> Bool",
+      "fn size<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, vertex: Int) -> Int",
+      "fn diff<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int) -> Option<T>",
+      "fn unite<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> Bool",
+      "fn constrain<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> PotentialMerge"
+    ],
+    "requires": "非負の頂点数 n と群の単位元・積・逆元を指定し、頂点番号は 0 以上 n 未満にする。内部表は直接変更しない。制約の矛盾を検出するには constrain を使う。",
+    "cost": "初期化は O(n)、フィールド参照は O(1)、群演算が定数時間なら頂点の問い合わせと併合は償却 O(α(n))。",
+    "example": [
+      "fn plus(x: Int, y: Int) -> Int { return x + y; }",
+      "fn neg(x: Int) -> Int { return -x; }",
+      "let uf = PotentializedUnionFind(2, 0, plus, neg);",
+      "wt uf.unite(0, 1, 3), uf.same(0, 1);",
+      "wt uf.leader(0) == uf.leader(1), uf.size(0), uf.diff(0, 1)?!;",
+      "wt match uf.constrain(0, 1, 4) { Contradiction => true, _ => false, };",
+      "wt uf.parents.len(), uf.weights.len(), uf.identity;"
+    ],
+    "output": [
+      "Yes Yes",
+      "Yes 2 3",
+      "Yes",
+      "2 2 0"
+    ]
+  },
+  {
+    "signatures": [
+      "struct PrefixSum2D<T>",
+      "PrefixSum2D::sums: Vec<Vec<T>>",
+      "fn PrefixSum2D<T>(values: Vec<Vec<T>>, zero: T) -> PrefixSum2D<T>",
+      "fn PrefixSum2D(values: Vec<Vec<Int>>) -> PrefixSum2D<Int>",
+      "fn prod<T>(table: PrefixSum2D<T>, top: Int, left: Int, bottom: Int, right: Int) -> T"
+    ],
+    "requires": "高さ h、幅 w の長方形で、0 ≤ top ≤ bottom ≤ h、0 ≤ left ≤ right ≤ w。加減算とゼロ元が必要。",
+    "cost": "構築は O((h + 1)(w + 1))、区間和とフィールド参照は O(1)。",
+    "example": [
+      "let a: PrefixSum2D<Int> = PrefixSum2D([[1, 2], [3, 4]]);",
+      "let b = PrefixSum2D([[2, 3]], 0);",
+      "wt a.prod(0, 1, 2, 2), b.sums.len();"
+    ],
+    "output": [
+      "6 2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Imos2D<T>",
+      "Imos2D::deltas: Vec<Vec<T>>",
+      "Imos2D::width: Int",
+      "Imos2D::zero: T",
+      "fn Imos2D<T>(height: Int, width: Int, zero: T) -> Imos2D<T>",
+      "fn Imos2D(height: Int, width: Int) -> Imos2D<Int>",
+      "fn add<T>(ref table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, value: T) -> Unit",
+      "fn build<T>(table: Imos2D<T>) -> Vec<Vec<T>>"
+    ],
+    "requires": "高さ h、幅 w の長方形で、0 ≤ top ≤ bottom ≤ h、0 ≤ left ≤ right ≤ w。加減算とゼロ元が必要。",
+    "cost": "初期化・復元は O((h + 1)(w + 1))。長方形への加算とフィールド参照は O(1)。",
+    "example": [
+      "let a: Imos2D<Int> = Imos2D(2, 3);",
+      "let b = Imos2D(1, 1, 0);",
+      "a.add(0, 1, 2, 3, 7);",
+      "wt a.build()[0];",
+      "wt b.width, b.zero, b.deltas.len();"
+    ],
+    "output": [
+      "0 7 7",
+      "1 0 1"
+    ]
+  },
+  {
+    "signatures": [
+      "struct PriorityQueue<T, F>",
+      "PriorityQueue::values: Vec<T>",
+      "PriorityQueue::compare: F",
+      "fn PriorityQueue<T, F>(values: Vec<T>, compare: F) -> PriorityQueue<T, F>",
+      "fn len<T, F>(queue: PriorityQueue<T, F>) -> Int",
+      "fn is_empty<T, F>(queue: PriorityQueue<T, F>) -> Bool",
+      "fn push<T, F>(ref queue: PriorityQueue<T, F>, value: T) -> Unit",
+      "fn top<T, F>(queue: PriorityQueue<T, F>) -> T",
+      "fn pop<T, F>(ref queue: PriorityQueue<T, F>) -> T"
+    ],
+    "requires": "compare(a, b) は a の優先度が高いとき真になる狭義弱順序。top と pop は空でないときに使う。",
+    "cost": "構築 O(n)、先頭・長さ・空判定 O(1)、追加と取り出しは償却 O(log(n + 2))。",
+    "example": [
+      "let q = PriorityQueue([3, 1], (a: Int, b: Int) => a < b);",
+      "q.push(2);",
+      "wt q.len(), q.is_empty(), q.top();",
+      "wt q.pop(), q.top();"
+    ],
+    "output": [
+      "3 No 1",
+      "1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct RollbackUnionFindChange",
+      "RollbackUnionFindChange::root: Int",
+      "RollbackUnionFindChange::root_size: Int",
+      "RollbackUnionFindChange::child: Int",
+      "RollbackUnionFindChange::child_size: Int",
+      "struct RollbackUnionFind",
+      "RollbackUnionFind::parents: Vec<Int>",
+      "RollbackUnionFind::history: Vec<RollbackUnionFindChange>",
+      "fn RollbackUnionFind(n: Int) -> RollbackUnionFind",
+      "fn leader(ref uf: RollbackUnionFind, vertex: Int) -> Int",
+      "fn same(ref uf: RollbackUnionFind, u: Int, v: Int) -> Bool",
+      "fn size(ref uf: RollbackUnionFind, vertex: Int) -> Int",
+      "fn unite(ref uf: RollbackUnionFind, u: Int, v: Int) -> Bool",
+      "fn snapshot(ref uf: RollbackUnionFind) -> Int",
+      "fn rollback(ref uf: RollbackUnionFind, checkpoint: Int) -> Unit"
+    ],
+    "requires": "n は非負、頂点番号は 0 以上 n 未満。内部の親配列は直接変更しない。巻き戻し先は現在の履歴上の snapshot の値を使う。",
+    "cost": "構築 O(n)、探索・併合はサイズ併合で O(log(n + 1))、履歴位置の取得 O(1)、r 回の併合の取消し O(r + 1)。",
+    "example": [
+      "let u = RollbackUnionFind(3);",
+      "let mark = u.snapshot();",
+      "wt u.unite(0, 1), u.same(0, 1), u.size(1);",
+      "let change: RollbackUnionFindChange = u.history[0];",
+      "wt u.leader(1) == change.root;",
+      "u.rollback(mark);",
+      "wt u.same(0, 1);"
+    ],
+    "output": [
+      "Yes Yes 2",
+      "Yes",
+      "No"
+    ]
+  },
+  {
+    "signatures": [
+      "struct SegTree<T, F>",
+      "SegTree::length: Int",
+      "SegTree::size: Int",
+      "SegTree::values: Vec<T>",
+      "SegTree::identity: T",
+      "SegTree::operation: F",
+      "fn SegTree<T, F>(values: Vec<T>, identity: T, operation: F) -> SegTree<T, F>",
+      "fn set<T, F>(ref seg: SegTree<T, F>, position: Int, value: T) -> Unit",
+      "fn get<T, F>(seg: SegTree<T, F>, position: Int) -> T",
+      "fn prod<T, F>(seg: SegTree<T, F>, left: Int, right: Int) -> T",
+      "fn max_right<T, F, P>(seg: SegTree<T, F>, left: Int, predicate: P) -> Int",
+      "fn min_left<T, F, P>(seg: SegTree<T, F>, right: Int, predicate: P) -> Int"
+    ],
+    "requires": "結合的な演算と単位元を指定し、0 以上 n 未満の添字、0 ≤ left ≤ right ≤ n の区間を使う。境界探索の述語は単位元で真であり、区間を広げると真から偽へのみ変わること。",
+    "cost": "構築 O(n)、要素とフィールドの取得 O(1)、代入・区間積・境界探索 O(log(n + 1))。",
+    "example": [
+      "fn plus(a: Int, b: Int) -> Int { return a + b; }",
+      "fn small(x: Int) -> Bool { return x <= 3; }",
+      "let a = SegTree([2, 1], 0, plus);",
+      "a.set(1, 3);",
+      "wt a.get(1), a.prod(0, 2);",
+      "wt a.max_right(0, small), a.min_left(2, small);"
+    ],
+    "output": [
+      "3 5",
+      "1 1"
+    ]
+  },
+  {
+    "signatures": [
+      "struct SumSegTree<T>",
+      "SumSegTree::length: Int",
+      "SumSegTree::size: Int",
+      "SumSegTree::tree: Vec<T>",
+      "SumSegTree::zero: T",
+      "fn SumSegTree<T>(values: Vec<T>, zero: T) -> SumSegTree<T>",
+      "fn set<T>(ref seg: SumSegTree<T>, position: Int, value: T) -> Unit",
+      "fn prod<T>(seg: SumSegTree<T>, left: Int, right: Int) -> T"
+    ],
+    "requires": "結合的な加算とゼロ元が必要。0 以上 n 未満の位置と 0 ≤ left ≤ right ≤ n の区間を使う。",
+    "cost": "構築 O(n)、フィールド参照 O(1)、代入・区間和 O(log(n + 1))。",
+    "example": [
+      "let a: SumSegTree<Int> = SumSegTree([1, 2], 0);",
+      "a.set(0, 3);",
+      "wt a.prod(0, 2), a.length, a.zero;"
+    ],
+    "output": [
+      "5 2 0"
+    ]
+  },
+  {
+    "signatures": [
+      "struct UnionFind",
+      "UnionFind::parents: Vec<Int>",
+      "fn UnionFind(n: Int) -> UnionFind",
+      "fn leader(ref uf: UnionFind, vertex: Int) -> Int",
+      "fn unite(ref uf: UnionFind, u: Int, v: Int) -> Bool",
+      "fn same(ref uf: UnionFind, u: Int, v: Int) -> Bool"
+    ],
+    "requires": "n は非負、頂点番号は 0 以上 n 未満。内部の親配列は直接変更しない。",
+    "cost": "構築 O(n)、フィールド参照 O(1)、経路圧縮とサイズ併合により探索と併合は償却 O(α(n))。",
+    "example": [
+      "let uf = UnionFind(3);",
+      "wt uf.unite(0, 1), uf.same(0, 2);",
+      "wt uf.leader(0) == uf.leader(1);"
+    ],
+    "output": [
+      "Yes No",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn longest_common_subsequence(x: Str, y: Str) -> Int"
+    ],
+    "requires": "ASCII の文字列を 2 本渡す。空文字列も使える。",
+    "cost": "長さ n, m に対して O((n + 1)(m + 1)) 時間、補助領域 O(m + 1)。",
+    "example": [
+      "wt longest_common_subsequence(\"abc\", \"ac\");"
+    ],
+    "output": [
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn longest_increasing_subsequence<T>(values: Vec<T>, *, strict: Bool = true) -> Int",
+      "fn longest_increasing_subsequence<T>(values: Vec<T>, strict: Bool) -> Int",
+      "fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
+      "fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, strict: Bool) -> Vec<Int>",
+      "fn longest_increasing_subsequence_restore<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
+      "fn longest_increasing_subsequence_restore<T>(values: Vec<T>, strict: Bool) -> Vec<Int>"
+    ],
+    "requires": "全順序で比較できる要素を使う。strict が真なら狭義増加、偽なら同値も許す。",
+    "cost": "要素数 n に対して O(n log n)。補助領域 O(n)。",
+    "example": [
+      "let a = [1, 1, 2];",
+      "wt a.longest_increasing_subsequence(), a.longest_increasing_subsequence(false);",
+      "wt a.longest_increasing_subsequence_lengths(strict: false);",
+      "wt a.longest_increasing_subsequence_lengths(true);",
+      "wt a.longest_increasing_subsequence_restore(strict: false);",
+      "wt a.longest_increasing_subsequence_restore(true);"
+    ],
+    "output": [
+      "2 3",
+      "1 2 3",
+      "1 1 2",
+      "0 1 2",
+      "1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn topological_sort(n: Int, edges: Vec<(Int, Int)>) -> Option<Vec<Int>>",
+      "fn strongly_connected_components(n: Int, edges: Vec<(Int, Int)>) -> Vec<Vec<Int>>",
+      "fn topological_sort(ref graph: Graph) -> Option<Vec<Int>>",
+      "fn strongly_connected_components(ref graph: Graph) -> Vec<Vec<Int>>"
+    ],
+    "requires": "頂点数 V は非負で、各頂点の番号は 0 以上 V 未満。無向辺は両方向として扱う。閉路があるとトポロジカル順序は存在しない。",
+    "cost": "辺数 E に対し O(V + E)。",
+    "example": [
+      "let e = [(0, 1), (1, 2)];",
+      "wt topological_sort(3, e)?!;",
+      "wt strongly_connected_components(3, e).len();",
+      "let g = Graph(3, [(0, 1, 1), (1, 2, 1)], directed: true);",
+      "wt g.topological_sort()?!;",
+      "wt g.strongly_connected_components().len();"
+    ],
+    "output": [
+      "0 1 2",
+      "3",
+      "0 1 2",
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "fn minimum_spanning_forest(n: Int, edges: Vec<(Int, Int, Int)>) -> (Int128, Vec<Int>)",
+      "fn minimum_spanning_forest(graph: Graph) -> (Int128, Vec<Int>)"
+    ],
+    "requires": "頂点数 V は非負で、各頂点の番号は 0 以上 V 未満。無向辺のみを使う。非連結でもよい。",
+    "cost": "辺数 E に対して整列を含め O(V + E log(E + 1))。",
+    "example": [
+      "let e = [(0, 1, 3), (1, 2, 2), (0, 2, 7)];",
+      "wt minimum_spanning_forest(3, e)[0];",
+      "wt minimum_spanning_forest(Graph(3, e))[0];"
+    ],
+    "output": [
+      "5",
+      "5"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Graph",
+      "Graph::adjacency: Vec<Vec<(Int, Int)>>",
+      "Graph::registered_edges: Vec<Int>",
+      "Graph::has_negative_weight: Bool",
+      "fn Graph(n: Int) -> Graph",
+      "fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, directed: Bool) -> Graph",
+      "fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, *, directed: Bool = false) -> Graph",
+      "fn len(ref graph: Graph) -> Int",
+      "fn is_empty(ref graph: Graph) -> Bool",
+      "fn edge_count(ref graph: Graph) -> Int"
+    ],
+    "requires": "頂点数 V は非負で、各頂点の番号は 0 以上 V 未満。内部配列は変更せず、辺の追加は専用関数で行う。",
+    "cost": "辺数 E に対し構築 O(V + E)、フィールド参照と頂点数・辺数・空判定 O(1)。",
+    "example": [
+      "let g: Graph = Graph(3);",
+      "let a = Graph(2, [(0, 1, 2)], true);",
+      "let b = Graph(2, [(0, 1, -2)], directed: false);",
+      "wt g.len(), g.is_empty(), a.edge_count(), b.has_negative_weight;"
+    ],
+    "output": [
+      "3 No 1 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn add_edge(ref graph: Graph, from: Int, to: Int, weight: Int) -> Unit",
+      "fn add_edge(ref graph: Graph, from: Int, to: Int) -> Unit",
+      "fn add_directed_edge(ref graph: Graph, from: Int, to: Int, weight: Int) -> Unit",
+      "fn add_directed_edge(ref graph: Graph, from: Int, to: Int) -> Unit",
+      "fn neighbors(ref graph: Graph, vertex: Int) -> Vec<(Int, Int)>",
+      "fn edges(ref graph: Graph) -> Vec<(Int, Int, Int, Bool)>"
+    ],
+    "requires": "頂点数 V は非負で、各頂点の番号は 0 以上 V 未満。グラフを変数に束縛して渡す。無向辺も登録数では 1 本と数える。",
+    "cost": "追加は償却 O(1)。隣接列の複製は次数に比例し、登録辺 E 本の列挙は O(E)。",
+    "example": [
+      "let g = Graph(3);",
+      "g.add_edge(0, 1);",
+      "g.add_edge(0, 2, 4);",
+      "g.add_directed_edge(1, 2);",
+      "g.add_directed_edge(2, 0, 5);",
+      "wt g.neighbors(0).len(), g.edges().len();"
+    ],
+    "output": [
+      "2 4"
+    ]
+  },
+  {
+    "signatures": [
+      "fn grid_shortest_path(grid: Vec<Str>, height: Int, width: Int) -> Int"
+    ],
+    "requires": "正の高さ h と幅 w に一致する文字列の行を渡す。# が壁で、始点と終点も通行可能な必要がある。",
+    "cost": "時間・領域とも O(hw)。",
+    "example": [
+      "wt grid_shortest_path([\"..\", \"#.\"], 2, 2);"
+    ],
+    "output": [
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Lca",
+      "Lca::jumps: Vec<Vec<Int>>",
+      "Lca::depths: Vec<Int>",
+      "Lca::root_distances: Vec<Int128>",
+      "fn Lca(tree: RootedTree) -> Lca",
+      "fn Lca(tree: Tree, root: Int) -> Lca",
+      "fn ancestor(table: Lca, vertex: Int, steps: Int) -> Option<Int>",
+      "fn lca(table: Lca, u: Int, v: Int) -> Int",
+      "fn distance(table: Lca, u: Int, v: Int) -> Int128"
+    ],
+    "requires": "頂点数 n は正で、頂点は 0 以上 n 未満。連結で閉路のない無向グラフを使う。祖先を求める段数は非負。根を越えると None。",
+    "cost": "前処理・領域 O(n log(n + 1))、フィールド参照 O(1)、祖先・共通祖先・距離は O(log(n + 1))。",
+    "example": [
+      "let t = Tree(3, [(0, 1), (1, 2)]);",
+      "let a = Lca(t, 0);",
+      "let b = Lca(RootedTree(t, 0));",
+      "wt a.ancestor(2, 1)?!, a.lca(1, 2), b.distance(0, 2);"
+    ],
+    "output": [
+      "1 1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn tree_diameter(tree: Tree, weighted: Bool) -> Int128",
+      "fn tree_diameter_path(tree: Tree, weighted: Bool) -> (Int128, Vec<Int>)",
+      "fn tree_diameter(tree: Tree, *, weighted: Bool = true) -> Int128",
+      "fn tree_diameter_path(tree: Tree, *, weighted: Bool = true) -> (Int128, Vec<Int>)"
+    ],
+    "requires": "頂点数 n は正で、頂点は 0 以上 n 未満。連結で閉路のない無向グラフを使う。重みを使う場合は負の辺を含めない。",
+    "cost": "時間と補助領域は O(n)。",
+    "example": [
+      "let t = Tree(Graph(2, [(0, 1, 7)]));",
+      "wt t.tree_diameter(), t.tree_diameter(false);",
+      "wt t.tree_diameter_path(weighted: false)[0], t.tree_diameter_path(true)[0];"
+    ],
+    "output": [
+      "7 1",
+      "1 7"
+    ]
+  },
+  {
+    "signatures": [
+      "fn rerooting_dp<E, V, Merge, Along, AtVertex>(tree: Tree, identity: E, initial: V, merge: Merge, along: Along, at_vertex: AtVertex) -> Vec<V>",
+      "fn rerooting_dp_with_edges<E, V, Merge, Along, AtVertex>(tree: Tree, identity: E, initial: V, merge: Merge, along: Along, at_vertex: AtVertex) -> (Vec<V>, Vec<(Int, Int, V, V)>)"
+    ],
+    "requires": "頂点数 n は正で、頂点は 0 以上 n 未満。連結で閉路のない無向グラフを使う。merge には結合的な演算と単位元を用意し、辺を通す変換と頂点での集約を指定する。",
+    "cost": "各コールバックが O(1) なら全頂点で O(n) 時間・領域。",
+    "example": [
+      "let t = Tree(3, [(0, 1), (1, 2)]);",
+      "fn merge(x: Int, y: Int) -> Int { return x + y; }",
+      "fn along(x: Int, w: Int, id: Int) -> Int { return x; }",
+      "fn at(x: Int, v: Int) -> Int { return x + 1; }",
+      "wt rerooting_dp(t, 0, 0, merge, along, at);",
+      "wt rerooting_dp_with_edges(t, 0, 0, merge, along, at)[1].len();"
+    ],
+    "output": [
+      "3 3 3",
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct RootedTree",
+      "RootedTree::parents: Vec<Int>",
+      "RootedTree::depths: Vec<Int>",
+      "RootedTree::child_lists: Vec<Vec<Int>>",
+      "RootedTree::entry_order: Vec<Int>",
+      "RootedTree::exit_order: Vec<Int>",
+      "fn RootedTree(n: Int, edges: Vec<(Int, Int)>, root: Int) -> RootedTree",
+      "fn parent(tree: RootedTree, vertex: Int) -> Option<Int>",
+      "fn depth(tree: RootedTree, vertex: Int) -> Int",
+      "fn children(tree: RootedTree, vertex: Int) -> Vec<Int>",
+      "fn preorder(tree: RootedTree) -> Vec<Int>",
+      "fn postorder(tree: RootedTree) -> Vec<Int>",
+      "fn RootedTree(graph: Graph, root: Int) -> RootedTree",
+      "fn RootedTree(tree: Tree, root: Int) -> RootedTree"
+    ],
+    "requires": "頂点数 n は正で、頂点は 0 以上 n 未満。連結で閉路のない無向グラフを使う。根には木に含まれる頂点を指定する。",
+    "cost": "根からの走査と全順序の取得は O(n)、親と深さは O(1)、子の複製は子の数に比例する。",
+    "example": [
+      "let t = Tree(3, [(0, 1), (1, 2)]);",
+      "let a = RootedTree(3, [(0, 1), (1, 2)], 0);",
+      "let b = RootedTree(t.graph, 1);",
+      "let c = RootedTree(t, 0);",
+      "wt a.parent(1)?!, b.depth(2), c.children(0);",
+      "wt a.preorder();",
+      "wt a.postorder();"
+    ],
+    "output": [
+      "0 1 1",
+      "0 1 2",
+      "2 1 0"
+    ]
+  },
+  {
+    "signatures": [
+      "struct ShortestPaths",
+      "ShortestPaths::lengths: Vec<Int128>",
+      "ShortestPaths::predecessors: Vec<Int>",
+      "fn distance(paths: ShortestPaths, target: Int) -> Option<Int128>",
+      "fn distances(paths: ShortestPaths) -> Vec<Option<Int128>>",
+      "fn path(paths: ShortestPaths, target: Int) -> Option<Vec<Int>>",
+      "fn bfs(graph: Graph, source: Int) -> ShortestPaths",
+      "fn zero_one_bfs(graph: Graph, source: Int) -> ShortestPaths"
+    ],
+    "requires": "頂点数 V は非負で、各頂点の番号は 0 以上 V 未満。bfs は重みを無視し、zero_one_bfs は全ての辺が 0 または 1 の場合だけ使える。未到達なら距離と経路は None。",
+    "cost": "辺数 E に対し探索は O(V + E)。距離 1 件は O(1)、一覧は O(V)、経路復元は経路長に比例する。",
+    "example": [
+      "let g = Graph(3, [(0, 1, 0), (1, 2, 1)]);",
+      "let a: ShortestPaths = bfs(g, 0);",
+      "let b = zero_one_bfs(g, 0);",
+      "wt a.distance(2)?!, b.distances()[2]?!;",
+      "wt b.path(2)?!;"
+    ],
+    "output": [
+      "2 1",
+      "0 1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn shortest_path_dijkstra(graph: Graph, source: Int) -> ShortestPaths",
+      "fn dijkstra(n: Int, edges: Vec<(Int, Int, Int)>, source: Int) -> Vec<Option<Int128>>",
+      "fn dijkstra(graph: Graph, source: Int) -> Vec<Option<Int128>>"
+    ],
+    "requires": "頂点数 V は非負で、各頂点の番号は 0 以上 V 未満。全辺の重みを非負にする。辺配列を直接渡すと有向辺として扱う。",
+    "cost": "辺数 E に対し二分ヒープを使って O(V + E log(E + 2))。",
+    "example": [
+      "let e = [(0, 1, 3), (1, 2, 4)];",
+      "let g = Graph(3, e, true);",
+      "wt dijkstra(3, e, 0)[2]?!;",
+      "wt dijkstra(g, 0)[2]?!;",
+      "wt shortest_path_dijkstra(g, 0).distance(2)?!;"
+    ],
+    "output": [
+      "7",
+      "7",
+      "7"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Tree",
+      "Tree::graph: Graph",
+      "fn Tree(graph: Graph) -> Tree",
+      "fn Tree(n: Int, edges: Vec<(Int, Int)>) -> Tree",
+      "fn len(ref tree: Tree) -> Int",
+      "fn neighbors(ref tree: Tree, vertex: Int) -> Vec<(Int, Int)>"
+    ],
+    "requires": "頂点数 n は正で、頂点は 0 以上 n 未満。連結で閉路のない無向グラフを使う。",
+    "cost": "木の検証は Union-Find を使い O(n α(n))。長さは O(1)、隣接列の複製は次数に比例する。",
+    "example": [
+      "let t = Tree(3, [(0, 1), (1, 2)]);",
+      "let b: Tree = Tree(t.graph);",
+      "wt t.len(), b.neighbors(1).len();"
+    ],
+    "output": [
+      "3 2"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Mapped<I, F, T, R>",
+      "struct Filtered<I, F, T>",
+      "struct Enumerated<I, T>",
+      "struct Zipped<I, J, A, B>",
+      "fn map<S, F, I, T, R>(source: S, callback: F) -> Mapped<I, F, T, R>",
+      "fn filter<S, F, I, T>(source: S, callback: F) -> Filtered<I, F, T>",
+      "fn enumerate<S, I, T>(source: S, start: Int) -> Enumerated<I, T>",
+      "fn enumerate<S, I, T>(source: S, *, start: Int = 0) -> Enumerated<I, T>",
+      "fn zip<S, U, I, J, A, B>(left: S, right: U) -> Zipped<I, J, A, B>",
+      "fn to_vec<S, I, T>(source: S) -> Vec<T>"
+    ],
+    "requires": "入力は反復可能な列。述語は Bool を返し、番号は Int に収める。zip には同じ長さの列を渡す。長さの違いを走査中に検出すると実行時エラー。to_vec は有限列に使う。",
+    "cost": "元のイテレーターの準備を除き構築は O(1)。n 個の入力を読み k 個を配列化すると O(n + k) 時間、追加領域 O(k)。",
+    "example": [
+      "let a = [1, 2, 3];",
+      "let odds = a.filter((x: Int) => x % 2 == 1);",
+      "wt odds.map((x: Int) => x * 2).to_vec();",
+      "for (i, x) in a.enumerate(1) { wt i, x; }",
+      "wt a.enumerate(start: 5).to_vec()[0];",
+      "for (x, y) in zip(a, [4, 5, 6]) { wt x + y; }"
+    ],
+    "output": [
+      "2 6",
+      "1 1",
+      "2 2",
+      "3 3",
+      "5 1",
+      "5",
+      "7",
+      "9"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Range",
+      "struct RangeIter",
+      "struct ReverseRangeIter",
+      "fn reversed(range: Range) -> ReverseRangeIter",
+      "struct SteppedRange",
+      "struct SteppedRangeIter",
+      "fn step_by(range: Range, step: Int) -> SteppedRange",
+      "fn reversed(range: SteppedRange) -> SteppedRangeIter"
+    ],
+    "requires": "step_by の幅は正の Int。範囲を作ってから逆順にすると、最後に生成される要素から始まる。",
+    "cost": "構築と 1 要素の取得は O(1)、k 要素の走査は O(k)。",
+    "example": [
+      "let a: Range = 1 .. 6;",
+      "wt a.to_vec(), a.reversed().to_vec();",
+      "let b: SteppedRange = a.step_by(3);",
+      "wt b.to_vec(), b.reversed().to_vec();"
+    ],
+    "output": [
+      "1 2 3 4 5 5 4 3 2 1",
+      "1 4 4 1"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Iter<S>",
+      "struct ReverseVecIter<T>",
+      "struct ReverseStrIter",
+      "fn reversed<T>(v: Vec<T>) -> ReverseVecIter<T>",
+      "fn reversed(v: Str) -> ReverseStrIter"
+    ],
+    "requires": "通常の走査には for、逆向きの走査には reversed を使う。イテレーターの内部位置は直接変更しない。",
+    "cost": "列のコピーを除き次の要素の取得は O(1)、全体で O(n)。",
+    "example": [
+      "let a = [1, 2];",
+      "for x in a { wt x; }",
+      "for x in [true] { wt x; }",
+      "wt a.reversed().to_vec();",
+      "wt Str(\"abc\".reversed().to_vec());"
+    ],
+    "output": [
+      "1",
+      "2",
+      "Yes",
+      "2 1",
+      "cba"
+    ]
+  },
+  {
+    "signatures": [
+      "struct BigInt",
+      "fn BigInt() -> BigInt",
+      "fn BigInt(x: BigInt) -> BigInt",
+      "fn BigInt(text: Str) -> BigInt",
+      "fn BigInt(value: Int128) -> BigInt",
+      "fn BigInt(value: Int) -> BigInt",
+      "fn Str(x: BigInt) -> Str"
+    ],
+    "requires": "文字列なら先頭の符号を省略できる十進整数。符号だけ、空文字列、数字以外の文字は不可。",
+    "cost": "固定幅整数からは O(1)。十進 d 桁の文字列との相互変換は O(d²)、値の複製は O(d)。",
+    "example": [
+      "let a: BigInt = BigInt(\"12345678901234567890\");",
+      "wt BigInt(), Str(BigInt(a));",
+      "wt BigInt(-1), BigInt(Int128(2));"
+    ],
+    "output": [
+      "0 12345678901234567890",
+      "-1 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn abs(a: BigInt) -> BigInt",
+      "fn min(a: BigInt, b: BigInt) -> BigInt",
+      "fn max(a: BigInt, b: BigInt) -> BigInt",
+      "fn Int128(x: BigInt) -> Int128",
+      "fn Int(x: BigInt) -> Int"
+    ],
+    "requires": "固定幅への変換では変換先の表現範囲を超えないこと。",
+    "cost": "d 桁の比較と絶対値の複製は最大 O(d)。固定幅への変換で調べる桁数は最大 d。",
+    "example": [
+      "let x = BigInt(-12);",
+      "let y = BigInt(5);",
+      "wt abs(x), min(x, y), max(x, y);",
+      "wt Int128(x), Int(y);"
+    ],
+    "output": [
+      "12 -12 5",
+      "-12 5"
+    ]
+  },
+  {
+    "signatures": [
+      "fn gcd(a: BigInt, b: BigInt) -> BigInt",
+      "fn lcm(a: BigInt, b: BigInt) -> BigInt"
+    ],
+    "requires": "負数も使える。最小公倍数ではどちらかが 0 なら結果も 0。",
+    "cost": "最大ビット長 b に対して剰余計算を O(b) 回。最小公倍数にはさらに多倍長の除算と乗算が各 1 回必要。",
+    "example": [
+      "let a = BigInt(18);",
+      "let b = BigInt(12);",
+      "wt gcd(a, b), lcm(a, b);"
+    ],
+    "output": [
+      "6 36"
+    ]
+  },
+  {
+    "signatures": [
+      "fn gcd(a: Int128, b: Int128) -> Int128",
+      "fn lcm(a: Int128, b: Int128) -> Int128",
+      "fn gcd(a: Int, b: Int) -> Int",
+      "fn lcm(a: Int, b: Int) -> Int",
+      "fn extended_gcd(a: Int, b: Int) -> (Int128, Int128, Int128)"
+    ],
+    "requires": "通常の gcd と lcm は非負の結果が戻り値の型に収まること。extended_gcd は Int128 の係数を返す。",
+    "cost": "入力の絶対値の最大を m とすると O(log(m + 2)) 回の除算。",
+    "example": [
+      "wt gcd(18, 12), lcm(18, 12);",
+      "wt gcd(18i128, 12i128), lcm(18i128, 12i128);",
+      "let (g, x, y) = extended_gcd(18, 12);",
+      "wt g, x * 18i128 + y * 12i128;"
+    ],
+    "output": [
+      "6 36",
+      "6 36",
+      "6 6"
+    ]
+  },
+  {
+    "signatures": [
+      "struct Combinations<P: Int>",
+      "Combinations::factorials: Vec<ModInt<P>>",
+      "Combinations::inverse_factorials: Vec<ModInt<P>>",
+      "fn Combinations<P: Int>(limit: Int) -> Combinations<P>",
+      "fn choose<P: Int>(table: Combinations<P>, n: Int, k: Int) -> ModInt<P>",
+      "fn permute<P: Int>(table: Combinations<P>, n: Int, k: Int) -> ModInt<P>"
+    ],
+    "requires": "法 P は素数で 0 ≤ n ≤ limit < P。k が 0 以上 n 以下でなければ結果は 0。",
+    "cost": "素数判定に O(√P)、表の構築に O(limit) 回の剰余乗算と逆元計算 1 回。選択・順列には各 2 回以下の剰余乗算。",
+    "example": [
+      "let c: Combinations<7> = Combinations::<7>(5);",
+      "wt c.choose(5, 2).value(), c.permute(5, 2).value();",
+      "wt c.factorials.len(), c.inverse_factorials.len();"
+    ],
+    "output": [
+      "3 6",
+      "6 6"
+    ]
+  },
+  {
+    "signatures": [
+      "fn pow_mod(base: Int, exponent: Int, modulus: Int) -> Int"
+    ],
+    "requires": "指数 e は非負、法 m は正。法が 1 なら結果は 0。",
+    "cost": "O(log(e + 2)) 回の剰余乗算。積が Int に収まらない場合、乗算 1 回に O(log(m + 1)) 時間を使う。",
+    "example": [
+      "wt pow_mod(2, 10, 1000);"
+    ],
+    "output": [
+      "24"
+    ]
+  },
+  {
+    "signatures": [
+      "struct ModInt<M: Int>",
+      "fn ModInt<M: Int>(value: Int) -> ModInt<M>",
+      "fn ModInt<M: Int>() -> ModInt<M>",
+      "fn value<M: Int>(x: ModInt<M>) -> Int",
+      "fn pow<M: Int>(x: ModInt<M>, exponent: Int) -> ModInt<M>",
+      "fn inv<M: Int>(x: ModInt<M>) -> ModInt<M>"
+    ],
+    "requires": "法 M は 2 以上の整数定数。指数 e は非負。逆元は M と互いに素な値だけに存在する。",
+    "cost": "生成と値の取得は O(1)、逆元は O(log M)。累乗は O(log(e + 2)) 回の剰余乗算で、1 回は最悪 O(log M)。",
+    "example": [
+      "let a: ModInt<7> = ModInt::<7>(3);",
+      "wt ModInt::<7>().value(), a.pow(2).value(), a.inv().value();"
+    ],
+    "output": [
+      "0 2 5"
+    ]
+  },
+  {
+    "signatures": [
+      "type ModInt998244353 = ModInt<998244353>",
+      "type ModInt1000000007 = ModInt<1000000007>",
+      "fn ModInt998244353() -> ModInt998244353",
+      "fn ModInt998244353(value: Int) -> ModInt998244353",
+      "fn ModInt1000000007() -> ModInt1000000007",
+      "fn ModInt1000000007(value: Int) -> ModInt1000000007"
+    ],
+    "requires": "元の整数は Int。異なる法の値を混ぜて計算しない。",
+    "cost": "O(1)。",
+    "example": [
+      "let a: ModInt998244353 = ModInt998244353(-1);",
+      "let b: ModInt1000000007 = ModInt1000000007(3);",
+      "wt a.value(), b.value();",
+      "wt ModInt998244353().value(), ModInt1000000007().value();"
+    ],
+    "output": [
+      "998244352 3",
+      "0 0"
+    ]
+  },
+  {
+    "signatures": [
+      "fn ceil_div(a: Int, b: Int) -> Int"
+    ],
+    "requires": "分母は 0 以外で、結果を Int に収める。",
+    "cost": "O(1)。",
+    "example": [
+      "wt ceil_div(7, 3), ceil_div(-7, 3);"
+    ],
+    "output": [
+      "3 -2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn isqrt(n: Int) -> Int"
+    ],
+    "requires": "n は 0 以上の Int。",
+    "cost": "二分探索で Int のビット幅に比例する回数の判定。",
+    "example": [
+      "wt isqrt(17);"
+    ],
+    "output": [
+      "4"
+    ]
+  },
+  {
+    "signatures": [
+      "fn is_prime(n: Int) -> Bool"
+    ],
+    "requires": "Int を渡す。2 未満は素数ではない。",
+    "cost": "正の n に対して試し割りで O(√n)。",
+    "example": [
+      "wt is_prime(17), is_prime(1);"
+    ],
+    "output": [
+      "Yes No"
+    ]
+  },
+  {
+    "signatures": [
+      "fn crt(congruences: Vec<(Int, Int)>) -> Option<(Int, Int)>"
+    ],
+    "requires": "各法は正で、順に統合した周期が Int に収まること。矛盾する場合は None。",
+    "cost": "k 個の合同式で最大の法・途中の周期を M として O(k log(M + 1))。",
+    "example": [
+      "wt crt([(2, 3), (3, 5)])?!;"
+    ],
+    "output": [
+      "8 15"
+    ]
+  },
+  {
+    "signatures": [
+      "fn partial_sum<T>(values: Vec<T>) -> Vec<T>",
+      "fn adjacent_difference<T>(values: Vec<T>) -> Vec<T>",
+      "fn inner_product<T>(left: Vec<T>, right: Vec<T>, initial: T) -> T"
+    ],
+    "requires": "要素型に必要な加減乗算が定義され、途中の値も表現できること。内積は左右の長さをそろえる。",
+    "cost": "要素数 n に対して O(n)。",
+    "example": [
+      "let a = [2, 5, 9];",
+      "wt partial_sum(a);",
+      "wt adjacent_difference(a);",
+      "wt inner_product(a, [1, 0, 1], 0);"
+    ],
+    "output": [
+      "2 7 16",
+      "2 3 4",
+      "11"
+    ]
+  },
+  {
+    "signatures": [
+      "fn smallest_prime_factors(limit: Int) -> Vec<Int>",
+      "fn sieve_is_prime(ref smallest: Vec<Int>, n: Int) -> Bool",
+      "fn prime_factorization(ref smallest: Vec<Int>, n: Int) -> Vec<Int>",
+      "fn divisors(ref smallest: Vec<Int>, n: Int) -> Vec<Int>"
+    ],
+    "requires": "上限 L は非負で、素数判定は 0 ≤ n ≤ L、素因数分解と約数列挙は 1 ≤ n ≤ L。作成した表は変更しない。",
+    "cost": "線形篩の構築は O(L + 1)、素数判定は O(1)、分解は O(log(n + 1))。約数 d 個の列挙にはさらに O(d log(d + 1)) の整列を含む。",
+    "example": [
+      "let a = smallest_prime_factors(12);",
+      "wt sieve_is_prime(a, 11), prime_factorization(a, 12);",
+      "wt divisors(a, 12);"
+    ],
+    "output": [
+      "Yes 2 2 3 1",
+      "1 2 3 4 6 12"
+    ]
+  },
+  {
+    "signatures": [
+      "struct PrimeSieve",
+      "PrimeSieve::smallest_prime: Vec<Int>",
+      "fn PrimeSieve(limit: Int) -> PrimeSieve",
+      "fn is_prime(sieve: PrimeSieve, n: Int) -> Bool",
+      "fn factorize(sieve: PrimeSieve, n: Int) -> Vec<(Int, Int)>",
+      "fn divisors(sieve: PrimeSieve, n: Int) -> Vec<Int>"
+    ],
+    "requires": "上限 L は非負で、素数判定は 0 ≤ n ≤ L、素因数分解と約数列挙は 1 ≤ n ≤ L。作成した表は変更しない。",
+    "cost": "線形篩の構築は O(L + 1)、素数判定は O(1)、分解は O(log(n + 1))。約数 d 個の列挙にはさらに O(d log(d + 1)) の整列を含む。",
+    "example": [
+      "let a: PrimeSieve = PrimeSieve(12);",
+      "wt a.is_prime(11), a.smallest_prime[12];",
+      "wt a.factorize(12)[0];",
+      "wt a.divisors(12);"
+    ],
+    "output": [
+      "Yes 2",
+      "2 2",
+      "1 2 3 4 6 12"
+    ]
+  },
+  {
+    "signatures": [
+      "fn suffix_array(values: Vec<Int>) -> Vec<Int>",
+      "fn suffix_array(text: Str) -> Vec<Int>",
+      "fn lcp_array(text: Str, suffixes: Vec<Int>) -> Vec<Int>",
+      "fn lcp_array(values: Vec<Int>, suffixes: Vec<Int>) -> Vec<Int>"
+    ],
+    "requires": "LCP の計算には同じ入力から作った接尾辞配列を渡す。文字列は ASCII、整数列は Int の配列。",
+    "cost": "長さ n に対して接尾辞配列の構築は O(n log n)、LCP 配列の計算は O(n)。補助領域 O(n)。",
+    "example": [
+      "let a = [2, 1, 2, 1];",
+      "let s = \"baba\";",
+      "wt suffix_array(a), lcp_array(a, suffix_array(a));",
+      "wt suffix_array(s), lcp_array(s, suffix_array(s));"
+    ],
+    "output": [
+      "3 1 2 0 1 0 2",
+      "3 1 2 0 1 0 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn z_algorithm(text: Str) -> Vec<Int>"
+    ],
+    "requires": "ASCII の文字列を渡す。",
+    "cost": "長さ n に対して時間・領域とも O(n)。",
+    "example": [
+      "wt z_algorithm(\"ababa\");"
+    ],
+    "output": [
+      "5 0 3 0 1"
+    ]
+  }
+]

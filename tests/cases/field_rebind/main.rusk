@@ -1,0 +1,9 @@
+struct Point { x: Int; y: Int; }
+fn Point(x:Int,y:Int)->Point { return Point { y:y, x:x }; }
+let x=1; let point=Point(x,2); let held=point.x;
+point.x=3; wt x,held,point.x;
+point.x=9; held=4; wt x,held,point.x;
+let detached = point; detached.x=10; wt point.x,detached.x;
+let alias=point; let old=point.x;
+point=Point(20,30); wt alias.x,alias.y,old;
+point=point; point.x=21; wt point.x,old;

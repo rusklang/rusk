@@ -1,6 +1,11 @@
 """Check the generated reference sections used by browser filtering."""
 from html.parser import HTMLParser
 import importlib.util
+import json
+import os
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import unittest
 
@@ -40,6 +45,35 @@ class Sections(HTMLParser):
 
 
 class ApiSearchMarkup(unittest.TestCase):
+    def test_generated_site_matches_native_catalog(self):
+        driver = [os.environ["RUSK"]] if os.environ.get("RUSK") else [
+            "cargo", "run", "--quiet", "--locked", "--",
+        ]
+        catalog = json.loads(subprocess.check_output([*driver, "doc", "--json"], cwd=ROOT))
+        with TemporaryDirectory() as directory:
+            subprocess.run([sys.executable, "-m", "mkdocs", "build", "--strict", "--site-dir", directory],
+                           cwd=ROOT, check=True)
+            site = Path(directory)
+            page = (site / "library/api/index.html").read_text()
+            self.assertTrue((site / "assets/javascripts/api-search.js").is_file())
+            self.assertIn("assets/javascripts/api-search.js", page)
+            self.assertIn("assets/stylesheets/api-search.css", page)
+        parsed = Sections()
+        parsed.feed(page.split("<article ", 1)[1].split("</article>", 1)[0])
+        self.assertEqual(parsed.forms, 1)
+        self.assertEqual(parsed.stack, [])
+        entries = catalog["entries"]
+        self.assertEqual(parsed.entries, len(entries))
+        files = {item["file"] for item in entries}
+        self.assertIn("<stdlib/core/builtins.rusk-api>", files)
+        # Modules that only document built-in operators have no public entries.
+        files.update(item["file"] for item in catalog["files"] if item["description"])
+        self.assertEqual(page.count('class="rusk-api-file"'), len(files))
+        self.assertEqual([key for key in parsed.headings if key.startswith("api-stdlib-")],
+                         [item["id"] for item in entries])
+        for item in entries:
+            self.assertEqual(parsed.headings[item["id"]], ("rusk-api-file", "rusk-api-entry"))
+
     def test_overloads_and_files_keep_their_anchors_and_descriptions(self):
         source = '''# APIリファレンス
 

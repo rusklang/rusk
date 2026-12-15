@@ -1,0 +1,3 @@
+in n: Int;
+in a(n): Vec<Int>;
+wt a.sum();

@@ -1,0 +1,26 @@
+fn replace_first(ref option: Option<Vec<Int>>, value: Int) {
+    let items = option.unwrap();
+    items[0] = value;
+    option = Some(items);
+}
+let row = [1, 2];
+let o = Some(row);
+let alias = o;
+let held = o?!;
+let detached = o;
+row[0] = 7;
+wt detached.unwrap(), o.unwrap();
+o = None;
+wt alias.is_none(), held;
+o = Some([9]);
+wt alias.unwrap(), held;
+let source = Some([4]);
+o = source;
+replace_first(source, 8);
+wt o.unwrap(), source.unwrap();
+let nested = Some(Some([3]));
+let copied = nested;
+let inner = copied.unwrap();
+replace_first(inner, 6);
+copied = Some(inner);
+wt nested.unwrap().unwrap(), copied.unwrap().unwrap();

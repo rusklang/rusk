@@ -1,0 +1,9 @@
+let empty: Vec<Int> = [];
+let repeated: Vec<Int> = [2; 3];
+repeated.push_back(4);
+let nested: Vec<Vec<Int>> = [[1, 2], [3]];
+let saved = nested[0];
+nested.push_back([4, 5]);
+let (a, b): (Int, Int) = (5, 6);
+b = 7;
+wt empty.len(), repeated, nested.len(), saved, a, b;

@@ -1,0 +1,10 @@
+extern fn drive<T>(readonly noescape value:T)->Int {
+    code:"Obj<@{Int}> @{fn}(Obj<@{T}> value,Loc loc){return @{call step(T)->Int}(value,loc);}",
+}
+fn inspect(readonly noescape x:Int)->Int {
+    let offset:=1;
+    struct Item{value:Int;}
+    fn step(item:Item)->Int{return item.value+offset;}
+    return drive(Item{value:x});
+}
+wt inspect(7);

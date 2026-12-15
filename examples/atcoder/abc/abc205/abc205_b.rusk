@@ -4,7 +4,7 @@
 in n: Int;
 in a(n): Vec<Int>;
 a.sort();
-let valid := true;
+let valid = true;
 for i in 0 .. n {
     if a[i] != i + 1 {
         valid = false;

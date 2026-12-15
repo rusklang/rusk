@@ -1,0 +1,7 @@
+let uf = UnionFind(4);
+wt uf.unite(0, 1), uf.unite(1, 0); // Yes No
+uf.unite(1, 2);
+wt uf.same(0, 2), uf.same(0, 3); // Yes No
+let independent = uf;
+independent.unite(2, 3);
+wt uf.same(0, 3), independent.same(0, 3); // No Yes

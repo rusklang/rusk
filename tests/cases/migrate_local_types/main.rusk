@@ -1,0 +1,44 @@
+// Give the three block-local Item declarations distinct names.
+struct Item { value: Int; }
+fn item_value(value: Item) -> Int { return value.value; }
+fn extract<T>(value: T) -> Int { return item_value(value); }
+let item = Item {value: 7};
+wt item_value(item), extract(item);
+
+struct Box<T> { value: T; }
+fn Box<T>(value: T) -> Box<T> { return Box::<T> {value: value}; }
+enum Choice<T> { Some(T), Empty }
+{
+    let held = Choice::Some(Box(3));
+    let independent = held;
+    wt match independent {
+        Choice::Some(value) => value.value,
+        Choice::Empty => 0,
+    };
+}
+
+struct AdjustedItem { value: Int; }
+let make = (offset: Int) => {
+    fn adjusted(value: AdjustedItem, ref current: Int) -> Int {
+        current += 1;
+        return value.value + current;
+    }
+    (AdjustedItem {value: 1}, adjusted, offset)
+};
+let a = make(10);
+let b = make(20);
+let left = a[2];
+let right = b[2];
+wt a[1](b[0], left), b[1](a[0], right);
+let independent = a;
+let saved = left;
+wt independent[1](independent[0], saved), a[1](a[0], left);
+
+struct RankedItem { value: Int; }
+fn compare_fields(a: Int, b: Int) -> Ordering { return a <=> b; }
+fn __cmp__(a: RankedItem, b: RankedItem) -> Ordering {
+    return compare_fields(a.value, b.value);
+}
+let values = [RankedItem {value: 2}, RankedItem {value: 1}];
+values.sort();
+wt values.map((value: RankedItem) => value.value).to_vec();

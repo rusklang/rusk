@@ -1,0 +1,21 @@
+fn length(ref calls: Int, value: Int) -> Int {
+    calls += 1;
+    return value;
+}
+fn __read__(n: Int) -> Vec<Int> {
+    wt "row", n;
+    return [n];
+}
+fn __read__() -> Vec<Str> {
+    wt "zero";
+    return ["row"];
+}
+let calls = 0;
+in deep(length(calls, 2), length(calls, 2), length(calls, 7)): Vec<Vec<Vec<Int>>>;
+wt calls, deep;
+deep[0][0][0] = 9;
+wt deep;
+in empty(length(calls, 0), length(calls, 5)): Vec<Vec<Int>>;
+wt calls, empty.len();
+in rows(2): Vec<Vec<Str>>;
+wt rows;

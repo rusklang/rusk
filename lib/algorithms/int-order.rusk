@@ -1,0 +1,147 @@
+// Merge adjacent sorted runs. Taking from the right counts one inversion
+// for each remaining value on the left only when it is strictly smaller.
+fn int_merge_sort<T, F>(
+    ref values: Vec<T>,
+    ref scratch: Vec<T>,
+    lo: Int,
+    hi: Int,
+    count: Bool,
+    before: F
+) -> Int128 {
+    if hi - lo < 2 {
+        return 0i128;
+    }
+    if hi - lo == 2 {
+        if before(values[lo + 1], values[lo]) {
+            let first = values[lo];
+            values[lo] = values[lo + 1];
+            values[lo + 1] = first;
+            if count {
+                return 1i128;
+            }
+        }
+        return 0i128;
+    }
+    let mid = lo + (hi - lo) / 2;
+    let inversions = int_merge_sort(values, scratch, lo, mid, count, before);
+    inversions += int_merge_sort(values, scratch, mid, hi, count, before);
+    if !before(values[mid], values[mid - 1]) {
+        return inversions;
+    }
+
+    let left = lo;
+    let right = mid;
+    for index in lo .. hi {
+        if right == hi || (left < mid && !before(values[right], values[left])) {
+            scratch[index] = values[left];
+            left += 1;
+        } else {
+            scratch[index] = values[right];
+            right += 1;
+            if count {
+                inversions += Int128(mid - left);
+            }
+        }
+    }
+    for index in lo .. hi {
+        values[index] = scratch[index];
+    }
+    return inversions;
+}
+
+/// 比較関数 before に従って配列を並べ替えます。
+fn sort_by_comp<T, F>(ref values: Vec<T>, before: F) {
+    let n = values.len();
+    let scratch = values;
+    int_merge_sort(values, scratch, 0, n, false, before);
+}
+
+/// 配列を昇順に並べ替えます。
+fn sort<T>(ref values: Vec<T>) {
+    sort_by_comp(values, __total_less__);
+}
+
+/// キーを入力順に一度ずつ取得し、同じキーの要素は元の順序を保ちます。
+fn sort_by_key<T, F>(ref values: Vec<T>, key: F) {
+    if values.is_empty() {
+        return;
+    }
+    let keys = [key(values[0])];
+    for i in 1 .. values.len() {
+        keys.push(key(values[i]));
+    }
+    let order = argsort(keys);
+    let original = values;
+    for i in 0 .. order.len() {
+        values[i] = original[order[i]];
+    }
+}
+
+/// 要素を昇順に並べた新しい配列を返します。
+fn sorted<T>(values: Vec<T>) -> Vec<T> {
+    sort(values);
+    return values;
+}
+
+/// i < j で values[i] が values[j] より大きい組の数を返します。
+fn inversion_number<T>(values: Vec<T>) -> Int128 {
+    let n = values.len();
+    let scratch = values;
+    return int_merge_sort(values, scratch, 0, n, true, __total_less__);
+}
+
+fn int_bisect<T>(ref values: Vec<T>, target: T, after_equal: Bool) -> Int {
+    let lo = 0;
+    let hi = values.len();
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let value = values[mid];
+        let before_boundary = if after_equal {
+            !(target < value)
+        } else {
+            value < target
+        };
+        if before_boundary {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    return lo;
+}
+
+/// 昇順の列で指定値以上になる最初の位置を返します。該当しなければ列の長さを返します。
+fn bisect_left<T>(ref values: Vec<T>, target: T) -> Int {
+    return int_bisect(values, target, false);
+}
+
+/// 昇順の列で指定値より大きくなる最初の位置を返します。該当しなければ列の長さを返します。
+fn bisect_right<T>(ref values: Vec<T>, target: T) -> Int {
+    return int_bisect(values, target, true);
+}
+
+/// 隣接する同じ値を一つにまとめ、変更後の長さを返します。
+fn unique<T>(ref values: Vec<T>) -> Int {
+    let size = 0;
+    for i in 0 .. values.len() {
+        if size == 0 || !(values[size - 1] == values[i]) {
+            values[size] = values[i];
+            size += 1;
+        }
+    }
+    while values.len() > size {
+        values.pop();
+    }
+    return size;
+}
+
+/// 配列の要素を逆順に並べ替えます。
+fn reverse<T>(ref values: Vec<T>) {
+    let n = values.len();
+    for i in 0 .. (n / 2) {
+        let j = n - 1 - i;
+        let tmp = values[i];
+        values[i] = values[j];
+        values[j] = tmp;
+    }
+}

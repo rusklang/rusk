@@ -1,0 +1,4 @@
+fn __iadd__(ref a: Int, b: Int) { a = a + b + 100; }
+let a = 1; let b = a;
+a += 2;
+wt a, b;

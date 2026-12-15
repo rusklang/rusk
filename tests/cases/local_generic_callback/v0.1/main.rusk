@@ -1,0 +1,8 @@
+
+let operation:={
+    let count:=0;
+    fn next<T>(unused:T)->Int{count+=1;return count;}
+    ()=>{let a=next(0);let b=next("a");(a,b)}
+};
+let detached=operation;
+wt detached(),operation();

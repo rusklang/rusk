@@ -1,7 +1,7 @@
 // B - Bonfire Strength
 // https://atcoder.jp/contests/awc0210/tasks/awc0210_b
 in n: Int, s: Str;
-let strength := 0;
+let strength = 0;
 for i in 0 .. n {
     if s[i] == 'W' {
         strength += 3;

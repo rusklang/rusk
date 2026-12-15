@@ -1,0 +1,8 @@
+fn __read__() -> Unit {
+    wt "reader";
+    in n: Int;
+}
+let first = try_read::<Unit>();
+wt first.is_some();
+let second = try_read::<Unit>();
+wt second.is_none();

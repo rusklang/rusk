@@ -1,0 +1,7 @@
+type Number=Int;
+extern fn twice(x:Number)->Number{
+    cpp_name:"twice_alias",
+    template:"true",
+    code:"Obj<@{Number}> @{fn}(Obj<@{Number}> x, Loc) { return make_obj<@{Number}>(*x * 2); }",
+}
+wt twice(21);

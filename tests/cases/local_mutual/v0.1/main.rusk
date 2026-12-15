@@ -1,0 +1,16 @@
+let operations := {
+    let data := [10,20];
+    fn left(depth: Int) -> Int {
+        if depth == 0 { return data[0]; }
+        return right(depth - 1) + 1;
+    }
+    data := [30,40];
+    fn right(depth: Int) -> Int {
+        if depth == 0 { return data[1]; }
+        return left(depth - 1) + 2;
+    }
+    fn start(depth: Int) -> Int { return left(depth); }
+    (start, right)
+};
+wt operations[0](0), operations[0](1), operations[0](2);
+wt operations[1](0), operations[1](1), operations[1](2);

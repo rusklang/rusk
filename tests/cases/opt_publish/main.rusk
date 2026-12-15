@@ -1,0 +1,38 @@
+type Mint = ModInt<17>;
+fn even(n: Int) -> Mint {
+    if n <= 0 {
+        return ModInt::<17>(1);
+    }
+    let previous = odd(n - 1);
+    return previous + ModInt::<17>(2);
+}
+fn odd(n: Int) -> Mint {
+    if n <= 0 {
+        return ModInt::<17>(1);
+    }
+    return even(n - 1);
+}
+fn publish(ref out: Vec<Int>) -> Int {
+    let value = 4;
+    out.push_back(value);
+    return value;
+}
+fn choose(ref out: Vec<Int>, use_alias: Bool) -> Int {
+    if use_alias {
+        return publish(out);
+    }
+    return 1;
+}
+fn share(out: Vec<Int>) -> Int {
+    let value = out[0];
+    return value;
+}
+let current = even(4);
+let alias = current;
+current += 1;
+let out: Vec<Int> = [];
+let saved = choose(out, true);
+saved += 3;
+let shared = share(out);
+shared += 2;
+wt current, alias, out[0], choose(out, false);

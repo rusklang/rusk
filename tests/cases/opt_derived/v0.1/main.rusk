@@ -1,0 +1,33 @@
+
+struct Pair { a:Int; b:Int; }
+fn fresh(n:Int)->Pair { return Pair { a:n+1, b:n+2 }; }
+fn shared(n:Int)->Pair { return Pair { a:n, b:n }; }
+fn internally_shared(n:Int)->Pair {
+    let field := n+1;
+    return Pair { a:field, b:field };
+}
+fn replace_and_read(target:Pair, previous:Int) {
+    target = Pair { a:5, b:6 };
+    wt previous,target.a;
+}
+let target := Pair { a:0, b:0 };
+let previous := target.a;
+target = fresh(3);
+wt target.a,target.b,previous;
+let n := 8;
+target = shared(n);
+target.a = 9;
+wt target.a,target.b,n;
+target = internally_shared(7);
+target.a = 10;
+wt target.a,target.b;
+let shared_fields := Pair { a:target.b, b:target.a };
+let old_a := target.a;
+target = shared_fields;
+target.b = 30;
+wt target.a,target.b,shared_fields.a,shared_fields.b,old_a;
+let old_b := target.b;
+target = target;
+target.b = 40;
+wt target.a,target.b,old_b;
+replace_and_read(target,target.a);

@@ -1,0 +1,7 @@
+fn alias(x: Int) -> Int { return x; }
+let a := 0;
+let b := 0;
+let c := (a = b = 3);
+alias(a) = 7;
+wt c, b, ((a + 1) = 9), a;
+wt { (a = 5) };

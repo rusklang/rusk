@@ -14,7 +14,7 @@ fn add_vertex(value: (Int, Int), _vertex: Int) -> (Int, Int) {
 }
 
 in n: Int, roads(n): Tree;
-let sums := rerooting_dp(roads, (0, 0), (0, 0), merge, along_edge, add_vertex);
+let sums = rerooting_dp(roads, (0, 0), (0, 0), merge, along_edge, add_vertex);
 for (_, distance_sum) in sums {
     wt distance_sum;
 }

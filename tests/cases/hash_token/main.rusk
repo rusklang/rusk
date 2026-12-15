@@ -1,0 +1,23 @@
+struct Token {
+    n: Int;
+}
+fn token() -> Token {
+    return Token {
+        n: 7
+    };
+}
+fn number(x: Token) -> Int {
+    return x.n;
+}
+let d = Dict::<Int, Token>();
+d.set(1, token());
+wt d.len(), number(d.get(1)?!);
+
+let duplicate = d;
+duplicate.set(
+    1,
+    Token {
+        n: 9
+    }
+);
+wt number(d.get(1)?!), number(duplicate.get(1)?!);

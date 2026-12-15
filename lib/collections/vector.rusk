@@ -1,0 +1,17 @@
+/// すべての要素を削除します。
+fn clear<T>(ref a: Vec<T>) {
+    a = [];
+}
+
+/// 長さを n に変更し、新しく増えた要素を value で埋めます。
+fn resize<T>(ref a: Vec<T>, n: Int, value: T) {
+    __require__(n >= 0, "array length out of range");
+    if n == a.len() {
+        return;
+    }
+    let result = [value; n];
+    rep i, min(n, a.len()) {
+        result[i] = a[i];
+    }
+    a = result;
+}

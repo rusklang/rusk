@@ -1,0 +1,2 @@
+wt "before";
+let pair:=try_read::<(Int,Str)>();wt pair.is_some();

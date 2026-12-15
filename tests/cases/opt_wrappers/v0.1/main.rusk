@@ -1,0 +1,19 @@
+
+type Mint = ModInt<17>;
+fn reverse_sub(a: Mint, b: Mint) -> Mint {
+    let left := a;
+    return b - left;
+}
+fn subtract(a: Int, b: Int) -> Int { return b - a; }
+fn change(a: Mint, b: Mint) -> Mint {
+    a += b;
+    return a;
+}
+fn identity(a: Mint) -> Mint { return a; }
+let a := ModInt::<17>(4);
+let m := (reverse_sub(a, { a := ModInt::<17>(10); ModInt::<17>(8) })
+    * ModInt::<17>(3) + 2).value();
+wt m, subtract(2, 6), a.value();
+let held := identity(a);
+let updated := change(a, ModInt::<17>(5));
+wt held.value(), updated.value();

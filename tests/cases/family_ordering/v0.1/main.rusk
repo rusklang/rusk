@@ -1,0 +1,11 @@
+
+struct Key<T> { value: T; }
+fn __cmp__<T>(a:Key<T>, b:Key<T>)->Ordering {return a.value <=> b.value;}
+extern fn via<T,R>(a:T,b:T)->R {
+    code:"@{return R} @{fn}(Obj<@{T}> a, Obj<@{T}> b, Loc loc) { return @{call __lt__(T,T)->R}(a,b,loc); }",
+}
+fn check(readonly noescape a:Key<Int>, readonly noescape b:Key<Int>)->Bool {return a < b;}
+let a:=Key::<Int>{value:1};
+let b:=Key::<Int>{value:2};
+readonly let view:=a;
+wt check(view,b), via(a,b), via(b,a), is_less(a<=>b);

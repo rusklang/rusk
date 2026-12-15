@@ -1,0 +1,40 @@
+
+{
+    let n:=7;
+    fn outer()->Int {
+        fn middle()->Int {
+            fn inner<T>(unused:T)->Int {return n;}
+            return inner(0);
+        }
+        return middle();
+    }
+    wt outer();
+}
+{
+    let n:=8;
+    let read:=()=>{
+        fn inner<T>(unused:T)->Int {return n;}
+        inner(0)
+    };
+    wt read();
+    let detached=read;n=9;wt detached(),read();
+}
+{
+    let n:=10;
+    fn outer()->Int {
+        let read:=()=>{
+            fn inner<T>(unused:T)->Int {return n;}
+            inner(0)
+        };
+        return read();
+    }
+    wt outer();
+}
+{
+    let n:=11;
+    fn outer<T>(x:T)->Int {
+        fn inner<U>(unused:U)->Int {return n;}
+        return inner(x);
+    }
+    wt outer(0),outer("a");
+}

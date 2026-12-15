@@ -1,0 +1,4 @@
+fn choose<T,U>(a:T,b:U)->Int { return 2; }
+fn choose<T>(a:T,b:Int)->Int { return 1; }
+fn choose(a:Int,b:Int)->Int { return 0; }
+wt choose(1,2),choose("a",2),choose(1,"a"),choose::<Str>("a",2);

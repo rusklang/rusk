@@ -1,0 +1,24 @@
+
+extern fn bump(fixed mutable escape value:Int)->Int {
+    cpp_name:"bump_fixed",
+    code:"Obj<std::int64_t> bump_fixed(Obj<std::int64_t> value,Loc){++*value;return value;}",
+}
+extern fn redirect(rebindable value:Int)->Int {
+    cpp_name:"redirect_binding",
+    code:"Obj<std::int64_t> redirect_binding(Obj<std::int64_t> value,Loc){value=make_obj<std::int64_t>(9);return value;}",
+}
+extern fn detached<T>(fixed readonly noescape value:T)->T {
+    code:"@{return T} @{fn}(Obj<@{T}> value,Loc loc){return @{call copy(T)->T}(value,loc);}",
+}
+extern fn choose<T>(rebindable value:T,other:T)->T {
+    code:"@{return T} @{fn}(Obj<@{T}> value,Obj<@{T}> other,Loc){value=other;return @{finish T}(std::move(value));}",
+}
+fixed let original:=1;
+wt bump(original),original,redirect(original),original;
+let indirect:=bump;
+wt indirect(original),original;
+readonly let source:=4;
+let result:=detached(source);
+result=8;
+wt source,result,choose(original,7),original,choose("a","b");
+choose({},{});

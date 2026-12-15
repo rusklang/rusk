@@ -1,0 +1,14 @@
+let e:=Some(1);let count:=0;
+wt match e{Some(x) if {e=None;x=7;count+=1;false}=>100,Some(x)=>x,None=>0,},count,e.is_none();
+struct Row{x:Int;}
+let row:=Row{x:1};
+wt match row{Row{x:1} if {row.x:=2;false}=>100,Row{x:n}=>n,},row.x;
+let b:=true;
+wt match b{false=>0,true if {b=false;false}=>1,true=>2,},b;
+let original:=Some(1);
+wt match original{Some(x) if {x:=9;true}=>x,Some(x)=>x,None=>0,},original?!;
+wt match original{Some(x) if {x:=9;false}=>x,Some(x)=>x,None=>0,},original?!;
+let text:="abc";
+let chosen:=match Some('a'){Some(c) if {c:=text[0];false}=>c,Some(c)=>{text.push_back('!');c}None=>'?',};wt chosen,text;
+let kept:=match Some('a'){Some(c) if {c:=text[0];true}=>c,Some(c)=>c,None=>'?',};
+kept='Z';wt text;kept:='Q';text.push_back('?');wt kept,text;

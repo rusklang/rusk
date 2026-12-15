@@ -1,0 +1,92 @@
+//! 全順序に従う集合です。AVL 木を共有し、最小のキーを保持します。
+/// 重複するキーを一つにまとめる順序付き集合です。
+struct OrderedSet<K> {
+    tree: OrderedDict<K, Bool>;
+    minimum: Option<K>;
+}
+/// 順序付き集合のキーを昇順に走査します。
+struct OrderedSetIter<K> {
+    entries: OrderedDictIter<K, Bool>;
+}
+
+/// 空の OrderedSet を作ります。
+fn OrderedSet<K>() -> OrderedSet<K> {
+    return OrderedSet::<K> {
+        tree: OrderedDict::<K, Bool>(),
+        minimum: None::<K>()
+    };
+}
+/// 要素数を返します。
+fn len<K>(s: OrderedSet<K>) -> Int {
+    return s.tree.len();
+}
+/// 要素数が 0 なら真を返します。
+fn is_empty<K>(s: OrderedSet<K>) -> Bool {
+    return s.tree.is_empty();
+}
+/// すべての要素を削除します。
+fn clear<K>(ref s: OrderedSet<K>) {
+    s = OrderedSet::<K>();
+}
+/// 指定したキーが登録されていれば真を返します。
+fn contains<K>(s: OrderedSet<K>, key: K) -> Bool {
+    return s.tree.contains(key);
+}
+/// 指定キーの出現回数を返します。
+fn count<K>(s: OrderedSet<K>, key: K) -> Int {
+    return s.tree.count(key);
+}
+/// キーを追加します。新規に登録したときだけ真を返します。
+fn insert<K>(ref s: OrderedSet<K>, key: K) -> Bool {
+    let before = s.tree.len();
+    s.tree.set(key, true);
+    if s.tree.len() == before {
+        return false;
+    }
+    s.minimum = s.tree.first();
+    return true;
+}
+/// 指定キーを削除し、削除できたかを返します。
+fn erase<K>(ref s: OrderedSet<K>, key: K) -> Bool {
+    if !s.tree.erase(key) {
+        return false;
+    }
+    s.minimum = s.tree.first();
+    return true;
+}
+/// 最小のキーを返します。空なら None です。
+fn first<K>(s: OrderedSet<K>) -> Option<K> {
+    return s.minimum;
+}
+/// 最大のキーを返します。空なら None です。
+fn last<K>(s: OrderedSet<K>) -> Option<K> {
+    return s.tree.last();
+}
+/// 指定キー以上の最小のキーを返します。存在しなければ None です。
+fn lower_bound<K>(s: OrderedSet<K>, key: K) -> Option<K> {
+    return s.tree.lower_bound(key);
+}
+/// 指定キーより大きい最小のキーを返します。存在しなければ None です。
+fn upper_bound<K>(s: OrderedSet<K>, key: K) -> Option<K> {
+    return s.tree.upper_bound(key);
+}
+/// キーを配列にして返します。
+fn keys<K>(s: OrderedSet<K>) -> Vec<K> {
+    return s.tree.keys();
+}
+
+fn __iter__<K>(s: OrderedSet<K>) -> OrderedSetIter<K> {
+    return OrderedSetIter::<K> {
+        entries: s.tree.__iter__()
+    };
+}
+fn __iter__<K>(it: OrderedSetIter<K>) -> OrderedSetIter<K> {
+    return it;
+}
+fn __iter_has_next__<K>(it: OrderedSetIter<K>) -> Bool {
+    return it.entries.__iter_has_next__();
+}
+fn __iter_next__<K>(ref it: OrderedSetIter<K>) -> K {
+    let (key, _) = it.entries.__iter_next__();
+    return key;
+}

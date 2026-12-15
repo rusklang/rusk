@@ -1,0 +1,192 @@
+//! 同値なキーも挿入した順序と値を保つ順序付き多重集合です。
+/// 多重集合で同じ順序のキーをまとめるバケットです。
+struct MultiSetBucket {
+    head: Int;
+    tail: Int;
+    count: Int;
+}
+/// 多重集合の要素と同じバケット内の接続情報を保持します。
+struct MultiSetSlot<K> {
+    key: Option<K>;
+    next: Int;
+}
+/// 重複するキーを個別に保持する順序付き多重集合です。
+struct MultiSet<K> {
+    groups: OrderedDict<K, MultiSetBucket>;
+    slots: Vec<MultiSetSlot<K>>;
+    free_head: Int;
+    size: Int;
+}
+
+/// 空の MultiSet を作ります。
+fn MultiSet<K>() -> MultiSet<K> {
+    return MultiSet::<K> {
+        groups: OrderedDict::<K, MultiSetBucket>(),
+        slots: [],
+        free_head: -1,
+        size: 0
+    };
+}
+/// 要素数を返します。
+fn len<K>(s: MultiSet<K>) -> Int {
+    return s.size;
+}
+/// 要素数が 0 なら真を返します。
+fn is_empty<K>(s: MultiSet<K>) -> Bool {
+    return s.size == 0;
+}
+/// 指定したキーが登録されていれば真を返します。
+fn contains<K>(s: MultiSet<K>, key: K) -> Bool {
+    return s.groups.contains(key);
+}
+/// 指定キーの出現回数を返します。
+fn count<K>(s: MultiSet<K>, key: K) -> Int {
+    if let Some(group) = s.groups.get(key) {
+        return group.count;
+    }
+    return 0;
+}
+/// すべての要素を削除します。
+fn clear<K>(ref s: MultiSet<K>) {
+    s = MultiSet::<K>();
+}
+
+/// 指定したキーの出現回数を 1 増やします。
+fn insert<K>(ref s: MultiSet<K>, key: K) {
+    let slot = MultiSetSlot::<K> {
+        key: Some(key),
+        next: -1
+    };
+    let index = s.free_head;
+    if index < 0 {
+        index = s.slots.len();
+        s.slots.push_back(slot);
+    } else {
+        s.free_head = s.slots[index].next;
+        s.slots[index] = slot;
+    }
+    if let Some(group) = s.groups.get(key) {
+        s.slots[group.tail].next = index;
+        group.tail = index;
+        group.count += 1;
+        s.groups.set(key, group);
+    } else {
+        s.groups.set(
+            key,
+            MultiSetBucket {
+                head: index,
+                tail: index,
+                count: 1
+            }
+        );
+    }
+    s.size += 1;
+}
+
+fn multiset_release<K>(ref s: MultiSet<K>, index: Int) -> Int {
+    let next = s.slots[index].next;
+    s.slots[index] = MultiSetSlot::<K> {
+        key: None::<K>(),
+        next: s.free_head
+    };
+    s.free_head = index;
+    return next;
+}
+/// 一致するキーを一つ削除し、削除できたかを返します。
+fn erase_one<K>(ref s: MultiSet<K>, key: K) -> Bool {
+    if let Some(group) = s.groups.get(key) {
+        group.head = multiset_release(s, group.head);
+        group.count -= 1;
+        if group.count == 0 {
+            s.groups.erase(key);
+        } else {
+            s.groups.set(key, group);
+        }
+        s.size -= 1;
+        return true;
+    }
+    return false;
+}
+/// 一致するキーをすべて削除し、削除した個数を返します。
+fn erase_all<K>(ref s: MultiSet<K>, key: K) -> Int {
+    if let Some(group) = s.groups.get(key) {
+        let i = group.head;
+        while i >= 0 {
+            i = multiset_release(s, i);
+        }
+        s.groups.erase(key);
+        s.size -= group.count;
+        return group.count;
+    }
+    return 0;
+}
+
+fn multiset_bound_value<K>(s: MultiSet<K>, bound: Option<K>, last: Bool) -> Option<K> {
+    if let Some(key) = bound {
+        let group = s.groups.get(key)?!;
+        return s.slots[
+            if last {
+                group.tail
+            } else {
+                group.head
+            }
+        ].key;
+    }
+    return None::<K>();
+}
+/// 指定キー以上の最小のキーを返します。存在しなければ None です。
+fn lower_bound<K>(s: MultiSet<K>, key: K) -> Option<K> {
+    return multiset_bound_value(s, s.groups.lower_bound(key), false);
+}
+/// 指定キーより大きい最小のキーを返します。存在しなければ None です。
+fn upper_bound<K>(s: MultiSet<K>, key: K) -> Option<K> {
+    return multiset_bound_value(s, s.groups.upper_bound(key), false);
+}
+/// 最小のキーを返します。空なら None です。
+fn first<K>(s: MultiSet<K>) -> Option<K> {
+    return multiset_bound_value(s, s.groups.first(), false);
+}
+/// 最大のキーを返します。空なら None です。
+fn last<K>(s: MultiSet<K>) -> Option<K> {
+    return multiset_bound_value(s, s.groups.last(), true);
+}
+
+/// 重複を含むキーの列を返します。
+fn keys<K>(s: MultiSet<K>) -> Vec<K> {
+    let result: Vec<K> = [];
+    for (_, group) in s.groups {
+        let i = group.head;
+        while i >= 0 {
+            result.push_back(s.slots[i].key?!);
+            i = s.slots[i].next;
+        }
+    }
+    return result;
+}
+/// 走査順に要素をコピーした配列を返します。
+fn to_vec<K>(s: MultiSet<K>) -> Vec<K> {
+    return s.keys();
+}
+/// 多重集合のキーを重複も含めて昇順に走査します。
+struct MultiSetIter<K> {
+    values: Vec<K>;
+    index: Int;
+}
+fn __iter__<K>(s: MultiSet<K>) -> MultiSetIter<K> {
+    return MultiSetIter::<K> {
+        values: s.keys(),
+        index: 0
+    };
+}
+fn __iter__<K>(it: MultiSetIter<K>) -> MultiSetIter<K> {
+    return it;
+}
+fn __iter_has_next__<K>(it: MultiSetIter<K>) -> Bool {
+    return it.index < it.values.len();
+}
+fn __iter_next__<K>(ref it: MultiSetIter<K>) -> K {
+    __require__(it.index < it.values.len(), "iterator exhausted");
+    let index = it.index;
+    it.index += 1;
+    return it.values[index];
+}

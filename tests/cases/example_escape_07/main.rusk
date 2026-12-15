@@ -1,0 +1,14 @@
+struct Box {
+    value: Int;
+}
+fn local(value: Int) -> Int {
+    let box = Box {
+        value: 0
+    };
+    let alias = box;
+    alias.value = value;
+    box = alias;
+    return box.value + 1;
+}
+
+wt local(3);

@@ -1,17 +1,17 @@
-fn __graph_check_vertex__(n: Int, vertex: Int) {
+fn graph_check_vertex(n: Int, vertex: Int) {
     assert(0 <= vertex && vertex < n);
 }
 
-fn __graph_adjacency__(n: Int, edges: Vec<(Int, Int)>, reverse: Bool) -> Vec<Vec<Int>> {
+fn graph_adjacency(n: Int, ref edges: Vec<(Int, Int)>, reverse: Bool) -> Vec<Vec<Int>> {
     assert(n >= 0);
-    let rows: Vec<Vec<Int>> := [[]; n];
+    let rows: Vec<Vec<Int>> = [[]; n];
     for (from, to) in edges {
-        __graph_check_vertex__(n, from);
-        __graph_check_vertex__(n, to);
+        graph_check_vertex(n, from);
+        graph_check_vertex(n, to);
         if reverse {
-            rows[to].push_back(copy(from));
+            rows[to].push_back(from);
         } else {
-            rows[from].push_back(copy(to));
+            rows[from].push_back(to);
         }
     }
     return rows;
@@ -19,77 +19,77 @@ fn __graph_adjacency__(n: Int, edges: Vec<(Int, Int)>, reverse: Bool) -> Vec<Vec
 
 /// 有向グラフをトポロジカルソートします。閉路があればNoneを返します。
 fn topological_sort(n: Int, edges: Vec<(Int, Int)>) -> Option<Vec<Int>> {
-    let rows := __graph_adjacency__(n, edges, false);
-    let incoming := [0; n];
+    let rows = graph_adjacency(n, edges, false);
+    let incoming = [0; n];
     for (_, to) in edges {
         incoming[to] += 1;
     }
-    let order: Vec<Int> := [];
+    let order: Vec<Int> = [];
     for vertex in 0 .. n {
         if incoming[vertex] == 0 {
-            order.push_back(copy(vertex));
+            order.push_back(vertex);
         }
     }
-    let head := 0;
+    let head = 0;
     while head < order.len() {
-        let vertex := order[head];
+        let vertex = order[head];
         head += 1;
         for to in rows[vertex] {
             incoming[to] -= 1;
             if incoming[to] == 0 {
-                order.push_back(copy(to));
+                order.push_back(to);
             }
         }
     }
     if order.len() == n {
-        return Option::<Vec<Int>>::Some(order);
+        return Some(order);
     }
-    return Option::<Vec<Int>>::None;
+    return None::<Vec<Int>>();
 }
 
 /// 強連結成分を縮約グラフのトポロジカル順に返します。
 fn strongly_connected_components(n: Int, edges: Vec<(Int, Int)>) -> Vec<Vec<Int>> {
-    let rows := __graph_adjacency__(n, edges, false);
-    let reverse := __graph_adjacency__(n, edges, true);
-    let seen := [false; n];
-    let cursor := [0; n];
-    let finish: Vec<Int> := [];
-    let stack: Vec<Int> := [];
+    let rows = graph_adjacency(n, edges, false);
+    let reverse = graph_adjacency(n, edges, true);
+    let seen = [false; n];
+    let cursor = [0; n];
+    let finish: Vec<Int> = [];
+    let stack: Vec<Int> = [];
     for root in 0 .. n {
         if !seen[root] {
             seen[root] = true;
-            stack.push_back(copy(root));
+            stack.push_back(root);
             while stack.len() > 0 {
-                let vertex := stack[stack.len() - 1];
-                let index := copy(cursor[vertex]);
+                let vertex = stack[stack.len() - 1];
+                let index = cursor[vertex];
                 if index == rows[vertex].len() {
                     finish.push_back(stack.pop_back());
                 } else {
                     cursor[vertex] += 1;
-                    let to := rows[vertex][index];
+                    let to = rows[vertex][index];
                     if !seen[to] {
                         seen[to] = true;
-                        stack.push_back(copy(to));
+                        stack.push_back(to);
                     }
                 }
             }
         }
     }
-    let assigned := [false; n];
-    let components: Vec<Vec<Int>> := [];
+    let assigned = [false; n];
+    let components: Vec<Vec<Int>> = [];
     while finish.len() > 0 {
-        let root := finish.pop_back();
+        let root = finish.pop_back();
         if !assigned[root] {
-            let component: Vec<Int> := [];
+            let component: Vec<Int> = [];
             assigned[root] = true;
             stack.push_back(root);
             while stack.len() > 0 {
-                let vertex := stack.pop_back();
+                let vertex = stack.pop_back();
                 component.push_back(vertex);
                 for to in reverse[vertex] {
                     if !assigned[to] {
                         assigned[to] = true;
-                        stack.push_back(copy(to));
+                        stack.push_back(to);
                     }
                 }
             }
@@ -99,109 +99,26 @@ fn strongly_connected_components(n: Int, edges: Vec<(Int, Int)>) -> Vec<Vec<Int>
     return components;
 }
 
-fn __graph_distance_before__(a: (Int128, Int), b: (Int128, Int)) -> Bool {
-    return a[0] < b[0];
-}
-
-/// 非負重みの有向グラフで始点からの距離を返します。到達不能な頂点の値はNoneです。
-fn dijkstra(n: Int, edges: Vec<(Int, Int, Int)>, source: Int) -> Vec<Option<Int128>> {
-    __graph_check_vertex__(n, source);
-    let rows: Vec<Vec<(Int, Int)>> := [[]; n];
-    for (from, to, weight) in edges {
-        __graph_check_vertex__(n, from);
-        __graph_check_vertex__(n, to);
-        assert(weight >= 0);
-        rows[from].push_back((copy(to), copy(weight)));
-    }
-    return __dijkstra_rows__(rows, source, false).distances();
-}
-
-/// グラフの隣接リストを使い、非負重みに対する始点からの距離を返します。
-fn dijkstra(graph: Graph, source: Int) -> Vec<Option<Int128>> {
-    __graph_check_vertex__(graph.len(), source);
-    assert(!graph.has_negative_weight);
-    return __dijkstra_rows__(graph.adjacency, source, false).distances();
-}
-
-fn __dijkstra_rows__(rows: Vec<Vec<(Int, Int)>>, source: Int, restore: Bool) -> ShortestPaths {
-    let n := rows.len();
-    let distances := [-1i128; n];
-    let parents := IntArray(
-        if restore {
-            n
-        } else {
-            0
-        },
-        -1
-    );
-    distances[source] = 0i128;
-    let queue := PriorityQueue([(0i128, copy(source))], __graph_distance_before__);
-    while !queue.is_empty() {
-        let (length, vertex) := queue.pop();
-        if length == distances[vertex] {
-            for (to, weight) in rows[vertex] {
-                let candidate := length + Int128(weight);
-                if distances[to] < 0i128 || candidate < distances[to] {
-                    distances[to] = candidate;
-                    if restore {
-                        parents.set(to, vertex);
-                    }
-                    queue.push((candidate, to));
-                }
-            }
-        }
-    }
-    return ShortestPaths {
-        lengths: distances,
-        predecessors: parents
-    };
-}
-
-fn __graph_edge_order__(a: (Int, Int), b: (Int, Int)) -> Bool {
-    return a[0] < b[0] || (a[0] == b[0] && a[1] < b[1]);
-}
-
 /// 無向グラフの最小全域森を作り、合計重みと採用した入力辺の添字を返します。
 fn minimum_spanning_forest(n: Int, edges: Vec<(Int, Int, Int)>) -> (Int128, Vec<Int>) {
     assert(n >= 0);
-    let order: Vec<(Int, Int)> := [];
+    let order: Vec<(Int, Int)> = [];
     for index in 0 .. edges.len() {
-        let (from, to, weight) := edges[index];
-        __graph_check_vertex__(n, from);
-        __graph_check_vertex__(n, to);
-        order.push_back((copy(weight), copy(index)));
+        let (from, to, weight) = edges[index];
+        graph_check_vertex(n, from);
+        graph_check_vertex(n, to);
+        order.push_back((weight, index));
     }
-    sort_by_comp(order, __graph_edge_order__);
-    let uf := UnionFind(n);
-    let total := 0i128;
-    let selected: Vec<Int> := [];
+    sort(order);
+    let uf = UnionFind(n);
+    let total = 0i128;
+    let selected: Vec<Int> = [];
     for (weight, index) in order {
-        let (from, to, _) := edges[index];
+        let (from, to, _) = edges[index];
         if uf.unite(from, to) {
             total += Int128(weight);
-            selected.push_back(copy(index));
+            selected.push_back(index);
         }
     }
     return (total, selected);
-}
-
-/// グラフをトポロジカルソートします。無向辺は両方向にたどれるため閉路になります。
-fn topological_sort(graph: Graph) -> Option<Vec<Int>> {
-    return topological_sort(graph.len(), __graph_endpoints__(graph, false));
-}
-
-/// グラフの強連結成分を縮約グラフのトポロジカル順で返します。
-fn strongly_connected_components(graph: Graph) -> Vec<Vec<Int>> {
-    return strongly_connected_components(graph.len(), __graph_endpoints__(graph, false));
-}
-
-/// 無向辺だけのグラフの最小全域森を返します。辺の番号は追加順です。
-fn minimum_spanning_forest(graph: Graph) -> (Int128, Vec<Int>) {
-    let weighted: Vec<(Int, Int, Int)> := [];
-    for i in 0 .. graph.edge_count() {
-        let (from, to, weight, directed) := __graph_edge_at__(graph, i);
-        assert(!directed);
-        weighted.push_back((from, to, weight));
-    }
-    return minimum_spanning_forest(graph.len(), weighted);
 }

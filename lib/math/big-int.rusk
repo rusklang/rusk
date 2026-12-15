@@ -1,340 +1,496 @@
-//! 外部依存のない、符号付き任意精度整数です。
-
-/// 符号付き任意精度整数。加減算は桁数に比例し、乗算・除算は初期の二次時間実装です。
-extern type BigInt {
-    depends: "__runtime_big_int__",
-    cpp_name: "RuskBigInt",
+//! 符号と絶対値を持つ任意精度整数。最下位の30ビットを先頭に置く。
+// 30ビットの積にキャリーと既存の桁を足しても、符号付きIntに収まる。
+/// 任意精度の符号付き整数です。
+struct BigInt {
+    negative: Bool;
+    words: Vec<Int>;
 }
-
-/// 任意精度整数の0を作ります。
-extern fn BigInt() -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_1([[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt{});}",
-    cpp_name: "rusk_std_big_int_1",
-    effects: "read_fresh",
+/// 値が 0 の BigInt を返します。
+fn BigInt() -> BigInt {
+    return BigInt {
+        negative: false,
+        words: []
+    };
 }
-
-/// Intから独立したBigIntを作ります。
-extern fn BigInt(x: Int) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_2(Obj<std::int64_t> x,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt(*x));}",
-    cpp_name: "rusk_std_big_int_2",
-    effects: "read_fresh",
+/// 引数の値を BigInt に変換します。
+fn BigInt(x: BigInt) -> BigInt {
+    return x;
 }
-
-/// Strから独立したBigIntを作ります。
-extern fn BigInt(x: Str) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_3(Obj<std::string> x,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::parse(*x,loc));}",
-    cpp_name: "rusk_std_big_int_3",
-    effects: "checked_read_fresh",
+fn big_trim(ref x: BigInt) {
+    while !x.words.is_empty() && x.words[-1] == 0 {
+        x.words.pop_back();
+    }
+    if x.words.is_empty() {
+        x.negative = false;
+    }
 }
-
-/// BigIntから独立したBigIntを作ります。
-extern fn BigInt(x: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_4(Obj<RuskBigInt> x,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(*x);}",
-    cpp_name: "rusk_std_big_int_4",
-    effects: "read_fresh",
+fn big_scale_add(ref x: BigInt, multiplier: Int, carry: Int) {
+    for i in 0 .. x.words.len() {
+        let n = x.words[i] * multiplier + carry;
+        x.words[i] = n & 1073741823;
+        carry = n >> 30;
+    }
+    if carry != 0 {
+        x.words.push_back(carry);
+    }
 }
-
-/// Intへ明示変換します。範囲外は失敗します。
-extern fn Int(x: BigInt) -> Int {
-    depends: "__runtime_big_int__",
-    code: "Obj<std::int64_t> rusk_std_big_int_5(Obj<RuskBigInt> x,[[maybe_unused]] Loc loc){return make_obj<std::int64_t>(x->to_int(loc));}",
-    cpp_name: "rusk_std_big_int_5",
-    effects: "checked_read_fresh",
-}
-
-/// 十進文字列へ変換します。
-extern fn Str(x: BigInt) -> Str {
-    depends: "__runtime_big_int__",
-    code: "Obj<std::string> rusk_std_big_int_6(Obj<RuskBigInt> x,[[maybe_unused]] Loc loc){return make_obj<std::string>(x->str());}",
-    cpp_name: "rusk_std_big_int_6",
-    effects: "read_fresh",
-}
-
-/// 全桁を独立にコピーします。
-extern fn __copy__(x: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_7(Obj<RuskBigInt> x,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(*x);}",
-    cpp_name: "rusk_std_big_int_7",
-    effects: "read_fresh",
-}
-
-/// 外側の同一性を保って全桁をコピー代入します。
-extern fn __assign__(a: BigInt, b: BigInt) -> Unit {
-    depends: "__runtime_big_int__",
-    code: "void rusk_std_big_int_8(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){auto value=*b;*a=std::move(value);}",
-    cpp_name: "rusk_std_big_int_8",
-    effects: "write_first",
-}
-
-/// BigIntのaddを独立した値として計算します。
-extern fn __add__(a: BigInt, b: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_9(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(*a+*b);}",
-    cpp_name: "rusk_std_big_int_9",
-    effects: "read_fresh",
-}
-
-/// BigIntのsubを独立した値として計算します。
-extern fn __sub__(a: BigInt, b: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_10(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(*a-*b);}",
-    cpp_name: "rusk_std_big_int_10",
-    effects: "read_fresh",
-}
-
-/// BigIntのmulを独立した値として計算します。
-extern fn __mul__(a: BigInt, b: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_11(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(*a**b);}",
-    cpp_name: "rusk_std_big_int_11",
-    effects: "read_fresh",
-}
-
-/// 負の無限大方向の除算の商を返します。ゼロ除算は失敗します。
-extern fn __div__(a: BigInt, b: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_12(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::divmod(*a,*b,loc).first);}",
-    cpp_name: "rusk_std_big_int_12",
-    effects: "checked_read_fresh",
-}
-
-/// 負の無限大方向の除算の剰余を返します。ゼロ除算は失敗します。
-extern fn __mod__(a: BigInt, b: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_13(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::divmod(*a,*b,loc).second);}",
-    cpp_name: "rusk_std_big_int_13",
-    effects: "checked_read_fresh",
-}
-
-/// BigIntの値を比較します。
-extern fn __eq__(a: BigInt, b: BigInt) -> Bool {
-    depends: "__runtime_big_int__",
-    code: "Obj<bool> rusk_std_big_int_14(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<bool>(*a==*b);}",
-    cpp_name: "rusk_std_big_int_14",
-    effects: "read_fresh",
-}
-
-/// BigIntの値を比較します。
-extern fn __ne__(a: BigInt, b: BigInt) -> Bool {
-    depends: "__runtime_big_int__",
-    code: "Obj<bool> rusk_std_big_int_15(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<bool>(*a!=*b);}",
-    cpp_name: "rusk_std_big_int_15",
-    effects: "read_fresh",
-}
-
-/// BigIntの値を比較します。
-extern fn __lt__(a: BigInt, b: BigInt) -> Bool {
-    depends: "__runtime_big_int__",
-    code: "Obj<bool> rusk_std_big_int_16(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<bool>(*a<*b);}",
-    cpp_name: "rusk_std_big_int_16",
-    effects: "read_fresh",
-}
-
-/// BigIntの値を比較します。
-extern fn __le__(a: BigInt, b: BigInt) -> Bool {
-    depends: "__runtime_big_int__",
-    code: "Obj<bool> rusk_std_big_int_17(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<bool>(*a<=*b);}",
-    cpp_name: "rusk_std_big_int_17",
-    effects: "read_fresh",
-}
-
-/// BigIntの値を比較します。
-extern fn __gt__(a: BigInt, b: BigInt) -> Bool {
-    depends: "__runtime_big_int__",
-    code: "Obj<bool> rusk_std_big_int_18(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<bool>(*a>*b);}",
-    cpp_name: "rusk_std_big_int_18",
-    effects: "read_fresh",
-}
-
-/// BigIntの値を比較します。
-extern fn __ge__(a: BigInt, b: BigInt) -> Bool {
-    depends: "__runtime_big_int__",
-    code: "Obj<bool> rusk_std_big_int_19(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<bool>(*a>=*b);}",
-    cpp_name: "rusk_std_big_int_19",
-    effects: "read_fresh",
-}
-
-/// 符号を反転した独立した値を返します。
-extern fn __neg__(a: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_20(Obj<RuskBigInt> a,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(-*a);}",
-    cpp_name: "rusk_std_big_int_20",
-    effects: "read_fresh",
-}
-
-/// 同じ値のコピーを返します。
-extern fn __pos__(a: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_21(Obj<RuskBigInt> a,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(*a);}",
-    cpp_name: "rusk_std_big_int_21",
-    effects: "read_fresh",
-}
-
-/// 0以外ならtrueです。
-extern fn __bool__(a: BigInt) -> Bool {
-    depends: "__runtime_big_int__",
-    code: "Obj<bool> rusk_std_big_int_22(Obj<RuskBigInt> a,[[maybe_unused]] Loc loc){return make_obj<bool>(!a->words.empty());}",
-    cpp_name: "rusk_std_big_int_22",
-    effects: "read_fresh",
-}
-
-/// 無限長の2の補数としてビット演算します。
-extern fn __bitand__(a: BigInt, b: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_23(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::bitwise(*a,*b,'&'));}",
-    cpp_name: "rusk_std_big_int_23",
-    effects: "read_fresh",
-}
-
-/// 無限長の2の補数としてビット演算します。
-extern fn __bitor__(a: BigInt, b: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_24(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::bitwise(*a,*b,'|'));}",
-    cpp_name: "rusk_std_big_int_24",
-    effects: "read_fresh",
-}
-
-/// 無限長の2の補数としてビット演算します。
-extern fn __bitxor__(a: BigInt, b: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_25(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::bitwise(*a,*b,'^'));}",
-    cpp_name: "rusk_std_big_int_25",
-    effects: "read_fresh",
-}
-
-/// 無限長の2の補数としてビットを反転します。
-extern fn __bitnot__(a: BigInt) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_26(Obj<RuskBigInt> a,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(-*a-RuskBigInt(1));}",
-    cpp_name: "rusk_std_big_int_26",
-    effects: "read_fresh",
-}
-
-/// 負のシフト量は方向を反転します。右シフトは算術シフトです。
-extern fn __shl__(a: BigInt, n: Int) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_27(Obj<RuskBigInt> a,Obj<std::int64_t> n,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::shift(*a,*n,true,loc));}",
-    cpp_name: "rusk_std_big_int_27",
-    effects: "checked_read_fresh",
-}
-
-/// 負のシフト量は方向を反転します。右シフトは算術シフトです。
-extern fn __shr__(a: BigInt, n: Int) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_28(Obj<RuskBigInt> a,Obj<std::int64_t> n,[[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::shift(*a,*n,false,loc));}",
-    cpp_name: "rusk_std_big_int_28",
-    effects: "checked_read_fresh",
-}
-
-/// 非負のInt指数で累乗します。0の0乗は1です。
-extern fn __pow__(a: BigInt, n: Int) -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_29(Obj<RuskBigInt> a,Obj<std::int64_t> n,[[maybe_unused]] Loc loc){if(*n<0)fail(loc,\"negative integer exponent\");auto result=RuskBigInt(1),base=*a;auto e=static_cast<std::uint64_t>(*n);while(e){if(e&1)result=result*base;e>>=1;if(e)base=base*base;}return make_obj<RuskBigInt>(std::move(result));}",
-    cpp_name: "rusk_std_big_int_29",
-    effects: "checked_read_fresh",
-}
-
-/// 等しいBigIntに同じハッシュを返します。
-extern fn __hash__(a: BigInt) -> Int {
-    depends: "__runtime_big_int__",
-    code: "Obj<std::int64_t> rusk_std_big_int_30(Obj<RuskBigInt> a,[[maybe_unused]] Loc loc){std::size_t h=a->negative;for(auto word:a->words)rusk_hash_combine(h,word);return make_obj<std::int64_t>(static_cast<std::int64_t>(h));}",
-    cpp_name: "rusk_std_big_int_30",
-    effects: "read_fresh",
-}
-
-/// 任意精度整数を十進表記で出力します。
-extern fn __write__(a: BigInt) -> Unit {
-    depends: "__runtime_big_int__",
-    code: "void rusk_std_big_int_31(Obj<RuskBigInt> a,[[maybe_unused]] Loc loc){rusk_write(a->str());}",
-    cpp_name: "rusk_std_big_int_31",
-    effects: "io_write",
-}
-
-/// 符号付き十進整数を入力します。
-extern fn __read__() -> BigInt {
-    depends: "__runtime_big_int__",
-    code: "Obj<RuskBigInt> rusk_std_big_int_32([[maybe_unused]] Loc loc){return make_obj<RuskBigInt>(RuskBigInt::parse(read_token(loc),loc));}",
-    cpp_name: "rusk_std_big_int_32",
-    effects: "io_read_fresh",
-}
-
-/// 全順序の比較結果を返します。
-fn __cmp__(a: BigInt, b: BigInt) -> Ordering {
-    return if a < b {
-        Ordering::Less
-    } else {
-        if a > b {
-            Ordering::Greater
-        } else {
-            Ordering::Equal
+/// 文字列を BigInt に変換します。
+fn BigInt(text: Str) -> BigInt {
+    __require__(!text.is_empty(), "invalid BigInt input");
+    let minus = text[0] == '-';
+    let start = Int(minus || text[0] == '+');
+    __require__(start < text.len(), "invalid BigInt input");
+    let x = BigInt();
+    let scale = 1;
+    let chunk = 0;
+    for i in start .. text.len() {
+        let digit = text[i] - '0';
+        __require__(digit >= 0 && digit <= 9, "invalid BigInt input");
+        chunk = 10 * chunk + digit;
+        scale *= 10;
+        if scale == 1000000000 || i == text.len() - 1 {
+            big_scale_add(x, scale, chunk);
+            scale = 1;
+            chunk = 0;
         }
+    }
+    x.negative = minus && !x.words.is_empty();
+    return x;
+}
+/// 引数の値を BigInt に変換します。
+fn BigInt(value: Int128) -> BigInt {
+    let x = BigInt();
+    let negative = value < 0i128;
+    if value > 0i128 {
+        value = -value;
+    }
+    while value != 0i128 {
+        x.words.push_back(Int(-(value % -1073741824i128)));
+        value = -(value / -1073741824i128);
+    }
+    x.negative = negative;
+    return x;
+}
+/// 引数の値を BigInt に変換します。
+fn BigInt(value: Int) -> BigInt {
+    return BigInt(Int128(value));
+}
+/// 値を文字列に変換します。
+fn Str(x: BigInt) -> Str {
+    if x.words.is_empty() {
+        return "0";
+    }
+    let chunks: Vec<Int> = [];
+    while !x.words.is_empty() {
+        let rest = 0;
+        rrep i, x.words.len() {
+            let value = (rest << 30) + x.words[i];
+            x.words[i] = value / 1000000000;
+            rest = value % 1000000000;
+        }
+        chunks.push_back(rest);
+        while !x.words.is_empty() && x.words[-1] == 0 {
+            x.words.pop_back();
+        }
+    }
+    let text = if x.negative {
+        "-"
+    } else {
+        ""
+    };
+    text += Str(chunks.pop_back());
+    rrep i, chunks.len() {
+        let part = Str(chunks[i]);
+        rep (9 - part.len()) {
+            text.push_back('0');
+        }
+        text += part;
+    }
+    return text;
+}
+fn __write__(x: BigInt) {
+    __write__(Str(x));
+}
+fn __read__() -> BigInt {
+    in text: Str;
+    return BigInt(text);
+}
+fn __bool__(x: BigInt) -> Bool {
+    return !x.words.is_empty();
+}
+fn __not__(x: BigInt) -> Bool {
+    return x.words.is_empty();
+}
+fn __hash__(x: BigInt) -> Int {
+    return __hash__(x.words) ^ Int(x.negative);
+}
+fn big_compare(a: BigInt, b: BigInt) -> Int {
+    if a.words.len() != b.words.len() {
+        return if a.words.len() < b.words.len() {
+            -1
+        } else {
+            1
+        };
+    }
+    rrep i, a.words.len() {
+        if a.words[i] != b.words[i] {
+            return if a.words[i] < b.words[i] {
+                -1
+            } else {
+                1
+            };
+        }
+    }
+    return 0;
+}
+fn __lt__(a: BigInt, b: BigInt) -> Bool {
+    if a.negative != b.negative {
+        return a.negative;
+    }
+    let cmp = big_compare(a, b);
+    return if a.negative {
+        cmp > 0
+    } else {
+        cmp < 0
     };
 }
-/// 絶対値の独立したコピーを返します。
+fn __eq__(a: BigInt, b: BigInt) -> Bool {
+    return a.negative == b.negative && a.words == b.words;
+}
+fn __ne__(a: BigInt, b: BigInt) -> Bool {
+    return !(a == b);
+}
+fn __gt__(a: BigInt, b: BigInt) -> Bool {
+    return b < a;
+}
+fn __le__(a: BigInt, b: BigInt) -> Bool {
+    return !(b < a);
+}
+fn __ge__(a: BigInt, b: BigInt) -> Bool {
+    return !(a < b);
+}
+fn __cmp__(a: BigInt, b: BigInt) -> Ordering {
+    if a < b {
+        return Ordering::Less;
+    }
+    return if b < a {
+        Ordering::Greater
+    } else {
+        Ordering::Equal
+    };
+}
+fn __pos__(a: BigInt) -> BigInt {
+    return a;
+}
+fn __neg__(a: BigInt) -> BigInt {
+    if !a.words.is_empty() {
+        a.negative = !a.negative;
+    }
+    return a;
+}
+/// 絶対値を返します。
 fn abs(a: BigInt) -> BigInt {
-    return if a < BigInt() {
-        -a
-    } else {
-        copy(a)
-    };
+    a.negative = false;
+    return a;
 }
-/// 2つのBigIntの最小値をコピーします。
+/// 2値のうち小さい方を返します。
 fn min(a: BigInt, b: BigInt) -> BigInt {
-    return if a < b {
-        copy(a)
+    return if b < a {
+        b
     } else {
-        copy(b)
+        a
     };
 }
-/// 2つのBigIntの最大値をコピーします。
+/// 2値のうち大きい方を返します。
 fn max(a: BigInt, b: BigInt) -> BigInt {
-    return if a > b {
-        copy(a)
+    return if a < b {
+        b
     } else {
-        copy(b)
+        a
     };
 }
-
-/// BigIntをその場で更新します。
-extern fn __iadd__(a: BigInt, b: BigInt) -> Unit {
-    depends: "__runtime_big_int__",
-    code: "void rusk_std_big_int_33(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){auto value=*a+*b;*a=std::move(value);}",
-    cpp_name: "rusk_std_big_int_33",
-    effects: "checked_write_first",
+fn big_add(a: BigInt, b: BigInt) -> BigInt {
+    let carry = 0;
+    for i in 0 .. max(a.words.len(), b.words.len()) {
+        if i == a.words.len() {
+            a.words.push_back(0);
+        }
+        let sum = a.words[i] + carry + (
+            if i < b.words.len() {
+                b.words[i]
+            } else {
+                0
+            }
+        );
+        a.words[i] = sum & 1073741823;
+        carry = sum >> 30;
+    }
+    if carry != 0 {
+        a.words.push_back(carry);
+    }
+    return a;
+}
+// Requires |a| >= |b|. Division also uses this in-place subtraction.
+fn big_subtract(ref a: BigInt, b: BigInt) {
+    let borrow = 0;
+    for i in 0 .. a.words.len() {
+        let diff = a.words[i] - borrow - (
+            if i < b.words.len() {
+                b.words[i]
+            } else {
+                0
+            }
+        );
+        a.words[i] = diff & 1073741823;
+        borrow = Int(diff < 0);
+    }
+    big_trim(a);
+}
+fn __add__(a: BigInt, b: BigInt) -> BigInt {
+    if a.negative == b.negative {
+        return big_add(a, b);
+    }
+    if big_compare(a, b) >= 0 {
+        big_subtract(a, b);
+        return a;
+    }
+    big_subtract(b, a);
+    return b;
+}
+fn __sub__(a: BigInt, b: BigInt) -> BigInt {
+    return a + (-b);
+}
+fn __mul__(a: BigInt, b: BigInt) -> BigInt {
+    if a.words.is_empty() || b.words.is_empty() {
+        return BigInt();
+    }
+    let result = BigInt {
+        negative: a.negative != b.negative,
+        words: [0; a.words.len() + b.words.len()]
+    };
+    for i in 0 .. a.words.len() {
+        let carry = 0;
+        for j in 0 .. b.words.len() {
+            let digit = a.words[i] * b.words[j] + result.words[i + j] + carry;
+            result.words[i + j] = digit & 1073741823;
+            carry = digit >> 30;
+        }
+        result.words[i + b.words.len()] = carry;
+    }
+    big_trim(result);
+    return result;
+}
+fn big_divmod(a: BigInt, b: BigInt) -> (BigInt, BigInt) {
+    __require__(!b.words.is_empty(), "division by zero");
+    let different = a.negative != b.negative;
+    let q = BigInt {
+        negative: false,
+        words: [0; a.words.len()]
+    };
+    let r = BigInt();
+    rrep i, a.words.len() {
+        let word = a.words[i];
+        rrep bit, 30 {
+            big_scale_add(r, 2, (word >> bit) & 1);
+            if big_compare(r, b) >= 0 {
+                big_subtract(r, b);
+                q.words[i] |= 1 << bit;
+            }
+        }
+    }
+    big_trim(q);
+    if different && !r.words.is_empty() {
+        big_scale_add(q, 1, 1);
+        let complement = b;
+        big_subtract(complement, r);
+        r = complement;
+    }
+    q.negative = different && !q.words.is_empty();
+    r.negative = b.negative && !r.words.is_empty();
+    return (q, r);
+}
+fn __div__(a: BigInt, b: BigInt) -> BigInt {
+    return big_divmod(a, b)[0];
+}
+fn __mod__(a: BigInt, b: BigInt) -> BigInt {
+    return big_divmod(a, b)[1];
+}
+fn __pow__(a: BigInt, exponent: Int) -> BigInt {
+    __require__(exponent >= 0, "negative integer exponent");
+    let result = BigInt(1);
+    while exponent != 0 {
+        if exponent & 1 {
+            result = result * a;
+        }
+        exponent >>= 1;
+        if exponent != 0 {
+            a = a * a;
+        }
+    }
+    return result;
+}
+fn big_to_wide(x: BigInt, lower: Int128, upper: Int128) -> Int128 {
+    __require__(x >= BigInt(lower) && x <= BigInt(upper), "integer conversion out of range");
+    let value = 0i128;
+    rrep i, x.words.len() {
+        value = value * 1073741824i128 - Int128(x.words[i]);
+    }
+    return if x.negative {
+        value
+    } else {
+        -value
+    };
+}
+/// 多倍長整数を固定幅の整数に変換します。
+fn Int128(x: BigInt) -> Int128 {
+    return big_to_wide(
+        x,
+        -170141183460469231731687303715884105728i128,
+        170141183460469231731687303715884105727i128
+    );
+}
+/// 多倍長整数を固定幅の整数に変換します。
+fn Int(x: BigInt) -> Int {
+    return Int(big_to_wide(x, -9223372036854775808i128, 9223372036854775807i128));
+}
+/// 二つの整数の最大公約数を返します。
+fn gcd(a: BigInt, b: BigInt) -> BigInt {
+    a.negative = false;
+    b.negative = false;
+    while !b.words.is_empty() {
+        let remainder = a % b;
+        a = b;
+        b = remainder;
+    }
+    return a;
+}
+/// 二つの整数の最小公倍数を返します。
+fn lcm(a: BigInt, b: BigInt) -> BigInt {
+    if a.words.is_empty() || b.words.is_empty() {
+        return BigInt();
+    }
+    return abs((a / gcd(a, b)) * b);
+}
+/// 二つの整数の最大公約数を返します。
+fn gcd(a: Int128, b: Int128) -> Int128 {
+    return Int128(gcd(BigInt(a), BigInt(b)));
+}
+/// 二つの整数の最小公倍数を返します。
+fn lcm(a: Int128, b: Int128) -> Int128 {
+    return Int128(lcm(BigInt(a), BigInt(b)));
 }
 
-/// BigIntをその場で更新します。
-extern fn __isub__(a: BigInt, b: BigInt) -> Unit {
-    depends: "__runtime_big_int__",
-    code: "void rusk_std_big_int_34(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){auto value=*a-*b;*a=std::move(value);}",
-    cpp_name: "rusk_std_big_int_34",
-    effects: "checked_write_first",
+// One extra word supplies the sign extension for infinite two's-complement operations.
+fn big_twos(ref words: Vec<Int>) {
+    let carry = 1;
+    for i in 0 .. words.len() {
+        let digit = (words[i] ^ 1073741823) + carry;
+        words[i] = digit & 1073741823;
+        carry = digit >> 30;
+    }
 }
-
-/// BigIntをその場で更新します。
-extern fn __imul__(a: BigInt, b: BigInt) -> Unit {
-    depends: "__runtime_big_int__",
-    code: "void rusk_std_big_int_35(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){auto value=*a**b;*a=std::move(value);}",
-    cpp_name: "rusk_std_big_int_35",
-    effects: "checked_write_first",
+fn big_bitwise(a: BigInt, b: BigInt, op: Char) -> BigInt {
+    let width = max(a.words.len(), b.words.len()) + 1;
+    while a.words.len() < width {
+        a.words.push_back(0);
+    }
+    while b.words.len() < width {
+        b.words.push_back(0);
+    }
+    if a.negative {
+        big_twos(a.words);
+    }
+    if b.negative {
+        big_twos(b.words);
+    }
+    for i in 0 .. width {
+        let x = a.words[i];
+        let y = b.words[i];
+        a.words[i] = if op == '&' {
+            x & y
+        } else if op == '|' {
+            x | y
+        } else {
+            x ^ y
+        };
+    }
+    a.negative = (a.words[-1] >> 29) != 0;
+    if a.negative {
+        big_twos(a.words);
+    }
+    big_trim(a);
+    return a;
 }
-
-/// BigIntをその場で更新します。
-extern fn __idiv__(a: BigInt, b: BigInt) -> Unit {
-    depends: "__runtime_big_int__",
-    code: "void rusk_std_big_int_36(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){auto value=RuskBigInt::divmod(*a,*b,loc).first;*a=std::move(value);}",
-    cpp_name: "rusk_std_big_int_36",
-    effects: "checked_write_first",
+fn __bitand__(a: BigInt, b: BigInt) -> BigInt {
+    return big_bitwise(a, b, '&');
 }
-
-/// BigIntをその場で更新します。
-extern fn __imod__(a: BigInt, b: BigInt) -> Unit {
-    depends: "__runtime_big_int__",
-    code: "void rusk_std_big_int_37(Obj<RuskBigInt> a,Obj<RuskBigInt> b,[[maybe_unused]] Loc loc){auto value=RuskBigInt::divmod(*a,*b,loc).second;*a=std::move(value);}",
-    cpp_name: "rusk_std_big_int_37",
-    effects: "checked_write_first",
+fn __bitor__(a: BigInt, b: BigInt) -> BigInt {
+    return big_bitwise(a, b, '|');
+}
+fn __bitxor__(a: BigInt, b: BigInt) -> BigInt {
+    return big_bitwise(a, b, '^');
+}
+fn __bitnot__(a: BigInt) -> BigInt {
+    return -a - BigInt(1);
+}
+fn big_shift(a: BigInt, amount: Int, left: Bool) -> BigInt {
+    if a.words.is_empty() || amount == 0 {
+        return a;
+    }
+    let count = Int128(amount);
+    if count < 0i128 {
+        count = -count;
+        left = !left;
+    }
+    let whole = Int(count / 30i128);
+    let part = Int(count % 30i128);
+    if left {
+        let out = BigInt {
+            negative: a.negative,
+            words: [0; whole]
+        };
+        let carry = 0;
+        for word in a.words {
+            let shifted = (word << part) | carry;
+            out.words.push_back(shifted & 1073741823);
+            carry = shifted >> 30;
+        }
+        if carry != 0 {
+            out.words.push_back(carry);
+        }
+        return out;
+    }
+    if whole >= a.words.len() {
+        return if a.negative {
+            BigInt(-1)
+        } else {
+            BigInt()
+        };
+    }
+    let lost = (a.words[whole] & ((1 << part) - 1)) != 0;
+    for i in 0 .. whole {
+        if a.words[i] != 0 {
+            lost = true;
+        }
+    }
+    let result = BigInt();
+    for i in whole .. a.words.len() {
+        let shifted = a.words[i] >> part;
+        if part != 0 && i + 1 < a.words.len() {
+            shifted |= (a.words[i + 1] << (30 - part)) & 1073741823;
+        }
+        result.words.push_back(shifted);
+    }
+    big_trim(result);
+    if a.negative && lost {
+        big_scale_add(result, 1, 1);
+    }
+    result.negative = a.negative && !result.words.is_empty();
+    return result;
+}
+fn __shl__(a: BigInt, n: Int) -> BigInt {
+    return big_shift(a, n, true);
+}
+fn __shr__(a: BigInt, n: Int) -> BigInt {
+    return big_shift(a, n, false);
 }

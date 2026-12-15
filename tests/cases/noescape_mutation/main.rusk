@@ -1,0 +1,21 @@
+fn twice(value: Int) -> Int {
+    return value * 2;
+}
+fn bump(ref value: Int) {
+    value += 1;
+}
+fn append<T>(ref values: Vec<T>, value: T) {
+    values.push_back(value);
+}
+fn fresh(value: Int) -> Int {
+    return value + 1;
+}
+let x = 2;
+bump(x);
+wt x, twice(x), fresh(x);
+let values: Vec<Int> = [];
+append(values, x);
+x = 5;
+wt values;
+let f = (value: Int) => value + 2;
+wt f(x);

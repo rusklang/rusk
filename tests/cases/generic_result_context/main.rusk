@@ -1,0 +1,40 @@
+struct Cell<T> {
+    value: T;
+}
+fn cell<T>(x: T) -> Cell<T> {
+    return Cell::<T> {
+        value: x
+    };
+}
+fn get<T>(x: Cell<T>) -> T {
+    return x.value;
+}
+fn put<T>(ref x: Cell<T>, v: T) {
+    x.value = v;
+}
+fn empty<T>() -> Cell<T> {
+    return cell(T());
+}
+fn same<T>(x: T) -> T {
+    return x;
+}
+fn empty_from<A, T>(x: A) -> Cell<T> {
+    return empty();
+}
+fn rusk_empty<T>() -> Cell<T> {
+    return empty();
+}
+fn choose<A, T>(x: A, y: T) -> T {
+    return y;
+}
+let a: Cell<Int> = empty();
+let b: Cell<Str> = empty();
+put(a, 7);
+put(b, "ok");
+let values: Vec<Int> = same([]);
+values.push_back(get(a));
+let nested: Cell<Cell<Int>> = cell(empty());
+let method: Cell<Int> = 3.empty_from();
+let method_values: Vec<Int> = 3.choose([]);
+let rusk: Cell<Int> = rusk_empty();
+wt get(a), get(b), values, get(rusk), get(get(nested)), get(method), method_values.len();

@@ -1,0 +1,4 @@
+fn use<F>(operation:F)->Char{return operation();}
+let text="abc";let c=text[1];let f=()=>c;
+c='Q';text="new";wt use(f),text;
+let detached=f;let held=use(f);held='Z';wt use(f),use(detached),text;

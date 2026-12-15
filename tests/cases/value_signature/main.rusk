@@ -1,0 +1,8 @@
+/// Fixed capacity.
+struct Slots<T, N: Int, B: Bool> {
+    value: T;
+}
+fn offset<N: Int>(x: Int) -> Int {
+    return x + N;
+}
+wt offset::<-7>(10);

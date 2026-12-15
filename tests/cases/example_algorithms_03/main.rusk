@@ -1,0 +1,7 @@
+let a = [2, 4];
+for (i, value) in a.enumerate(start: 1) {
+    a[i - 1] = value + i;
+}
+for pair in zip(a.reversed(), 0 .. 2) {
+    wt pair;
+}

@@ -1,0 +1,9 @@
+fn accept(value: Unit) -> Int {
+    return 7;
+}
+let number: Int = 42;
+let flag: Bool = true;
+let letter: Char = 'A';
+let word: Str = "abc";
+let nothing: Unit = {};
+wt number, flag, letter, word, accept(nothing);

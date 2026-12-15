@@ -1,0 +1,8 @@
+let log:Vec<Int>=[];
+fn record(ref log:Vec<Int>,n:Int)->Int{log.push_back(n);return n;}
+wt record(log,1)<record(log,2)<=record(log,2)!=record(log,3)==record(log,3);
+wt log;log=[];
+wt record(log,5)<record(log,2)<record(log,9);wt log;
+let shared=2;
+fn change(ref x:Int)->Int{x=0;return 1;}
+wt 1<shared<change(shared),shared;

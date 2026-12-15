@@ -1,0 +1,31 @@
+let values = [1, 2, 3, 4, 5, 6];
+let it = values.filter(
+    (x: Int) => {
+        wt "filter", x;
+        x % 2 == 0
+    }
+).map(
+    (x: Int) => {
+        wt "map", x;
+        x * 10
+    }
+);
+wt "start";
+wt __iter_next__(it);
+wt "remaining";
+let rest = it.to_vec();
+wt rest;
+let aliases = values.filter((x: Int) => x % 2 == 1).to_vec();
+aliases[0] = 9;
+wt values;
+let empty: Vec<Int> = [];
+wt all(empty, (x: Int) => false), any(empty, (x: Int) => true);
+let next = values.map((x: Int) => x);
+let matched = next.any(
+    (x: Int) => {
+        wt "test", x;
+        x == 2
+    }
+);
+wt matched;
+wt next.to_vec();

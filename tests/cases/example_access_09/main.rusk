@@ -1,0 +1,12 @@
+fn view(value: Int) -> Int {
+    return value;
+}
+let original = 1;
+let items: Vec<Int> = [view(original), view(2)];
+items.push_back(view(3));
+original = 4;
+items[0] = view(original);
+wt items;
+let detached = items[0];
+detached += 1;
+wt detached;

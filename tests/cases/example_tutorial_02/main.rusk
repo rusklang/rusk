@@ -1,0 +1,7 @@
+let a = 10;
+let detached = a;
+a = 20;
+let shared = a;
+wt a, shared, detached;
+a = 30;
+wt a, shared, detached;

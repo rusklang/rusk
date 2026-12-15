@@ -9,15 +9,17 @@ fn __rerooting_dp__<E, V, Merge, Along, AtVertex>(
     at_vertex: AtVertex,
     restore: Bool
 ) -> (Vec<V>, Vec<(Int, Int, V, V)>) {
-    let n := tree.len();
-    let rooted := RootedTree(tree, 0);
-    let rows: Vec<Vec<(Int, Int, Int)>> := [[]; n];
-    for id in 0 .. tree.graph.edge_count() {
-        let (from, to, weight, _) := __graph_edge_at__(tree.graph, id);
+    let n = tree.len();
+    let rooted = RootedTree(tree, 0);
+    let rows: Vec<Vec<(Int, Int, Int)>> = [[]; n];
+    let graph = tree.graph;
+    let edges = graph.edges();
+    for id in 0 .. edges.len() {
+        let (from, to, weight, _) = edges[id];
         rows[from].push_back((to, weight, copy(id)));
         rows[to].push_back((from, weight, copy(id)));
     }
-    let down := [initial; n];
+    let down = [initial; n];
     for vertex in rooted.exit_order {
         let merged = identity;
         for (to, weight, id) in rows[vertex] {
@@ -28,26 +30,26 @@ fn __rerooting_dp__<E, V, Merge, Along, AtVertex>(
         down[vertex] = at_vertex(merged, vertex);
     }
 
-    let up := [identity; n];
-    let values := [initial; n];
-    let sides: Vec<(Int, Int, V, V)> := if restore {
+    let up = [identity; n];
+    let values = [initial; n];
+    let sides: Vec<(Int, Int, V, V)> = if restore {
         [(0, 0, initial, initial); n - 1]
     } else {
         []
     };
     for vertex in rooted.entry_order {
-        let row := rows[vertex];
-        let degree := row.len();
-        let contributions: Vec<E> := [];
+        let row = rows[vertex];
+        let degree = row.len();
+        let contributions: Vec<E> = [];
         for (to, weight, id) in row {
-            let state := if to == rooted.parents[vertex] {
+            let state = if to == rooted.parents[vertex] {
                 copy(up[vertex])
             } else {
                 along(down[to], weight, id)
             };
             contributions.push_back(state);
         }
-        let suffix := [identity; degree + 1];
+        let suffix = [identity; degree + 1];
         let index = degree;
         while index > 0 {
             index -= 1;
@@ -56,12 +58,12 @@ fn __rerooting_dp__<E, V, Merge, Along, AtVertex>(
         values[vertex] = at_vertex(suffix[0], vertex);
         let prefix = identity;
         for i in 0 .. degree {
-            let (to, weight, id) := row[i];
+            let (to, weight, id) = row[i];
             if to != rooted.parents[vertex] {
-                let side := at_vertex(merge(prefix, suffix[i + 1]), vertex);
+                let side = at_vertex(merge(prefix, suffix[i + 1]), vertex);
                 up[to] = along(side, weight, id);
                 if restore {
-                    let (from, _, _, _) := __graph_edge_at__(tree.graph, id);
+                    let (from, _, _, _) = edges[id];
                     sides[id] = if from == vertex {
                         (vertex, to, side, down[to])
                     } else {
@@ -86,7 +88,7 @@ fn rerooting_dp<E, V, Merge, Along, AtVertex>(
     along: Along,
     at_vertex: AtVertex
 ) -> Vec<V> {
-    let (values, _) := __rerooting_dp__(tree, identity, initial, merge, along, at_vertex, false);
+    let (values, _) = __rerooting_dp__(tree, identity, initial, merge, along, at_vertex, false);
     return values;
 }
 

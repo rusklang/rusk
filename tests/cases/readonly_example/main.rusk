@@ -1,0 +1,35 @@
+fn view<T>(value: T) -> T {
+    return value;
+}
+let original = 1;
+let borrowed = view(original);
+let detached = borrowed;
+detached += 3;
+original = 9;
+let values: Vec<Int> = [borrowed, view(2)];
+values.push_back(view(3));
+values[1] = view(5);
+wt borrowed, detached, values;
+let saved = values.pop_back();
+values.clear();
+wt saved, values.len();
+struct Row {
+    left: Int;
+    right: Int;
+}
+fn update(ref row: Row) {
+    row.right += 1;
+}
+let row = Row {
+    left: borrowed,
+    right: 6
+};
+update(row);
+{
+    let counter = 0;
+    fn next(ref count: Int, x: Int) -> Int {
+        count += 1;
+        return borrowed + x;
+    }
+    wt row.left, row.right, next(counter, 1), counter;
+}

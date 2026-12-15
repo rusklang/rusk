@@ -1,0 +1,35 @@
+fn first(s:Str)->Char { return s[0]; }
+in mode: Int;
+if mode == 0 {
+    let s:="abc"; let c:=s[0]; let d:=c; c:='x'; s.push_back('!');
+}
+if mode == 1 {
+    let s:="abc"; let c:=first(s); s+="!";
+}
+if mode == 2 {
+    let s:="abc"; let chars:=[s[0]]; s="x";
+}
+if mode == 3 {
+    let s:="abc"; let c:=s[0]; s.push_back('x');
+}
+if mode == 4 {
+    let s:="abc"; let c:=s[0]; s="longer";
+}
+if mode == 5 {
+    let a:=[1]; for x in a { a.push_back(2); }
+}
+if mode == 6 {
+    let a:=[1,2]; for x in a { a.sort(); }
+}
+if mode == 7 {
+    let a:=[1,2]; let alias:=a; for x in a { alias.reverse(); }
+}
+if mode == 8 {
+    let a:=[1,2]; let alias:=a; for x in a { alias += [3]; }
+}
+if mode == 9 {
+    let a:=[1,2]; let alias:=a; for x in a { alias=[4]; }
+}
+if mode == 10 {
+    let a:=[1,2]; let alias:=a; for x in a { alias=alias; }
+}

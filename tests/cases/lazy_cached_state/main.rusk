@@ -1,0 +1,40 @@
+let values = [1, 2, 3, 4];
+let selected = values.filter(
+    (x: Int) => {
+        wt "test", x;
+        x % 2 == 0
+    }
+);
+wt "start";
+wt __iter_has_next__(selected);
+wt __iter_has_next__(selected);
+let alias = selected;
+let copied = selected;
+wt __iter_next__(alias), __iter_next__(copied);
+let first = selected.to_vec();
+wt first;
+let second = copied.to_vec();
+wt second;
+fn twice(x: Int) -> Int {
+    return x * 2;
+}
+let mapped = values.map(twice);
+let snapshot = mapped;
+wt __iter_next__(mapped), __iter_next__(snapshot), __iter_next__(snapshot);
+let outer = mapped;
+mapped = snapshot;
+wt outer.to_vec(), snapshot.to_vec();
+let text = "ab";
+let held: Char;
+{
+    let chars = [text[0], text[1]];
+    let source = chars.filter((ch: Char) => true);
+    __iter_has_next__(source);
+    let detached = source;
+    held = __iter_next__(detached);
+}
+text.push_back('!');
+wt held, text;
+
+let units: Vec<Unit> = [{}];
+wt units.map((value: Unit) => true).to_vec();

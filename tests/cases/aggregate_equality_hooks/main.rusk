@@ -1,0 +1,88 @@
+struct Leaf {
+    n: Int;
+}
+fn __eq__(a: Leaf, b: Leaf) -> Bool {
+    wt a.n, b.n;
+    return a.n % 10 == b.n % 10;
+}
+struct Pair {
+    first: Leaf;
+    second: Leaf;
+}
+wt Pair {
+    first: Leaf {
+        n: 1
+    },
+    second: Leaf {
+        n: 2
+    }
+} == Pair {
+    first: Leaf {
+        n: 11
+    },
+    second: Leaf {
+        n: 12
+    }
+};
+wt Some(
+    Leaf {
+        n: 1
+    }
+) == Some(
+    Leaf {
+        n: 11
+    }
+);
+wt Pair {
+    first: Leaf {
+        n: 1
+    },
+    second: Leaf {
+        n: 2
+    }
+} != Pair {
+    first: Leaf {
+        n: 3
+    },
+    second: Leaf {
+        n: 12
+    }
+};
+enum Entry {
+    Item(Leaf),
+    Empty
+}
+wt Entry::Item(
+    Leaf {
+        n: 4
+    }
+) == Entry::Item(
+    Leaf {
+        n: 14
+    }
+);
+wt Entry::Empty == Entry::Empty, Entry::Empty == Entry::Item(
+    Leaf {
+        n: 4
+    }
+);
+wt Some(
+    Leaf {
+        n: 1
+    }
+) == None::<Leaf>(), None::<Leaf>() == None::<Leaf>();
+enum ValueTree {
+    Node(Leaf, Vec<ValueTree>),
+    Empty
+}
+wt ValueTree::Node(
+    Leaf {
+        n: 5
+    },
+    [ValueTree::Empty]
+) == ValueTree::Node(
+    Leaf {
+        n: 15
+    },
+    [ValueTree::Empty]
+);

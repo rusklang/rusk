@@ -1,0 +1,25 @@
+in kind: Int;
+if kind == 0 {
+    zero_one_bfs(Graph(4, [(2, 3, 2)]), 0);
+}
+if kind == 1 {
+    tree_diameter(Tree(Graph(2, [(0, 1, -1)])));
+}
+if kind == 2 {
+    PrefixSum2D([[1], [2, 3]]);
+}
+if kind == 3 {
+    let table = Imos2D(1, 1);
+    table.add(0, 0, 2, 1, 1);
+}
+if kind == 4 {
+    let counter = Counter::<Int>();
+    counter.dec(0);
+}
+if kind == 5 {
+    let mex = MexUpdate(1);
+    mex.set(-1, 0);
+}
+if kind == 6 {
+    Lca(Tree(Graph(1)), 0).ancestor(0, -1);
+}

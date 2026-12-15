@@ -31,15 +31,15 @@ fn LazySegTree<S, F, Op, Map, Compose>(
     mapping: Map,
     composition: Compose
 ) -> LazySegTree<S, F, Op, Map, Compose> {
-    let size := 1;
+    let size = 1;
     while size < values.len() {
         size *= 2;
     }
-    let tree := [identity; 2 * size];
+    let tree = [identity; 2 * size];
     for i in 0 .. values.len() {
         tree[size + i] = values[i];
     }
-    let node := size - 1;
+    let node = size - 1;
     while node > 0 {
         tree[node] = operation(tree[2 * node], tree[2 * node + 1]);
         node -= 1;
@@ -59,7 +59,7 @@ fn LazySegTree<S, F, Op, Map, Compose>(
 }
 
 fn __lazy_segtree_apply_node__<S, F, Op, Map, Compose>(
-    seg: LazySegTree<S, F, Op, Map, Compose>,
+    ref seg: LazySegTree<S, F, Op, Map, Compose>,
     node: Int,
     action: F,
     segment_length: Int
@@ -76,12 +76,12 @@ fn __lazy_segtree_apply_node__<S, F, Op, Map, Compose>(
 }
 
 fn __lazy_segtree_push__<S, F, Op, Map, Compose>(
-    seg: LazySegTree<S, F, Op, Map, Compose>,
+    ref seg: LazySegTree<S, F, Op, Map, Compose>,
     node: Int,
     segment_length: Int
 ) {
     if node < seg.size && seg.has_lazy[node] {
-        let child_length := segment_length / 2;
+        let child_length = segment_length / 2;
         __lazy_segtree_apply_node__(seg, 2 * node, seg.lazy[node], child_length);
         __lazy_segtree_apply_node__(seg, 2 * node + 1, seg.lazy[node], child_length);
         seg.lazy[node] = seg.identity_action;
@@ -90,7 +90,7 @@ fn __lazy_segtree_push__<S, F, Op, Map, Compose>(
 }
 
 fn __lazy_segtree_apply_range__<S, F, Op, Map, Compose>(
-    seg: LazySegTree<S, F, Op, Map, Compose>,
+    ref seg: LazySegTree<S, F, Op, Map, Compose>,
     node: Int,
     node_left: Int,
     node_right: Int,
@@ -106,7 +106,7 @@ fn __lazy_segtree_apply_range__<S, F, Op, Map, Compose>(
         return;
     }
     __lazy_segtree_push__(seg, node, node_right - node_left);
-    let middle := (node_left + node_right) / 2;
+    let middle = (node_left + node_right) / 2;
     __lazy_segtree_apply_range__(seg, 2 * node, node_left, middle, left, right, action);
     __lazy_segtree_apply_range__(seg, 2 * node + 1, middle, node_right, left, right, action);
     seg.values[node] = seg.operation(seg.values[2 * node], seg.values[2 * node + 1]);
@@ -114,7 +114,7 @@ fn __lazy_segtree_apply_range__<S, F, Op, Map, Compose>(
 
 /// 半開区間[left,right)へactionを適用します。
 fn apply_range<S, F, Op, Map, Compose>(
-    seg: LazySegTree<S, F, Op, Map, Compose>,
+    ref seg: LazySegTree<S, F, Op, Map, Compose>,
     left: Int,
     right: Int,
     action: F
@@ -126,7 +126,7 @@ fn apply_range<S, F, Op, Map, Compose>(
 }
 
 fn __lazy_segtree_prod__<S, F, Op, Map, Compose>(
-    seg: LazySegTree<S, F, Op, Map, Compose>,
+    ref seg: LazySegTree<S, F, Op, Map, Compose>,
     node: Int,
     node_left: Int,
     node_right: Int,
@@ -140,14 +140,14 @@ fn __lazy_segtree_prod__<S, F, Op, Map, Compose>(
         return copy(seg.values[node]);
     }
     __lazy_segtree_push__(seg, node, node_right - node_left);
-    let middle := (node_left + node_right) / 2;
-    let a := __lazy_segtree_prod__(seg, 2 * node, node_left, middle, left, right);
-    let b := __lazy_segtree_prod__(seg, 2 * node + 1, middle, node_right, left, right);
+    let middle = (node_left + node_right) / 2;
+    let a = __lazy_segtree_prod__(seg, 2 * node, node_left, middle, left, right);
+    let b = __lazy_segtree_prod__(seg, 2 * node + 1, middle, node_right, left, right);
     return seg.operation(a, b);
 }
 
 /// 半開区間[left,right)の集計を独立した値として返します。
-fn prod<S, F, Op, Map, Compose>(seg: LazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int) -> S {
+fn prod<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int) -> S {
     assert(0 <= left && left <= right && right <= seg.length);
     if left == right {
         return copy(seg.identity);
@@ -156,7 +156,7 @@ fn prod<S, F, Op, Map, Compose>(seg: LazySegTree<S, F, Op, Map, Compose>, left: 
 }
 
 fn __lazy_segtree_set__<S, F, Op, Map, Compose>(
-    seg: LazySegTree<S, F, Op, Map, Compose>,
+    ref seg: LazySegTree<S, F, Op, Map, Compose>,
     node: Int,
     node_left: Int,
     node_right: Int,
@@ -168,7 +168,7 @@ fn __lazy_segtree_set__<S, F, Op, Map, Compose>(
         return;
     }
     __lazy_segtree_push__(seg, node, node_right - node_left);
-    let middle := (node_left + node_right) / 2;
+    let middle = (node_left + node_right) / 2;
     if position < middle {
         __lazy_segtree_set__(seg, 2 * node, node_left, middle, position, value);
     } else {
@@ -178,13 +178,17 @@ fn __lazy_segtree_set__<S, F, Op, Map, Compose>(
 }
 
 /// 指定位置の値をコピーして置き換えます。
-fn set<S, F, Op, Map, Compose>(seg: LazySegTree<S, F, Op, Map, Compose>, position: Int, value: S) {
+fn set<S, F, Op, Map, Compose>(
+    ref seg: LazySegTree<S, F, Op, Map, Compose>,
+    position: Int,
+    value: S
+) {
     assert(0 <= position && position < seg.length);
     __lazy_segtree_set__(seg, 1, 0, seg.size, position, value);
 }
 
 /// 指定位置の値のコピーを返します。
-fn get<S, F, Op, Map, Compose>(seg: LazySegTree<S, F, Op, Map, Compose>, position: Int) -> S {
+fn get<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, position: Int) -> S {
     assert(0 <= position && position < seg.length);
     return prod(seg, position, position + 1);
 }

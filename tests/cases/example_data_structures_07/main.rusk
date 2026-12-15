@@ -1,0 +1,7 @@
+let uf = RollbackUnionFind(4);
+uf.unite(0, 1);
+let before = uf.snapshot();
+uf.unite(1, 2);
+wt uf.size(0); // 3
+uf.rollback(before);
+wt uf.same(0, 2); // No

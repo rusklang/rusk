@@ -1,6 +1,6 @@
 //! 長方形の区間和と一括加算です。
 
-fn __accumulate_grid__<T>(grid: Vec<Vec<T>>, zero: T) {
+fn __accumulate_grid__<T>(ref grid: Vec<Vec<T>>, zero: T) {
     for row in 0 .. grid.len() {
         let sum = zero;
         for column in 0 .. grid[row].len() {
@@ -27,13 +27,13 @@ struct PrefixSum2D<T> {
 
 /// 長方形の配列をコピーしてO(HW+H+W+1)時間・領域で表を作ります。zeroは加法の単位元です。
 fn PrefixSum2D<T>(values: Vec<Vec<T>>, zero: T) -> PrefixSum2D<T> {
-    let h := values.len();
-    let w := if h == 0 {
+    let h = values.len();
+    let w = if h == 0 {
         0
     } else {
         values[0].len()
     };
-    let sums := [[zero; w + 1]; h + 1];
+    let sums = [[zero; w + 1]; h + 1];
     for row in 0 .. h {
         assert(values[row].len() == w);
         for column in 0 .. w {
@@ -53,12 +53,13 @@ fn PrefixSum2D(values: Vec<Vec<Int>>) -> PrefixSum2D<Int> {
 
 /// [top,bottom)×[left,right)の和をO(1)で返します。空の長方形は単位元です。
 fn prod<T>(table: PrefixSum2D<T>, top: Int, left: Int, bottom: Int, right: Int) -> T {
-    let sums := table.sums;
-    __check_rectangle__(sums.len() - 1, sums[0].len() - 1, top, left, bottom, right);
+    __check_rectangle__(table.sums.len() - 1, table.sums[0].len() - 1, top, left, bottom, right);
     if top == bottom || left == right {
-        return copy(sums[0][0]);
+        return copy(table.sums[0][0]);
     }
-    return (sums[bottom][right] - sums[bottom][left]) - (sums[top][right] - sums[top][left]);
+    return (table.sums[bottom][right] - table.sums[bottom][left]) - (
+        table.sums[top][right] - table.sums[top][left]
+    );
 }
 
 /// 長方形への加算を蓄積する2次元いもす法の表です。
@@ -87,22 +88,21 @@ fn Imos2D(height: Int, width: Int) -> Imos2D<Int> {
 }
 
 /// [top,bottom)×[left,right)にvalueをO(1)で加えます。空の長方形には何もしません。
-fn add<T>(table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, value: T) {
-    let grid := table.deltas;
-    let height := grid.len();
-    let width := table.width;
+fn add<T>(ref table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, value: T) {
+    let height = table.deltas.len();
+    let width = table.width;
     __check_rectangle__(height, width, top, left, bottom, right);
     if top == bottom || left == right {
         return;
     }
-    grid[top][left] += value;
+    table.deltas[top][left] = table.deltas[top][left] + value;
     if right < width {
-        grid[top][right] -= value;
+        table.deltas[top][right] = table.deltas[top][right] - value;
     }
     if bottom < height {
-        grid[bottom][left] -= value;
+        table.deltas[bottom][left] = table.deltas[bottom][left] - value;
         if right < width {
-            grid[bottom][right] += value;
+            table.deltas[bottom][right] = table.deltas[bottom][right] + value;
         }
     }
 }

@@ -1,0 +1,20 @@
+fn package(value: Int) -> (Int, Str) {
+    return (value, "abc");
+}
+fn extract(value: (Int, Str)) -> Str {
+    return value[1];
+}
+fn length_of(value: Str) -> Int {
+    return value.len();
+}
+fn chain<S>(value: S) -> Int {
+    return length_of(extract(package(value)));
+}
+fn choose_element(x: Int) -> Str {
+    return "unused";
+}
+fn typed_empty<S, T>(source: S, values: Vec<T>) -> Int {
+    let requirement: T = choose_element(source);
+    return values.len();
+}
+wt chain(4), typed_empty::<Int, Str>(1, []);

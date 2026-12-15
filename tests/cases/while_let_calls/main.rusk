@@ -1,0 +1,10 @@
+let steps=0;let probes=0;
+fn next(ref steps:Int,ref probes:Int)->Option<Int>{probes+=1;return if steps<4{Some((steps+=1))}else{None};}
+let sum=0;
+outer:while let Some(n)=next(steps,probes){if n==2{continue outer;}sum+=n;}else{wt "natural";}
+wt sum,steps,probes;
+steps=0;probes=0;
+outer:while let Some(n)=next(steps,probes){loop{if n==2{break outer;}break;}}else{wt "wrong";}
+wt steps,probes;
+let current=Some([1]);let held:Vec<Int>=[];
+while let Some(row)=current{held=row;current=None;}else{wt held;}

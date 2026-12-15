@@ -4,7 +4,7 @@
 // 最小枚数DP
 in n, m: Int;
 in coins(m): Vec<Int>;
-let counts := [n + 1; n + 1];
+let counts = [n + 1; n + 1];
 counts[0] = 0;
 for amount in 1 .. (n + 1) {
     for coin in coins {

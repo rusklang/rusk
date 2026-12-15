@@ -1,0 +1,19 @@
+extern type Count { cpp_name: "std::int64_t", }
+extern fn Count(x: Int) -> Count {
+    cpp_name: "make_count", code: "Obj<std::int64_t> make_count(Obj<std::int64_t> x,Loc){return make_obj<std::int64_t>(*x);}",
+}
+extern fn __add__(a: Count, b: Count) -> Count {
+    cpp_name: "add_count", code: "Obj<std::int64_t> add_count(Obj<std::int64_t> a,Obj<std::int64_t> b,Loc){return make_obj<std::int64_t>(*a+*b);}",
+}
+extern fn set_value(a: Count, x: Int) {
+    cpp_name: "set_count", code: "void set_count(Obj<std::int64_t> a,Obj<std::int64_t> x,Loc){*a=*x;}",
+}
+extern fn value(a: Count) -> Int {
+    cpp_name: "read_count", code: "Obj<std::int64_t> read_count(Obj<std::int64_t> a,Loc){return make_obj<std::int64_t>(*a);}",
+}
+let start := Count(10);
+let empty: Vec<Count> := [];
+let alias := sum(empty, start);
+set_value(alias, 9);
+let nonempty := sum([Count(1), Count(2)], start);
+wt value(start), value(nonempty), sum([]), sum([1i128, 2i128]), sum(["a", "b"]);

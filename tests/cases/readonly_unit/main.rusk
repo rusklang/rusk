@@ -1,0 +1,19 @@
+struct Holder<T> {
+    value: T;
+}
+fn hold<T>(x: T) -> Holder<T> {
+    return Holder::<T> {
+        value: x
+    };
+}
+let a: Holder<Int> = hold::<Int>(1);
+let b: Int = 2;
+wt a.value, b;
+fn view<T>(x: T) -> T {
+    return x;
+}
+fn unit() -> Unit {}
+let units: Vec<Unit> = [unit(), view(unit())];
+units.pop_back();
+units.clear();
+wt units.len();

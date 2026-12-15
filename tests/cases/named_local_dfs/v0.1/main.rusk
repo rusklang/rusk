@@ -1,0 +1,30 @@
+
+{
+    let graph:Vec<Vec<Int>>:=[[1,2],[2],[]];
+    let visited:=[false;3];
+    let count:=0;
+    fn dfs(v:Int) {
+        if visited[v] {return;}
+        visited[v]=true;count+=1;
+        for u in graph[v] {dfs(u);}
+    }
+    dfs(0);wt count;
+}
+let operation:={
+    let count:=0;
+    fn even(n:Int)->Int {count+=1;if n==0{return count;}return odd(n-1);}
+    fn odd(n:Int)->Int {count+=1;if n==0{return count;}return even(n-1);}
+    even
+};
+wt operation(3);
+let detached=operation;
+wt detached(0),operation(0);
+{
+    let n:=5;
+    fn visit(depth:Int)->Int {
+        if depth==0 {return n;}
+        n:=100;
+        return visit(depth-1);
+    }
+    wt visit(2),n;
+}

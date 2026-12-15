@@ -1,0 +1,32 @@
+struct Cell {
+    value: Int;
+}
+enum Choice {
+    Empty,
+    Value(Cell)
+}
+let original = Cell {
+    value: 1
+};
+let choice = Choice::Value(original);
+original.value = 2;
+match choice {
+    Empty => {
+        wt 0;
+    },
+    Value(
+        Cell {
+            value
+        }
+    ) => {
+        wt value;
+    }
+}
+fn view<T>(x: T) -> T {
+    return x;
+}
+if let Cell {
+    value
+} = view(original) {
+    wt value;
+}

@@ -1,0 +1,35 @@
+struct Item {
+    number: Int;
+}
+fn Item() -> Item {
+    return Item {
+        number: 0
+    };
+}
+fn __add__(a: Item, b: Item) -> Item {
+    b.number = 2;
+    return b;
+}
+
+let element = 2;
+let values: Vec<Int> = [element, 3];
+let total: Int = values.sum();
+let empty: Vec<Int> = [];
+let zero: Int = empty.sum();
+let seed = 8;
+let alias = empty.sum(seed);
+alias = 9;
+wt total, zero, values.filter((x: Int) => x > 2).sum(), seed;
+total = 12;
+zero = 1;
+wt element, values[0], values.sum(), empty.sum();
+
+fn sum_mutable_elements() {
+    let items = [
+        Item {
+            number: 1
+        }
+    ];
+    wt items.sum().number, items[0].number;
+}
+sum_mutable_elements();

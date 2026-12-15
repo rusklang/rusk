@@ -1,0 +1,17 @@
+struct Token {
+    n: Int;
+}
+fn token() -> Token {
+    return Token {
+        n: 7
+    };
+}
+fn number(x: Token) -> Int {
+    return x.n;
+}
+let values = [token()];
+let mapped = values.map((x: Token) => x);
+wt number(mapped.to_vec()[0]);
+
+let units: Vec<Unit> = [{}, {}];
+wt units.filter((value: Unit) => true).to_vec().len();

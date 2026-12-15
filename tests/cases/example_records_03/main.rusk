@@ -1,0 +1,12 @@
+fn pair() -> (Int, Str) {
+    return (1, "hello");
+}
+let p = pair();
+let (number, word) = p;
+number = 2;
+p[0] = number;
+wt p[0], p[1]; // 2 hello
+
+let (independent, text) = p;
+independent = 9;
+wt p[0], independent; // 2 9

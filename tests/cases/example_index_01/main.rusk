@@ -1,0 +1,7 @@
+in n: Int;
+in a(n): Vec<Int>;
+let best = 0;
+for x in a {
+    best >?= x;
+}
+wt a.sum(), best;

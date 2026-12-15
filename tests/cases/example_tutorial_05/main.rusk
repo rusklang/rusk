@@ -1,0 +1,7 @@
+let a = [4, 7, 9];
+if let Some(index) = a.find(7) {
+    wt index;
+} else {
+    wt "missing";
+}
+wt a.find(100) ?? -1;

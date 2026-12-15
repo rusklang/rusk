@@ -1,0 +1,8 @@
+fn add(ref n: Int, x: Int) -> Int {
+    n += x;
+    return n;
+}
+let n = 1;
+wt add(n, 2), add(n, 3), n;
+let successor = () => n + 1;
+wt successor(), successor(), n;

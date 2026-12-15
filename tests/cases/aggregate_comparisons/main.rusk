@@ -1,0 +1,16 @@
+let it = (0 .. 5).map((x: Int) => 5 - x);
+wt __iter_next__(it);
+wt argmin(it)?!, argmin(it).is_none();
+let comp = (a: Int, b: Int) => {
+    wt "compare", a, b;
+    a > b
+};
+wt min_by_comp([1, 4, 4, 0], comp)?!;
+wt max_by_comp([1, 4, 4, 0], comp)?!;
+wt argmin_by_comp([1, 4, 4, 0], comp)?!;
+let empty: Vec<Int> = [];
+wt max_by_comp(empty, comp).is_none();
+let default_seed = 2;
+let total = sum(0 .. 0, default_seed);
+total = 4;
+wt default_seed, total;

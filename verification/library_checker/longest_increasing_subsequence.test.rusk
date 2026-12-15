@@ -2,6 +2,6 @@
 
 in n: Int;
 in values(n): Vec<Int>;
-let indices := longest_increasing_subsequence_restore(values);
+let indices = longest_increasing_subsequence_restore(values);
 wt indices.len();
 wt indices;

@@ -1,0 +1,8 @@
+struct Holder<T>{value:T;}
+fn hold<T>(x:T)->Holder<readonly T>{return Holder::<readonly T>{value:x};}
+let a:Holder<readonly Int>:=hold::<readonly Int>(1);
+let b:readonly readonly Int:=2;wt a.value,b;
+fn view<T>(x:T)->readonly T{return x;}
+fn unit(){}
+let units:Vec<readonly Unit>:=[unit(),view(unit())];
+units.pop_back();units.clear();wt units.len();

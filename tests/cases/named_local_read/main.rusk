@@ -1,0 +1,15 @@
+{
+    let n = 10;
+    fn read() -> Int {
+        return n;
+    }
+    n = 20;
+    wt read();
+    n = 30;
+    wt read(), n;
+    fn next(ref value: Int) -> Int {
+        value += 1;
+        return value;
+    }
+    wt next(n), n, read();
+}

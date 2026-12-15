@@ -3,7 +3,7 @@
 // https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_10_B
 // 区間DP
 in n: Int;
-let dimensions: Vec<Int> := [];
+let dimensions: Vec<Int> = [];
 for i in 0 .. n {
     in r, c: Int;
     if i == 0 {
@@ -11,10 +11,10 @@ for i in 0 .. n {
     }
     dimensions.push_back(c);
 }
-let costs := [[0; n + 1]; n + 1];
+let costs = [[0; n + 1]; n + 1];
 for length in 2 .. (n + 1) {
     for left in 0 .. (n - length + 1) {
-        let right := left + length;
+        let right = left + length;
         costs[left][right] = 1000000000;
         for middle in (left + 1) .. right {
             costs[left][right] = min(

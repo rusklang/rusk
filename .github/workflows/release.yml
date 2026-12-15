@@ -2,68 +2,61 @@ name: Release
 on:
   push:
     branches: ['release/**']
-    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v*-gamma.*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
-      - name: Read package version
+        with:
+          components: rust-docs
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check version and build standalone compiler
+        env:
+          CLANG: clang-15
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "rusk") | .version')
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             test "$GITHUB_REF_NAME" = "v$version"
           fi
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-      - run: cargo build --release --locked --bin rusk
-      - name: Package and test the distributed executable
-        run: |
-          archive="rusk-$VERSION-x86_64-unknown-linux-gnu.tar.gz"
-          python3 tools/release_licenses.py "$RUNNER_TEMP/THIRD-PARTY-LICENSES"
-          tar -czf "$RUNNER_TEMP/$archive" -C target/release rusk \
-            -C "$GITHUB_WORKSPACE" LICENSE LICENSE-MIT-0 \
-            -C "$RUNNER_TEMP" THIRD-PARTY-LICENSES
-          cd "$RUNNER_TEMP"
-          sha256sum "$archive" > "$archive.sha256"
-          sha256sum --check "$archive.sha256"
-          mkdir smoke
-          cd smoke
-          tar -xzf "../$archive"
-          cmp LICENSE "$GITHUB_WORKSPACE/LICENSE"
-          cmp LICENSE-MIT-0 "$GITHUB_WORKSPACE/LICENSE-MIT-0"
-          diff -r THIRD-PARTY-LICENSES "$RUNNER_TEMP/THIRD-PARTY-LICENSES"
-          test "$(./rusk --version)" = "rusk $VERSION"
-          cp "$GITHUB_WORKSPACE/examples/aplusb.rusk" main.rusk
-          ./rusk compile main.rusk -o main.cpp
-          grep -Fx "// Rusk-provided code: MIT-0" main.cpp
-          grep -Fx "// Revision: $(git -C "$GITHUB_WORKSPACE" rev-parse HEAD); modified: false; optimize: true" main.cpp
-          g++ -std=c++20 -O2 main.cpp -o main
-          test "$(echo '10 32' | ./main)" = 42
-          echo "ARCHIVE=$RUNNER_TEMP/$archive" >> "$GITHUB_ENV"
+          if ! command -v "$CLANG"; then
+            sudo apt-get update
+            sudo apt-get install -y clang-15
+          fi
+          python3 tools/candidate.py
+          cd target/candidates
+          sha256sum --check "rusk-$version-x86_64-unknown-linux-gnu.tar.gz.sha256"
       - uses: actions/upload-artifact@v4
-        if: github.ref_type == 'branch'
         with:
           name: rusk-linux-x86-64
-          path: |
-            ${{ env.ARCHIVE }}
-            ${{ env.ARCHIVE }}.sha256
+          path: target/candidates/*
           if-no-files-found: error
-      - name: Publish release
-        if: github.ref_type == 'tag'
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rusk-linux-x86-64
+      - name: Publish verified archive
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "$VERSION" == *-* ]]; then
-            flags=(--prerelease)
-          else
-            flags=(--latest)
-          fi
-          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" "$ARCHIVE.sha256" \
-            --verify-tag "${flags[@]}" --title "Rusk $VERSION" --notes-from-tag
+          archive="rusk-${GITHUB_REF_NAME#v}-x86_64-unknown-linux-gnu.tar.gz"
+          sha256sum --check "$archive.sha256"
+          gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Rusk ${GITHUB_REF_NAME#v}" --notes-from-tag

@@ -1,0 +1,19 @@
+start
+filter 1
+filter 2
+map 2
+20
+remaining
+filter 3
+filter 4
+map 4
+filter 5
+filter 6
+map 6
+40 60
+1 2 3 4 5 6
+Yes No
+test 1
+test 2
+Yes
+1 2 3 4 5 6

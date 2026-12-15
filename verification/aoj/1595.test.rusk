@@ -2,7 +2,7 @@
 
 in n: Int;
 in tree(n): Tree;
-let farthest := rerooting_dp(
+let farthest = rerooting_dp(
     tree,
     0,
     0,

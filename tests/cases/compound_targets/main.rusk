@@ -1,0 +1,14 @@
+fn index(ref log: Int) -> Int { log = 10 * log + 1; return 0; }
+let order = 0;
+let items = [2];
+let held = items[0];
+let result = (items[index(order)] <<= { order = 10 * order + 2; items[0] = 7; 2 });
+result ^= 1;
+wt order, items, held, result;
+struct Mask { bits: Int; }
+fn __bitor__(a: Mask, b: Int) -> Mask { return Mask { bits: a.bits | b }; }
+fn __ibitor__(ref a: Mask, b: Int) { a.bits = 100 + b; }
+let custom = Mask { bits: 2 };
+wt (custom | 1).bits;
+custom |= 1;
+wt custom.bits;

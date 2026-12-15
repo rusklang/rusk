@@ -13,7 +13,7 @@ fn palindrome(s: Str, left: Int, right: Int) -> Bool {
     return true;
 }
 in s: Str;
-let answer := 1;
+let answer = 1;
 for left in 0 .. s.len() {
     for right in left .. s.len() {
         if palindrome(s, left, right) {

@@ -1,0 +1,11 @@
+let a:Vec<Int> = [1];
+let held=a[0];
+let i=0;
+while i<200 { push_back(a, i+10); i+=1; }
+held=5; wt a[0],len(a);
+let escaped: Int;
+{ let temporary:Vec<Int> = [9]; escaped=temporary[0]; }
+escaped+=1; wt escaped;
+a=[]; held=6; wt len(a),held;
+if a { wt "wrong"; } else { wt "empty"; }
+if [1] { wt "nonempty"; }

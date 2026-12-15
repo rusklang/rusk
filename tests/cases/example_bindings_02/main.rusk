@@ -1,0 +1,8 @@
+let (left, right) = (1, 2);
+fn increment(ref value: Int) -> Int {
+    value += 1;
+    return value;
+}
+let next = (value: Int) => value + 1;
+
+wt increment(left), left, right, next(3);

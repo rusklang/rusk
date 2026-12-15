@@ -1,0 +1,13 @@
+in q: Int;
+rep q {
+    in n, left, right: Int, a(n): Vec<Int>;
+    let order = argsort(a);
+    wt order;
+    wt inverse_permutation(order);
+    let forward = a;
+    let backward = a;
+    wt forward.next_permutation(), forward;
+    wt backward.prev_permutation(), backward;
+    a.reverse_range(left, right);
+    wt a;
+}

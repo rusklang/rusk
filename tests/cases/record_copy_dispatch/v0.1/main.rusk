@@ -1,0 +1,22 @@
+
+extern symbol observed_copies { code: "int copied_fields=0;", }
+extern type Score { cpp_name: "std::int64_t", }
+extern fn score()->Score {
+    cpp_name: "make_score",
+    code: "Obj<std::int64_t> make_score(Loc) { return make_obj<std::int64_t>(7); }",
+}
+extern fn __copy__(value:Score)->Score {
+    cpp_name: "copy_score",
+    code: "Obj<std::int64_t> copy_score(Obj<std::int64_t> value, Loc) { ++copied_fields; return make_obj<std::int64_t>(*value); }",
+}
+extern fn copy_count()->Int {
+    cpp_name: "count_score_copies",
+    code: "Obj<std::int64_t> count_score_copies(Loc) { return make_obj<std::int64_t>(copied_fields); }",
+}
+struct Holder { value:Score; }
+let original:=Holder { value:score() };
+let detached = original;
+detached=original;
+let repeated:=[original;2];
+let array:=[original]; let copied = array;
+wt copy_count();

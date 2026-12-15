@@ -1,0 +1,16 @@
+in a, b: Int;
+if a < b {
+    wt a + 4;
+}
+let values = [a + b];
+let alias = values[0];
+alias += 10;
+values[0] = alias;
+let text = "ab";
+{
+    let c = text[0];
+    c = 'z';
+    text[0] = c;
+}
+text.push_back('!');
+wt values, text;

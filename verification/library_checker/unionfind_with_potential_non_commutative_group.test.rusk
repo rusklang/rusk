@@ -13,19 +13,19 @@ fn multiply(a: Matrix, b: Matrix) -> Matrix {
 }
 
 fn inverse(a: Matrix) -> Matrix {
-    let scale := (a[0] * a[3] - a[1] * a[2]).inv();
+    let scale = (a[0] * a[3] - a[1] * a[2]).inv();
     return (a[3] * scale, -a[1] * scale, -a[2] * scale, a[0] * scale);
 }
 
 in n, q: Int;
-let one := ModInt998244353(1);
-let zero := ModInt998244353();
-let uf := PotentializedUnionFind(n, (one, zero, zero, one), multiply, inverse);
+let one = ModInt998244353(1);
+let zero = ModInt998244353();
+let uf = PotentializedUnionFind(n, (one, zero, zero, one), multiply, inverse);
 for query in 0 .. q {
     in kind, u, v: Int;
     if kind == 0 {
         in a, b, c, d: Int;
-        let delta := (
+        let delta = (
             ModInt998244353(a),
             ModInt998244353(b),
             ModInt998244353(c),

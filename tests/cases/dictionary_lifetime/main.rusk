@@ -1,0 +1,8 @@
+let d=Dict::<Str,Vec<Int>>();let row=[1];d.set("a",row);
+let held=d.get("a")?!;row[0]=2;wt held;
+d["a"]=[3];wt held,d["a"];
+let current=d["a"];d["a"]=[4];wt current;
+let detached=d;d.erase("a");current[0]=5;
+wt held,current,detached["a"],d.len(),d.get("a").is_none();
+let fresh=d["new"];fresh.push_back(7);d["new"]=fresh;wt d["new"],d.len();
+let options=Dict::<Str,Option<Int>>();options["a"]=None;wt options.get("a")?!.is_none();

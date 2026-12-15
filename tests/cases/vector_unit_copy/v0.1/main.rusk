@@ -1,0 +1,8 @@
+extern fn same(a:Unit,b:Unit)->Bool{cpp_name:"same_unit",code:"Obj<bool> same_unit(Obj<Unit> a,Obj<Unit> b,Loc){return make_obj<bool>(a==b);}",}
+let original:={};let values:=__vec_new__::<Unit>();values.push_back(original);
+let held:=values[0];wt same(held,original);
+let detached=values;wt same(detached[0],original);
+let repeated:=[original;2];wt same(repeated[0],repeated[1]);
+values[0]:={};wt same(held,original),same(values[0],original);
+let stored:=values[0];let popped:=values.pop_back();wt same(popped,stored),values.len();
+let count:=0;for item in repeated{if same(item,repeated[0]){count+=1;}}wt count;

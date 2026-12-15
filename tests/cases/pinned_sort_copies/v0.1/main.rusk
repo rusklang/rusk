@@ -1,0 +1,6 @@
+let x:=3; let a:=[x,1,2,2]; let b:=a.sorted();
+wt a,b,b.bisect_left(2),b.bisect_right(2),b.contains(9);
+b[3]=7; wt x;
+a.sort(); wt a; a.reverse(); wt a;
+let c:=a+[8]; c[0]=9; wt a,c;
+a+=a; wt a.len();

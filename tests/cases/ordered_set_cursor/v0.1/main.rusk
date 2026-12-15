@@ -1,0 +1,22 @@
+struct Key { rank: Int; tag: Str; }
+fn __cmp__(a: Key, b: Key) -> Ordering { return b.rank <=> a.rank; }
+fn key(rank: Int, tag: Str) -> Key { return Key {rank: rank, tag: tag}; }
+let s = OrderedSet::<Key>();
+let original = key(2, "b");
+wt s.insert(original), s.insert(key(1, "a")), s.insert(key(3, "c")), s.insert(key(2, "x"));
+original.tag = "changed";
+let held = s.first()?!;
+held.tag = "changed";
+wt s.first()?!.tag, s.last()?!.tag, s.lower_bound(original)?!.tag, s.upper_bound(original)?!.tag;
+let it = __iter__(copy(s));
+wt __iter_next__(it).tag;
+let saved = copy(it);
+let other = OrderedSet::<Key>();
+other = s;
+s.clear();
+wt s.is_empty(), other.erase(original), other.len();
+wt __iter_next__(it).tag, __iter_next__(it).tag, __iter_has_next__(it);
+for value in saved { wr value.tag; }
+wt "";
+for value in other.keys() { wr value.tag; }
+wt "";

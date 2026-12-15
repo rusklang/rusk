@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    env:
+      CLANG: clang-18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: python3 tests/test_partitions.py
+      - name: Verify toolchain
+        run: |
+          rustc --version
+          "$CLANG" --version
+      - run: cargo build --release --locked
+      - run: python3 tests/native_cli.py target/release/rusk
+      - run: python3 tests/allocation_counts.py target/release/rusk
+      - run: python3 tests/native_api.py target/release/rusk
+      - run: python3 -m unittest discover -s tests -p test_documentation.py
+        env:
+          RUSK: target/release/rusk
+      - run: python3 tests/renamed_library.py target/release/rusk
+      - run: python3 tools/check_format.py --rusk target/release/rusk
+      - name: Test generated programs
+        env:
+          RUSK: target/release/rusk
+        run: bash tests/run.sh
+      - name: Check compact C++20 submissions
+        run: >-
+          python3 tests/verify.py compact
+          --group compact_direct --group compact_indirect --group compact_release
+          --group compact_location --group compact_option --group int128 --group packed_hash_keys
+      - name: Test with sanitizers
+        run: |
+          python3 tests/verify.py sanitizers
+          python3 tests/verify.py sanitizers --backend cpp
+
+  binary-candidate:
+    runs-on: ubuntu-22.04
+    env:
+      CLANG: clang-15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rust-docs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Clang for the LLVM smoke test
+        run: |
+          if ! command -v "$CLANG"; then
+            sudo apt-get update
+            sudo apt-get install -y clang-15
+          fi
+      - run: python3 tools/candidate.py
+      - name: Check archive checksum
+        working-directory: target/candidates
+        run: sha256sum --check *.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rusk-linux-x86-64
+          path: target/candidates/*
+          if-no-files-found: error
+
+  documentation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-docs.txt
+      - run: cargo build --release --locked
+      - run: python -m unittest discover -s tests -p 'test_*.py'
+        env:
+          RUSK: target/release/rusk
+      - run: python -m mkdocs build --strict
+        env:
+          RUSK: target/release/rusk
+      - run: python tools/documentation_inventory.py
+      - run: python tools/check_docs_links.py target/site
+
+  public-library-checker:
+    runs-on: ubuntu-24.04
+    env:
+      CLANG: clang-18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked
+      - uses: actions/checkout@v6
+        with:
+          repository: yosupo06/library-checker-problems
+          ref: 5994acc0f088a2fe84e8cc854a671053a9bfbaf6
+          path: target/library-checker-problems
+          persist-credentials: false
+      - name: Generate and verify official cases
+        run: |
+          python3 -m venv target/library-checker-venv
+          target/library-checker-venv/bin/python -m pip install -r target/library-checker-problems/requirements.txt
+          problems=$(python3 tests/library_checker.py --list-problems)
+          mapfile -t problem_ids <<< "$problems"
+          # The upstream tree generators recurse along long paths.
+          (
+            ulimit -S -s 262144
+            target/library-checker-venv/bin/python target/library-checker-problems/generate.py -p "${problem_ids[@]}"
+          )
+          python3 tests/library_checker.py --problems target/library-checker-problems
+          python3 tests/library_checker.py --problems target/library-checker-problems --backend cpp
+
+  atcoder-samples:
+    runs-on: ubuntu-24.04
+    env:
+      CLANG: clang-18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked
+      - run: |
+          python3 tests/judge_samples.py atcoder
+          python3 tests/judge_samples.py atcoder --backend cpp

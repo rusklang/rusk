@@ -1,0 +1,33 @@
+fn compare_fields(a: Int, b: Int) -> Ordering {
+    return a <=> b;
+}
+struct Item {
+    value: Int;
+}
+let direction = 1;
+let compare = (a: Item, b: Item) => {
+    wt "compare";
+    if direction > 0 {
+        compare_fields(a.value, b.value) == Ordering::Less
+    } else {
+        compare_fields(b.value, a.value) == Ordering::Less
+    }
+};
+direction = -1;
+let values = [
+    Item {
+        value: 2
+    },
+    Item {
+        value: 1
+    }
+];
+values.sort_by_comp(compare);
+wt values[0].value, values[1].value;
+assert(inversion_number([2, 1]) == 1i128);
+assert(inversion_number([1, 1]) == 0i128);
+assert(inversion_number([1, 2]) == 0i128);
+assert(inversion_number([3, 2, 2, 1]) == 5i128);
+let ties = [(1, 2), (1, 0)];
+ties.sort_by_comp((x: (Int, Int), y: (Int, Int)) => x[0] < y[0]);
+assert(ties[0][1] == 2 && ties[1][1] == 0);

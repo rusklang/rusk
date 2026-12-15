@@ -1,10 +1,7 @@
 //! Syntax-aware formatting backed by lossless tokens from the grammar scanner.
 mod files;
 mod pretty;
-use crate::frontend::{
-    self,
-    text::{Kind, LayoutHints, Token},
-};
+use crate::syntax::layout::{LayoutHints, Token, parse_layout, tokenize};
 pub(crate) use files::run;
 use pretty::Doc;
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,46 +9,28 @@ use std::collections::{BTreeMap, BTreeSet};
 const WIDTH: usize = 100;
 
 pub(crate) fn source(text: &str, file: &str) -> Result<String, String> {
-    let hints = frontend::parse_layout(text, file)?;
     let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Formatting);
-    let tokens = frontend::text::tokenize(text);
-    let significant = tokens
-        .iter()
-        .filter(|t| t.kind != Kind::Whitespace)
-        .collect::<Vec<_>>();
-    let layout = Layout::new(text, significant, hints);
+    let layout = Layout::parse(text, file)?;
     let result = layout
         .sequence(0, layout.tokens.len(), Context::Top)
         .render(WIDTH);
-    // Whitespace must never combine/split lexical tokens, move a comment into a
-    // literal, or otherwise change the token stream. Catch formatter bugs here.
-    let actual = frontend::text::tokenize(&result);
-    let expected = tokens
-        .iter()
-        .filter(|t| t.kind != Kind::Whitespace)
-        .map(|t| (t.kind, t.text))
-        .collect::<Vec<_>>();
-    let actual = actual
-        .iter()
-        .filter(|t| t.kind != Kind::Whitespace)
-        .map(|t| (t.kind, t.text))
-        .collect::<Vec<_>>();
-    assert_eq!(
-        actual, expected,
-        "formatting must preserve every non-whitespace token"
-    );
-    let formatted_hints = frontend::parse_layout(&result, file)
-        .unwrap_or_else(|error| panic!("formatter produced invalid syntax: {error}"));
-    assert_eq!(
-        frontend::documentation::collect(text, &tokens, &layout.hints),
-        frontend::documentation::collect(
-            &result,
-            &frontend::text::tokenize(&result),
-            &formatted_hints
-        ),
-        "formatting must preserve documentation attachments"
-    );
+    // Lookahead can change the scanner's terminal for '>' when spaces
+    // separate type arguments from operators. Compare grammatical roles.
+    let formatted = Layout::parse(&result, file)?;
+    if !layout.signature().eq(formatted.signature()) {
+        return Err(format!(
+            "{file}: formatting would change source tokens or comment attachment"
+        ));
+    }
     Ok(result)
+}
+
+fn line_breaks(text: &str) -> usize {
+    text.bytes()
+        .enumerate()
+        .filter(|&(i, b)| b == b'\n' || (b == b'\r' && text.as_bytes().get(i + 1) != Some(&b'\n')))
+        .take(2)
+        .count()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -65,53 +44,72 @@ enum Context {
 
 struct Layout<'a> {
     source: &'a str,
-    tokens: Vec<&'a Token<'a>>,
+    tokens: Vec<Token<'a>>,
     hints: LayoutHints,
     angles: BTreeSet<usize>,
     pairs: BTreeMap<usize, usize>,
 }
 
 impl<'a> Layout<'a> {
-    fn new(source: &'a str, tokens: Vec<&'a Token<'a>>, mut hints: LayoutHints) -> Self {
-        for offset in &hints.negative_patterns {
-            let index = tokens
-                .iter()
-                .position(|t| t.range.start == *offset)
-                .expect("negative pattern literal must be a token");
-            let minus = (0..index)
-                .rev()
-                .find(|&i| !tokens[i].is_comment())
-                .expect("negative pattern must have a minus");
-            assert_eq!(tokens[minus].text, "-");
-            hints.unary.insert(tokens[minus].range.start);
-        }
-        let mut angles = BTreeSet::new();
-        for start in &hints.type_starts {
-            let index = tokens
-                .iter()
-                .position(|t| t.range.start == *start)
-                .expect("type start must be a token");
-            let open = (0..index)
-                .rev()
-                .find(|&i| !tokens[i].is_comment() && tokens[i].text == "<")
-                .expect("type arguments must have an opening angle");
-            angles.insert(open);
-        }
+    fn signature(&self) -> impl Iterator<Item = (&'a str, [bool; 8], usize)> + '_ {
+        self.tokens.iter().enumerate().map(|(i, token)| {
+            let start = &token.range.start;
+            let h = &self.hints;
+            let roles = [
+                &h.angles,
+                &h.unary,
+                &h.joint_operators,
+                &h.blocks,
+                &h.declaration_ends,
+                &h.do_while_conditions,
+                &h.indexes,
+                &h.directives,
+            ]
+            .map(|set| set.contains(start));
+            // Keep an inline comment inline, and a detached paragraph detached.
+            let gap = if i > 0 && (token.is_comment() || self.tokens[i - 1].is_comment()) {
+                line_breaks(&self.source[self.tokens[i - 1].range.end..*start])
+            } else {
+                0
+            };
+            (token.text, roles, gap)
+        })
+    }
+
+    fn parse(source: &'a str, file: &str) -> Result<Self, String> {
+        let tokens = tokenize(source);
+        let hints = if source
+            .lines()
+            .all(|line| line.trim().is_empty() || line.trim_start().starts_with("//"))
+        {
+            LayoutHints::default()
+        } else {
+            parse_layout(source, file)?
+        };
+        let angles = tokens
+            .iter()
+            .enumerate()
+            .filter_map(|(i, t)| hints.angles.contains(&t.range.start).then_some(i))
+            .collect::<BTreeSet<_>>();
         let mut pairs = BTreeMap::new();
         let mut stack = vec![];
         for (i, token) in tokens.iter().enumerate() {
             if token.is_comment() {
                 continue;
             }
+            if stack.len() > 256 {
+                return Err(format!("{file}: formatter nesting limit exceeded"));
+            }
             match token.text {
                 "(" | "[" | "{" => stack.push((i, token.text)),
                 "<" if angles.contains(&i) => stack.push((i, "<")),
                 ")" | "]" | "}" => {
-                    let (open, kind) = stack.pop().expect("parsed delimiters must balance");
-                    assert!(matches!(
-                        (kind, token.text),
-                        ("(", ")") | ("[", "]") | ("{", "}")
-                    ));
+                    let Some((open, kind)) = stack.pop() else {
+                        return Err(format!("{file}: unmatched closing delimiter"));
+                    };
+                    if !matches!((kind, token.text), ("(", ")") | ("[", "]") | ("{", "}")) {
+                        return Err(format!("{file}: mismatched delimiters"));
+                    }
                     pairs.insert(open, i);
                 }
                 ">" if stack.last().is_some_and(|(_, kind)| *kind == "<") => {
@@ -121,14 +119,16 @@ impl<'a> Layout<'a> {
                 _ => {}
             }
         }
-        assert!(stack.is_empty(), "parsed delimiters must close");
-        Self {
+        if !stack.is_empty() {
+            return Err(format!("{file}: unclosed delimiter"));
+        }
+        Ok(Self {
             source,
             tokens,
             hints,
             angles,
             pairs,
-        }
+        })
     }
 
     fn sequence(&self, start: usize, end: usize, context: Context) -> Doc<'a> {
@@ -141,7 +141,7 @@ impl<'a> Layout<'a> {
             {
                 docs.push(separator);
             }
-            let token = self.tokens[index];
+            let token = &self.tokens[index];
             if let Some(&close) = self.pairs.get(&index) {
                 let inner_context = match token.text {
                     "{" if self.hints.blocks.contains(&token.range.start) => Context::Block,
@@ -156,11 +156,7 @@ impl<'a> Layout<'a> {
                         Doc::Text(self.tokens[close].text),
                     ])
                 } else if token.text == "{" {
-                    let prefix = if self.inline_opening_comment(index, close) {
-                        Doc::Text(" ")
-                    } else {
-                        Doc::Line
-                    };
+                    let prefix = self.opening_separator(index, Doc::Line);
                     Doc::sequence(vec![
                         Doc::Text("{"),
                         Doc::sequence(vec![prefix, inner]).nest(),
@@ -168,11 +164,7 @@ impl<'a> Layout<'a> {
                         Doc::Text("}"),
                     ])
                 } else {
-                    let prefix = if self.inline_opening_comment(index, close) {
-                        Doc::Text(" ")
-                    } else {
-                        Doc::Soft
-                    };
+                    let prefix = self.opening_separator(index, Doc::Soft);
                     Doc::sequence(vec![
                         Doc::Text(token.text),
                         Doc::sequence(vec![prefix, inner]).nest(),
@@ -190,24 +182,35 @@ impl<'a> Layout<'a> {
                 index += 1;
             }
         }
-        if previous.is_some_and(|i| self.tokens[i].is_comment()) {
-            docs.push(Doc::Line);
+        if let Some(i) = previous
+            && self.tokens[i].is_comment()
+        {
+            let detached = end < self.tokens.len()
+                && line_breaks(
+                    &self.source[self.tokens[i].range.end..self.tokens[end].range.start],
+                ) > 1;
+            docs.push(if detached { Doc::Blank } else { Doc::Line });
         }
         Doc::sequence(docs)
     }
 
-    fn inline_opening_comment(&self, open: usize, close: usize) -> bool {
-        open + 1 < close
-            && self.tokens[open + 1].is_comment()
-            && !self.source[self.tokens[open].range.end..self.tokens[open + 1].range.start]
-                .contains(['\r', '\n'])
+    fn opening_separator(&self, open: usize, default: Doc<'a>) -> Doc<'a> {
+        let next = &self.tokens[open + 1];
+        if !next.is_comment() {
+            return default;
+        }
+        match line_breaks(&self.source[self.tokens[open].range.end..next.range.start]) {
+            0 => Doc::Text(" "),
+            1 => Doc::Line,
+            _ => Doc::Blank,
+        }
     }
 
     fn separator(&self, previous: usize, next: usize, context: Context) -> Option<Doc<'a>> {
-        let a = self.tokens[previous];
-        let b = self.tokens[next];
+        let a = &self.tokens[previous];
+        let b = &self.tokens[next];
         let gap = &self.source[a.range.end..b.range.start];
-        let newlines = frontend::documentation::line_breaks(gap);
+        let newlines = line_breaks(gap);
         if a.is_comment() {
             return Some(if newlines > 1 { Doc::Blank } else { Doc::Line });
         }
@@ -219,6 +222,15 @@ impl<'a> Layout<'a> {
             } else {
                 Doc::Text(" ")
             });
+        }
+        if self.hints.declaration_ends.contains(&a.range.start) && b.text != ";" {
+            return Some(if newlines > 1 { Doc::Blank } else { Doc::Line });
+        }
+        if a.text == "#" {
+            return None;
+        }
+        if self.hints.directives.contains(&a.range.start) {
+            return Some(Doc::Line);
         }
         if a.text == ";" {
             return Some(if matches!(context, Context::Array | Context::List) {
@@ -273,7 +285,6 @@ impl<'a> Layout<'a> {
                     | "in"
                     | "let"
                     | "="
-                    | ":="
                     | "=>"
                     | ":"
             )
@@ -284,10 +295,7 @@ impl<'a> Layout<'a> {
                     .angles
                     .iter()
                     .any(|open| self.pairs.get(open) == Some(&previous));
-            if matches!(a.kind, Kind::Terminal("Identifier"))
-                || matches!(a.text, ")" | "]" | "}" | "?!")
-                || type_close
-            {
+            if a.kind == "Identifier" || matches!(a.text, ")" | "]" | "}" | "?!") || type_close {
                 return None;
             }
         }
@@ -322,7 +330,6 @@ impl<'a> Layout<'a> {
                     | "??"
                     | ".."
                     | "="
-                    | ":="
                     | "+="
                     | "-="
                     | "*="

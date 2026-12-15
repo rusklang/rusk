@@ -1,0 +1,23 @@
+struct Count {
+    number: Int;
+}
+fn Count(x: Int) -> Count {
+    return Count {
+        number: x
+    };
+}
+fn __add__(a: Count, b: Count) -> Count {
+    return Count(a.number + b.number);
+}
+fn set_value(ref a: Count, x: Int) {
+    a.number = x;
+}
+fn value(a: Count) -> Int {
+    return a.number;
+}
+let start = Count(10);
+let empty: Vec<Count> = [];
+let alias = sum(empty, start);
+set_value(alias, 9);
+let nonempty = sum([Count(1), Count(2)], start);
+wt value(alias), value(start), value(nonempty), sum([]), sum([1i128, 2i128]), sum(["a", "b"]);

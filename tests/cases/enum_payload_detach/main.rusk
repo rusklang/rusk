@@ -1,0 +1,23 @@
+enum Choice {
+    Pair(Int, Vec<Int>),
+    Empty
+}
+fn detached(value: Choice) -> Choice {
+    return copy(value);
+}
+let values = [1, 2];
+let first = Choice::Pair(3, values);
+let second = detached(first);
+values[0] = 9;
+wt match second {
+    Pair(n, v) => (n, v[0]),
+    Empty => (0, 0),
+};
+fn optional(value: Option<Unit>) -> Option<Unit> {
+    return copy(value);
+}
+
+let source = Some({});
+let copied = optional(source);
+source = None::<Unit>();
+wt copied.is_some(), source.is_none();

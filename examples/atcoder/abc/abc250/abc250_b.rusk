@@ -3,7 +3,7 @@
 // グリッドの生成
 in n, a, b: Int;
 for r in 0 .. (n * a) {
-    let line := "";
+    let line = "";
     for c in 0 .. (n * b) {
         if (r / a + c / b) % 2 == 0 {
             line.push_back('.');

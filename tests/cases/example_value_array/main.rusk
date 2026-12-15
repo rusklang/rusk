@@ -1,0 +1,4 @@
+let names = ["red", "blue"];
+let before = names[0];
+names[0] = "green";
+wt before, names[0]; // red green

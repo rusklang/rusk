@@ -1,0 +1,9 @@
+
+fn choose(condition:Bool)->Int{
+ fixed let answer:Int;
+ if condition{answer:=3;}else{answer:=7;}
+ return answer;
+}
+wt choose(true),choose(false);
+fixed let x:Int;fixed let y:Int;(x,y):=(11,12);wt x,y;
+fixed let once:Int;loop{once:=42;wt once;break;}

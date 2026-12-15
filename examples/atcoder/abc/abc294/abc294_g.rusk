@@ -1,64 +1,64 @@
 // G - Distance Queries on a Tree
 // https://atcoder.jp/contests/abc294/tasks/abc294_g
 in n: Int;
-let edges: Vec<(Int, Int)> := [];
-let weights := IntArray(n - 1, 0);
+let edges: Vec<(Int, Int)> = [];
+let weights = [0; n - 1];
 rep i, n - 1 {
     in u, v, w: Int;
     edges.push_back((u - 1, v - 1));
-    weights.set(i, w);
+    weights[i] = w;
 }
 
-let rooted := RootedTree(n, edges, 0);
-let lowest_ancestors := Lca(rooted);
-let entry := IntArray(n, 0);
+let rooted = RootedTree(n, edges, 0);
+let lowest_ancestors = Lca(rooted);
+let entry = [0; n];
 for (i, v) in rooted.preorder().enumerate() {
-    entry.set(v, i);
+    entry[v] = i;
 }
 
-let subtree_size := IntArray(n, 1);
+let subtree_size = [1; n];
 for v in rooted.postorder() {
     if let Some(parent) = rooted.parent(v) {
-        subtree_size.set(parent, subtree_size.get(parent) + subtree_size.get(v));
+        subtree_size[parent] = subtree_size[parent] + subtree_size[v];
     }
 }
 
 // 辺の重みは、子を根とする部分木の全頂点の根からの距離に加わる。
-let child_endpoints := IntArray(n - 1, 0);
-let initial := [0; n + 1];
+let child_endpoints = [0; n - 1];
+let initial = [0; n + 1];
 rep i, n - 1 {
-    let (u, v) := edges[i];
-    let child := if rooted.depth(u) > rooted.depth(v) {
+    let (u, v) = edges[i];
+    let child = if rooted.depth(u) > rooted.depth(v) {
         u
     } else {
         v
     };
-    child_endpoints.set(i, child);
-    let left := entry.get(child);
-    let right := left + subtree_size.get(child);
-    initial[left] += weights.get(i);
-    initial[right] -= weights.get(i);
+    child_endpoints[i] = child;
+    let left = entry[child];
+    let right = left + subtree_size[child];
+    initial[left] += weights[i];
+    initial[right] -= weights[i];
 }
-let distances := FenwickTree(initial, 0);
+let distances = FenwickTree(initial, 0);
 
 in q: Int;
 rep q {
     in kind, a, b: Int;
     if kind == 1 {
-        let edge := a - 1;
-        let delta := b - weights.get(edge);
-        weights.set(edge, b);
-        let child := child_endpoints.get(edge);
-        let left := entry.get(child);
+        let edge = a - 1;
+        let delta = b - weights[edge];
+        weights[edge] = b;
+        let child = child_endpoints[edge];
+        let left = entry[child];
         distances.apply(left, delta);
-        distances.apply(left + subtree_size.get(child), -delta);
+        distances.apply(left + subtree_size[child], -delta);
     } else {
-        let u := a - 1;
-        let v := b - 1;
-        let ancestor := lowest_ancestors.lca(u, v);
-        let to_u := distances.prefix_prod(entry.get(u) + 1);
-        let to_v := distances.prefix_prod(entry.get(v) + 1);
-        let to_ancestor := distances.prefix_prod(entry.get(ancestor) + 1);
+        let u = a - 1;
+        let v = b - 1;
+        let ancestor = lowest_ancestors.lca(u, v);
+        let to_u = distances.prefix_prod(entry[u] + 1);
+        let to_v = distances.prefix_prod(entry[v] + 1);
+        let to_ancestor = distances.prefix_prod(entry[ancestor] + 1);
         wt to_u + to_v - 2 * to_ancestor;
     }
 }

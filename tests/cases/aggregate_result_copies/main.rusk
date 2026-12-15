@@ -1,0 +1,59 @@
+fn selected(a: Vec<Int>) -> Option<Int> {
+    return a.min();
+}
+fn sum_empty(seed: Int) -> Int {
+    let empty: Vec<Int> = [];
+    return sum(empty, seed);
+}
+let values = [1, 2];
+let least = selected(values).unwrap();
+least = 9;
+if let Option::Some(largest) = values.max() {
+    largest = 8;
+    wt least, largest, values;
+}
+let seed = 10;
+let changed = sum_empty(seed);
+changed = 20;
+wt seed, changed;
+
+struct Item {
+    number: Int;
+}
+fn Item() -> Item {
+    return Item {
+        number: 0
+    };
+}
+fn __add__(a: Item, b: Item) -> Item {
+    return b;
+}
+let items = [
+    Item {
+        number: 1
+    }
+];
+let explicit = sum(items, Item());
+let implicit = items.sum();
+explicit.number = 7;
+implicit.number = 8;
+wt explicit.number, implicit.number, items[0].number;
+
+struct Counter {
+    number: Int;
+}
+fn Counter() -> Counter {
+    return Counter {
+        number: 0
+    };
+}
+fn __add__(a: Counter, b: Counter) -> Counter {
+    b.number += 1;
+    return a;
+}
+let counters = [
+    Counter {
+        number: 1
+    }
+];
+wt counters.sum().number, counters[0].number;

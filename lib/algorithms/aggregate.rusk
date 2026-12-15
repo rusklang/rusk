@@ -1,77 +1,186 @@
-//! 走査順の加算と、最小・最大の要素および位置の取得です。
-
-// Keep the original seed object for empty input and for custom addition.
-extern fn __aggregation_seed__<T>(value: T) -> T {
-    effects: "read_fresh",
-    aliases: "return=0",
-    return_abi: "object",
-    code: "Obj<@{T}> @{fn}(Obj<@{T}> value, Loc) { return value; }",
+fn sum_values<T>(ref values: Vec<T>, total: T) -> T {
+    for i in 0 .. values.len() {
+        total = total + values[i];
+    }
+    return total;
 }
 
-// Infer T from the cursor result without its outer access qualifier. The
-// mapped call still carries the cursor's actual readonly element to addition.
-/// 要素型の先頭の読み取り専用修飾を外した型の引数なしコンストラクタから始め、左から順に加算します。
-extern fn sum<S, I, T>(source: S) -> T {
-    effects: "checked_cursor_consume",
-    depends: "__runtime_aggregation__",
-    code: "@{return T} @{fn}(Obj<@{S}> source, Loc loc) { auto it = @{boxed_call __iter__(S)->I via (0) into $cursor}(source, loc); auto initial = @{boxed_call T()->T via () into $total}(loc); return @{finish T}(rusk_sum_iter(it, initial, loc, @{boxed_call __iter_has_next__(I)->Bool via ($cursor) into discard}, @{boxed_call __iter_next__(I)->__RuskReadonly<T> via ($cursor) into $element}, @{boxed_call __add__(T,T)->T via ($total,$element) into $total again and return})); }",
+/// 全要素の和を返します。
+///
+/// ```rusk
+/// wt [1, 2, 3].sum();
+/// ```
+///
+/// 出力
+///
+/// ```text
+/// 6
+/// ```
+fn sum(values: Vec<Int>) -> Int {
+    return sum_values(values, 0);
+}
+/// 初期値 initial に全要素を加算した結果を返します。
+fn sum(values: Vec<Int>, initial: Int) -> Int {
+    return sum_values(values, initial);
+}
+/// 全要素の和を返します。
+fn sum<T>(values: Vec<T>) -> T {
+    return sum_values(values, T());
+}
+/// 初期値 initial に全要素を加算した結果を返します。
+fn sum<T>(values: Vec<T>, initial: T) -> T {
+    return sum_values(values, initial);
 }
 
-/// 初期値から始めて左から順に加算します。空なら初期値を共有して返します。
-extern fn sum<S, I, T>(source: S, initial: T) -> T {
-    effects: "checked_cursor_consume",
-    depends: "__runtime_aggregation__",
-    code: "@{return T} @{fn}(Obj<@{S}> source, Obj<@{T}> initial, Loc loc) { auto it = @{boxed_call __iter__(S)->I via (0) into $cursor}(source, loc); return @{finish T}(rusk_sum_iter(it, @{boxed_call __aggregation_seed__(T)->T via (1) into $total}(initial, loc), loc, @{boxed_call __iter_has_next__(I)->Bool via ($cursor) into discard}, @{boxed_call __iter_next__(I)->T via ($cursor) into $element}, @{boxed_call __add__(T,T)->T via ($total,$element) into $total again and return})); }",
+// Strict comparisons retain the first occurrence on ties.
+fn extreme_index<T, F>(ref values: Vec<T>, largest: Bool, before: F) -> Option<Int> {
+    if values.len() == 0 {
+        return None;
+    }
+    let best = 0;
+    for i in 1 .. values.len() {
+        if if largest {
+            before(values[best], values[i])
+        } else {
+            before(values[i], values[best])
+        } {
+            best = i;
+        }
+    }
+    return Some(best);
 }
 
-/// 要素の全順序で最小となる最初の要素を共有して返します。空ならNoneです。
-extern fn min<S, I, T>(source: S) -> Option<T> {
-    effects: "checked_cursor_consume",
-    depends: "__runtime_aggregation__",
-    code: "Obj<@{Option<T>}> @{fn}(Obj<@{S}> source, Loc loc) { auto it = @{boxed_call __iter__(S)->I via (0) into $cursor}(source, loc); auto selected = rusk_extreme<false, false>(it, loc, @{boxed_call __iter_has_next__(I)->Bool via ($cursor) into discard}, @{boxed_call __iter_next__(I)->T via ($cursor) into $element and return.Some.0}, @{value_call __total_less__<T>(T,T)->Bool via ($element,$element) into discard}); if (!selected.value) return rusk_enum_make<@{Option<T>},1>(); return rusk_enum_make<@{Option<T>},0>(std::move(selected.value)); }",
+/// 最小値を取る最初の位置を返します。空なら None です。
+fn argmin<T>(values: Vec<T>) -> Option<Int> {
+    return extreme_index(values, false, __total_less__);
+}
+/// 最小値を返します。空なら None です。
+fn min<T>(values: Vec<T>) -> Option<T> {
+    if let Some(i) = extreme_index(values, false, __total_less__) {
+        return Some(values[i]);
+    }
+    return None;
 }
 
-/// 要素の全順序で最大となる最初の要素を共有して返します。空ならNoneです。
-extern fn max<S, I, T>(source: S) -> Option<T> {
-    effects: "checked_cursor_consume",
-    depends: "__runtime_aggregation__",
-    code: "Obj<@{Option<T>}> @{fn}(Obj<@{S}> source, Loc loc) { auto it = @{boxed_call __iter__(S)->I via (0) into $cursor}(source, loc); auto selected = rusk_extreme<true, false>(it, loc, @{boxed_call __iter_has_next__(I)->Bool via ($cursor) into discard}, @{boxed_call __iter_next__(I)->T via ($cursor) into $element and return.Some.0}, @{value_call __total_less__<T>(T,T)->Bool via ($element,$element) into discard}); if (!selected.value) return rusk_enum_make<@{Option<T>},1>(); return rusk_enum_make<@{Option<T>},0>(std::move(selected.value)); }",
+/// 最大値を取る最初の位置を返します。空なら None です。
+fn argmax<T>(values: Vec<T>) -> Option<Int> {
+    return extreme_index(values, true, __total_less__);
+}
+/// 最大値を返します。空なら None です。
+fn max<T>(values: Vec<T>) -> Option<T> {
+    if let Some(i) = extreme_index(values, true, __total_less__) {
+        return Some(values[i]);
+    }
+    return None;
 }
 
-/// 要素の全順序で最小となる最初の位置を0始まりで返します。空ならNoneです。
-extern fn argmin<S, I, T>(source: S) -> Option<Int> {
-    effects: "checked_cursor_consume",
-    depends: "__runtime_aggregation__",
-    code: "Obj<@{Option<Int>}> @{fn}(Obj<@{S}> source, Loc loc) { auto it = @{boxed_call __iter__(S)->I via (0) into $cursor}(source, loc); auto selected = rusk_extreme<false, true>(it, loc, @{boxed_call __iter_has_next__(I)->Bool via ($cursor) into discard}, @{boxed_call __iter_next__(I)->T via ($cursor) into $element}, @{value_call __total_less__<T>(T,T)->Bool via ($element,$element) into discard}); if (!selected.value) return rusk_enum_make<@{Option<Int>},1>(); selected.value.reset(); rusk_guard_iter(it, loc); return rusk_enum_make<@{Option<Int>},0>(make_obj<@{Int}>(selected.index)); }",
+/// 比較関数 before に従って最小値を取る最初の位置を返します。空なら None です。
+fn argmin_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int> {
+    return extreme_index(values, false, before);
+}
+/// 比較関数 before に従って最大値を取る最初の位置を返します。空なら None です。
+fn argmax_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int> {
+    return extreme_index(values, true, before);
+}
+/// 比較関数 before に従って最小値を返します。空なら None です。
+fn min_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T> {
+    if let Some(i) = extreme_index(values, false, before) {
+        return Some(values[i]);
+    }
+    return None;
+}
+/// 比較関数 before に従って最大値を返します。空なら None です。
+fn max_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T> {
+    if let Some(i) = extreme_index(values, true, before) {
+        return Some(values[i]);
+    }
+    return None;
 }
 
-/// 要素の全順序で最大となる最初の位置を0始まりで返します。空ならNoneです。
-extern fn argmax<S, I, T>(source: S) -> Option<Int> {
-    effects: "checked_cursor_consume",
-    depends: "__runtime_aggregation__",
-    code: "Obj<@{Option<Int>}> @{fn}(Obj<@{S}> source, Loc loc) { auto it = @{boxed_call __iter__(S)->I via (0) into $cursor}(source, loc); auto selected = rusk_extreme<true, true>(it, loc, @{boxed_call __iter_has_next__(I)->Bool via ($cursor) into discard}, @{boxed_call __iter_next__(I)->T via ($cursor) into $element}, @{value_call __total_less__<T>(T,T)->Bool via ($element,$element) into discard}); if (!selected.value) return rusk_enum_make<@{Option<Int>},1>(); selected.value.reset(); rusk_guard_iter(it, loc); return rusk_enum_make<@{Option<Int>},0>(make_obj<@{Int}>(selected.index)); }",
+/// 初期値 initial に全要素を加算した結果を返します。
+fn sum<S, I, T>(source: S, initial: T) -> T {
+    let total = initial;
+    for value in source {
+        total = total + value;
+    }
+    return total;
+}
+/// 全要素の和を返します。
+fn sum<S, I, T>(source: S) -> T {
+    return sum::<S, I, T>(source, T());
 }
 
-/// 比較関数で最小となる最初の要素を共有して返します。空ならNoneです。
-extern fn min_by_comp<S, I, T, F>(source: S, compare: F) -> Option<T> {
-    depends: "__runtime_aggregation__",
-    code: "Obj<@{Option<T>}> @{fn}(Obj<@{S}> source, Obj<@{F}> compare, Loc loc) { auto it = @{boxed_call __iter__(S)->I}(source, loc); auto less = [&](const Obj<@{T}>& a, const Obj<@{T}>& b, Loc where) { return *@{invoke F(T,T)->Bool}(compare, a, b, where); }; auto selected = rusk_extreme<false, false>(it, loc, @{boxed_call __iter_has_next__(I)->Bool}, @{boxed_call __iter_next__(I)->T}, less); if (!selected.value) return rusk_enum_make<@{Option<T>},1>(); return rusk_enum_make<@{Option<T>},0>(std::move(selected.value)); }",
+// Keep the first minimum/maximum and its position while consuming the cursor once.
+fn selected_item<I, T, F>(ref it: I, before: F, largest: Bool) -> Option<(Int, T)> {
+    if !__iter_has_next__(it) {
+        return None;
+    }
+    let best: T = __iter_next__(it);
+    let position = 0;
+    let index = 0;
+    while __iter_has_next__(it) {
+        index += 1;
+        let item: T = __iter_next__(it);
+        if if largest {
+            before(best, item)
+        } else {
+            before(item, best)
+        } {
+            position = index;
+            best = item;
+        }
+    }
+    return Some((position, best));
 }
 
-/// 比較関数で最大となる最初の要素を共有して返します。空ならNoneです。
-extern fn max_by_comp<S, I, T, F>(source: S, compare: F) -> Option<T> {
-    depends: "__runtime_aggregation__",
-    code: "Obj<@{Option<T>}> @{fn}(Obj<@{S}> source, Obj<@{F}> compare, Loc loc) { auto it = @{boxed_call __iter__(S)->I}(source, loc); auto less = [&](const Obj<@{T}>& a, const Obj<@{T}>& b, Loc where) { return *@{invoke F(T,T)->Bool}(compare, a, b, where); }; auto selected = rusk_extreme<true, false>(it, loc, @{boxed_call __iter_has_next__(I)->Bool}, @{boxed_call __iter_next__(I)->T}, less); if (!selected.value) return rusk_enum_make<@{Option<T>},1>(); return rusk_enum_make<@{Option<T>},0>(std::move(selected.value)); }",
+/// 比較関数 before に従って最小値を返します。空なら None です。
+fn min_by_comp<S, I, T, F>(source: S, before: F) -> Option<T> {
+    let cursor: I = __iter__(source);
+    if let Some(pair) = selected_item::<I, T, F>(cursor, before, false) {
+        return Some(pair[1]);
+    }
+    return None;
+}
+/// 最小値を返します。空なら None です。
+fn min<S, I, T>(source: S) -> Option<T> {
+    return min_by_comp(source, __total_less__);
 }
 
-/// 比較関数で最小となる最初の位置を0始まりで返します。空ならNoneです。
-extern fn argmin_by_comp<S, I, T, F>(source: S, compare: F) -> Option<Int> {
-    depends: "__runtime_aggregation__",
-    code: "Obj<@{Option<Int>}> @{fn}(Obj<@{S}> source, Obj<@{F}> compare, Loc loc) { auto it = @{boxed_call __iter__(S)->I}(source, loc); auto less = [&](const Obj<@{T}>& a, const Obj<@{T}>& b, Loc where) { return *@{invoke F(T,T)->Bool}(compare, a, b, where); }; auto selected = rusk_extreme<false, true>(it, loc, @{boxed_call __iter_has_next__(I)->Bool}, @{boxed_call __iter_next__(I)->T}, less); if (!selected.value) return rusk_enum_make<@{Option<Int>},1>(); selected.value.reset(); rusk_guard_iter(it, loc); return rusk_enum_make<@{Option<Int>},0>(make_obj<@{Int}>(selected.index)); }",
+/// 比較関数 before に従って最大値を返します。空なら None です。
+fn max_by_comp<S, I, T, F>(source: S, before: F) -> Option<T> {
+    let cursor: I = __iter__(source);
+    if let Some(pair) = selected_item::<I, T, F>(cursor, before, true) {
+        return Some(pair[1]);
+    }
+    return None;
+}
+/// 最大値を返します。空なら None です。
+fn max<S, I, T>(source: S) -> Option<T> {
+    return max_by_comp(source, __total_less__);
 }
 
-/// 比較関数で最大となる最初の位置を0始まりで返します。空ならNoneです。
-extern fn argmax_by_comp<S, I, T, F>(source: S, compare: F) -> Option<Int> {
-    depends: "__runtime_aggregation__",
-    code: "Obj<@{Option<Int>}> @{fn}(Obj<@{S}> source, Obj<@{F}> compare, Loc loc) { auto it = @{boxed_call __iter__(S)->I}(source, loc); auto less = [&](const Obj<@{T}>& a, const Obj<@{T}>& b, Loc where) { return *@{invoke F(T,T)->Bool}(compare, a, b, where); }; auto selected = rusk_extreme<true, true>(it, loc, @{boxed_call __iter_has_next__(I)->Bool}, @{boxed_call __iter_next__(I)->T}, less); if (!selected.value) return rusk_enum_make<@{Option<Int>},1>(); selected.value.reset(); rusk_guard_iter(it, loc); return rusk_enum_make<@{Option<Int>},0>(make_obj<@{Int}>(selected.index)); }",
+/// 比較関数 before に従って最小値を取る最初の位置を返します。空なら None です。
+fn argmin_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int> {
+    let cursor: I = __iter__(source);
+    if let Some(pair) = selected_item::<I, T, F>(cursor, before, false) {
+        return Some(pair[0]);
+    }
+    return None;
+}
+/// 最小値を取る最初の位置を返します。空なら None です。
+fn argmin<S, I, T>(source: S) -> Option<Int> {
+    return argmin_by_comp(source, __total_less__);
+}
+
+/// 比較関数 before に従って最大値を取る最初の位置を返します。空なら None です。
+fn argmax_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int> {
+    let cursor: I = __iter__(source);
+    if let Some(pair) = selected_item::<I, T, F>(cursor, before, true) {
+        return Some(pair[0]);
+    }
+    return None;
+}
+/// 最大値を取る最初の位置を返します。空なら None です。
+fn argmax<S, I, T>(source: S) -> Option<Int> {
+    return argmax_by_comp(source, __total_less__);
 }

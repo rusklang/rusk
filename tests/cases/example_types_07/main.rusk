@@ -1,0 +1,4 @@
+let number: Int = 7;
+wt copy(number);
+let from_input = try_read::<Int>();
+wt from_input ?? 0;

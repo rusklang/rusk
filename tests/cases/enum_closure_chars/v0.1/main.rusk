@@ -1,0 +1,7 @@
+
+enum Boxed<T> { Value(T), Empty }
+let text:="abc";let c:=text[0];let f0:=()=>c;let e:=Boxed::Value(f0);
+let f:=match e{Value(f)=>f,Empty=>f0,};
+e=Boxed::Empty;c:='Q';text:="new";f()='Z';wt text,f();
+let borrows:=Boxed::Value(text[0]);let old:=match borrows{Value(c)=>c,Empty=>'?',};
+borrows=Boxed::Empty;old:='x';text.push_back('!');wt old,text;

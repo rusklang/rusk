@@ -1,0 +1,18 @@
+struct Point {
+    value: Int;
+}
+let root = Point {
+    value: 1
+};
+{
+    let p: Point = Point {
+        value: 2
+    };
+    struct Point {
+        value: Int;
+    }
+    let detached = p;
+    detached.value = 3;
+    wt p.value, detached.value;
+}
+wt root.value;

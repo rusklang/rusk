@@ -1,0 +1,10 @@
+
+{
+    let n:=1;
+    fn paired<T>(x:T)->(T,Int) {return (x,n);}
+    n=2;
+    let a:=paired(3);let b:=paired("a");wt a[0],a[1],b[0],b[1];
+    n:=9;let c:=paired(4);wt c[1],n;
+    fn next<T>(unused:T)->Int {n+=1;return n;}
+    wt next(0),next("a"),n;
+}

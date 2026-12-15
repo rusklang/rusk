@@ -1,0 +1,21 @@
+struct Row {
+    left: Int;
+    right: Int;
+}
+fn bump(ref row: Row) {
+    row.right += 1;
+}
+let row = Row {
+    left: 1,
+    right: 2
+};
+bump(row);
+let a: Int = 3;
+{
+    let counter = 0;
+    fn counted(ref count: Int, x: Int) -> Int {
+        count += 1;
+        return a + x;
+    }
+    wt row.left, row.right, counted(counter, 4), counter;
+}

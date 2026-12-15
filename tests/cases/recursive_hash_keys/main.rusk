@@ -1,0 +1,16 @@
+enum Side { Left, Right }
+struct Node { label: Int; children: Vec<Node>; }
+struct Holder<T> { value: T; }
+enum Key<T> { Single(T), Pair(T, T), Missing }
+let a = Node {label: 1, children: []};
+let b = Node {label: 2, children: [a]};
+let keys = Set::<Holder<Node>>();
+wt keys.insert(Holder::<Node> {value: b}), keys.contains(Holder::<Node> {value: a});
+wt keys.contains(Holder::<Node> {value: b});
+let tags = Dict::<Side, Int>();
+tags.set(Side::Right, 4);
+wt tags.get(Side::Right) ?? -1, tags.contains(Side::Left);
+let groups = Set::<Key<Str>>();
+wt groups.insert(Key::<Str>::Pair("a", "b")), groups.insert(Key::<Str>::Single("a"));
+wt groups.contains(Key::<Str>::Pair("b", "a")), groups.contains(Key::<Str>::Pair("a", "b"));
+wt groups.insert(Key::<Str>::Missing), groups.insert(Key::<Str>::Missing);

@@ -1,0 +1,9 @@
+let original := [[1], [2]];
+readonly let values := original;
+let collected := values.filter((readonly x: Vec<Int>) => x[0] == 2).to_vec();
+original[1][0] = 7;
+collected.push_back([3]);
+wt collected[0], collected[1], original.len();
+let independent := values.map((readonly x: Vec<Int>) => x[0] + 1).to_vec();
+independent[0] = 9;
+wt independent, original[0][0];

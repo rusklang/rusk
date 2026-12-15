@@ -1,0 +1,36 @@
+fn add(a: Int, b: Int) -> Int {
+    return a + b;
+}
+fn after(a: Int, b: Int) -> Int {
+    b = 8;
+    return a + 1;
+}
+fn rebind(a: Int, b: Int) -> Int {
+    let saved = a;
+    a = b;
+    return saved + a;
+}
+fn code(c: Char) -> Int {
+    return Int(c);
+}
+let x = 1;
+wt add(
+    x,
+    {
+        x = 4;
+        x
+    }
+), x;
+wt after(x, x), x;
+wt rebind(x, 2), x;
+let s = "abc";
+wt code(s[0]);
+s.push_back('!');
+wt s;
+let condition = true;
+wt if condition {
+    condition = false;
+    11
+} else {
+    22
+}, condition;

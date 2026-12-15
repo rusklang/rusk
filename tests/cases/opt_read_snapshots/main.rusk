@@ -1,0 +1,28 @@
+let values = [1, 2, 3];
+let total = 0;
+for x in values {
+    let alias = x;
+    let second = alias;
+    total += second;
+}
+wt total;
+let flags = [true, false];
+for flag in flags {
+    let alias = flag;
+    wt alias;
+}
+let text = "ab";
+let chars = [text[0]];
+{
+    let c = chars[0];
+    let alias = c;
+    wt alias;
+}
+chars = [];
+text.push_back('!');
+wt text;
+let a = [3];
+let old = a[0];
+let alias = old;
+a[0] = 7;
+wt alias, a;

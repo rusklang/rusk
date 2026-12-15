@@ -1,0 +1,17 @@
+fn paired<T>(x: T, n: Int) -> (T, Int) {
+    return (x, n);
+}
+fn next<T>(unused: T, ref counter: Int) -> Int {
+    counter += 1;
+    return counter;
+}
+let n = 1;
+n = 2;
+let a = paired(3, n);
+let b = paired("a", n);
+wt a[0], a[1], b[0], b[1];
+let snapshot = n;
+n = 9;
+let c = paired(4, snapshot);
+wt c[1], n;
+wt next(0, n), next("a", n), n;

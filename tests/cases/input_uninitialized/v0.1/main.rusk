@@ -1,0 +1,10 @@
+struct Point { x: Int; y: Int; }
+fn __read__() -> Point { in x, y: Int; return Point { x: x, y: y }; }
+let n := 1;
+let old := n;
+let values: Vec<Int>;
+fixed let point: Point;
+{ rd n, values(n), point; }
+wt old, n, values, point.x, point.y;
+rd n, n;
+wt n;

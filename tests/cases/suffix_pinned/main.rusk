@@ -1,0 +1,9 @@
+let sa = suffix_array("banana");
+let lcp = lcp_array("banana", sa);
+wt sa[0],sa[1],sa[2],sa[3],sa[4],sa[5];
+wt lcp[0],lcp[1],lcp[2],lcp[3],lcp[4];
+let ints = [-9, 9223372036854775807, -9, -9];
+let order = suffix_array(ints);
+let lengths = lcp_array(ints, order);
+wt order[0],order[1],order[2],order[3],lengths[0],lengths[1],lengths[2];
+wt suffix_array("").len(), lcp_array("", []).len(), lcp_array("x", [0]).len();

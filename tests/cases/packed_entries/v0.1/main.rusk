@@ -1,0 +1,23 @@
+struct Entry { value: Int; }
+let original := Entry { value: 3 };
+let values := ValueArray(2, original);
+original.value = 8;
+let item := values.get(0);
+item.value = 9;
+wt values[0].value, values[-1].value;
+values[0] := Entry { value: 4 };
+values.push_back(original);
+let erased := values.pop_back();
+for entry in values { wt entry.value; entry.value = 99; }
+let detached = values;
+values.set(1, original);
+original.value = 10;
+wt values[-1].value, detached[-1].value, erased.value;
+let numbers: IntArray := ValueArray::<Int>([1, 2, 3]);
+let alias: ValueArray<Int> := numbers;
+let before := alias.get(1);
+alias[1] := 9;
+numbers.resize(4, 0);
+wt before, alias[1], numbers;
+let empty := ValueArray::<Str>();
+wt empty.is_empty();

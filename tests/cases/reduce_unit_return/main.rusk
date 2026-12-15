@@ -1,0 +1,23 @@
+let empty: Vec<Int> = [];
+let seed = [4];
+let result = fold(
+    empty,
+    seed,
+    (a: Vec<Int>, x: Int) => {
+        assert(false);
+        a
+    }
+);
+result[0] = 7;
+wt seed, result;
+let shared = [9];
+let held = fold([1, 2], [0], (a: Vec<Int>, x: Int) => shared);
+shared = [];
+held[0] = 10;
+wt held, shared.len();
+
+fn step(unit: Unit, index: Int) -> Unit {
+    wt index;
+}
+fold([1, 2, 3], {}, step);
+fold(empty, {}, step);

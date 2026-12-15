@@ -1,0 +1,8 @@
+
+fixed let x := 1;x = 2;x += 3;wt x;
+let alias := x;alias := 9;wt x,alias;
+rebindable let y := 1;y := 7;wt y;
+fixed let pair := (1,2);pair[0] := 8;pair[1] = 9;wt pair;
+fixed let values := [1];values[0] := 3;values.push_back(4);wt values;
+fixed let (a,(b,c)) = (1,(2,3));a=10;b+=20;wt a,b,c;
+{let x:=100;x:=101;wt x;}wt x;
