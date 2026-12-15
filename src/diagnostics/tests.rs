@@ -44,38 +44,33 @@ fn panic_hook_child() {
             panic!("without a stage");
         }
         "hir" => {
-            use crate::ir::hir::{Body, Instruction, Program, Rvalue, Value, ValueId};
-            Program {
-                readonly_members: Default::default(),
-                types: Default::default(),
-                functions: vec![],
-                main: Body {
-                    instructions: vec![Instruction::Object {
-                        result: Value {
-                            id: ValueId::Local(0),
-                            ty: "Missing".into(),
-                        },
-                        expression: Rvalue::Variant {
-                            index: 0,
-                            fields: vec![],
-                        },
-                    }],
-                },
+            crate::hir::Function {
+                track_caller: false,
+                locals: vec![],
+                ref_parameters: vec![false],
+                result: None,
+                statements: vec![],
             }
-            .assert_valid();
+            .validate_signature(0);
         }
         "lir" => {
-            use crate::ir::lir::{Function, Program};
+            use crate::lir::{Function, Program};
             Program {
-                readonly_members: Default::default(),
-                types: Default::default(),
+                records: Default::default(),
                 functions: vec![],
-                main: Function {
-                    slots: vec![],
+                entry: Function {
+                    track_caller: false,
+                    locals: vec![],
+                    ref_parameters: vec![],
+                    return_type: None,
                     blocks: vec![],
                 },
             }
-            .assert_valid();
+            .validate_control_flow();
+        }
+        "llvm" => {
+            let _stage = enter(Stage::Llvm);
+            panic!("invalid LLVM operand");
         }
         _ => panic!("unknown fixture"),
     }
@@ -99,6 +94,7 @@ fn panic_hook_reports_context_and_optional_backtrace_in_a_child_process() {
             "C++ generation",
             true,
         ),
+        ("llvm", "invalid LLVM operand", "LLVM IR generation", false),
         ("hir", "HIR invariant violated:", "HIR validation", false),
         ("lir", "LIR invariant violated:", "LIR validation", false),
     ] {
@@ -126,8 +122,8 @@ fn panic_hook_reports_context_and_optional_backtrace_in_a_child_process() {
             assert!(error.contains(&expected), "missing {expected}: {error}");
         }
         let location = match kind {
-            "hir" => "hir/validate.rs:",
-            "lir" => "lir/mod.rs:",
+            "hir" => "hir/ir.rs:",
+            "lir" => "lir/validate.rs:",
             _ => "diagnostics/tests.rs:",
         };
         assert!(error.contains(location), "{error}");

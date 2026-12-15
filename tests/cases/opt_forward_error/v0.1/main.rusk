@@ -1,0 +1,3 @@
+fn divide(a:Int,b:Int)->Int { return a / b; }
+fn forward(a:Int,b:Int)->Int { return divide(a,b); }
+wt forward(4,0);

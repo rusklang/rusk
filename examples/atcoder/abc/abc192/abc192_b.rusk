@@ -2,7 +2,7 @@
 // https://atcoder.jp/contests/abc192/tasks/abc192_b
 // 文字の検査
 in s: Str;
-let valid := true;
+let valid = true;
 for i in 0 .. s.len() {
     if i % 2 == 0 {
         if s[i] < 'a' || 'z' < s[i] {

@@ -1,0 +1,16 @@
+struct Box {
+    value: Int;
+}
+fn pack(box: Box) -> (Box, Int) {
+    return (box, 0);
+}
+fn via_container(value: Int) -> Int {
+    let box = Box {
+        value: 0
+    };
+    box.value = value;
+    let held = pack(box);
+    return held[0].value + 1;
+}
+
+wt via_container(3);

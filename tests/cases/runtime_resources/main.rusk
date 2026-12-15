@@ -1,0 +1,4 @@
+include "lib/outer.rusk";
+wt resource();
+let values = [resource(), 2];
+wt values.map((x: Int) => x + 1).to_vec();

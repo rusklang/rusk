@@ -1,0 +1,10 @@
+{
+    fn increment(ref count: Int) -> Int {
+        count += 1;
+        return count;
+    }
+    let next = increment;
+    let count = 0;
+    let detached = count;
+    wt next(count), next(count), next(detached);
+}

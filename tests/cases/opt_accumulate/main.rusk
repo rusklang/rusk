@@ -1,0 +1,30 @@
+struct State {
+    total: Int;
+    odd: Bool;
+}
+fn step(state: State, add: Int) -> State {
+    return State {
+        total: state.total + add,
+        odd: state.odd != true
+    };
+}
+fn accumulate(initial: State) -> State {
+    let current = copy(initial);
+    for i in 1 .. 6 {
+        current = step(current, i);
+    }
+    return current;
+}
+fn shared(initial: State) -> State {
+    let current = copy(initial);
+    let alias = current;
+    alias.total = 20;
+    return step(current, 1);
+}
+let start = State {
+    total: 1,
+    odd: false
+};
+let a = accumulate(start);
+let b = shared(start);
+wt a.total, a.odd, b.total, b.odd, start.total, start.odd;

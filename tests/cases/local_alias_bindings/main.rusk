@@ -1,0 +1,32 @@
+type Outer = Point;
+struct Point {
+    value: Int;
+}
+enum Choice<T> {
+    Some(T),
+    Empty
+}
+{
+    let p: Local = Local {
+        other: 7
+    };
+    let q: Outer = Outer {
+        value: 8
+    };
+    type Local = Point;
+    struct Point {
+        other: Int;
+    }
+    type Pick = Choice<Int>;
+    let picked: Pick = Pick::Some(p.other + q.value);
+    wt match picked {
+        Pick::Some(n) => n,
+        Pick::Empty => 0,
+    };
+}
+fn use_alias<T>(x: T) -> T {
+    type Value = T;
+    let result: Value = x;
+    return result;
+}
+wt use_alias(1), use_alias("a");

@@ -1,0 +1,13 @@
+fn run(n:Int)->Bool {
+    return even(n);
+    fn even(n:Int)->Bool {
+        if n==0 { return true; }
+        return odd(n-1);
+    }
+    fn odd(n:Int)->Bool {
+        if n==0 { return false; }
+        return even(n-1);
+    }
+}
+wt run(6),run(5);
+{ before(); fn before() { wt 7; } }

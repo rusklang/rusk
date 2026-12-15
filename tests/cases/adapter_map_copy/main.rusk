@@ -1,0 +1,10 @@
+fn read(values: Vec<Int>) {
+    for (index, value) in values.map((x: Int) => x + 1).enumerate() {
+        value += 1;
+        wt index, value;
+    }
+    for value in values.map((x: Int) => x) {
+        wt value;
+    }
+}
+read([4, 7]);

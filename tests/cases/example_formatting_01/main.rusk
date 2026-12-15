@@ -1,0 +1,5 @@
+/// 入力を1増やした値を返します。
+fn increment(x: Int) -> Int {
+    return x + 1;
+}
+wt increment(4);

@@ -1,0 +1,12 @@
+
+let counter:=1;
+let bump:=(amount:Int)=>(counter+=amount);
+let shared:=bump;let detached=bump;
+wt bump(2),shared(3),counter; wt detached(10),counter;
+counter:=100; wt bump(1),counter;
+let n:=5;let rebind:=()=> (n:=n+1);wt rebind(),rebind(),n;
+let text:="abc";let f:=()=>text[0];let c:=f();c='Z';wt text;
+let stored:=[bump];stored[0](1);wt shared(0);
+struct Box<F>{callback:F;}
+fn Box<F>(callback:F)->Box<F>{return Box::<F>{callback:callback};}
+let boxed:=Box(bump);wt boxed.callback(2);

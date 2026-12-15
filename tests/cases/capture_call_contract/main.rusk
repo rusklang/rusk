@@ -1,0 +1,19 @@
+fn drive<T, F>(value: T, step: F) -> Int {
+    return step(value);
+}
+fn inspect(x: Int) -> Int {
+    let offset = 1;
+    struct Item {
+        value: Int;
+    }
+    fn step(item: Item) -> Int {
+        return item.value + offset;
+    }
+    return drive(
+        Item {
+            value: x
+        },
+        step
+    );
+}
+wt inspect(7);

@@ -1,0 +1,34 @@
+fn update(ref x: Int) -> Int {
+    x += 1;
+    return x;
+}
+fn assign<T>(ref target: T, source: T) {
+    target = source;
+}
+fn replace(x: Int) -> Int {
+    x = x + 10;
+    return x;
+}
+let n = 1;
+wt update(n), n;
+assign(n, 8);
+wt n, replace(n), n;
+let f = (x: Int) => {
+    x += 2;
+    x
+};
+wt f(3);
+let captured = 0;
+fn increment(ref counter: Int) -> Int {
+    counter += 1;
+    return counter;
+}
+wt increment(captured), increment(captured), captured;
+let named = update;
+wt named(n), n;
+let shadowed = 1;
+let g = (arg: Int) => {
+    arg = 10;
+    arg
+};
+wt g(0), shadowed;

@@ -1,0 +1,5 @@
+let row = [0; 3];
+let grid = [row; 2];
+grid[0][1] = 7;
+wt grid[0];
+wt grid[1];

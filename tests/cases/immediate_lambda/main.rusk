@@ -1,0 +1,9 @@
+fn square(x:Int)->Int{return x*x;}
+fn apply<T,F>(value:T,operation:F)->T{return operation(value);}
+fn twice<T,F>(value:T,operation:F)->T{return apply(operation(value),operation);}
+let f=square;let same=square;f=same;wt f(3),twice(2,square);
+let x=100;let shadow=(x:Int)=>x+1;wt shadow(3),x;
+wt ((x:Int)=>x*2)(7);
+let captured="hi";let nested=(x:Int)=>apply(x,(y:Int)=>y+captured.len());wt nested(3);
+let plus=(a:Int,b:Int)=>a+b;assert(3.plus(4)==7);let len=0;assert([1,2].len()==2);
+let count=0;let unit=(x:Int)=>assert(x>0);unit(1);

@@ -1,0 +1,20 @@
+fn empty() -> Vec<Int> { return []; }
+fn count_items(values: Vec<Int>) -> Int { return values.len(); }
+let a: Vec<Int> := [];
+a := [];
+a = [];
+let pair: (Vec<Int>, Int) := ([], 1);
+wt a.len(), empty().len(), count_items([]), pair[1];
+fn twice<T>(x: T) -> T { return x + x; }
+fn twice(x: Int) -> Int { return x + 100; }
+wt twice(2), twice::<Int>(2), twice("ab");
+let x := 7;
+let repeated := [x; 3];
+repeated[0] = 10;
+x = 8;
+wt repeated;
+wt match {} { () => 1, };
+let present := Some(false);
+wt !!present, !!Some(0), !!None::<Int>();
+let wide: Int128 := 3;
+wt wide, 1i128;

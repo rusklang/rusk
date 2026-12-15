@@ -1,0 +1,8 @@
+fn choose(x:Int)->Int { return 1; }
+{
+    fn choose(x:Int)->Int { return 2; }
+    wt choose(0);
+    { fn choose(x:Int)->Int { return 3; } wt choose(0); }
+    wt choose(0);
+}
+wt choose(0);

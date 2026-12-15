@@ -1,0 +1,9 @@
+wt Int(),Bool(),Char("A"),Str(),Str(['a','b']),Bool([1]);
+let initial:=10; wt [1,2].sum(initial),initial,sum([]);
+fn append(s: Str) -> Bool { s.push_back('!'); return true; }
+let s:="abc";
+if s[0]=='a' && append(s) { wt s; }
+let grid:Vec<Vec<Bool>> := [[false;2];2];
+grid[0][0]=true; wt grid;
+let empty_rows:Vec<Vec<Int>> := [[];2];
+empty_rows[0].push_back(1); wt empty_rows[0],empty_rows[1].len();

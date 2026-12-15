@@ -1,0 +1,11 @@
+fn mark(ref log:Vec<Int>,n:Int)->Bool {
+    log.push_back(n);
+    return n != 1;
+}
+let log:Vec<Int> = [];
+if mark(log,1) { wt 10; } else if mark(log,2) { wt 20; } else if mark(log,3) { wt 30; }
+wt log;
+let value = if false { 1 } else if let Some(x) = Some(2) { x } else { 3 };
+let tail = { if false { 1 } else if false { 2 } else { 3 } };
+let discarded: Unit = { if false { 1 } else if true { 2 } else { 3 }; };
+wt value,tail;

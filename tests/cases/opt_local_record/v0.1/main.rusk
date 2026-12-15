@@ -1,0 +1,17 @@
+
+struct BorrowCounter { value:Int; }
+fn increment(counter:BorrowCounter, delta:Int)->Int{
+    let alias:=counter;
+    alias.value+=delta;
+    return counter.value+0;
+}
+let owner:=BorrowCounter{value:1};
+let saved:=owner;
+wt increment(owner,{owner:=BorrowCounter{value:90};2}),owner.value,saved.value;
+let first:=owner;
+let second:=first;
+first:=BorrowCounter{value:7};
+second.value=100;
+wt first.value,second.value,owner.value;
+let escaped := { let local:=BorrowCounter{value:11}; let alias:=local; alias };
+wt escaped.value;

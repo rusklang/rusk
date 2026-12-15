@@ -1,0 +1,9 @@
+
+let seen:=0;let mapped:=0;let values:=[1,2,3,4,5,6];
+let it:=values.filter((x:Int)=>((seen+=1)>0 && x%2==0)).map((x:Int)=>((mapped+=1)*0+x*10));
+wt seen,mapped;
+for x in it{wt x;break;}
+wt seen,mapped;wt it.to_vec();wt seen,mapped;
+let aliases:=values.filter((x:Int)=>x%2==1).to_vec();aliases[0]=9;wt values;
+let empty:Vec<Int>:=[];wt all(empty,(x:Int)=>false),any(empty,(x:Int)=>true);
+let next:=values.map((x:Int)=>x);wt next.any((x:Int)=>x==2);wt next.to_vec();

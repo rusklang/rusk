@@ -1,0 +1,23 @@
+struct Catalog<T> { item: T; }
+fn __getitem__<T>(c: Catalog<T>, key: Option<Int>) -> T { return c.item; }
+fn __getitem__(c: Catalog<Int>, key: Bool) -> Int { c.item += 1; return c.item; }
+let c := Catalog::<Int> {item: 7};
+wt c[None::<Int>()], c[true], c.item;
+wt Catalog::<Str> {item: "a"}[Some(3)];
+
+struct Table<T> { value: T; trace: Int; }
+fn __setitem__<T>(t: Table<T>, key: Option<Int>, x: T) {
+    t.value = x;
+    t.trace = t.trace * 10 + (key ?? 0);
+}
+fn mark(visited: Int, digit: Int) -> Int {
+    visited = visited * 10 + digit;
+    return digit;
+}
+let numbers := Table::<Vec<Int>> {value: [8], trace: 0};
+let visited := 0;
+numbers[Some(mark(visited, 1))] := [mark(visited, 2)];
+wt numbers.value, numbers.trace, visited;
+let empty:Vec<Int> := [];
+numbers[None::<Int>()] := empty;
+wt numbers.value.len(), numbers.trace;

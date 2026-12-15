@@ -2,14 +2,14 @@
 
 fn consistent<M: Int>(n: Int, rules: Vec<(Int, Int, Int)>) -> Bool {
     type Mint = ModInt<M>;
-    let uf := PotentializedUnionFind(
+    let uf = PotentializedUnionFind(
         n,
         ModInt::<M>(1),
         (a: Mint, b: Mint) => a * b,
         (a: Mint) => a.inv()
     );
     for (from, to, count) in rules {
-        let ratio := ModInt::<M>(count);
+        let ratio = ModInt::<M>(count);
         if ratio.value() != 0 && uf.constrain(from - 1, to - 1, ratio) == PotentialMerge::Contradiction {
             return false;
         }

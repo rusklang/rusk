@@ -1,0 +1,12 @@
+let routes = Graph(4, [(0, 1, 3), (1, 2, 4)], directed: true);
+let paths = dijkstra(routes, 0);
+wt paths[2].unwrap(), paths[3].is_none(); // 7 Yes
+
+let directed = Graph(3, [(0, 1, 1), (1, 2, 1)], directed: true);
+wt topological_sort(directed).unwrap(); // 0 1 2
+directed.add_directed_edge(1, 0);
+wt strongly_connected_components(directed).len(); // 2
+
+let undirected = Graph(3, [(0, 1, 3), (1, 2, 4), (0, 2, 9)]);
+let (weight, edges) = minimum_spanning_forest(undirected);
+wt weight, edges; // 7 0 1

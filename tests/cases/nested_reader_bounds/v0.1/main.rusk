@@ -1,0 +1,6 @@
+in mode:Int;
+wt "before";
+if mode==0 {in rows(0,-1):Vec<Vec<Int>>;}
+if mode==1 {in rows(0,0,-1):Vec<Vec<Vec<Int>>>;}
+if mode==2 {in rows(2,2):Vec<Vec<Int>>;}
+if mode==3 {in rows(9223372036854775807,0):Vec<Vec<Int>>;}

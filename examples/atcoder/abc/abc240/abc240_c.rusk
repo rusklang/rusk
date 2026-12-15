@@ -2,10 +2,10 @@
 // https://atcoder.jp/contests/abc240/tasks/abc240_c
 // ビット列による到達可能性のDP
 in n, x: Int;
-let reachable := BitVec(x + 1, false);
+let reachable = BitVec(x + 1, false);
 reachable.set(0, true);
 for i in 0 .. n {
     in a, b: Int;
-    reachable := (reachable << a) | (reachable << b);
+    reachable = (reachable << a) | (reachable << b);
 }
 wt reachable[x];

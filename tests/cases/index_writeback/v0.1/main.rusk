@@ -1,0 +1,8 @@
+struct Table { rows: Vec<Vec<Int>>; }
+fn counted(t: Table, log: Vec<Int>) -> Table { log.push_back(1); return t; }
+fn key(log: Vec<Int>) -> Int { log.push_back(2); return 0; }
+fn rhs(log: Vec<Int>) -> Int { log.push_back(3); return 5; }
+let table := Table { rows: [[7]] };
+let log: Vec<Int> := [];
+counted(table, log).rows[key(log)][0] += rhs(log);
+wt table.rows[0], log;

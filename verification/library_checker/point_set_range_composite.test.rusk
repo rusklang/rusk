@@ -11,7 +11,7 @@ fn compose(f: Affine, g: Affine) -> Affine {
     };
 }
 in n, q: Int;
-let functions := ValueArray::<Affine>();
+let functions = ValueArray::<Affine>();
 for i in 0 .. n {
     in a, b: Int;
     functions.push_back(
@@ -21,7 +21,7 @@ for i in 0 .. n {
         }
     );
 }
-let seg := SegTree(
+let seg = SegTree(
     functions,
     Affine {
         a: 1,
@@ -42,7 +42,7 @@ for i in 0 .. q {
         );
     } else {
         in l, r, x: Int;
-        let f := seg.prod(l, r);
+        let f = seg.prod(l, r);
         wt (f.a * x + f.b) % 998244353;
     }
 }

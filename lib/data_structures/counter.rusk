@@ -21,7 +21,7 @@ fn Counter<K>() -> Counter<K> {
 
 /// 配列の要素を数えます。キーはコピーして格納します。
 fn Counter<K>(values: Vec<K>) -> Counter<K> {
-    let result := Counter::<K>();
+    let result = Counter::<K>();
     for value in values {
         result.inc(value);
     }
@@ -59,13 +59,13 @@ fn total<K>(counter: Counter<K>) -> Int {
 }
 
 /// キーの個数をO(log(D+1))で変更します。0は削除、負の個数は実行時エラーです。
-fn set<K>(counter: Counter<K>, key: K, amount: Int) {
+fn set<K>(ref counter: Counter<K>, key: K, amount: Int) {
     assert(amount >= 0);
-    let previous := counter.get(key);
+    let previous = counter.get(key);
     if amount == previous {
         return;
     }
-    let total := counter.total_count - previous + amount;
+    let total = counter.total_count - previous + amount;
     if previous > 0 {
         counter.frequency.erase((-previous, key));
     }
@@ -79,24 +79,24 @@ fn set<K>(counter: Counter<K>, key: K, amount: Int) {
 }
 
 /// 個数を非負のamountだけ増やします。
-fn inc<K>(counter: Counter<K>, key: K, amount: Int) {
+fn inc<K>(ref counter: Counter<K>, key: K, amount: Int) {
     assert(amount >= 0);
     counter.set(key, counter.get(key) + amount);
 }
 
 /// 個数を1増やします。
-fn inc<K>(counter: Counter<K>, key: K) {
+fn inc<K>(ref counter: Counter<K>, key: K) {
     counter.inc(key, 1);
 }
 
 /// 個数を非負のamountだけ減らします。結果が負なら実行時エラーです。
-fn dec<K>(counter: Counter<K>, key: K, amount: Int) {
+fn dec<K>(ref counter: Counter<K>, key: K, amount: Int) {
     assert(amount >= 0);
     counter.set(key, counter.get(key) - amount);
 }
 
 /// 個数を1減らします。
-fn dec<K>(counter: Counter<K>, key: K) {
+fn dec<K>(ref counter: Counter<K>, key: K) {
     counter.dec(key, 1);
 }
 
@@ -105,13 +105,13 @@ fn mode<K>(counter: Counter<K>) -> Option<(K, Int)> {
     if let Some((negative, key)) = counter.frequency.first() {
         return Some((key, -negative));
     }
-    return Option::<(K, Int)>::None;
+    return None::<(K, Int)>();
 }
 
 /// 頻度降順・キー昇順で最大limit件の(キー, 個数)を返します。負のlimitは実行時エラーです。
 fn most_common<K>(counter: Counter<K>, limit: Int) -> Vec<(K, Int)> {
     assert(limit >= 0);
-    let result: Vec<(K, Int)> := [];
+    let result: Vec<(K, Int)> = [];
     if limit > 0 {
         for (negative, key) in counter.frequency {
             result.push_back((key, -negative));

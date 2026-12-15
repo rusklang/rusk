@@ -3,7 +3,7 @@
 // 頻度配列
 in n: Int;
 in managers(n - 1): Vec<Int>;
-let reports := [0; n];
+let reports = [0; n];
 for manager in managers {
     reports[manager - 1] += 1;
 }

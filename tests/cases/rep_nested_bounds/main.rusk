@@ -1,0 +1,7 @@
+outer: rrep i, 2, 6 {
+    rep j, 5, 7 {
+        if i==5 { continue outer; }
+        if i==3 { break outer; }
+        wt i,j;
+    } else { wt 8; }
+} else { wt 9; }

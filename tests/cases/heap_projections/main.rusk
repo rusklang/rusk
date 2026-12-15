@@ -1,0 +1,101 @@
+struct Pair {
+    left: Int;
+    right: Int;
+}
+let pair = Pair {
+    left: 0,
+    right: 0
+};
+let alias = pair;
+let other = Pair {
+    left: 0,
+    right: 0
+};
+let source = 1;
+pair.left = source;
+alias.right = 2;
+other.left = 3;
+other.right = 4;
+wt alias.left, alias.right, other.left, other.right;
+alias.left = 5;
+wt alias.left;
+struct Box {
+    value: Int;
+}
+let b = Box {
+    value: 0
+};
+let view = b;
+b.value = 3;
+wt view.value;
+for i in 0 .. 2 {
+    let a = Box {
+        value: 0
+    };
+    let fresh = Box {
+        value: 0
+    };
+    a.value = source;
+    fresh.value = i;
+    wt fresh.value;
+}
+wt pair.left, pair.right, b.value;
+struct Outer {
+    box: Box;
+}
+fn wrap(x: Box) -> Box {
+    return x;
+}
+fn pair_with(x: Box) -> (Box, Int) {
+    return (x, 0);
+}
+fn nested(x: Box) -> ((Box, Int), Int) {
+    return ((x, 0), 0);
+}
+fn child(o: Outer) -> Box {
+    return o.box;
+}
+fn save(x: Box, ref values: Vec<Box>) {
+    values.push_back(x);
+}
+let root = Box {
+    value: 0
+};
+let outer = Outer {
+    box: root
+};
+let getter = () => root.value;
+let direct = wrap(root);
+let one = pair_with(root);
+let two = nested(root);
+let extracted = child(outer);
+let values: Vec<Box> = [];
+save(root, values);
+root.value = 1;
+direct.value = 2;
+one[0].value = 3;
+two[0][0].value = 4;
+extracted.value = 5;
+values[0].value = 6;
+wt getter(), root.value, direct.value, one[0].value, two[0][0].value, extracted.value, values[0].value, outer.box.value;
+let selected = b;
+if true {
+    selected = root;
+}
+selected.value = 8;
+wt root.value, selected.value;
+let saved = Box {
+    value: 0
+};
+for i in 0 .. 2 {
+    let fresh = Box {
+        value: i
+    };
+    if i == 0 {
+        saved = fresh;
+    } else {
+        fresh.value = source;
+        saved.value = 2;
+        wt fresh.value, saved.value;
+    }
+}

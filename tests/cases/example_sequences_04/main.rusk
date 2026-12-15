@@ -1,0 +1,8 @@
+let s = "cat";
+let letter = s[0];
+letter = 'b';
+s[0] = letter;
+wt s;
+letter = 'x';
+s.push_back('!');
+wt s;

@@ -1,0 +1,7 @@
+let a = [3, 1, 2];
+let ordered = a.sorted();
+ordered[0] = 9;
+let first = a.argmin()?!;
+a[first] = ordered[0];
+wt a;
+wt ordered;

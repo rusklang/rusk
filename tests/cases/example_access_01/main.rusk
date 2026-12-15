@@ -1,0 +1,8 @@
+let original = 1;
+original = 2;
+let view = original;
+wt view;
+let detached = view;
+detached += 1;
+
+wt original, detached;

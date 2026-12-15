@@ -1,0 +1,11 @@
+fn first(s:Str)->Char { return s[0]; }
+fn touch(s:Str) { let c=s[0]; c='A'; return; }
+let s="a";
+while s[0]=='a' { s.push_back('!'); s[0]='b'; continue; }
+if first(s)=='b' { s.push_back('?'); }
+for i in 0..3 { let c=s[0]; if i==1 { break; } continue; }
+s.push_back('.');
+touch(s); s.push_back('#'); wt s;
+let t="a";
+wt false && (t[0]=='a'), true || (t[0]=='a');
+t.push_back('!'); wt t;

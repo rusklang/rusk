@@ -1,0 +1,25 @@
+struct P {
+    x: Int;
+}
+let (x, y,) = (1, 2,);
+(x, y,) = (y, x,);
+wt x, y, P {
+    x: 3,
+}.x;
+wt match (1, 2,) {
+    (a, b,) => a + b,
+};
+if let (a, b,) = (3, 4,) {
+    wt a, b;
+}
+enum E {
+    A(Int, Int)
+}
+wt match E::A(1, 2) {
+    A(a, b,) => a + b,
+};
+wt match Some(1) {
+    Some(v,) => v,
+    None => 0,
+};
+wt (1, 2, 3,)[2];

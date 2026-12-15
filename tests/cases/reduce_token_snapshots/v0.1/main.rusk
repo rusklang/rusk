@@ -1,0 +1,14 @@
+extern symbol observations {code:"inline unsigned long long rusk_copy_count=0;",}
+extern type Token {cpp_name:"std::int64_t",}
+extern fn Token(x:Int)->Token {cpp_name:"make_token",code:"Obj<std::int64_t> make_token(Obj<std::int64_t> x,Loc){return make_obj<std::int64_t>(*x);}",}
+extern fn __copy__(x:Token)->Token {cpp_name:"copy_token",code:"Obj<std::int64_t> copy_token(Obj<std::int64_t> x,Loc){++rusk_copy_count;return make_obj<std::int64_t>(*x);}",}
+extern fn value(x:Token)->Int {cpp_name:"token_value",code:"Obj<std::int64_t> token_value(Obj<std::int64_t> x,Loc){return x;}",}
+extern fn copies()->Int {cpp_name:"copy_count",code:"Obj<std::int64_t> copy_count(Loc){return make_obj<std::int64_t>(rusk_copy_count);}",}
+struct Acc{token:Token;}
+let seed:=Acc{token:Token(5)};
+let result:=scan([1,2],seed,(a:Acc,x:Int)=>{a.token:=Token(x);a});
+wt copies(),value(seed.token),value(result[0].token),value(result[1].token),value(result[2].token);
+let initial:=[0];let snapshots:=scan([1,2],initial,(a:Vec<Int>,x:Int)=>{a.push_back(x);a});
+snapshots[1][0]=9;wt initial,snapshots[0],snapshots[1],snapshots[2];
+let input:=[[3],[4]];let collected:=to_vec(input);collected[0][0]=8;wt input[0][0],collected[1][0];
+let folded:=fold([1,2],initial,(a:Vec<Int>,x:Int)=>{a.push_back(x);a});wt initial,folded;

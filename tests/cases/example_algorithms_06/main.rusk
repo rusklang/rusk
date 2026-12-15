@@ -1,0 +1,2 @@
+let target = 40;
+wt first_true(0, 100, (x: Int) => x * x >= target); // 7

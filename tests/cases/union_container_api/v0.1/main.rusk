@@ -1,0 +1,17 @@
+
+readonly let empty_vec:Vec<Int> := [];
+readonly let full_vec := [1];
+readonly let empty_str := "";
+readonly let full_str := "x";
+wt is_empty(empty_vec), full_vec.is_empty(), empty_str.is_empty(), is_empty(full_str);
+
+let multiset:=MultiSet::<Int>();
+multiset.insert(2);multiset.insert(2);multiset.insert(2);multiset.insert(1);
+wt multiset.erase_one(2),multiset.count(2),multiset.erase_all(2),multiset.erase_all(2),multiset.erase_one(2),multiset.count(1);
+let set:=OrderedSet::<Int>();set.insert(2);wt set.erase(2);
+
+fn unite_discarding_result(uf:UnionFind,u:Int,v:Int)->Unit {uf.unite(u,v);}
+let uf:=UnionFind(4);
+wt uf.unite(0,1),uf.unite(1,0),uf.unite(2,2);
+unite_discarding_result(uf,1,2);
+wt uf.same(0,2),uf.same(0,3);

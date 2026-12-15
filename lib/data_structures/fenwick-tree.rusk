@@ -17,11 +17,11 @@ fn FenwickTree<T>(n: Int, zero: T) -> FenwickTree<T> {
 }
 
 /// 指定位置へdeltaを加算します。位置は0始まりです。
-fn apply<T>(fw: FenwickTree<T>, position: Int, delta: T) {
+fn apply<T>(ref fw: FenwickTree<T>, position: Int, delta: T) {
     assert(0 <= position && position + 1 < fw.tree.len());
-    let index := position + 1;
+    let index = position + 1;
     while index < fw.tree.len() {
-        fw.tree[index] += delta;
+        fw.tree[index] = fw.tree[index] + delta;
         index += index & -index;
     }
 }
@@ -32,7 +32,7 @@ fn prefix_prod<T>(fw: FenwickTree<T>, end: Int) -> T {
     let total = fw.zero;
     let index = end;
     while index > 0 {
-        total += fw.tree[index];
+        total = total + fw.tree[index];
         index -= index & -index;
     }
     return total;
@@ -46,14 +46,14 @@ fn prod<T>(fw: FenwickTree<T>, left: Int, right: Int) -> T {
 
 /// 可換な加算・減算とゼロ元によるFenwick木を構築します。
 fn FenwickTree<T>(values: Vec<T>, zero: T) -> FenwickTree<T> {
-    let fw := FenwickTree(values.len(), zero);
+    let fw = FenwickTree(values.len(), zero);
     for i in 0 .. values.len() {
         fw.tree[i + 1] = values[i];
     }
     for index in 1 .. fw.tree.len() {
-        let parent := index + (index & -index);
+        let parent = index + (index & -index);
         if parent < fw.tree.len() {
-            fw.tree[parent] += fw.tree[index];
+            fw.tree[parent] = fw.tree[parent] + fw.tree[index];
         }
     }
     return fw;

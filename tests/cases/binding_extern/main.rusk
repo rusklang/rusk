@@ -1,0 +1,24 @@
+fn bump(ref value: Int) -> Int {
+    value += 1;
+    return value;
+}
+fn redirect(value: Int) -> Int {
+    value = 9;
+    return value;
+}
+fn detached<T>(value: T) -> T {
+    return copy(value);
+}
+fn choose<T>(value: T, other: T) -> T {
+    value = other;
+    return value;
+}
+let original = 1;
+wt bump(original), original, redirect(original), original;
+let indirect = bump;
+wt indirect(original), original;
+let source = 4;
+let result = detached(source);
+result = 8;
+wt source, result, choose(original, 7), original, choose("a", "b");
+choose({}, {});

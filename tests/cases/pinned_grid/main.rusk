@@ -1,0 +1,10 @@
+// Shortest 4-neighbour path from top-left to bottom-right.
+// Input: H W, then H ASCII rows ('.' = open, '#' = wall).
+// H,W >= 1. Output -1 when unreachable.
+in h, w: Int;
+let grid: Vec<Str> = [];
+for r in 0 .. h {
+    in row: Str;
+    grid.push_back(row);
+}
+wt grid_shortest_path(grid, h, w);

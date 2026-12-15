@@ -13,7 +13,7 @@ struct MexUpdate {
 /// 長さnで各位置が未設定の表をO(N log(N+1))時間で作ります。
 fn MexUpdate(n: Int) -> MexUpdate {
     assert(n >= 0);
-    let missing := OrderedSet::<Int>();
+    let missing = OrderedSet::<Int>();
     for value in 0 .. (n + 1) {
         missing.insert(copy(value));
     }
@@ -26,30 +26,30 @@ fn MexUpdate(n: Int) -> MexUpdate {
 
 /// 値をコピーし、点更新できる表を作ります。
 fn MexUpdate(values: Vec<Int>) -> MexUpdate {
-    let result := MexUpdate(values.len());
-    for (position, value) in enumerate(values) {
-        result.set(position, value);
+    let result = MexUpdate(values.len());
+    for position in 0 .. values.len() {
+        result.set(position, values[position]);
     }
     return result;
 }
 
 /// 位置に値を設定します。0からnの範囲外の値はmexに影響しません。O(log(N+1))です。
-fn set(table: MexUpdate, position: Int, value: Int) {
-    let n := table.values.len();
+fn set(ref table: MexUpdate, position: Int, value: Int) {
+    let n = table.values.len();
     assert(0 <= position && position < n);
-    let previous := table.values.get(position);
+    let previous = table.values.get(position);
     if previous == value {
         return;
     }
     if 0 <= previous && previous <= n {
-        let count := table.counts[previous] - 1;
+        let count = table.counts[previous] - 1;
         table.counts.set(previous, count);
         if count == 0 {
             table.missing.insert(previous);
         }
     }
     if 0 <= value && value <= n {
-        let count := table.counts[value] + 1;
+        let count = table.counts[value] + 1;
         table.counts.set(value, count);
         if count == 1 {
             table.missing.erase(value);

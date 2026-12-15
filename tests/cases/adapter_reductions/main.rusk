@@ -1,0 +1,21 @@
+fn summarize(values: Vec<Int>) {
+    wt values.all((x: Int) => x > 0);
+    wt values.any((x: Int) => x == 2);
+    wt values.fold(
+        0,
+        (sum: Int, x: Int) => {
+            sum += x;
+            sum
+        }
+    );
+    wt values.scan(0, (sum: Int, x: Int) => sum + x);
+    let cursor = values.filter((x: Int) => x > 1);
+    wt cursor.any((x: Int) => x == 2);
+    for x in cursor {
+        wt x;
+    }
+    wt values.map((x: Int) => x + 1).fold(0, (sum: Int, x: Int) => sum + x);
+}
+summarize([1, 2, 3]);
+let empty: Vec<Int> = [];
+summarize(empty);

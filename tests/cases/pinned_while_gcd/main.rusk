@@ -1,0 +1,1 @@
+let a=48; let b=18; while b { let r=a%b; a=b; b=r; } wt a;

@@ -1,0 +1,8 @@
+in n: Int;
+in a(n): Vec<Int>;
+let best = 0;
+for x in a {
+    best >?= x;
+}
+wt best;
+wt 8 <? 3, 8 >? 3;

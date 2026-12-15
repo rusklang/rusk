@@ -1,0 +1,28 @@
+struct Key {
+    value: Int;
+}
+fn key(x: Int) -> Key {
+    return Key {
+        value: x
+    };
+}
+fn __lt__(a: Key, b: Key) -> Bool {
+    __write__(a.value);
+    __write__(',');
+    __write__(b.value);
+    __write__(';');
+    let result = a.value < b.value;
+    a.value = 10;
+    b.value = 20;
+    return result;
+}
+let a = (key(1), key(2));
+let b = (key(1), key(3));
+wt a < b;
+let left = [a];
+let right = [b];
+let x = left[0];
+let y = right[0];
+left.clear();
+right.clear();
+wt x < y;

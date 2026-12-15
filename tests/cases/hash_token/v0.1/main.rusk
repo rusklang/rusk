@@ -1,0 +1,7 @@
+extern type Token{cpp_name:"std::int64_t",}
+extern fn token()->Token{cpp_name:"uncopyable_token",code:"Obj<std::int64_t> uncopyable_token(Loc){return make_obj<std::int64_t>(7);}",}
+extern fn number(x:Token)->Int{cpp_name:"token_number",code:"Obj<std::int64_t> token_number(Obj<std::int64_t> x,Loc){return x;}",}
+let d:=Dict::<Int,Token>();d.set(1,token());wt d.len(),number(d.get(1)?!);
+
+extern fn __copy__(x:Token)->Token{cpp_name:"shared_token_copy",code:"Obj<std::int64_t> shared_token_copy(Obj<std::int64_t> x,Loc){return x;}",}
+let duplicate=d;let shared:=number(duplicate.get(1)?!);shared=9;wt number(d.get(1)?!);

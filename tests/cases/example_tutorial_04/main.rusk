@@ -1,0 +1,13 @@
+fn magnitude(x: Int) -> Int {
+    return if x < 0 {
+        -x
+    } else {
+        copy(x)
+    };
+}
+wt magnitude(-7), magnitude(3);
+let twice = (x: Int) => {
+    let result = x * 2;
+    result
+};
+wt twice(6);

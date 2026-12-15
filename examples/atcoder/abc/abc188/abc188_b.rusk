@@ -3,7 +3,7 @@
 // 内積
 in n: Int;
 in a(n), b(n): Vec<Int>;
-let product := 0;
+let product = 0;
 for i in 0 .. n {
     product += a[i] * b[i];
 }

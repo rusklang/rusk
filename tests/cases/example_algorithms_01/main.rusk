@@ -1,0 +1,5 @@
+let a = [1, 2, 3];
+wt a.map((x: Int) => x * 2).to_vec(); // 2 4 6
+wt a.fold(10, (sum: Int, x: Int) => sum + x); // 16
+wt a.scan(0, (sum: Int, x: Int) => sum + x); // 0 1 3 6
+wt a.all((x: Int) => x > 0), a.any((x: Int) => x == 2); // Yes Yes

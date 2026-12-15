@@ -1,0 +1,97 @@
+fn first(values: Vec<Int>) -> Int {
+    let it = values.filter((x: Int) => true);
+    assert(__iter_has_next__(it));
+    return __iter_next__(it);
+}
+fn reversed_copy(values: Vec<Int>) -> ReverseVecIter<Int> {
+    return values.reversed();
+}
+fn last(values: Vec<Int>) -> Int {
+    return values.fold(0, (s: Int, x: Int) => x);
+}
+fn collected(values: Vec<Int>) -> Vec<Int> {
+    return values.to_vec();
+}
+let a = [1, 2];
+for value in a {
+    value = 9;
+}
+for (i, value) in a.enumerate() {
+    value += i;
+}
+for value in a.reversed() {
+    value += 1;
+}
+for value in a.map((x: Int) => x) {
+    value = 9;
+}
+for value in a.filter((x: Int) => true) {
+    value = 9;
+}
+let back = reversed_copy(a);
+let head = first(a);
+let end = last(a);
+let b = collected(a);
+head = 8;
+end = 9;
+b[0] = 3;
+wt a, head, end, b, back.to_vec();
+wt a.map(
+    (x: Int) => {
+        x = 7;
+        x
+    }
+).to_vec();
+wt a.filter(
+    (x: Int) => {
+        x = 7;
+        true
+    }
+).to_vec();
+wt a.all(
+    (x: Int) => {
+        x = 7;
+        true
+    }
+), a.any(
+    (x: Int) => {
+        x = 7;
+        true
+    }
+);
+wt a.fold(
+    0,
+    (s: Int, x: Int) => {
+        s += 1;
+        x
+    }
+);
+wt a.scan(
+    0,
+    (s: Int, x: Int) => {
+        s += 1;
+        x
+    }
+);
+let mapped = a.map((x: Int) => x).to_vec();
+mapped[0] = 4;
+wt mapped, a;
+
+let rows = [[1], [2]];
+for (i, row) in zip(0 .. 2, rows) {
+    row[0] += 10;
+}
+for row in rows.map((x: Vec<Int>) => x) {
+    row[0] += 20;
+}
+let it = rows.filter((x: Vec<Int>) => true);
+assert(__iter_has_next__(it));
+let row = __iter_next__(it);
+row[0] = 9;
+let copy = rows.to_vec();
+copy[1][0] = 7;
+wt rows[0], rows[1], row, copy[1];
+for x in a {
+    a.push_back(x);
+}
+wt a;

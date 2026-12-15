@@ -1,0 +1,26 @@
+fn sum(n: Int, x: Int) -> Int {
+    if n == 0 {
+        return x + 0;
+    }
+    let next = x + 2;
+    return x + sum(n - 1, next);
+}
+fn change_then_read(observed: Int, changed: Int) -> Int {
+    changed += 1;
+    return observed + 0;
+}
+fn hold(x: Int) -> (Int, Int) {
+    return (x, x);
+}
+fn keep_and_update(kept: Int, changed: Int) -> Int {
+    changed += 1;
+    return kept;
+}
+let x = 4;
+let held = hold(2 + x);
+wt sum(3, 1 + x), change_then_read(x, x), x, held;
+let y = 8;
+let same = keep_and_update(y, y);
+wt same, y;
+y = 11;
+wt same, y;

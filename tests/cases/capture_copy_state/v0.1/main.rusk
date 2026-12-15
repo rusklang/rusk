@@ -1,0 +1,15 @@
+struct Holder<T>{value:T;}
+fn clone_value<T>(value:T)->T{return copy(value);}
+fn assign_value<T>(a:T,b:T){a=b;}
+{
+    let calls:=0;
+    struct Cell{value:Int;}
+    fn __copy__(value:Cell)->Cell{calls+=1;return Cell{value:value.value};}
+    let holder:=Holder::<Cell>{value:Cell{value:7}};
+    let detached:=clone_value(holder);
+    let optional:=Some(Cell{value:9});
+    let detached_optional:=clone_value(optional);
+    assign_value(holder,detached);
+    assign_value(optional,detached_optional);
+    wt calls,detached.value.value,detached_optional?!.value;
+}

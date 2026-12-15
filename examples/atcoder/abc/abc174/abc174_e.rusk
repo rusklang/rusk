@@ -6,7 +6,7 @@ wt first_true(
     1,
     1000000001,
     (limit: Int) => {
-        let cuts := 0;
+        let cuts = 0;
         for length in lengths {
             cuts += ceil_div(length, limit) - 1;
         }

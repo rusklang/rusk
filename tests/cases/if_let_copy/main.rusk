@@ -1,0 +1,8 @@
+let outer=100;let row=[1];let value=Some(row);let count=0;
+fn mark(value:Option<Vec<Int>>,ref count:Int)->Option<Vec<Int>>{count+=1;return value;}
+if let Some(outer)=mark(value,count){outer[0]=3;}else{wt outer;}
+wt row,outer,count;
+let answer=if let Some(x)=value{x[0]+1}else{0};wt answer;
+if let None=value{wt 0;}else{wt outer;}
+if let 0|1=1{wt 7;}
+let flag=if let (true,Some(x))=(false,Some(1)){x}else{8};wt flag;

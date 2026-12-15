@@ -1,7 +1,7 @@
 // verification-helper: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/ITP2_7_D
 
 in q: Int;
-let counts := Counter::<Int>();
+let counts = Counter::<Int>();
 for query in 0 .. q {
     in kind, key: Int;
     match kind {
@@ -17,12 +17,12 @@ for query in 0 .. q {
         },
         _ => {
             in right: Int;
-            let current := counts.lower_bound(key);
+            let current = counts.lower_bound(key);
             while let Some(value) = current if value <= right {
                 for occurrence in 0 .. counts.get(value) {
                     wt value;
                 }
-                current := counts.upper_bound(value);
+                current = counts.upper_bound(value);
             }
         },
     }

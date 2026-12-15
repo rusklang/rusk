@@ -1,0 +1,24 @@
+struct Step {
+    value: Int;
+}
+fn __read__() -> Step {
+    in x: Int;
+    wt "read", x;
+    return Step {
+        value: x
+    };
+}
+fn __read__() -> (Step, Step) {
+    in x: Step;
+    return (
+        x,
+        Step {
+            value: 9
+        }
+    );
+}
+fn __write__(x: Step) {
+    wr x.value;
+}
+in nested: ((Step, Step), Step, (Step, Step));
+wt nested;

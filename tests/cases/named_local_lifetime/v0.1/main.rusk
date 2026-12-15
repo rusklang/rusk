@@ -1,0 +1,19 @@
+
+let next:={
+    let count:=0;
+    fn increment()->Int {count+=1;return count;}
+    increment
+};
+let shared:=next;
+let detached=next;
+wt next(),shared(),detached();
+let independent=next;
+wt independent();
+next=independent;
+wt next(),independent();
+let read:={
+    let n:=7;
+    fn value()->Int {return n;}
+    () => value()
+};
+wt read();

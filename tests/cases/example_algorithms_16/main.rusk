@@ -1,0 +1,6 @@
+let ways = [ModInt::<7>(); 2];
+ways[0] += 1;
+ways[1] += 10;
+wt ways[0] + ways[1], ways[1] / 2;
+let table = Combinations::<7>(5);
+wt table.choose(5, 2), table.permute(5, 2);

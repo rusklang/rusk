@@ -1,0 +1,5 @@
+type Number = Int;
+fn twice(x: Number) -> Number {
+    return x * 2;
+}
+wt twice(21);

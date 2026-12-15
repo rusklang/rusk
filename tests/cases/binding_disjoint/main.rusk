@@ -1,0 +1,20 @@
+fn choose(condition: Bool) -> Int {
+    let answer: Int;
+    if condition {
+        answer = 3;
+    } else {
+        answer = 7;
+    }
+    return answer;
+}
+wt choose(true), choose(false);
+let x: Int;
+let y: Int;
+(x, y) = (11, 12);
+wt x, y;
+let once: Int;
+loop {
+    once = 42;
+    wt once;
+    break;
+}

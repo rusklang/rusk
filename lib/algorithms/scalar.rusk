@@ -1,26 +1,24 @@
-//! 整数の最小・最大・絶対値です。
-
-/// 2つの整数のうち小さい値のコピーを返します。
+/// 2値のうち小さい方を返します。
 fn min(a: Int, b: Int) -> Int {
-    return if b < a {
-        __copy__(b)
-    } else {
-        __copy__(a)
-    };
+    return a <? b;
 }
-/// 2つの整数のうち大きい値のコピーを返します。
+/// 2値のうち大きい方を返します。
 fn max(a: Int, b: Int) -> Int {
-    return if a < b {
-        __copy__(b)
-    } else {
-        __copy__(a)
-    };
+    return a >? b;
 }
-/// 絶対値を返します。最小の `Int` の絶対値は表現できないため実行時エラーです。
+/// 絶対値を返します。
 fn abs(x: Int) -> Int {
     return if x < 0 {
         -x
     } else {
-        __copy__(x)
+        x
     };
+}
+/// 整数のビット表現で 1 の個数を返します。
+fn popcount(x: Int) -> Int {
+    return __popcount__(x);
+}
+/// 最下位ビットから連続する 0 の個数を返します。
+fn trailing_zeros(x: Int) -> Int {
+    return __trailing_zeros__(x);
 }

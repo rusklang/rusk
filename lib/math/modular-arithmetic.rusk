@@ -1,13 +1,171 @@
-/// 非負の指数と正の法に対する剰余累乗。積はInt128で計算します。
-fn pow_mod(a: Int, n: Int, modulus: Int) -> Int {
-    assert(n >= 0 && modulus > 0);
-    if n == 0 {
-        return 1 % modulus;
+// a and b are residues in [0, modulus). Subtract before a sum would wrap.
+fn modular_add(a: Int, b: Int, modulus: Int) -> Int {
+    let gap = modulus - b;
+    return if a >= gap {
+        a - gap
+    } else {
+        a + b
+    };
+}
+
+fn modular_multiply(a: Int, b: Int, modulus: Int) -> Int {
+    if b == 0 {
+        return 0;
     }
-    let half := pow_mod(a, n / 2, modulus);
-    let result := Int(Int128(half) * Int128(half) % Int128(modulus));
-    if n % 2 {
-        result = Int(Int128(result) * Int128(a % modulus) % Int128(modulus));
+    if a <= 9223372036854775807 / b {
+        return (a * b) % modulus;
+    }
+    let product = 0;
+    while b > 0 {
+        if b & 1 {
+            product = modular_add(product, a, modulus);
+        }
+        b >>= 1;
+        if b > 0 {
+            a = modular_add(a, a, modulus);
+        }
+    }
+    return product;
+}
+
+/// base の exponent 乗を modulus で割った余りを返します。
+fn pow_mod(base: Int, exponent: Int, modulus: Int) -> Int {
+    assert(exponent >= 0 && modulus > 0);
+    let result = 1 % modulus;
+    base %= modulus;
+    while exponent > 0 {
+        if exponent & 1 {
+            result = modular_multiply(result, base, modulus);
+        }
+        exponent >>= 1;
+        if exponent > 0 {
+            base = modular_multiply(base, base, modulus);
+        }
     }
     return result;
+}
+
+//! ModInt<M> は 0 以上 M 未満の代表値を保持します。
+/// M を法として演算する整数です。
+struct ModInt<M: Int> {
+    residue: Int;
+}
+/// 998244353 を法として演算する整数です。
+type ModInt998244353 = ModInt<998244353>;
+/// 1000000007 を法として演算する整数です。
+type ModInt1000000007 = ModInt<1000000007>;
+
+/// 引数の値を ModInt に変換します。
+fn ModInt<M: Int>(value: Int) -> ModInt<M> {
+    __require__(M > 1, "ModInt modulus must be greater than one");
+    return ModInt::<M> {
+        residue: value % M
+    };
+}
+/// 値が 0 の ModInt を返します。
+fn ModInt<M: Int>() -> ModInt<M> {
+    return ModInt::<M>(0);
+}
+/// M で割った余りを 0 以上 M 未満の整数で返します。
+fn value<M: Int>(x: ModInt<M>) -> Int {
+    return x.residue;
+}
+fn __unwrap__<M: Int>(x: ModInt<M>) -> Int {
+    return x.residue;
+}
+fn __write__<M: Int>(x: ModInt<M>) {
+    __write__(x.residue);
+}
+fn __add__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
+    return ModInt::<M> {
+        residue: modular_add(a.residue, b.residue, M)
+    };
+}
+fn __sub__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
+    return ModInt::<M>(a.residue - b.residue);
+}
+fn __mul__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
+    return ModInt::<M> {
+        residue: modular_multiply(a.residue, b.residue, M)
+    };
+}
+fn __neg__<M: Int>(x: ModInt<M>) -> ModInt<M> {
+    return ModInt::<M>(-x.residue);
+}
+fn __eq__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> Bool {
+    return a.residue == b.residue;
+}
+fn __ne__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> Bool {
+    return a.residue != b.residue;
+}
+/// x の exponent 乗を M を法として計算します。
+fn pow<M: Int>(x: ModInt<M>, exponent: Int) -> ModInt<M> {
+    return ModInt::<M> {
+        residue: pow_mod(x.residue, exponent, M)
+    };
+}
+fn __pow__<M: Int>(x: ModInt<M>, exponent: Int) -> ModInt<M> {
+    return x.pow(exponent);
+}
+/// M を法とする x の乗法逆元を返します。
+fn inv<M: Int>(x: ModInt<M>) -> ModInt<M> {
+    // Bézout coefficients of x alternate in sign and never exceed M in magnitude.
+    let a = M;
+    let b = x.residue;
+    let previous = 0;
+    let current = 1;
+    while b != 0 {
+        let quotient = a / b;
+        let next = previous - quotient * current;
+        let remainder = a % b;
+        a = b;
+        b = remainder;
+        previous = current;
+        current = next;
+    }
+    assert(a == 1);
+    return ModInt::<M>(previous);
+}
+fn __div__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
+    return a * b.inv();
+}
+/// 値が 0 の ModInt998244353 を返します。
+fn ModInt998244353() -> ModInt998244353 {
+    return ModInt::<998244353>();
+}
+/// 引数の値を ModInt998244353 に変換します。
+fn ModInt998244353(value: Int) -> ModInt998244353 {
+    return ModInt::<998244353>(value);
+}
+/// 値が 0 の ModInt1000000007 を返します。
+fn ModInt1000000007() -> ModInt1000000007 {
+    return ModInt::<1000000007>();
+}
+/// 引数の値を ModInt1000000007 に変換します。
+fn ModInt1000000007(value: Int) -> ModInt1000000007 {
+    return ModInt::<1000000007>(value);
+}
+fn __add__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
+    return a + ModInt::<M>(b);
+}
+fn __add__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
+    return ModInt::<M>(a) + b;
+}
+fn __sub__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
+    return a - ModInt::<M>(b);
+}
+fn __sub__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
+    return ModInt::<M>(a) - b;
+}
+fn __mul__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
+    return a * ModInt::<M>(b);
+}
+fn __mul__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
+    return ModInt::<M>(a) * b;
+}
+fn __div__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
+    return a / ModInt::<M>(b);
+}
+fn __div__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
+    return ModInt::<M>(a) / b;
 }

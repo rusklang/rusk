@@ -3,8 +3,8 @@
 // 区間の共通部分
 in n: Int;
 in a(n), b(n): Vec<Int>;
-let low := 0;
-let high := 1000;
+let low = 0;
+let high = 1000;
 for value in a {
     low = max(low, value);
 }

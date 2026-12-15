@@ -1,0 +1,7 @@
+fn tick(ref counter: Int) -> Bool {
+    counter += 1;
+    return true;
+}
+let count = 0;
+wt false && tick(count), true || tick(count), count;
+wt true && tick(count), false || tick(count), count;

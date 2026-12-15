@@ -1,0 +1,8 @@
+fn next(ref count: Int, *, value: Int = (count += 1)) -> Int {
+    return count + value;
+}
+let count = 0;
+let detached = count;
+let f = next;
+let g = f;
+wt f(count), g(detached), f(count), g(detached), count;

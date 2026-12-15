@@ -1,0 +1,26 @@
+struct Score {
+    value: Int;
+}
+fn __copy__(x: Score) -> Score {
+    wt x.value;
+    return x;
+}
+fn __write__(x: Score) {
+    __write__(x.value);
+}
+fn duplicate(rows: Vec<Score>) -> Vec<Score> {
+    return rows.map((x: Score) => copy(x)).to_vec();
+}
+let seed = Score {
+    value: 2
+};
+let rows = [copy(seed), copy(seed)];
+let independent = duplicate(rows);
+rows[0] = Score {
+    value: 7
+};
+wt seed, rows, independent;
+rows = duplicate(independent);
+wt rows;
+let held = rows.pop_back();
+wt held, rows.len();

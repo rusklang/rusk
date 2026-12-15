@@ -1,0 +1,14 @@
+let original = {};
+let values: Vec<Unit> = [];
+values.push_back(original);
+let held = values[0];
+let detached = values;
+let repeated = [original; 2];
+values[0] = {};
+let popped = values.pop_back();
+wt values.len(), detached.len();
+let count = 0;
+for item in repeated {
+    count += 1;
+}
+wt count;

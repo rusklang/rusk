@@ -1,0 +1,7 @@
+let a = 0;
+let b = 0;
+let c = (a = b = 3);
+a = 7;
+let temporary = a + 1;
+wt c, b, (temporary = 9), a;
+wt { (a = 5) };

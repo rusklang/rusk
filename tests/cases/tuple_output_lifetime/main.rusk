@@ -1,0 +1,43 @@
+struct Row {
+    ch: Char;
+}
+fn __write__(row: Row) {
+    __write__(row.ch);
+}
+fn show(value: (Row, Row)) {
+    wt value;
+}
+let text = "ab";
+{
+    let pair = (
+        Row {
+            ch: text[0]
+        },
+        Row {
+            ch: text[1]
+        }
+    );
+    show(pair);
+}
+text.push_back('!');
+wt text;
+
+struct Token {
+    value: Int;
+}
+fn token(x: Int) -> Token {
+    return Token {
+        value: x
+    };
+}
+fn __write__(value: Token) {
+    __write__(value.value);
+    value.value = 0;
+}
+let pair = (token(1), token(2));
+wt pair;
+wt pair;
+let rows = [(token(3), token(4))];
+let held = rows[0];
+rows.clear();
+wt held;

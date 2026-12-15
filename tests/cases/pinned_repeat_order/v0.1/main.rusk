@@ -1,0 +1,12 @@
+let x:=7;
+let a := [x;3];
+a[0]=10;
+x=8;
+wt a,x;
+let n:=0;
+let empty := [(n+=1);0];
+wt empty.len(),n;
+let repeated := [(n+=1);(n+=1)];
+wt repeated,n;
+n+=1;
+wt repeated,n;

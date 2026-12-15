@@ -1,0 +1,16 @@
+in scenario: Int;
+if scenario == 0 { wt ceil_div(9, 0); }
+if scenario == 1 { in low: Int; wt ceil_div(low, -1); }
+if scenario == 2 { wt inverse_permutation([0, 0]); }
+if scenario == 3 { wt inverse_permutation([-1]); }
+if scenario == 4 { wt Compress([10]).id(9); }
+if scenario == 5 { wt Compress([10])[1]; }
+if scenario == 6 { wt Compress([10])[-1]; }
+if scenario == 7 { wt RootedTree(1, [], 0).depth(-1); }
+if scenario == 8 { wt PrimeSieve(7).factorize(0); }
+if scenario == 9 { wt PrimeSieve(7).is_prime(8); }
+if scenario == 10 { RootedTree(4, [(0, 1), (1, 2), (2, 0)], 0); }
+if scenario == 11 { wt ModInt::<0>(1); }
+if scenario == 12 { wt ModInt::<12>(6).inv(); }
+if scenario == 13 { wt Combinations::<8>(5).choose(5, 2); }
+if scenario == 14 { wt Combinations::<7>(5).choose(6, 2); }

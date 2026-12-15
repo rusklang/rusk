@@ -1,0 +1,8 @@
+fn next<T>(ref count: Int, unused: T) -> Int {
+    count += 1;
+    return count;
+}
+{
+    let count = 0;
+    wt next(count, 0), next(count, "a"), count;
+}

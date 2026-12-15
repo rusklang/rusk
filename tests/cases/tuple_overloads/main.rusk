@@ -1,0 +1,35 @@
+struct Row {
+    value: Int;
+}
+fn __lt__(a: (Row, Row), b: (Row, Row)) -> Bool {
+    return a[1].value > b[1].value;
+}
+fn __eq__<T>(a: (T, Row), b: (T, Row)) -> Bool {
+    return a[1].value == b[1].value;
+}
+wt (
+    Row {
+        value: 1
+    },
+    Row {
+        value: 3
+    }
+) < (
+    Row {
+        value: 9
+    },
+    Row {
+        value: 2
+    }
+);
+wt (
+    1,
+    Row {
+        value: 2
+    }
+) == (
+    7,
+    Row {
+        value: 2
+    }
+);

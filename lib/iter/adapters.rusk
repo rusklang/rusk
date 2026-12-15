@@ -1,238 +1,193 @@
-//! 添字付き走査、2列の同時走査、逆向き走査です。
-
-/// 添字と要素を組にして返す遅延走査状態です。
-extern type<I, T> Enumerated {
-    depends: "__runtime_iter_adapters__",
-    cpp_name: "RuskEnumerated<{I}>",
-    representation: "iterator<Tuple<Int,T>>",
-    retains: "source:I",
+/// 走査の進行に合わせて値を計算・選別します。
+struct Mapped<I, F, T, R> {
+    source: I;
+    callback: F;
+    finished: Bool;
+}
+/// 条件に合う要素だけを順に取り出すイテレーターです。
+struct Filtered<I, F, T> {
+    source: I;
+    callback: F;
+    cached: Option<T>;
+    finished: Bool;
+}
+/// 各要素に連番を付けて取り出すイテレーターです。
+struct Enumerated<I, T> {
+    source: I;
+    index: Int;
+    overflow: Bool;
+    ready: Bool;
+    finished: Bool;
+}
+/// 二つの列から要素を一つずつ組にして取り出すイテレーターです。
+struct Zipped<I, J, A, B> {
+    left: I;
+    right: J;
+    ready: Bool;
+    finished: Bool;
 }
 
-/// 添字と要素の組を遅延して返します。
-extern fn enumerate<S, I, T>(source: S, *, start: Int = 0) -> Enumerated<I, T> {
-    effects: "read_fresh",
-    code: "Obj<@{Enumerated<I,T>}> @{fn}(Obj<@{S}> source, Obj<@{Int}> start, Loc loc) { return @{boxed_call __enumerate__(S,Int)->Enumerated<I,T> via (0,1) into return}(source, start, loc); }",
+/// 要素を取り出すたびに callback で変換するイテレーターを返します。
+fn map<S, F, I, T, R>(source: S, callback: F) -> Mapped<I, F, T, R> {
+    return Mapped::<I, F, T, R> {
+        source: __iter__(source),
+        callback: callback,
+        finished: false
+    };
+}
+fn __iter__<I, F, T, R>(it: Mapped<I, F, T, R>) -> Mapped<I, F, T, R> {
+    return it;
+}
+fn __copy__<I, F, T, R>(it: Mapped<I, F, T, R>) -> Mapped<I, F, T, R> {
+    return it;
+}
+fn __iter_has_next__<I, F, T, R>(ref it: Mapped<I, F, T, R>) -> Bool {
+    if it.finished {
+        return false;
+    }
+    it.finished = !__iter_has_next__(it.source);
+    return !it.finished;
+}
+fn __iter_next__<I, F, T, R>(ref it: Mapped<I, F, T, R>) -> R {
+    __require__(__iter_has_next__(it), "iterator exhausted");
+    let value: T = __iter_next__(it.source);
+    return it.callback(value);
 }
 
-/// 開始添字を位置引数で渡す従来の形式です。
-extern fn enumerate<S, I, T>(source: S, start: Int) -> Enumerated<I, T> {
-    effects: "read_fresh",
-    code: "Obj<@{Enumerated<I,T>}> @{fn}(Obj<@{S}> source, Obj<@{Int}> start, Loc loc) { return @{boxed_call __enumerate__(S,Int)->Enumerated<I,T> via (0,1) into return}(source, start, loc); }",
+/// callback が真を返す要素だけを取り出すイテレーターを返します。
+fn filter<S, F, I, T>(source: S, callback: F) -> Filtered<I, F, T> {
+    return Filtered::<I, F, T> {
+        source: __iter__(source),
+        callback: callback,
+        cached: None,
+        finished: false
+    };
+}
+fn __iter__<I, F, T>(it: Filtered<I, F, T>) -> Filtered<I, F, T> {
+    return it;
+}
+fn __copy__<I, F, T>(it: Filtered<I, F, T>) -> Filtered<I, F, T> {
+    return it;
+}
+fn __iter_has_next__<I, F, T>(ref it: Filtered<I, F, T>) -> Bool {
+    if it.cached.is_some() {
+        return true;
+    }
+    if it.finished {
+        return false;
+    }
+    while __iter_has_next__(it.source) {
+        let value: T = __iter_next__(it.source);
+        if it.callback(value) {
+            it.cached = Some(value);
+            return true;
+        }
+    }
+    it.finished = true;
+    return false;
+}
+fn __iter_next__<I, F, T>(ref it: Filtered<I, F, T>) -> T {
+    __require__(__iter_has_next__(it), "iterator exhausted");
+    let value = it.cached?!;
+    it.cached = None;
+    return value;
 }
 
-extern fn __enumerate__<S, I, T>(source: S, start: Int) -> Enumerated<I, T> {
-    effects: "read_fresh",
-    code: "Obj<@{Enumerated<I,T>}> @{fn}(Obj<@{S}> source, Obj<@{Int}> start, Loc loc) { [[maybe_unused]] constexpr bool writes = @{writes __iter_next__(I)->T}; auto index = *start; auto cursor = @{boxed_call __iter__(S)->I via (0) into return.source}(source, loc); return make_obj<@{Enumerated<I,T>}>({cursor, index}); }",
+/// start から始まる連番と各要素の組を順に返します。
+fn enumerate<S, I, T>(source: S, start: Int) -> Enumerated<I, T> {
+    return Enumerated::<I, T> {
+        source: __iter__(source),
+        index: start,
+        overflow: false,
+        ready: false,
+        finished: false
+    };
+}
+/// start から始まる連番と各要素の組を順に返します。
+fn enumerate<S, I, T>(source: S, *, start: Int = 0) -> Enumerated<I, T> {
+    return enumerate::<S, I, T>(source, start);
+}
+fn __iter__<I, T>(it: Enumerated<I, T>) -> Enumerated<I, T> {
+    return it;
+}
+fn __copy__<I, T>(it: Enumerated<I, T>) -> Enumerated<I, T> {
+    return it;
+}
+fn __iter_has_next__<I, T>(ref it: Enumerated<I, T>) -> Bool {
+    if !it.ready && !it.finished {
+        it.ready = __iter_has_next__(it.source);
+        it.finished = !it.ready;
+    }
+    return it.ready;
+}
+fn __iter_next__<I, T>(ref it: Enumerated<I, T>) -> (Int, T) {
+    __require__(__iter_has_next__(it), "iterator exhausted");
+    __require__(!it.overflow, "enumerate index overflow");
+    let i = it.index;
+    if i == 9223372036854775807 {
+        it.overflow = true;
+    } else {
+        it.index += 1;
+    }
+    it.ready = false;
+    return (i, __iter_next__(it.source));
 }
 
-extern fn __iter__<I, T>(it: Enumerated<I, T>) -> Enumerated<I, T> {
-    effects: "read_fresh",
-    aliases: "return=0",
-    code: "Obj<@{Enumerated<I,T>}> @{fn}(Obj<@{Enumerated<I,T>}> it, Loc) { return it; }",
+/// 二つの列の要素を先頭から組にします。走査中に片方だけが尽きると実行時エラーになります。
+fn zip<S, U, I, J, A, B>(left: S, right: U) -> Zipped<I, J, A, B> {
+    return Zipped::<I, J, A, B> {
+        left: __iter__(left),
+        right: __iter__(right),
+        ready: false,
+        finished: false
+    };
+}
+fn __iter__<I, J, A, B>(it: Zipped<I, J, A, B>) -> Zipped<I, J, A, B> {
+    return it;
+}
+fn __copy__<I, J, A, B>(it: Zipped<I, J, A, B>) -> Zipped<I, J, A, B> {
+    return it;
+}
+fn __iter_has_next__<I, J, A, B>(ref it: Zipped<I, J, A, B>) -> Bool {
+    if !it.ready && !it.finished {
+        let left = __iter_has_next__(it.left);
+        let right = __iter_has_next__(it.right);
+        __require__(left == right, "zip inputs have different lengths");
+        it.ready = left;
+        it.finished = !it.ready;
+    }
+    return it.ready;
+}
+fn __iter_next__<I, J, A, B>(ref it: Zipped<I, J, A, B>) -> (A, B) {
+    __require__(__iter_has_next__(it), "iterator exhausted");
+    let a = __iter_next__(it.left);
+    let b = __iter_next__(it.right);
+    it.ready = false;
+    return (a, b);
 }
 
-extern fn __iter_has_next__<I, T>(it: Enumerated<I, T>) -> Bool {
-    effects: "checked_cursor_step",
-    depends: "__runtime_iter_adapters__",
-    code: "Obj<bool> @{fn}(Obj<@{Enumerated<I,T>}> it, Loc loc) { return make_obj<bool>(rusk_enumerate_ready(it, loc, @{boxed_call __iter_has_next__(I)->Bool via (0.source) into discard})); }",
+/// 走査順に要素をコピーした配列を返します。
+fn to_vec<S, I, T>(source: S) -> Vec<T> {
+    let values: Vec<T> = [];
+    let cursor: I = __iter__(source);
+    while __iter_has_next__(cursor) {
+        let item: T = __iter_next__(cursor);
+        values.push(item);
+    }
+    return values;
 }
 
-extern fn __iter_next__<I, T>(it: Enumerated<I, T>) -> (Int, T) {
-    effects: "checked_cursor_step",
-    depends: "__runtime_iter_adapters__",
-    code: "Obj<@{Tuple<Int,T>}> @{fn}(Obj<@{Enumerated<I,T>}> it, Loc loc) { if (!rusk_enumerate_ready(it, loc, @{boxed_call __iter_has_next__(I)->Bool via (0.source) into discard})) fail(loc, \"iterator exhausted\"); auto index = rusk_enumerate_index(it, loc); auto value = @{boxed_call __iter_next__(I)->T via (0.source) into return.1}(it->source, loc); rusk_guard_iter(it, loc); return make_obj<@{Tuple<Int,T>}>({make_obj<@{Int}>(index), value}); }",
+fn __assign__<I, F, T, R>(ref target: Mapped<I, F, T, R>, other: Mapped<I, F, T, R>) {
+    target.source = other.source;
+    target.callback = other.callback;
+    target.finished = other.finished;
 }
-
-/// 現在の添字と走査元の進行状態をコピーします。
-extern fn __copy__<I, T>(it: Enumerated<I, T>) -> Enumerated<I, T> {
-    effects: "read_fresh",
-    code: "Obj<@{Enumerated<I,T>}> @{fn}(Obj<@{Enumerated<I,T>}> it, Loc loc) { auto source = @{owned_call __copy__(I)->I via (0.source) into return.source}(it->source, loc); return make_obj<@{Enumerated<I,T>}>({source, it->index, it->ready, it->finished, it->overflow}); }",
+fn __assign__<I, F, T>(ref target: Filtered<I, F, T>, other: Filtered<I, F, T>) {
+    target.source = other.source;
+    target.callback = other.callback;
+    target.cached = other.cached;
+    target.finished = other.finished;
 }
-
-/// 左右2列の対応する要素を組にして返す遅延走査状態です。
-extern type<I, J, A, B> Zipped {
-    depends: "__runtime_iter_adapters__",
-    cpp_name: "RuskZipped<{I},{J}>",
-    representation: "iterator<Tuple<A,B>>",
-    retains: "left:I;right:J",
-}
-
-/// 2列を左から順に調べ、対応する要素を組にします。長さが異なれば走査中にエラーです。
-extern fn zip<S, U, I, J, A, B>(left: S, right: U) -> Zipped<I, J, A, B> {
-    depends: "__runtime_iter_adapters__",
-    effects: "checked_read_fresh",
-    code: "Obj<@{Zipped<I,J,A,B>}> @{fn}(Obj<@{S}> left, Obj<@{U}> right, Loc loc) { [[maybe_unused]] constexpr bool lw = @{writes __iter_next__(I)->A}, rw = @{writes __iter_next__(J)->B}; auto lhs = @{boxed_call __iter__(S)->I via (0) into return.left}(left, loc); auto rhs = @{boxed_call __iter__(U)->J via (1) into return.right}(right, loc); return rusk_zip_sources(std::move(lhs), std::move(rhs), loc); }",
-}
-
-extern fn __iter__<I, J, A, B>(it: Zipped<I, J, A, B>) -> Zipped<I, J, A, B> {
-    effects: "read_fresh",
-    aliases: "return=0",
-    code: "Obj<@{Zipped<I,J,A,B>}> @{fn}(Obj<@{Zipped<I,J,A,B>}> it, Loc) { return it; }",
-}
-
-extern fn __iter_has_next__<I, J, A, B>(it: Zipped<I, J, A, B>) -> Bool {
-    effects: "checked_cursor_step",
-    depends: "__runtime_iter_adapters__",
-    code: "Obj<bool> @{fn}(Obj<@{Zipped<I,J,A,B>}> it, Loc loc) { return make_obj<bool>(rusk_zip_ready(it, loc, @{boxed_call __iter_has_next__(I)->Bool via (0.left) into discard}, @{boxed_call __iter_has_next__(J)->Bool via (0.right) into discard})); }",
-}
-
-extern fn __iter_next__<I, J, A, B>(it: Zipped<I, J, A, B>) -> (A, B) {
-    effects: "checked_cursor_step",
-    depends: "__runtime_iter_adapters__",
-    code: "Obj<@{Tuple<A,B>}> @{fn}(Obj<@{Zipped<I,J,A,B>}> it, Loc loc) { if (!rusk_zip_ready(it, loc, @{boxed_call __iter_has_next__(I)->Bool via (0.left) into discard}, @{boxed_call __iter_has_next__(J)->Bool via (0.right) into discard})) fail(loc, \"iterator exhausted\"); auto left = @{boxed_call __iter_next__(I)->A via (0.left) into return.0}(it->left, loc); rusk_guard_iter(it, loc); auto right = @{boxed_call __iter_next__(J)->B via (0.right) into return.1}(it->right, loc); rusk_guard_iter(it, loc); it->ready = false; return make_obj<@{Tuple<A,B>}>({left, right}); }",
-}
-
-/// 左右の進行状態をコピーします。
-extern fn __copy__<I, J, A, B>(it: Zipped<I, J, A, B>) -> Zipped<I, J, A, B> {
-    effects: "read_fresh",
-    code: "Obj<@{Zipped<I,J,A,B>}> @{fn}(Obj<@{Zipped<I,J,A,B>}> it, Loc loc) { auto left = @{owned_call __copy__(I)->I via (0.left) into return.left}(it->left, loc); auto right = @{owned_call __copy__(J)->J via (0.right) into return.right}(it->right, loc); return make_obj<@{Zipped<I,J,A,B>}>({left, right, it->ready, it->finished}); }",
-}
-
-extern fn __iter__(it: RangeIter) -> RangeIter {
-    effects: "read_fresh",
-    aliases: "return=0",
-    cpp_name: "rusk_iter_range_cursor",
-    code: "Obj<RuskRangeIter> rusk_iter_range_cursor(Obj<RuskRangeIter> it, Loc) { return it; }",
-}
-
-extern fn __iter__<T>(it: Iter<Vec<T>>) -> Iter<Vec<T>> {
-    effects: "read_fresh",
-    aliases: "return=0",
-    code: "Obj<@{Iter<Vec<T>>}> @{fn}(Obj<@{Iter<Vec<T>>}> it, Loc) { return it; }",
-}
-
-/// 配列を末尾から走査する状態です。
-extern type<T> ReverseVecIter {
-    depends: "__runtime_iter_adapters__",
-    cpp_name: "RuskReverseVecIter<{T}>",
-    representation: "iterator<T>",
-    retains: "owner:Vec<T>",
-}
-
-/// 配列を末尾から走査します。要素を共有し、走査中の構造変更を検出します。
-extern fn reversed<T>(source: Vec<T>) -> ReverseVecIter<T> {
-    effects: "read_fresh",
-    aliases: "return.owner=0",
-    code: "inline Obj<@{ReverseVecIter<T>}> @{fn}(Obj<@{Vec<T>}> source, Loc) { return make_obj<@{ReverseVecIter<T>}>({source, source->size(), source->version}); }",
-}
-
-extern fn __iter__<T>(it: ReverseVecIter<T>) -> ReverseVecIter<T> {
-    effects: "read_fresh",
-    aliases: "return=0",
-    code: "inline Obj<@{ReverseVecIter<T>}> @{fn}(Obj<@{ReverseVecIter<T>}> it, Loc) { return it; }",
-}
-
-extern fn __iter_has_next__<T>(it: ReverseVecIter<T>) -> Bool {
-    depends: "__runtime_lazy_iterators__",
-    effects: "checked_read_fresh",
-    code: "inline Obj<bool> @{fn}(Obj<@{ReverseVecIter<T>}> it, Loc loc) { rusk_guard_iter(it, loc); return make_obj<bool>(it->next != 0); }",
-}
-
-extern fn __iter_next__<T>(it: ReverseVecIter<T>) -> T {
-    depends: "__runtime_iter_adapters__",
-    return_abi: "object",
-    effects: "checked_cursor_step",
-    aliases: "return=0.owner.element",
-    code: "inline Obj<@{T}> @{fn}(Obj<@{ReverseVecIter<T>}> it, Loc loc) { return rusk_reverse_next(it, loc); }",
-}
-
-/// 現在の逆向き走査位置をコピーします。
-extern fn __copy__<T>(it: ReverseVecIter<T>) -> ReverseVecIter<T> {
-    effects: "read_fresh",
-    aliases: "return.owner=0.owner",
-    code: "inline Obj<@{ReverseVecIter<T>}> @{fn}(Obj<@{ReverseVecIter<T>}> it, Loc) { return make_obj<@{ReverseVecIter<T>}>(*it); }",
-}
-
-/// ASCII文字列を末尾から走査する状態です。
-extern type ReverseStrIter {
-    depends: "__runtime_iter_adapters__",
-    cpp_name: "RuskReverseStrIter",
-    representation: "iterator<Char>",
-    retains: "owner:Str",
-}
-
-/// 文字列を末尾から走査し、文字を共有します。走査状態が生きている間は文字列の長さを変えられません。
-extern fn reversed(source: Str) -> ReverseStrIter {
-    depends: "__runtime_iter_adapters__",
-    effects: "read_fresh",
-    aliases: "return.owner=0",
-    cpp_name: "rusk_reversed_reverse_str",
-    code: "inline Obj<RuskReverseStrIter> rusk_reversed_reverse_str(Obj<std::string> source, Loc) { auto size = source->size(); return make_obj<RuskReverseStrIter>({rusk_borrow_string(source), size, size}); }",
-}
-
-extern fn __iter__(it: ReverseStrIter) -> ReverseStrIter {
-    depends: "__runtime_iter_adapters__",
-    effects: "read_fresh",
-    aliases: "return=0",
-    cpp_name: "rusk_iter_reverse_str",
-    code: "inline Obj<RuskReverseStrIter> rusk_iter_reverse_str(Obj<RuskReverseStrIter> it, Loc) { return it; }",
-}
-
-extern fn __iter_has_next__(it: ReverseStrIter) -> Bool {
-    depends: "__runtime_iter_adapters__",
-    effects: "checked_read_fresh",
-    cpp_name: "rusk_iter_has_next_reverse_str",
-    code: "inline Obj<bool> rusk_iter_has_next_reverse_str(Obj<RuskReverseStrIter> it, Loc loc) { rusk_guard_iter(it, loc); return make_obj<bool>(it->next != 0); }",
-}
-
-extern fn __iter_next__(it: ReverseStrIter) -> Char {
-    depends: "__runtime_iter_adapters__",
-    effects: "checked_cursor_step",
-    aliases: "return=0.owner.element",
-    cpp_name: "rusk_iter_next_reverse_str",
-    code: "inline Obj<char> rusk_iter_next_reverse_str(Obj<RuskReverseStrIter> it, Loc loc) { return rusk_reverse_next(it, loc); }",
-}
-
-/// 現在の逆向き走査位置をコピーします。
-extern fn __copy__(it: ReverseStrIter) -> ReverseStrIter {
-    depends: "__runtime_iter_adapters__",
-    effects: "read_fresh",
-    aliases: "return.owner=0.owner",
-    cpp_name: "rusk_copy_reverse_str",
-    code: "inline Obj<RuskReverseStrIter> rusk_copy_reverse_str(Obj<RuskReverseStrIter> it, Loc) { return make_obj<RuskReverseStrIter>(*it); }",
-}
-
-/// 半開区間を末尾から走査する状態です。
-extern type ReverseRangeIter {
-    depends: "__runtime_iter_adapters__",
-    cpp_name: "RuskReverseRangeIter",
-    representation: "iterator<Int>",
-}
-
-/// 半開区間を終端の1つ前から始点に向かって走査します。空の区間は空のままです。
-extern fn reversed(source: Range) -> ReverseRangeIter {
-    depends: "__runtime_iter_adapters__",
-    effects: "read_fresh",
-    cpp_name: "rusk_reversed_reverse_range",
-    code: "inline Obj<RuskReverseRangeIter> rusk_reversed_reverse_range(Obj<RuskRange> source, Loc) { return make_obj<RuskReverseRangeIter>({source->end, source->start}); }",
-}
-
-extern fn __iter__(it: ReverseRangeIter) -> ReverseRangeIter {
-    depends: "__runtime_iter_adapters__",
-    effects: "read_fresh",
-    aliases: "return=0",
-    cpp_name: "rusk_iter_reverse_range",
-    code: "inline Obj<RuskReverseRangeIter> rusk_iter_reverse_range(Obj<RuskReverseRangeIter> it, Loc) { return it; }",
-}
-
-extern fn __iter_has_next__(it: ReverseRangeIter) -> Bool {
-    depends: "__runtime_iter_adapters__",
-    effects: "read_fresh",
-    cpp_name: "rusk_iter_has_next_reverse_range",
-    code: "inline Obj<bool> rusk_iter_has_next_reverse_range(Obj<RuskReverseRangeIter> it, Loc) { return make_obj<bool>(it->next > it->start); }",
-}
-
-extern fn __iter_next__(it: ReverseRangeIter) -> Int {
-    depends: "__runtime_iter_adapters__",
-    effects: "checked_cursor_step",
-    cpp_name: "rusk_iter_next_reverse_range",
-    code: "inline Obj<std::int64_t> rusk_iter_next_reverse_range(Obj<RuskReverseRangeIter> it, Loc loc) { return make_obj<std::int64_t>(rusk_reverse_next(it, loc)); }",
-}
-
-/// 現在の逆向き走査位置をコピーします。
-extern fn __copy__(it: ReverseRangeIter) -> ReverseRangeIter {
-    depends: "__runtime_iter_adapters__",
-    effects: "read_fresh",
-    cpp_name: "rusk_copy_reverse_range",
-    code: "inline Obj<RuskReverseRangeIter> rusk_copy_reverse_range(Obj<RuskReverseRangeIter> it, Loc) { return make_obj<RuskReverseRangeIter>(*it); }",
+fn __enumerate__<S, I, T>(source: S, start: Int) -> Enumerated<I, T> {
+    return enumerate::<S, I, T>(source, start);
 }

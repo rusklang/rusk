@@ -1,0 +1,13 @@
+struct Box {
+    value: Int;
+}
+fn nested(value: Int) -> Int {
+    let child = Box {
+        value: 0
+    };
+    let parent = (child, 0);
+    parent[0].value = value;
+    return parent[0].value + 1;
+}
+
+wt nested(3);

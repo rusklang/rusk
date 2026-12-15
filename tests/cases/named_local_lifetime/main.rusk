@@ -1,0 +1,26 @@
+let next = {
+    fn increment(ref count: Int) -> Int {
+        count += 1;
+        return count;
+    }
+    increment
+};
+let shared = next;
+let detached = next;
+let state = 0;
+let copy_state = state;
+wt next(state), shared(state), detached(copy_state);
+let independent = next;
+let saved = state;
+wt independent(saved);
+next = independent;
+state = saved;
+wt next(state), independent(saved);
+let read = {
+    let n = 7;
+    fn value() -> Int {
+        return n;
+    }
+    () => value()
+};
+wt read();

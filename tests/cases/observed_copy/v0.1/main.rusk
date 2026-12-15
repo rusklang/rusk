@@ -1,0 +1,17 @@
+extern symbol copy_observer { code: "std::int64_t copies=0;", }
+extern type Score { cpp_name: "std::int64_t", }
+extern fn score() -> Score {
+    cpp_name: "make_score",
+    code: "Obj<std::int64_t> make_score(Loc) { return make_obj<std::int64_t>(7); }",
+}
+extern fn __copy__(x:Score) -> Score {
+    cpp_name: "copy_score",
+    code: "Obj<std::int64_t> copy_score(Obj<std::int64_t> x, Loc) { ++copies; return make_obj<std::int64_t>(*x); }",
+}
+extern fn copy_count() -> Int {
+    cpp_name: "copy_count",
+    code: "Obj<std::int64_t> copy_count(Loc) { return make_obj<std::int64_t>(copies); }",
+}
+let original:=score();
+let shared:=original; wt copy_count();
+let detached = original; wt copy_count();

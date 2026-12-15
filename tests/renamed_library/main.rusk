@@ -1,0 +1,173 @@
+fn first_true(a: Int, b: Int, flag: Bool) -> Int {
+    return if flag {
+        a
+    } else {
+        b
+    };
+}
+let threshold = 40;
+let predicate = (x: Int) => x * x >= threshold;
+wt first_true(0, 100, predicate), boundary_search(0, 100, predicate);
+wt boundary_search(-9223372036854775808, 9223372036854775807, (x: Int) => x >= 0);
+wt boundary_search(
+    3,
+    3,
+    (x: Int) => {
+        assert(false);
+        true
+    }
+);
+wt first_true(2, 9, false);
+
+struct Feed<T> {
+    values: Vec<T>;
+}
+struct Cursor<T> {
+    values: Vec<T>;
+    position: Int;
+}
+fn __iter__<T>(s: Feed<T>) -> Cursor<T> {
+    return Cursor::<T> {
+        values: s.values,
+        position: 0
+    };
+}
+fn __iter_has_next__<T>(ref it: Cursor<T>) -> Bool {
+    return it.position < it.values.len();
+}
+fn __iter_next__<T>(ref it: Cursor<T>) -> T {
+    let value = it.values[it.position];
+    it.position += 1;
+    return value;
+}
+let source = Feed::<Int> {
+    values: [1, 2, 3]
+};
+wt all(source, (x: Int) => x > 0), any(source, (x: Int) => x == 9);
+wt some_item(
+    source,
+    (x: Int) => {
+        wt "some", x;
+        x == 2
+    }
+);
+wt every_item(
+    source,
+    (x: Int) => {
+        wt "every", x;
+        x < 2
+    }
+);
+let empty = Feed::<Int> {
+    values: []
+};
+wt every_item(
+    empty,
+    (x: Int) => {
+        assert(false);
+        true
+    }
+), some_item(
+    empty,
+    (x: Int) => {
+        assert(false);
+        true
+    }
+);
+wt every_item(0 .. 4, (x: Int) => x < 4), some_item(
+    [1, 2, 3].map((x: Int) => x * 2),
+    (x: Int) => x == 4
+);
+wt collect_items(source), reduce_items(source, 0, (a: Int, b: Int) => a + b), prefixes(
+    source,
+    0,
+    (a: Int, b: Int) => a + b
+);
+
+struct Row {
+    key: Int;
+    id: Int;
+}
+struct Key {
+    value: Int;
+}
+fn __cmp__(a: Key, b: Key) -> Ordering {
+    return a.value <=> b.value;
+}
+let rows = [
+    Row {
+        key: 1,
+        id: 0
+    },
+    Row {
+        key: 0,
+        id: 1
+    },
+    Row {
+        key: 1,
+        id: 2
+    }
+];
+let values = rows;
+order_keys(
+    values,
+    (x: Row) => {
+        wt "key", x.id;
+        [x.key]
+    }
+);
+for value in values {
+    wt value.id;
+}
+order_keys(
+    values,
+    (x: Row) => Key {
+        value: -x.key
+    }
+);
+for value in values {
+    wt value.id;
+}
+let tuples = [(1, 2), (0, 4), (1, 0)];
+order_keys(tuples, (x: (Int, Int)) => x);
+wt tuples;
+order_items(rows, (a: Row, b: Row) => a.key < b.key);
+for row in rows {
+    wt row.id;
+}
+let ordered = arranged([3, 1, 2]);
+arrange(ordered);
+wt ordered, lower(ordered, 2), upper(ordered, 2), has(ordered, 2);
+wt equal_items([1, 2], [1, 2]), different_items([1], [2]), less_items([1], [2]), at_most([1], [1]), greater_items(
+    [2],
+    [1]
+), at_least([1], [1]);
+
+// Two independent input protocols and a type supplied by the return context.
+fn unpack<RightItem, R, L, LeftItem, LI, RI, V>(left: L, right: R) -> (LeftItem, RightItem, Vec<V>) {
+    let a: LI = __iter__(left);
+    let b: RI = __iter__(right);
+    let x: LeftItem = __iter_next__(a);
+    let y: RightItem = __iter_next__(b);
+    let extra: Vec<V> = [];
+    return (x, y, extra);
+}
+let triple: (Int, Char, Vec<Bool>) = unpack(source, "ab");
+wt triple[0], triple[1], triple[2].len();
+
+assert(boundary_search(-4, 8, (x: Int) => false) == 8);
+let no_rows: Vec<Row> = [];
+order_keys(
+    no_rows,
+    (x: Row) => {
+        assert(false);
+        x.key
+    }
+);
+order_items(
+    no_rows,
+    (a: Row, b: Row) => {
+        assert(false);
+        a.key < b.key
+    }
+);

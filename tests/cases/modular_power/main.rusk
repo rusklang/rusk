@@ -1,0 +1,2 @@
+in base, exponent, modulus: Int;
+wt pow_mod(base, exponent, modulus);

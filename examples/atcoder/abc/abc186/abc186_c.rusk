@@ -12,7 +12,7 @@ fn contains_seven(n: Int, base: Int) -> Bool {
     return false;
 }
 in n: Int;
-let answer := 0;
+let answer = 0;
 for value in 1 .. (n + 1) {
     if !contains_seven(value, 10) && !contains_seven(value, 8) {
         answer += 1;

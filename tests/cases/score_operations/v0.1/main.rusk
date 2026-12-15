@@ -1,0 +1,14 @@
+extern type Score { cpp_name: "double", }
+extern fn score(x: Int) -> Score {
+ cpp_name: "score_from_int",
+ code: "Obj<double> score_from_int(Obj<std::int64_t> x, Loc) { return make_obj<double>(*x); }",
+}
+extern fn __add__(a: Score, b: Score) -> Score {
+ cpp_name: "add_score",
+ code: "Obj<double> add_score(Obj<double> a, Obj<double> b, Loc) { return make_obj<double>(*a + *b); }",
+}
+extern fn __write__(x: Score) {
+ cpp_name: "write_score",
+ code: "void write_score(Obj<double> x, Loc) { std::cout << *x; }",
+}
+wt score(2) + score(3);

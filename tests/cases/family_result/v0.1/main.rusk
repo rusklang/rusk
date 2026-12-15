@@ -1,0 +1,8 @@
+
+extern fn apply<F,R>(f:F)->R{
+    code:"@{return R} @{fn}(Obj<@{F}> f,Loc loc){return @{invoke F()->R}(f,loc);}",
+}
+fn zero<T>()->T{return T();}
+let number:Int:=apply(zero);
+let text:Str:=apply(zero);
+wt number,text.len();

@@ -3,7 +3,7 @@
 type Mint = ModInt998244353;
 
 in n, q: Int;
-let uf := PotentializedUnionFind(
+let uf = PotentializedUnionFind(
     n,
     ModInt998244353(),
     (a: Mint, b: Mint) => a + b,

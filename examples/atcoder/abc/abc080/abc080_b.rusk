@@ -3,7 +3,7 @@
 // 桁の和
 in n: Int;
 let value = n;
-let digits := 0;
+let digits = 0;
 while value {
     digits += value % 10;
     value /= 10;

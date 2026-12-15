@@ -1,0 +1,9 @@
+fn advance<T>(ref count: Int, unused: T) -> Int {
+    count += 1;
+    return count;
+}
+let next = advance;
+let state = 0;
+let detached = next;
+let saved = state;
+wt detached(saved, 0), detached(saved, "a"), next(state, 0), next(state, "a");

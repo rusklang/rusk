@@ -1,0 +1,9 @@
+in n: Int;
+let result: Str;
+if n < 0 { result := "negative"; } else { result := "nonnegative"; }
+wt result;
+wt 1==1, 1!=1, 1<=2, 2>1, 2>=2, "a"<"b", 'a'<'b', true==false;
+if "" { wt "wrong"; } else { wt "empty"; }
+if "hello" { wt "nonempty"; }
+if false { wt "wrong"; }
+if -1 { wt "nonzero"; }

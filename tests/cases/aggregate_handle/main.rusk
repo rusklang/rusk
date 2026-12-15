@@ -1,0 +1,37 @@
+struct Handle {
+    n: Int;
+}
+fn handle() -> Handle {
+    return Handle {
+        n: 7
+    };
+}
+fn number(x: Handle) -> Int {
+    return x.n;
+}
+struct Inner {
+    value: Handle;
+}
+struct Outer {
+    inner: Inner;
+}
+enum Choice {
+    Value(Outer),
+    Empty
+}
+let original = Outer {
+    inner: Inner {
+        value: handle()
+    }
+};
+let shared = original;
+wt number(shared.inner.value);
+let pair = (original, handle());
+wt number(pair[1]);
+let value = Choice::Value(original);
+match value {
+    Value(x) => {
+        wt number(x.inner.value);
+    },
+    Empty => {},
+};

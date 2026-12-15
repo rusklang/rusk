@@ -1,0 +1,4 @@
+let source:=[1,2,3,4];let visits:=0;
+let filtered:=source.filter((x:Int)=>{visits+=1;x%2==0});
+let mapped:=filtered.map((x:Int)=>x*3);let snapshot=mapped;
+wt visits,mapped.to_vec(),visits,snapshot.to_vec(),visits;

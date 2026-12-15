@@ -1,0 +1,13 @@
+# The last empty row leaves a separator at the end of the output line.
+tests/cases/vector_write_rows/default.out whitespace=-blank-at-eol
+# EOF after a space and a newline must not invoke the reader.
+tests/cases/try_read_unit/space.in whitespace=-blank-at-eol
+# Preserve intentional whitespace, CRLF and blank output records in I/O tests.
+tests/cases/mixed_input/reference_crlf.in -text whitespace=cr-at-eol
+tests/cases/option_input/empty.in -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+tests/cases/structured_token_order/default.in -text whitespace=-blank-at-eol,-blank-at-eof
+tests/cases/boolean_input/empty.out whitespace=-blank-at-eof
+tests/cases/boolean_input/long_token.out whitespace=-blank-at-eof
+tests/cases/pinned_io_scalars/default.out whitespace=-blank-at-eof
+tests/cases/scalar_constructors/empty.out whitespace=-blank-at-eof
+tests/cases/sort_snapshot_empty/default.out whitespace=-blank-at-eof

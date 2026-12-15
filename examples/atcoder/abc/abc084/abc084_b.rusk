@@ -3,7 +3,7 @@
 // 文字の検査
 in a, b: Int;
 in s: Str;
-let valid := true;
+let valid = true;
 for i in 0 .. s.len() {
     if i == a {
         if s[i] != '-' {

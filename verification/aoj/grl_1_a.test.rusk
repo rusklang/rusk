@@ -5,22 +5,22 @@ struct State {
     distance: Int;
 }
 in n, m, source: Int, graph(n, m, padding: 0, directed: true, weighted: true): Graph;
-let distance := [1000000000000000000; n];
+let distance = [1000000000000000000; n];
 distance[source] = 0;
-let initial := [
+let initial = [
     State {
         vertex: source,
         distance: 0
     }
 ];
-let queue := PriorityQueue(initial, (a: State, b: State) => a.distance < b.distance);
+let queue = PriorityQueue(initial, (a: State, b: State) => a.distance < b.distance);
 while !queue.is_empty() {
-    let state := queue.pop();
+    let state = queue.pop();
     if state.distance != distance[state.vertex] {
         continue;
     }
     for (to, cost) in graph.neighbors(state.vertex) {
-        let next := state.distance + cost;
+        let next = state.distance + cost;
         if next < distance[to] {
             distance[to] = next;
             queue.push(

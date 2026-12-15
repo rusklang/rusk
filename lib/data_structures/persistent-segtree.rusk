@@ -1,33 +1,36 @@
-/// 永続セグメント木が版間で共有する不変のノードです。
-extern type<T> PersistentSegTreeNode {
-    depends: "__runtime_persistent_segment_tree__",
-    cpp_name: "RuskPersistentSegTreeNode<{T}>",
+/// ノードと子は構築後に変更されず、異なる版から同じ部分木を参照できます。
+struct PersistentSegTreeNode<T> {
+    /// この節が担当する区間の集約値です。
+    value: T;
+    /// 子の節への接続情報です。
+    children: Vec<PersistentSegTreeNode<T>>;
 }
-
-extern fn __persistent_segtree_leaf__<T>(value: T) -> PersistentSegTreeNode<T> {
-    code: "Obj<@{PersistentSegTreeNode<T>}> @{fn}(Obj<@{T}> value, Loc loc) { return make_obj<@{PersistentSegTreeNode<T>}>(@{PersistentSegTreeNode<T>}{@{call __copy__(T)->T}(value, loc), {}, {}}); }",
+fn __persistent_segtree_leaf__<T>(value: T) -> PersistentSegTreeNode<T> {
+    return PersistentSegTreeNode::<T> {
+        value: value,
+        children: []
+    };
 }
-
-extern fn __persistent_segtree_node__<T>(
+fn __persistent_segtree_node__<T>(
     value: T,
     left: PersistentSegTreeNode<T>,
     right: PersistentSegTreeNode<T>
 ) -> PersistentSegTreeNode<T> {
-    code: "Obj<@{PersistentSegTreeNode<T>}> @{fn}(Obj<@{T}> value, Obj<@{PersistentSegTreeNode<T>}> left, Obj<@{PersistentSegTreeNode<T>}> right, Loc loc) { return make_obj<@{PersistentSegTreeNode<T>}>(@{PersistentSegTreeNode<T>}{@{call __copy__(T)->T}(value, loc), left, right}); }",
+    return PersistentSegTreeNode::<T> {
+        value: value,
+        children: [left, right]
+    };
 }
-
-extern fn __persistent_segtree_value__<T>(node: PersistentSegTreeNode<T>) -> T {
-    code: "Obj<@{T}> @{fn}(Obj<@{PersistentSegTreeNode<T>}> node, Loc loc) { return @{call __copy__(T)->T}(node->value, loc); }",
+fn __persistent_segtree_value__<T>(node: PersistentSegTreeNode<T>) -> T {
+    return node.value;
 }
-
-extern fn __persistent_segtree_left__<T>(node: PersistentSegTreeNode<T>) -> PersistentSegTreeNode<T> {
-    code: "Obj<@{PersistentSegTreeNode<T>}> @{fn}(Obj<@{PersistentSegTreeNode<T>}> node, Loc loc) { if (!node->left) fail(loc, \"persistent segment tree leaf\"); return node->left; }",
+fn __persistent_segtree_left__<T>(node: PersistentSegTreeNode<T>) -> PersistentSegTreeNode<T> {
+    __require__(!node.children.is_empty(), "persistent segment tree leaf");
+    return node.children[0];
 }
-
-extern fn __persistent_segtree_right__<T>(node: PersistentSegTreeNode<T>) -> PersistentSegTreeNode<
-    T
-> {
-    code: "Obj<@{PersistentSegTreeNode<T>}> @{fn}(Obj<@{PersistentSegTreeNode<T>}> node, Loc loc) { if (!node->right) fail(loc, \"persistent segment tree leaf\"); return node->right; }",
+fn __persistent_segtree_right__<T>(node: PersistentSegTreeNode<T>) -> PersistentSegTreeNode<T> {
+    __require__(!node.children.is_empty(), "persistent segment tree leaf");
+    return node.children[1];
 }
 
 /// 一点更新で新しい版を作るセグメント木です。
@@ -47,12 +50,12 @@ fn __persistent_segtree_branch__<T, Op>(
     right: PersistentSegTreeNode<T>,
     operation: Op
 ) -> PersistentSegTreeNode<T> {
-    let value := operation(__persistent_segtree_value__(left), __persistent_segtree_value__(right));
+    let value = operation(__persistent_segtree_value__(left), __persistent_segtree_value__(right));
     return __persistent_segtree_node__(value, left, right);
 }
 
 fn __persistent_segtree_build__<T, Op>(
-    values: Vec<T>,
+    ref values: Vec<T>,
     start: Int,
     end: Int,
     identity: T,
@@ -64,9 +67,9 @@ fn __persistent_segtree_build__<T, Op>(
     if end - start == 1 {
         return __persistent_segtree_leaf__(values[start]);
     }
-    let middle := start + (end - start) / 2;
-    let left := __persistent_segtree_build__(values, start, middle, identity, operation);
-    let right := __persistent_segtree_build__(values, middle, end, identity, operation);
+    let middle = start + (end - start) / 2;
+    let left = __persistent_segtree_build__(values, start, middle, identity, operation);
+    let right = __persistent_segtree_build__(values, middle, end, identity, operation);
     return __persistent_segtree_branch__(left, right, operation);
 }
 
@@ -101,14 +104,14 @@ fn __persistent_segtree_update__<T, Op>(
     if end - start == 1 {
         return __persistent_segtree_leaf__(value);
     }
-    let left := __persistent_segtree_left__(node);
-    let right := __persistent_segtree_right__(node);
-    let middle := start + (end - start) / 2;
+    let left = __persistent_segtree_left__(node);
+    let right = __persistent_segtree_right__(node);
+    let middle = start + (end - start) / 2;
     if index < middle {
-        let updated := __persistent_segtree_update__(left, start, middle, index, value, operation);
+        let updated = __persistent_segtree_update__(left, start, middle, index, value, operation);
         return __persistent_segtree_branch__(updated, right, operation);
     }
-    let updated := __persistent_segtree_update__(right, middle, end, index, value, operation);
+    let updated = __persistent_segtree_update__(right, middle, end, index, value, operation);
     return __persistent_segtree_branch__(left, updated, operation);
 }
 
@@ -138,7 +141,7 @@ fn __persistent_segtree_prod__<T, Op>(
     if left <= start && end <= right {
         return __persistent_segtree_value__(node);
     }
-    let middle := start + (end - start) / 2;
+    let middle = start + (end - start) / 2;
     return operation(
         __persistent_segtree_prod__(
             __persistent_segtree_left__(node),

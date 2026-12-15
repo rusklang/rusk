@@ -1,0 +1,2 @@
+wt "before";
+first_true(5, 2, (x: Int) => true);

@@ -1,0 +1,21 @@
+fn constant<N: Int>() -> Int {
+    return N;
+}
+fn offset<N: Int>(x: Int) -> Int {
+    return x + N;
+}
+fn outer<N: Int>() -> Int {
+    struct Local<K: Int> {
+        value: Int;
+    }
+    fn inner(x: Local<N>) -> Int {
+        return N + x.value;
+    }
+    let x = Local::<N> {
+        value: 2
+    };
+    return inner(x);
+}
+let unused: Array<Int, 3>;
+let f = offset::<3>;
+wt constant::<-7>(), constant::<-9223372036854775808>(), f(4), outer::<5>();

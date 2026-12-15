@@ -1,0 +1,2 @@
+include "leaf.rusk";
+fn resource() -> Int { return resource_leaf() + 3; }

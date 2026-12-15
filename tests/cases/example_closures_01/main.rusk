@@ -1,0 +1,11 @@
+fn square(x: Int) -> Int {
+    return x * x;
+}
+fn apply<T, F>(x: T, operation: F) -> T {
+    return operation(x);
+}
+
+let plus_one = (x: Int) => x + 1;
+let squared = square;
+wt plus_one(3), squared(4), apply(5, plus_one); // 4 16 6
+wt ((x: Int) => x * 2)(7); // 14

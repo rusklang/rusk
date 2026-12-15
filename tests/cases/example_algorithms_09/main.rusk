@@ -1,0 +1,5 @@
+let empty: Vec<Int> = [];
+let queue = PriorityQueue(empty, (a: Int, b: Int) => a < b);
+queue.push(3);
+queue.push(1);
+wt queue.pop(), queue.pop();

@@ -1,0 +1,4 @@
+let uf = PotentializedUnionFind(3, 0, (a: Int, b: Int) => a + b, (x: Int) => -x);
+uf.unite(0, 1, 5);
+uf.unite(1, 2, -2);
+wt uf.diff(0, 2)?!, uf.constrain(0, 2, 4) == PotentialMerge::Contradiction; // 3 Yes

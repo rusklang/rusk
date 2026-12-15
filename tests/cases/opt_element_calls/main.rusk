@@ -1,0 +1,39 @@
+fn update(ref x: Int) {
+    x += 1;
+}
+fn identity(x: Int) -> Int {
+    return x;
+}
+fn after(x: Int, other: Int) -> Int {
+    other = 9;
+    return x + 0;
+}
+let a = [1];
+for x in a {
+    update(x);
+    wt x;
+}
+wt a;
+let b = [2];
+for x in b {
+    let saved = identity(x);
+    saved = 7;
+    wt x;
+}
+wt b;
+let c = [3];
+for x in c {
+    wt after(x, x);
+}
+wt c;
+fn stored(x: Int, ref values: Vec<Int>) {
+    values.push_back(x);
+}
+let held: Vec<Int> = [];
+let d = [4];
+for x in d {
+    stored(x, held);
+}
+d = [];
+held[0] = 8;
+wt held;

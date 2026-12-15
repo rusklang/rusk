@@ -1,0 +1,21 @@
+extern fn set_record<T>(target: T, source: T) -> Unit {
+    code: "void @{fn}(Obj<@{T}> target,Obj<@{T}> source,Loc loc){auto snapshot=@{rooted_call __copy__(T)->T}(source,loc);auto replacement=*snapshot;*target=std::move(replacement);}",
+}
+extern fn set_enum<T>(target: T, source: T) -> Unit {
+    code: "void @{fn}(Obj<@{T}> target,Obj<@{T}> source,Loc loc){auto snapshot=@{rooted_call __copy__(T)->T}(source,loc);auto replacement=snapshot->value;target->value=std::move(replacement);}",
+}
+
+extern fn same<T>(a:T,b:T)->Bool {code:"Obj<@{Bool}> @{fn}(Obj<@{T}> a,Obj<@{T}> b,Loc){return make_obj<@{Bool}>(a==b);}",}
+struct Row{text:Char;unit:Unit;}
+let text:="ab";let unit:={};let source:=Row{text:text[0],unit:unit};let target:=Row{text:'z',unit:{}};let alias:=target;
+set_record(target,source);wt same(target,alias),same(target.unit,unit),target.text;
+source:=Row{text:'x',unit:{}};text+="!";wt text,target.text;
+target=target;wt same(target,alias),target.text;
+enum State{Empty,Present(Char,Unit),}
+let value:=State::Present(text[1],unit);let destination:=State::Empty;let held:=destination;
+set_enum(destination,value);value:=State::Empty;text+="?";
+match destination{Present(c,u)=>{wt same(destination,held),same(u,unit),c,text;},_=>{},};
+destination=destination;match destination{Present(c,_)=>{wt same(destination,held),c;},_=>{},};
+enum Reversed<T>{Missing,Present(T),}
+let n:=Reversed::Present(7);let m:=Reversed::Present(9);set_enum(n,m);m:=Reversed::Missing;
+match n{Present(v)=>{wt v;},_=>{},};

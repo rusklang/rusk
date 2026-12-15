@@ -1,0 +1,2 @@
+include "zeta.rusk";
+fn alpha() -> Int { return zeta()+3; }

@@ -1,0 +1,1 @@
+struct Row{key:Int;visits:Vec<Int>;} fn __cmp__(a:Row,b:Row)->Ordering{a.visits[0]+=1;return a.key<=>b.key;} let visits:=[0];let values:=[Row{key:2,visits:visits},Row{key:1,visits:visits}];let cursor:=values.map((x:Row)=>x.key);wt "before";sort(values);wt cursor.to_vec();

@@ -1,0 +1,2 @@
+in n, m: Int, g(n, m, directed: true, weighted: true): Graph;
+wt dijkstra(g, 0)[n - 1].unwrap();

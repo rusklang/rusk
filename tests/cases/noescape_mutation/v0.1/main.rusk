@@ -1,0 +1,7 @@
+fn twice(noescape readonly fixed value:Int)->Int{return value*2;}
+fn bump(mutable noescape value:Int){value+=1;}
+fn append<T>(noescape values:Vec<T>,escape value:T){values.push_back(value);}
+fn fresh(escape value:Int)->Int{return value+1;}
+let x:=2;bump(x);wt x,twice(x),fresh(x);
+let values:Vec<Int>:=[];append(values,x);x=5;wt values;
+let f:=(fixed noescape readonly value:Int)=>value+2;wt f(x);

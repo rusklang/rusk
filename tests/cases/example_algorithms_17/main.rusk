@@ -1,0 +1,4 @@
+let a = [40, 10, 40];
+let c = Compress(a);
+wt c.ids(a);
+wt c.id(40), c[0], c.bisect_left(30), c.bisect_right(40);

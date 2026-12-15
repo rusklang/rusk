@@ -1,0 +1,3 @@
+let sa = suffix_array("banana");
+wt sa; // 5 3 1 0 4 2
+wt lcp_array("banana", sa); // 1 3 0 0 2

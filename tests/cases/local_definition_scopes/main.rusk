@@ -1,0 +1,27 @@
+fn operation(x: Int) -> Int {
+    return 1;
+}
+fn global<T>(x: T) -> Int {
+    return operation(x);
+}
+fn identity<T>(x: T) -> T {
+    fn local(value: T) -> T {
+        return value;
+    }
+    return local(x);
+}
+fn shadowed<T>(x: T) -> T {
+    fn local(value: T) -> T {
+        return value;
+    }
+    return local(x);
+}
+{
+    fn operation(x: Int) -> Int {
+        return 2;
+    }
+    fn local(x: Int) -> Int {
+        return operation(x);
+    }
+    wt global(0), local(0), identity("ok"), shadowed(3);
+}

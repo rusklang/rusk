@@ -1,0 +1,4 @@
+fn divide(x: Int) -> Int {
+ return 1/x;
+}
+wt divide(0);

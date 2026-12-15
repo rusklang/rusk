@@ -4,16 +4,16 @@
 // 隣接要素の交換
 in n: Int;
 in a(n): Vec<Int>;
-let swaps := 0;
-let changed := true;
+let swaps = 0;
+let changed = true;
 while changed {
     changed = false;
-    let j := n - 1;
+    let j = n - 1;
     while j > 0 {
         if a[j] < a[j - 1] {
-            let held := a[j];
-            a[j] := a[j - 1];
-            a[j - 1] := held;
+            let held = a[j];
+            a[j] = a[j - 1];
+            a[j - 1] = held;
             swaps += 1;
             changed = true;
         }

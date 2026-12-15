@@ -1,0 +1,10 @@
+let x:=3;let present:=Some(x);present.unwrap()=8;
+wt x,present.is_some(),present.is_none(),!!present,!present;
+let absent:Option<Int>:=None();let empty:=Option::<Int>();wt absent.is_none(),empty.is_none();
+let array:Option<Vec<Int>>:=Some([]);wt array.unwrap().len();
+let pair:=try_read::<(Int,Str)>();wt pair.unwrap();
+struct Row{value:Int;}
+fn __read__()->Row{in n:Int;return Row{value:n};}
+let row:=try_read::<Row>();wt row.unwrap().value;
+fn __read__()->Unit{in n:Int;}
+let unit:=try_read::<Unit>();wt unit.is_some(),try_read::<Unit>().is_none();

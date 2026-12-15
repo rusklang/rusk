@@ -1,0 +1,14 @@
+struct Wrapper { points: Vec<Point>; }
+struct Point { x: Int; }
+let x:=1; let point:=Point { x:x };
+let points:=[point,point]; let nested:=Wrapper { points:points };
+let detached = nested; detached.points[0].x=7;
+wt point.x,detached.points[0].x,detached.points[1].x;
+let repeated:=[nested;2]; repeated[0].points[0].x=8;
+wt repeated[0].points[0].x,repeated[0].points[1].x,repeated[1].points[0].x;
+let saved:Point;
+{ let temporary:=Point { x:9 }; saved:=temporary; }
+let empty:Vec<Point>:=[]; empty.push_back(saved);
+for p in empty { p.x+=1; }
+wt empty[0].x;
+let copied = empty; empty=[]; copied[0].x=11; wt saved.x,copied[0].x;

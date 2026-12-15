@@ -1,0 +1,29 @@
+fn append<T>(ref xs: Vec<T>, value: T) {
+    xs.push_back(value);
+}
+let xs: Vec<Option<Int>> = [];
+append(xs, Some::<Int>(1));
+xs.push_back(None::<Int>());
+wt xs.len();
+xs.clear();
+wt xs.len();
+struct ValueTree {
+    value: Int;
+    children: Vec<ValueTree>;
+}
+fn view(tree: ValueTree) -> ValueTree {
+    return tree;
+}
+let tree = ValueTree {
+    value: 1,
+    children: []
+};
+tree.children.push_back(
+    ValueTree {
+        value: 2,
+        children: []
+    }
+);
+let duplicate = copy(view(tree));
+duplicate.value = 3;
+wt tree.value, duplicate.value;

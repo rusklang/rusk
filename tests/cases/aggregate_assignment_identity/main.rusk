@@ -1,0 +1,77 @@
+fn __eq__(a: Unit, b: Unit) -> Bool {
+    return true;
+}
+fn set_record<T>(ref target: T, source: T) {
+    target = source;
+}
+fn set_enum<T>(ref target: T, source: T) {
+    target = source;
+}
+struct Row {
+    text: Char;
+    unit: Unit;
+}
+let text = "ab";
+let unit = {};
+let source = Row {
+    text: text[0],
+    unit: unit
+};
+let target = Row {
+    text: 'z',
+    unit: {}
+};
+let alias = target;
+set_record(target, source);
+wt alias.text, target.text;
+source = Row {
+    text: 'x',
+    unit: {}
+};
+text += "!";
+wt text, target.text;
+target = target;
+wt alias.text, target.text;
+enum State {
+    Empty,
+    Present(Char, Unit),
+}
+let value = State::Present(text[1], unit);
+let destination = State::Empty;
+let held = destination;
+set_enum(destination, value);
+value = State::Empty;
+text += "?";
+match destination {
+    Present(c, u) => {
+        wt held == State::Empty, c, text;
+    },
+    _ => {
+        assert(false);
+    },
+};
+destination = destination;
+match destination {
+    Present(c, _) => {
+        wt held == State::Empty, c;
+    },
+    _ => {
+        assert(false);
+    },
+};
+enum Reversed<T> {
+    Missing,
+    Present(T),
+}
+let n = Reversed::Present(7);
+let m = Reversed::Present(9);
+set_enum(n, m);
+m = Reversed::<Int>::Missing;
+match n {
+    Present(v) => {
+        wt v;
+    },
+    _ => {
+        assert(false);
+    },
+};

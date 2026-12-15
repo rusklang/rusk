@@ -1,0 +1,3 @@
+let a = [3, 1, 1, 2];
+wt sum(1 .. 4), sum(1 .. 4, 10);
+wt min(a)?!, max(a)?!, argmin(a)?!, argmax(a)?!;

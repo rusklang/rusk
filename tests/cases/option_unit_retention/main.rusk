@@ -1,0 +1,10 @@
+let original = {};
+let option = Some(original);
+let held = option.unwrap();
+option = None::<Unit>();
+let saved = Some(held);
+wt saved.is_some(), option.is_none();
+fn inspect(option: Option<Int>) -> Int {
+    return copy(option.unwrap());
+}
+wt inspect(Some(7));

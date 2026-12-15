@@ -1,8 +1,5 @@
 //! CLI file handling, with per-file atomic replacement for --write.
-use crate::{
-    cli::FormatArgs,
-    diagnostics::{Stage, enter},
-};
+use crate::cli::FormatArgs;
 use std::{
     fs::{self, OpenOptions},
     io::Write,
@@ -14,11 +11,11 @@ pub(crate) fn run(args: FormatArgs) -> Result<(), String> {
     // Parse and format every input before modifying any file.
     let mut prepared = vec![];
     for path in args.files {
-        let _stage = enter(Stage::SourceLoading);
         let original = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let formatted = super::source(&original, &path.to_string_lossy())?;
         prepared.push((path, original, formatted));
     }
+    let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Output);
     if args.check {
         let changed = prepared
             .iter()
@@ -29,7 +26,6 @@ pub(crate) fn run(args: FormatArgs) -> Result<(), String> {
             return Err(format!("formatting differs: {}", changed.join(", ")));
         }
     } else if args.write {
-        let _stage = enter(Stage::Output);
         let mut written = std::collections::BTreeSet::new();
         for (path, original, formatted) in prepared {
             if original == formatted {
@@ -43,7 +39,6 @@ pub(crate) fn run(args: FormatArgs) -> Result<(), String> {
                 .map_err(|e| format!("{}: {e}", path.display()))?;
         }
     } else {
-        let _stage = enter(Stage::Output);
         std::io::stdout()
             .lock()
             .write_all(prepared[0].2.as_bytes())

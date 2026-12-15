@@ -1,0 +1,3 @@
+let queue = PriorityQueue([3, 1, 2], (a: Int, b: Int) => a < b);
+queue.push(0);
+wt queue.top(), queue.pop(), queue.pop(); // 0 0 1

@@ -1,0 +1,7 @@
+let values:Vec<readonly Int>:=[1,2];
+values.push_back(3);values[0]:=4;
+wt values.len(),values[0],values.pop_back();
+values.clear();wt values.len();
+struct Row{left:readonly Int;right:Int;}
+let row:=Row{left:5,right:6};row.left:=7;row.right=8;wt row.left,row.right;
+let pair:(readonly Int,Int):=(9,10);pair[1]=11;wt pair[0],pair[1];

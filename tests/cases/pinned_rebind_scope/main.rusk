@@ -1,0 +1,1 @@
+let a = 10; let b = a; let c = copy(a); a += 1; wt a,b,c; a = 20; wt a,b; a = 30; wt a,b; { let inner = b; inner = 7; } wt a,b; let z: Int; z = 5; wt z;

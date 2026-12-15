@@ -1,0 +1,34 @@
+fn inner<T>(unused: T, n: Int) -> Int {
+    return n;
+}
+{
+    let n = 7;
+    fn outer() -> Int {
+        fn middle() -> Int {
+            return inner(0, n);
+        }
+        return middle();
+    }
+    wt outer();
+} {
+    let n = 8;
+    let read = () => inner(0, n);
+    wt read();
+    let detached = read;
+    n = 9;
+    wt detached(), read();
+} {
+    let n = 10;
+    fn outer() -> Int {
+        let read = () => inner(0, n);
+        return read();
+    }
+    wt outer();
+}
+fn use_inner<T>(x: T, n: Int) -> Int {
+    return inner(x, n);
+}
+{
+    let n = 11;
+    wt use_inner(0, n), use_inner("a", n);
+}

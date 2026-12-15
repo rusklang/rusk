@@ -1,0 +1,5 @@
+
+let a:=IntArray([3,1,2]);let held:=a.get(0);a[0]:=4;a.push_back(9);let b=a;a.sort();wt a,b,held,a.sum();
+let xs:=a.map((x:Int)=>x*2).to_vec();wt xs;
+let bits:=BitVec("10101");bits[1]:=true;wt bits,bits.count(),bits<<2,~bits;
+let fixed_bits:=Bits::<5>("00101");wt fixed_bits,fixed_bits>>1,fixed_bits.len(),fixed_bits.to_vec();

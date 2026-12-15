@@ -1,0 +1,32 @@
+in kind: Int;
+if kind == 0 {
+    wt 42;
+    wt 9223372036854775807 + 1;
+}
+if kind == 1 {
+    wt 42;
+    wt -(-9223372036854775808);
+}
+if kind == 2 {
+    wt 42;
+    wt -9223372036854775808 / -1;
+}
+if kind == 3 {
+    wt 42;
+    wt 1 / 0;
+}
+if kind == 4 {
+    wt 42;
+    wt 1 % 0;
+}
+if kind == 5 {
+    wt 42;
+    in x: Int;
+}
+if kind == 6 {
+    wt 42;
+    let a = [1];
+    for x in a {
+        a.push_back(2);
+    }
+}

@@ -6,7 +6,7 @@ fn grade(m: Int, f: Int, r: Int) -> Str {
     if m < 0 || f < 0 {
         return "F";
     }
-    let total := m + f;
+    let total = m + f;
     if total >= 80 {
         return "A";
     }

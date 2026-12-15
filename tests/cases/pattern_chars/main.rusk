@@ -1,0 +1,6 @@
+let s="abc";let e=Some(s[0]);
+let kept=match e{Some(c) if {e=None;true}=>c,Some(c)=>c,None=>'?',};
+kept='Z';wt s;kept='Q';s.push_back('!');wt kept,s;
+let text="a";let n=0;
+outer:while let Some(c)=if n<3{Some(text[0])}else{None::<Char>()}{n+=1;if n==1{continue outer;}if n==2{break outer;}}
+text.push_back('!');wt text,n;

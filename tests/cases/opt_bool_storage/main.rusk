@@ -1,0 +1,34 @@
+let a = true;
+let alias = a;
+alias = false;
+wt a, alias;
+let b = true;
+let old = b;
+b = false;
+wt b, old;
+let captured = true;
+let read = () => captured;
+captured = false;
+wt read();
+let value = true;
+let stored = [value];
+value = false;
+wt stored;
+fn identity(x: Bool) -> Bool {
+    return x;
+}
+let x = true;
+let y = identity(x);
+x = false;
+wt x, y;
+fn fresh() -> Bool {
+    let flag = true;
+    let alias = flag;
+    return alias;
+}
+let result = fresh();
+result = false;
+wt result;
+let input = true;
+let snapshot = input && (input = false);
+wt snapshot, input;

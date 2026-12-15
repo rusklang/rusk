@@ -1,0 +1,27 @@
+do { wt 0; } while (0);
+let i:=0;
+let checks:=0;
+do {
+    i+=1;
+    if i==1 { continue; }
+    wt i;
+    if i==3 { break; }
+} while { checks+=1; true };
+wt checks;
+let text:="ab";
+outer: do {
+    let letter:=text[0];
+    wt letter;
+    while true { continue outer; } else { wt 99; }
+} while { text.push_back('!'); false };
+wt text;
+let pass:=0;
+repeat: do { pass+=1; } while {
+    if pass==1 { continue repeat; }
+    false
+};
+wt pass;
+fn finished()->Int {
+    do { wt 4; } while { return 5; };
+}
+wt finished();

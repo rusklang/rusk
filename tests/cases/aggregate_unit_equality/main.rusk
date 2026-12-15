@@ -1,0 +1,22 @@
+fn __eq__(a: Unit, b: Unit) -> Bool {
+    return true;
+}
+struct Token {
+    mark: Unit;
+    n: Int;
+}
+enum Event {
+    Flag(Unit),
+    Pair(Unit, Int),
+    Empty
+}
+wt Token {
+    mark: {},
+    n: 1
+} == Token {
+    mark: {},
+    n: 2
+};
+wt Event::Flag({}) == Event::Flag({}), Event::Flag({}) == Event::Empty;
+wt Event::Pair({}, 2) == Event::Pair({}, 2), Event::Pair({}, 2) == Event::Pair({}, 3);
+wt Some({}) == Some({}), Some({}) == None::<Unit>();

@@ -1,0 +1,5 @@
+let best = 100;
+best <?= 7 + 3;
+best >?= 4;
+let alias = best;
+wt best, alias, 8 <? 4 >? 6;

@@ -1,0 +1,5 @@
+struct Row{n:Int;}
+fn blocked(noescape x:Row,y:Row){x=y;}
+let row:=Row{n:1};
+blocked(row,Row{n:2});
+wt row.n;

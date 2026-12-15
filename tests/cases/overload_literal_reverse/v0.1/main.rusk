@@ -1,0 +1,11 @@
+fn select_literal<T>(value:T)->Int{return 3;}
+fn select_literal(value:Int128)->Int{return 2;}
+fn select_literal(value:Int)->Int{return 1;}
+wt select_literal(1),select_literal(1i128),select_literal::<Int>(1);
+let operation:=select_literal;
+wt operation(1),operation(1i128),operation(2.0);
+{
+    fn select_literal(value:Int128)->Int128{return value;}
+    let local_operation:=select_literal;
+    wt select_literal(18446744073709551616),local_operation(18446744073709551616);
+}

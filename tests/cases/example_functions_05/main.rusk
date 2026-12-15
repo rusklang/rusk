@@ -1,0 +1,4 @@
+fn duplicate<T>(x: T) -> T {
+    return copy(x);
+}
+wt duplicate(7), duplicate::<Str>("abc");

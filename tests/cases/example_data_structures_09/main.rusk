@@ -1,0 +1,5 @@
+let table = Imos2D(2, 3);
+table.add(0, 1, 2, 3, 4);
+let grid = table.build();
+wt grid[0]; // 0 4 4
+wt PrefixSum2D(grid).prod(0, 1, 2, 3); // 16

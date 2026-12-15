@@ -1,69 +1,118 @@
-//! 最小素因数の前計算と、表を使った整数の分解です。
+// The vector-table entry points accept precomputed tables.
 
-/// 上限までの最小素因数の表です。
-struct PrimeSieve {
-    /// 最小素因数の内部表です。直接変更しないでください。
-    smallest_prime: IntArray;
-}
-
-/// 0以上のlimitを含む範囲について、線形篩で前計算します。
-fn PrimeSieve(limit: Int) -> PrimeSieve {
+/// 上限以下の各整数について最小素因数を求めた表を返します。
+fn smallest_prime_factors(limit: Int) -> Vec<Int> {
     assert(limit >= 0);
-    let smallest := IntArray(limit + 1, 0);
-    let primes := IntArray();
+    let smallest = [0; limit + 1];
+    let primes = [];
     for n in 2 .. (limit + 1) {
         if smallest[n] == 0 {
-            smallest.set(n, n);
-            primes.push_back(n);
+            smallest[n] = n;
+            primes.push(n);
         }
-        for prime in primes {
+        for i in 0 .. primes.len() {
+            let prime = primes[i];
             if prime > smallest[n] || prime > limit / n {
                 break;
             }
-            smallest.set(n * prime, prime);
+            smallest[n * prime] = prime;
         }
     }
+    return smallest;
+}
+
+/// 最小素因数の表を使って n が素数かどうかを判定します。
+fn sieve_is_prime(ref smallest: Vec<Int>, n: Int) -> Bool {
+    assert(n >= 0 && n < smallest.len());
+    return n >= 2 && smallest[n] == n;
+}
+
+// Each consecutive pair holds a prime and its exponent, in increasing prime order.
+/// n の素因数とその指数を素因数の昇順に交互に格納した配列を返します。
+fn prime_factorization(ref smallest: Vec<Int>, n: Int) -> Vec<Int> {
+    assert(n >= 1 && n < smallest.len());
+    let factors = [];
+    while n > 1 {
+        let prime = smallest[n];
+        let exponent = 0;
+        while n % prime == 0 {
+            n /= prime;
+            exponent += 1;
+        }
+        factors.push(prime);
+        factors.push(exponent);
+    }
+    return factors;
+}
+
+/// n の正の約数を昇順に返します。
+fn divisors(ref smallest: Vec<Int>, n: Int) -> Vec<Int> {
+    let factors = prime_factorization(smallest, n);
+    let result = [1];
+    for i in 0 .. (factors.len() / 2) {
+        let prime = factors[2 * i];
+        let exponent = factors[2 * i + 1];
+        let count = result.len();
+        let power = 1;
+        for e in 0 .. exponent {
+            power *= prime;
+            for j in 0 .. count {
+                result.push(result[j] * power);
+            }
+        }
+    }
+    sort(result);
+    return result;
+}
+
+/// 上限までの最小素因数を格納する線形篩です。
+struct PrimeSieve {
+    /// 2 以上の各整数に対する最小素因数の表です。
+    smallest_prime: IntArray;
+}
+
+/// limit 以下の整数を素因数分解するための表を作ります。
+fn PrimeSieve(limit: Int) -> PrimeSieve {
     return PrimeSieve {
-        smallest_prime: smallest
+        smallest_prime: IntArray(smallest_prime_factors(limit))
     };
 }
 
-/// 表の範囲内で素数かどうかをO(1)で判定します。
+/// 最小素因数の表を使って n が素数かどうかを判定します。
 fn is_prime(sieve: PrimeSieve, n: Int) -> Bool {
     assert(0 <= n && n < sieve.smallest_prime.len());
     return n >= 2 && sieve.smallest_prime[n] == n;
 }
 
-/// 正の整数の素因数と指数を昇順に返します。1には空配列を返します。
+/// 素因数と指数の組を素数の昇順で返します。
 fn factorize(sieve: PrimeSieve, n: Int) -> Vec<(Int, Int)> {
     assert(1 <= n && n < sieve.smallest_prime.len());
-    let factors: Vec<(Int, Int)> := [];
-    let remaining = n;
-    while remaining > 1 {
-        let prime := sieve.smallest_prime.get(remaining);
-        let exponent := 0;
-        while remaining % prime == 0 {
-            remaining /= prime;
+    let factors: Vec<(Int, Int)> = [];
+    while n > 1 {
+        let prime = sieve.smallest_prime[n];
+        let exponent = 0;
+        while n % prime == 0 {
+            n /= prime;
             exponent += 1;
         }
-        factors.push_back((prime, exponent));
+        factors.push((prime, exponent));
     }
     return factors;
 }
 
-/// 正の約数を重複なく昇順に返します。
+/// n の正の約数を昇順に返します。
 fn divisors(sieve: PrimeSieve, n: Int) -> Vec<Int> {
-    let result := [1];
+    let result = [1];
     for (prime, exponent) in sieve.factorize(n) {
-        let count := result.len();
-        let power := 1;
-        for i in 0 .. exponent {
+        let count = result.len();
+        let power = 1;
+        rep exponent {
             power *= prime;
-            for j in 0 .. count {
-                result.push_back(result[j] * power);
+            rep j, count {
+                result.push(result[j] * power);
             }
         }
     }
-    result.sort();
+    sort(result);
     return result;
 }

@@ -1,0 +1,25 @@
+struct Leaf {
+    value: Int;
+}
+enum Choice {
+    Pair(Leaf, Int),
+    Empty
+}
+
+fn snapshot(value: Choice, ref rows: Vec<Choice>) -> Choice {
+    rows.clear();
+    return copy(value);
+}
+let rows = [
+    Choice::Pair(
+        Leaf {
+            value: 4
+        },
+        7
+    )
+];
+let copied = snapshot(rows[0], rows);
+wt rows.len(), match copied {
+    Pair(x, n) => n,
+    Empty => 0,
+};

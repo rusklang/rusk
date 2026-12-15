@@ -1,0 +1,15 @@
+fn alias(value: Int) -> Int {
+    return value;
+}
+fn discard(value: Int) {
+    alias(value);
+}
+fn detached(value: Int) -> Int {
+    return copy(alias(value));
+}
+
+let value = 1;
+discard(value);
+let separate = detached(value);
+value = 7;
+wt separate, value;

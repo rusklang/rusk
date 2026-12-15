@@ -1,0 +1,5 @@
+fn f(a:Int)->Int { return 1; }
+fn f(a:Int)->Str { return "a"; }
+fn g<T>(a:T)->T { return a; }
+fn g<U>(a:U)->U { return a; }
+wt 7;

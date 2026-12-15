@@ -1,0 +1,22 @@
+for i in 0 .. 4 {
+    let local: Int;
+    local = i;
+    if i == 1 {
+        continue;
+    }
+    wt local;
+}
+let once: Int;
+outer: loop {
+    loop {
+        once = 8;
+        wt once;
+        break outer;
+    }
+}
+let last: Int;
+while true {
+    last = 9;
+    wt last;
+    break;
+}

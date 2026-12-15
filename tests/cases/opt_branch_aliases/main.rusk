@@ -1,0 +1,57 @@
+let values = [1, 2, 3];
+let total = 0;
+for x in values {
+    let alias = x;
+    if x % 2 == 0 {
+        total += alias;
+    } else {
+        total += x + 1;
+    }
+}
+wt total, find(values, 2) ?? -1, find(values, 9) ?? -1;
+let a = [4];
+let old = a[0];
+let snapshot = old;
+if true {
+    a[0] = 9;
+} else {
+    a = [];
+}
+wt old, snapshot, a;
+let b = [5];
+let held = b[0];
+let result = 0;
+for i in 0 .. 3 {
+    let alias = held;
+    if i == 1 {
+        continue;
+    }
+    result += alias;
+}
+b = [];
+wt held, result;
+let flags = [true, false];
+for flag in flags {
+    let alias = flag;
+    if alias {
+        wt flag;
+    } else {
+        wt alias;
+    }
+}
+fn take(text: Str, flag: Bool) {
+    let chars = [text[0]];
+    let c = chars[0];
+    let alias = c;
+    if flag {
+        wt alias;
+        return;
+    }
+    wt c;
+}
+let text = "ab";
+take(text, true);
+text.push_back('!');
+take(text, false);
+text.push_back('?');
+wt text;

@@ -1,0 +1,27 @@
+fn size(d: Dict<Str, Vec<Int>>) -> Int {
+    return d.len();
+}
+fn empty(s: Set<Int>) -> Bool {
+    return !s && s.is_empty();
+}
+let d = Dict::<Str, Vec<Int>>();
+d.set("x", [7]);
+wt size(d), empty(Set::<Int>());
+
+struct Value {
+    n: Int;
+}
+fn Value() -> Value {
+    wt "default";
+    return Value {
+        n: 9
+    };
+}
+fn key() -> Str {
+    wt "key";
+    return "before";
+}
+let values = Dict::<Str, Value>();
+let first = values[key()];
+wt first.n;
+wt values["before"].n, values.contains("before"), values.contains("changed"), values.len();

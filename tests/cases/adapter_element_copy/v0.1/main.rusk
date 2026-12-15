@@ -1,0 +1,5 @@
+let values: Vec<readonly Int> := [4, 7];
+for (i, value) in values.enumerate() { wt i, value; }
+for (_, value) in zip(0 .. 2, values) { wt value; }
+for value in values.map((readonly x: Int) => x + 1) { wt value; }
+for value in values.filter((readonly x: Int) => x > 4) { wt value; }

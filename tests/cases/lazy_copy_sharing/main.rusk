@@ -1,0 +1,30 @@
+fn local<T>(it: T) {
+    let saved = it;
+}
+let values = [1, 2, 3];
+local(values.map((x: Int) => x + 1));
+local(values.filter((x: Int) => x > 1));
+struct Cursor {
+    n: Int;
+}
+fn __iter__(x: Cursor) -> Cursor {
+    return x;
+}
+fn __iter_has_next__(ref x: Cursor) -> Bool {
+    return x.n < 2;
+}
+fn __iter_next__(ref x: Cursor) -> Int {
+    let n = x.n;
+    x.n += 1;
+    return n;
+}
+fn __copy__(x: Cursor) -> Cursor {
+    return x;
+}
+let input = Cursor {
+    n: 0
+};
+let mapped = input.map((x: Int) => x + 10);
+local(mapped);
+let duplicate = mapped;
+wt __iter_next__(mapped), __iter_next__(duplicate);

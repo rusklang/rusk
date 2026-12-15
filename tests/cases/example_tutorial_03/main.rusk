@@ -1,0 +1,10 @@
+let x = 1;
+let a = [x, 2];
+a[0] = 8;
+x = a[0];
+wt x, a;
+a[0] = 9;
+wt x, a;
+let independent = a;
+independent[0] = 100;
+wt a, independent;

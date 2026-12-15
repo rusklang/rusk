@@ -1,0 +1,18 @@
+struct Pair<A, B> {
+    first: A;
+    second: B;
+}
+
+fn Pair<A, B>(a: A, b: B) -> Pair<A, B> {
+    return Pair::<A, B> {
+        first: a,
+        second: b
+    };
+}
+
+fn first<A, B>(pair: Pair<A, B>) -> A {
+    return pair.first;
+}
+
+let p = Pair(1, "hello");
+wt first(p); // 1

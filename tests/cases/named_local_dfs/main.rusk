@@ -1,0 +1,51 @@
+{
+    let graph: Vec<Vec<Int>> = [[1, 2], [2], []];
+    let visited = [false; 3];
+    let count = 0;
+    fn dfs(v: Int, ref seen: Vec<Bool>, ref total: Int) {
+        if seen[v] {
+            return;
+        }
+        seen[v] = true;
+        total += 1;
+        for u in graph[v] {
+            dfs(u, seen, total);
+        }
+    }
+    dfs(0, visited, count);
+    wt count;
+}
+let walk = {
+    fn even(ref count: Int, n: Int) -> Int {
+        count += 1;
+        if n == 0 {
+            return count;
+        }
+        return odd(count, n - 1);
+    }
+    fn odd(ref count: Int, n: Int) -> Int {
+        count += 1;
+        if n == 0 {
+            return count;
+        }
+        return even(count, n - 1);
+    }
+    even
+};
+let state = 0;
+wt walk(state, 3);
+let other = walk;
+let copied = state;
+wt other(copied, 0), walk(state, 0);
+{
+    let n = 5;
+    fn visit(depth: Int) -> Int {
+        let current = n;
+        if depth == 0 {
+            return current;
+        }
+        current = 100;
+        return visit(depth - 1);
+    }
+    wt visit(2), n;
+}

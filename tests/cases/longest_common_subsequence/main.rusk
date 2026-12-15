@@ -1,0 +1,5 @@
+in q: Int;
+for i in 0 .. q {
+    in x, y: Str;
+    wt longest_common_subsequence(x, y);
+}

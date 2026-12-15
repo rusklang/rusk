@@ -1,0 +1,8 @@
+fn view(value: Int) -> Int {
+    return value;
+}
+let result = view(1);
+let detached = result;
+detached = 2;
+
+wt result, detached;

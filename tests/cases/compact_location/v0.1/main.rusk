@@ -1,0 +1,1 @@
+in x: Int; if x > 0 { wt x; } else { wt 0; } assert(x > 0);

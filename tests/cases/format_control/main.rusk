@@ -1,0 +1,1 @@
+let shared=1;let values=[shared,shared];fn bump(ref x:Int)->Int{x+=1;return x;}let f=(ref x:Int)=>bump(x);let a=f(shared);let b=shared;a=7;wt shared,b,values;let count=0;wt 0<{count+=1;2}<3,count;outer:for i in 0..3{for j in 0..3{if j==1{continue outer;}count+=i;}}wt count;

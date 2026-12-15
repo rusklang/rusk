@@ -1,0 +1,25 @@
+struct Point {
+    x: Int;
+    y: Int;
+}
+struct Holder<T> {
+    value: T;
+}
+enum State<T> {
+    Ready(T),
+    Waiting
+}
+let point = Point {
+    x: 2,
+    y: 3
+};
+let held = Holder::<Int> {
+    value: point.x
+};
+let state: State<Int> = State::Ready(held.value);
+wt match state {
+    Ready(x) => x,
+    Waiting => 0,
+};
+let add_y = (x: Int) => x + point.y;
+wt add_y(4);

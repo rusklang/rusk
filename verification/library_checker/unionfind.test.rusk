@@ -1,7 +1,7 @@
 // verification-helper: PROBLEM https://judge.yosupo.jp/problem/unionfind
 
 in n, q: Int;
-let uf := UnionFind(n);
+let uf = UnionFind(n);
 for query in 0 .. q {
     in kind, u, v: Int;
     if kind == 0 {

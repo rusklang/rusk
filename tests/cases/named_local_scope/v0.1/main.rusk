@@ -1,0 +1,9 @@
+
+fn choose(x:Int)->Int { return 7; }
+extern fn via<T,R>(x:T)->R {
+    code:"@{return R} @{fn}(Obj<@{T}> x,Loc loc){return @{call choose(T)->R}(x,loc);}",
+}
+{
+    fn choose(x:Int)->Str { return "wrong scope"; }
+    wt via(1);
+}

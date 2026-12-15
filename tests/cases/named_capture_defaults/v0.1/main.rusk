@@ -1,0 +1,32 @@
+
+fn apply<T, F>(value: T, *, callback: F) -> T { return callback(value); }
+wt apply(4, callback: x => x + 3);
+let use := apply;
+wt use(4, callback: x => x + 4);
+
+{
+    let offset := 3;
+    fn captured(base: Int, *, result: Int = base + offset) -> Int { return result; }
+    fn generic<T>(base: T, *, result: T = base + offset) -> T { return result; }
+    offset += 1;
+    {
+        let offset := 100;
+        let use := captured;
+        let poly := generic;
+        wt captured(2), generic(2), captured(2, result: offset), use(3), poly(4);
+    }
+}
+extern fn select_native<T>(x: T, *, value: T = x) -> T {
+    code: "@{return T} @{fn}([[maybe_unused]] Obj<@{T}> x, Obj<@{T}> value, Loc) { return @{finish T}(std::move(value)); }",
+}
+wt select_native(8), 8.select_native(value: 10);
+
+extern fn plain_native(*, value: Int = 6) -> Int {
+    cpp_name: "b16_plain_native",
+    code: "Obj<std::int64_t> b16_plain_native(Obj<std::int64_t> value, Loc) { return value; }",
+}
+fn choose(*, left: Int) -> Int { return left + 1; }
+fn choose(*, right: Int) -> Int { return right + 2; }
+wt plain_native(), plain_native(value: 9), choose(left: 5), choose(right: 5);
+fn borrowed(noescape source: Int, *, other: Int = source) -> Int { return other + 1; }
+wt borrowed(8);

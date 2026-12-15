@@ -2,7 +2,7 @@
 
 in n, q: Int;
 in values(n): Vec<Int>;
-let fw := FenwickTree(values, 0);
+let fw = FenwickTree(values, 0);
 for query in 0 .. q {
     in kind, l, r: Int;
     if kind == 0 {

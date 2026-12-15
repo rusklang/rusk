@@ -1,0 +1,4 @@
+struct Key{value:Int;}
+fn __eq__(a:Key,b:Key)->Bool{return a.value==b.value;}
+fn compare(readonly noescape a:Vec<Key>,readonly noescape b:Vec<Key>)->Bool{return a==b;}
+wt compare([Key{value:1}],[Key{value:1}]);

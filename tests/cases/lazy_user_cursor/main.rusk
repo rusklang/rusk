@@ -1,0 +1,41 @@
+struct Select {
+    items: Vec<Int>;
+    index: Int;
+}
+fn pick_values(items: Vec<Int>) -> Select {
+    return Select {
+        items: items,
+        index: 0
+    };
+}
+struct Transform {
+    inner: Select;
+    factor: Int;
+}
+fn convert_values(values: Select) -> Transform {
+    return Transform {
+        inner: values,
+        factor: 3
+    };
+}
+fn __iter__(it: Transform) -> Transform {
+    return it;
+}
+fn __iter_has_next__(ref it: Transform) -> Bool {
+    while it.inner.index < it.inner.items.len() {
+        if it.inner.items[it.inner.index] % 2 == 0 {
+            return true;
+        }
+        it.inner.index += 1;
+    }
+    return false;
+}
+fn __iter_next__(ref it: Transform) -> Int {
+    let value = it.inner.items[it.inner.index];
+    it.inner.index += 1;
+    return value * it.factor;
+}
+let source = [1, 2, 3, 4];
+let mapped = convert_values(pick_values(source));
+let snapshot = mapped;
+wt mapped.inner.index, mapped.to_vec(), snapshot.to_vec();

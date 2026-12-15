@@ -1,0 +1,10 @@
+let choose = (x:Int)=>x+1;
+{
+    fn choose(x:Int)->Int { return x+2; }
+    let indirect = (x:Int)=>choose(x);
+    wt choose(1),indirect(1);
+}
+wt choose(1);
+fn target(x:Int)->Int { return x+3; }
+let target = (x:Int)=>x+4;
+wt target(1);

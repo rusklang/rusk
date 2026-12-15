@@ -1,0 +1,30 @@
+fn sum(a: Int, b: Int) -> Int { return a + b; }
+fn add_to_sum(a: Int, v: Int, n: Int) -> Int { return v + a*n; }
+let input := ValueArray([1, 2, 3, 4, 5, 6, 7]);
+let point := SegTree(input, 0, sum);
+let plain := SegTree([1, 2, 3, 4, 5, 6, 7], 0, sum);
+let lazy := LazySegTree(input, 0, 0, sum, add_to_sum, sum);
+let shared := LazySegTree([1, 2, 3, 4, 5, 6, 7], 0, 0, sum, add_to_sum, sum);
+input.set(0, 99);
+wt point.get(0), lazy.get(0);
+rep step, 24 {
+    let start := step % 7;
+    let end := min(7, start + step % 4 + 1);
+    point.set(start, step % 9);
+    plain.set(start, step % 9);
+    lazy.apply_range(start, end, step % 6 - 2);
+    shared.apply_range(start, end, step % 6 - 2);
+    if step % 3 == 0 {
+        lazy.set(start, step);
+        shared.set(start, step);
+    }
+    rep l, 8 {
+        assert(point.max_right(l, (v: Int) => v <= 12) == plain.max_right(l, (v: Int) => v <= 12));
+        assert(point.min_left(l, (v: Int) => v <= 14) == plain.min_left(l, (v: Int) => v <= 14));
+        rep r, l, 8 {
+            assert(point.prod(l, r) == plain.prod(l, r));
+            assert(lazy.prod(l, r) == shared.prod(l, r));
+        }
+    }
+}
+wt "ok";

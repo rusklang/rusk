@@ -1,0 +1,24 @@
+fn check<T>(left:T, right:T, other:T) {
+ assert(left==right);
+ assert(left!=other);
+ assert(hash(left)==hash(right));
+ let keys:=Set::<T>();
+ keys.insert(left);
+ keys.insert(right);
+ assert(keys.len()==1);
+ assert(keys.contains(right));
+ assert(!keys.contains(other));
+ let table:=Dict::<T,Int>();
+ table.set(left,42);
+ assert(table.get(right)?! == 42);
+ assert(table.get(other).is_none());
+}
+check(-9223372036854775808,-9223372036854775808,9223372036854775807);
+check(true,true,false);
+check('a','a','b');
+check("ab","a"+"b","ba");
+check([1,2],[1,2],[2,1]);
+check(Some(7),Some(7),None::<Int>());
+check(None::<Str>(),None::<Str>(),Some(""));
+check([Some("a"),None::<Str>()],[Some("a"),None::<Str>()],[Some("b"),None::<Str>()]);
+wt "ok";

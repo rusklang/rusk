@@ -1,0 +1,14 @@
+struct Row {
+    value: Int;
+}
+fn __read__() -> Row {
+    in x: Int;
+    return Row {
+        value: x
+    };
+}
+let n = 2;
+in rows(n): Vec<Row>;
+wt rows.len(), rows[0].value, rows[1].value, n;
+in tail: Int;
+wt tail;

@@ -1,0 +1,13 @@
+struct Residue<M: Int> {
+    value: Int;
+}
+fn residue<M: Int>(value: Int) -> Residue<M> {
+    return Residue::<M> {
+        value: value % M
+    };
+}
+fn modulus<M: Int>(value: Residue<M>) -> Int {
+    return M;
+}
+let value = residue::<7>(10);
+wt value.value, modulus(value); // 3 7

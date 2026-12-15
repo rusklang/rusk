@@ -1,0 +1,27 @@
+{
+    struct Box<T> {
+        value: T;
+    }
+
+    let a = Box::<Int> {
+        value: 3
+    };
+    let b = a;
+    b.value = 4;
+    wt a.value, b.value;
+    enum Choice<T> {
+        Some(T),
+        Empty
+    }
+    let choice: Choice<Int> = Choice::Some(7);
+    let detached = choice;
+    wt match detached {
+        Choice::Some(n) => n,
+        Choice::Empty => 0,
+    };
+    let empty = Choice::<Int>::Empty;
+    wt match empty {
+        Choice::Some(n) => n,
+        Choice::Empty => 8,
+    };
+}

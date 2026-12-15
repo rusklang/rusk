@@ -1,0 +1,26 @@
+fn identity<T>(value: T) -> T {
+    return value;
+}
+fn twice<T>(value: T) -> T {
+    return value + value;
+}
+fn twice(value: Int) -> Int {
+    return value + 100;
+}
+fn zero<T>() -> T {
+    return T();
+}
+fn count<T>(values: Vec<T>) -> Int {
+    return values.len();
+}
+fn repeat_add<T>(value: T, n: Int) -> T {
+    if n == 0 {
+        return value;
+    }
+    return repeat_add(value + value, n - 1);
+}
+let x = 3;
+let shared = identity(x);
+shared = 4;
+wt x, twice(2), twice("ab"), twice::<Int>(2), zero::<Int>(), count::<Int>([]);
+wt repeat_add(3, 2), repeat_add("a", 2);

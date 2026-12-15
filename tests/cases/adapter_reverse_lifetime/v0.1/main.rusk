@@ -1,0 +1,15 @@
+fn total(readonly noescape r: Range) -> Int {
+    let sum := 0;
+    for x in r.reversed() { sum += x; }
+    return sum;
+}
+wt total(1 .. 4);
+let s := "ab";
+let held: Char;
+{
+    let it := s.reversed();
+    held := __iter_next__(it);
+}
+s := "cd";
+held = 'X';
+wt held, s;

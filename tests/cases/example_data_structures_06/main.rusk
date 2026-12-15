@@ -1,0 +1,17 @@
+struct Weight {
+    value: Int;
+}
+fn Weight(value: Int) -> Weight {
+    return Weight {
+        value: value
+    };
+}
+fn __add__(a: Weight, b: Weight) -> Weight {
+    return Weight(a.value + b.value);
+}
+fn __sub__(a: Weight, b: Weight) -> Weight {
+    return Weight(a.value - b.value);
+}
+let fw = FenwickTree([Weight(2), Weight(5)], Weight(0));
+fw.apply(0, Weight(3));
+wt fw.prod(0, 2).value; // 10

@@ -1,0 +1,18 @@
+let x=1;
+let a:Vec<Int> = [x,2];
+let alias=a;
+let old_element=a[0];
+let independent=copy(a);
+a[0]=7; wt a, independent;
+let source:Vec<Int> = [10,20];
+a=source;
+source[0]=99;
+wt alias,old_element,source;
+a[0]=11;
+wt independent;
+let before=a[0];
+a=a;
+a[0]=12;
+wt a,before;
+a=copy(source);
+wt a,alias;

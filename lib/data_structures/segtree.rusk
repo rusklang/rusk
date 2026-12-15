@@ -14,15 +14,15 @@ struct SegTree<T, F> {
 }
 /// 単位元と結合的な演算を指定してセグメント木を構築します。
 fn SegTree<T, F>(values: Vec<T>, identity: T, operation: F) -> SegTree<T, F> {
-    let size := 1;
+    let size = 1;
     while size < values.len() {
         size *= 2;
     }
-    let data := [identity; 2 * size];
+    let data = [identity; 2 * size];
     for i in 0 .. values.len() {
         data[size + i] = values[i];
     }
-    let index := size - 1;
+    let index = size - 1;
     while index > 0 {
         data[index] = operation(data[2 * index], data[2 * index + 1]);
         index -= 1;
@@ -36,9 +36,9 @@ fn SegTree<T, F>(values: Vec<T>, identity: T, operation: F) -> SegTree<T, F> {
     };
 }
 /// 指定位置の値をコピーして置き換えます。
-fn set<T, F>(seg: SegTree<T, F>, position: Int, value: T) {
+fn set<T, F>(ref seg: SegTree<T, F>, position: Int, value: T) {
     assert(0 <= position && position < seg.length);
-    let index := position + seg.size;
+    let index = position + seg.size;
     seg.values[index] = value;
     while index > 1 {
         index /= 2;
@@ -53,18 +53,18 @@ fn get<T, F>(seg: SegTree<T, F>, position: Int) -> T {
 /// 半開区間[left,right)の集計を独立した値として返します。
 fn prod<T, F>(seg: SegTree<T, F>, left: Int, right: Int) -> T {
     assert(0 <= left && left <= right && right <= seg.length);
-    let l := left + seg.size;
-    let r := right + seg.size;
+    let l = left + seg.size;
+    let r = right + seg.size;
     let a = seg.identity;
     let b = seg.identity;
     while l < r {
         if l % 2 == 1 {
-            a := seg.operation(a, seg.values[l]);
+            a = seg.operation(a, seg.values[l]);
             l += 1;
         }
         if r % 2 == 1 {
             r -= 1;
-            b := seg.operation(seg.values[r], b);
+            b = seg.operation(seg.values[r], b);
         }
         l /= 2;
         r /= 2;
@@ -78,25 +78,25 @@ fn max_right<T, F, P>(seg: SegTree<T, F>, left: Int, predicate: P) -> Int {
     if left == seg.length {
         return seg.length;
     }
-    let index := left + seg.size;
+    let index = left + seg.size;
     let total = seg.identity;
     loop {
         while index % 2 == 0 {
             index /= 2;
         }
-        let candidate := seg.operation(total, seg.values[index]);
+        let candidate = seg.operation(total, seg.values[index]);
         if !predicate(candidate) {
             while index < seg.size {
                 index *= 2;
-                let next := seg.operation(total, seg.values[index]);
+                let next = seg.operation(total, seg.values[index]);
                 if predicate(next) {
-                    total := next;
+                    total = next;
                     index += 1;
                 }
             }
             return index - seg.size;
         }
-        total := candidate;
+        total = candidate;
         index += 1;
         if (index & -index) == index {
             break;
@@ -111,26 +111,26 @@ fn min_left<T, F, P>(seg: SegTree<T, F>, right: Int, predicate: P) -> Int {
     if right == 0 {
         return 0;
     }
-    let index := right + seg.size;
+    let index = right + seg.size;
     let total = seg.identity;
     loop {
         index -= 1;
         while index > 1 && index % 2 == 1 {
             index /= 2;
         }
-        let candidate := seg.operation(seg.values[index], total);
+        let candidate = seg.operation(seg.values[index], total);
         if !predicate(candidate) {
             while index < seg.size {
                 index = 2 * index + 1;
-                let next := seg.operation(seg.values[index], total);
+                let next = seg.operation(seg.values[index], total);
                 if predicate(next) {
-                    total := next;
+                    total = next;
                     index -= 1;
                 }
             }
             return index + 1 - seg.size;
         }
-        total := candidate;
+        total = candidate;
         if (index & -index) == index {
             break;
         }

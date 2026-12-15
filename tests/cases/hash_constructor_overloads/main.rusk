@@ -1,0 +1,9 @@
+fn Dict(value: Int) -> Int {
+    return value + 1;
+}
+fn Set(value: Int) -> Int {
+    return value + 2;
+}
+let dictionary = Dict::<Int, Int>();
+let members = Set::<Int>();
+wt Dict(4), Set(4), dictionary.len(), members.len();

@@ -1,0 +1,20 @@
+struct Key<T> {
+    value: T;
+}
+fn __cmp__<T>(a: Key<T>, b: Key<T>) -> Ordering {
+    return a.value <=> b.value;
+}
+fn via<T>(a: T, b: T) -> Bool {
+    return a < b;
+}
+fn check(a: Key<Int>, b: Key<Int>) -> Bool {
+    return a < b;
+}
+let a = Key::<Int> {
+    value: 1
+};
+let b = Key::<Int> {
+    value: 2
+};
+let view = a;
+wt check(view, b), via(a, b), via(b, a), is_less(a <=> b);

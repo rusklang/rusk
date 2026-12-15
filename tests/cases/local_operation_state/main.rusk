@@ -1,0 +1,24 @@
+let make = (offset: Int) => {
+    struct Item {
+        value: Int;
+    }
+    fn adjusted(x: Item, ref current: Int) -> Int {
+        current += 1;
+        return x.value + current;
+    }
+    (
+        Item {
+            value: 1
+        },
+        adjusted,
+        offset
+    )
+};
+let a = make(10);
+let b = make(20);
+let ca = a[2];
+let cb = b[2];
+wt a[1](b[0], ca), b[1](a[0], cb);
+let detached = a;
+let copy_count = ca;
+wt detached[1](detached[0], copy_count), a[1](a[0], ca);

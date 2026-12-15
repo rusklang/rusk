@@ -1,0 +1,10 @@
+struct Slot { base: Int; }
+fn convert(value: Int, tag: Int) -> Int { return value; }
+fn convert(value: Int, tag: Bool) -> Bool { return value != 0; }
+fn __getitem__<T>(slot: Slot, index: Int) -> T {
+    return convert(slot.base + index, T());
+}
+let value = Slot { base: 3 };
+let number: Int = value[4];
+let flag: Bool = value[-3];
+wt number, flag;

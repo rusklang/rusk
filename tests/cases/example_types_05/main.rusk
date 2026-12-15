@@ -1,0 +1,10 @@
+fn total(values: Range) -> Int {
+    let result = 0;
+    for x in values {
+        result += x;
+    }
+    return result;
+}
+let odd = (0 .. 6).filter((x: Int) => x % 2 == 1);
+let doubled = odd.map((x: Int) => x * 2);
+wt total(1 .. 4), doubled.to_vec();

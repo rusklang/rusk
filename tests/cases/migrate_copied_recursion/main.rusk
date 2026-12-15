@@ -1,0 +1,30 @@
+// Bind the recursive operation once and copy its state separately.
+fn visit<T>(ref count: Int, value: T, depth: Int) -> Int {
+    count += 1;
+    if depth == 0 { return count; }
+    let recurse = visit;
+    return recurse(count, value, depth - 1);
+}
+let descend = visit;
+let original = 0;
+let isolated = original;
+wt descend(isolated, 0, 2), descend(original, 0, 0);
+
+struct Counts { a: Int; b: Int; }
+let alternate = {
+    fn even(ref state: Counts, depth: Int) -> Int {
+        state.a += 1;
+        if depth == 0 { return state.a; }
+        return odd(state, depth - 1);
+    }
+    fn odd(ref state: Counts, depth: Int) -> Int {
+        state.b += 1;
+        if depth == 0 { return state.b; }
+        return even(state, depth - 1);
+    }
+    even
+};
+let state = Counts {a: 0, b: 100};
+wt alternate(state, 2);
+let separate = state;
+wt alternate(separate, 2), alternate(state, 2);

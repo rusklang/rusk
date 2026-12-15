@@ -1,0 +1,9 @@
+fn increment(ref count: Int) -> Int {
+    count += 1;
+    return count;
+}
+let count = 0;
+let f = increment;
+let shared = f;
+let detached = count;
+wt f(count), shared(count), f(detached), count;

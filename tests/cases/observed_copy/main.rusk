@@ -1,0 +1,12 @@
+struct Score { value: Int; }
+fn snapshot(ref copies: Int, value: Score) -> Score {
+    copies += 1;
+    return value;
+}
+let copies = 0;
+let original = Score { value: 7 };
+let shared = original;
+wt copies;
+let detached = snapshot(copies, original);
+wt copies;
+assert(detached.value == shared.value);

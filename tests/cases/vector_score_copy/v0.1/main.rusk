@@ -1,0 +1,10 @@
+extern type Score{cpp_name:"std::int64_t",}
+extern symbol copy_counter{code:"std::int64_t score_copies=0;",}
+extern fn score(x:Int)->Score {cpp_name:"make_score",code:"Obj<std::int64_t> make_score(Obj<std::int64_t> x,Loc){return make_obj<std::int64_t>(*x);}",}
+extern fn value(x:Score)->Int {cpp_name:"score_value",code:"Obj<std::int64_t> score_value(Obj<std::int64_t> x,Loc){return x;}",}
+extern fn copies()->Int {cpp_name:"score_count",code:"Obj<std::int64_t> score_count(Loc){return make_obj<std::int64_t>(score_copies);}",}
+extern fn __copy__(x:Score)->Score {cpp_name:"user::copy",code:"namespace user{Obj<std::int64_t> copy(Obj<std::int64_t> x,Loc){++score_copies;return make_obj<std::int64_t>(*x);}}",}
+extern fn __write__(x:Score){cpp_name:"write_score",code:"void write_score(Obj<std::int64_t> x,Loc){rusk_write(*x);}",}
+let seed:=score(2);let rows:=[seed;2];wt copies();
+let independent=rows;wt copies();value(rows[0])=7;wt value(seed),rows,independent;
+rows=independent;wt copies(),rows;let held:=rows.pop_back();wt value(held),rows.len();

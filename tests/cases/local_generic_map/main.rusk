@@ -1,0 +1,11 @@
+fn add<T>(value: T, offset: Int) -> T {
+    return value + offset;
+}
+{
+    let offset = 10;
+    let operation = (value: Int) => add(value, offset);
+    wt [1, 2].map(operation).to_vec();
+    let detached = operation;
+    offset = 20;
+    wt detached(1), operation(1);
+}

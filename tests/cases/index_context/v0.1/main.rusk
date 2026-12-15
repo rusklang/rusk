@@ -1,0 +1,7 @@
+extern type Slot{cpp_name:"std::int64_t",}
+extern fn slot()->Slot{cpp_name:"context_slot",code:"Obj<std::int64_t> context_slot(Loc){return make_obj<std::int64_t>(3);}",}
+extern fn __getitem__<T>(slot:Slot,index:Int)->T{
+    code:"Obj<@{T}> @{fn}(Obj<@{Slot}> slot,Obj<@{Int}> index,Loc){return make_obj<@{T}>(static_cast<@{T}>(*slot+*index));}",
+}
+
+let value:=slot();let number:Int:=value[4];let flag:Bool:=value[-3];wt number,flag;

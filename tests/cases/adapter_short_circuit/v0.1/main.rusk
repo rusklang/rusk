@@ -1,0 +1,16 @@
+let calls := 0;
+let source := (0 .. 5).filter((x: Int) => x % 2 == 0).map((x: Int) => x + (calls += 1) * 0);
+for value in source { wt value; break; }
+let cursor := source.enumerate(-1);
+wt calls;
+let detached = cursor;
+wt cursor.to_vec(), calls;
+wt detached.to_vec(), calls;
+let fewer := zip(0 .. 1, 2 .. 5);
+wt fewer.any((pair: (Int, Int)) => pair[0] == 0);
+let direct := __iter__([4, 5, 6]);
+wt __iter_next__(direct), direct.enumerate().to_vec();
+let range := (-9223372036854775808 .. -9223372036854775807).reversed();
+wt range.to_vec();
+let units: Vec<Unit> := [{}, {}];
+wt units.enumerate().to_vec().len(), zip(units, [1, 2]).to_vec().len();

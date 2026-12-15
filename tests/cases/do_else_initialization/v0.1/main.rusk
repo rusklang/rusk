@@ -1,0 +1,18 @@
+fn choose(stop:Bool)->Int {
+    let result:Int;
+    let ready:Int;
+    do {
+        if stop { result:=3; break; }
+        ready:=4;
+    } while false else {
+        result:=ready+1;
+    }
+    return result;
+}
+fn finish<T>(value:T)->T {
+    do {} while false else {
+        let result:T:=value;
+        return result;
+    }
+}
+wt choose(true),choose(false),finish(9);

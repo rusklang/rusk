@@ -1,0 +1,6 @@
+let seg = SegTree([1, 2, 3, 4], 0, (a: Int, b: Int) => a + b);
+wt seg.prod(1, 4); // 9
+seg.set(2, 10);
+wt seg.get(2), seg.prod(0, 4); // 10 17
+wt seg.max_right(0, (sum: Int) => sum <= 4); // 2
+wt seg.min_left(4, (sum: Int) => sum <= 14); // 2

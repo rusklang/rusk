@@ -1,0 +1,17 @@
+struct Point {
+    x: Int;
+    y: Int;
+}
+
+let x = 1;
+let p = Point {
+    x: x,
+    y: 2
+};
+let held = p.x;
+p.x = 3;
+x = p.x;
+held = p.x;
+wt x, held; // 3 3
+p.x = 9;
+wt x, p.x; // 3 9

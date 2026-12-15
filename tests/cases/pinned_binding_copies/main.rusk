@@ -1,0 +1,13 @@
+let h=10;
+let top = h;
+let shared = h;
+top=3; shared=20;
+wt h,top,shared;
+let flag=true; let detached_flag = flag; detached_flag=false;
+let character='a'; let detached_character = character; detached_character='z';
+let word="abc"; let detached_word = word; detached_word[0]='X';
+wt flag,detached_flag,character,detached_character,word,detached_word;
+{ let inner = h; inner=99; wt inner; }
+wt h;
+fn first_copy(a:Vec<Int>)->Int { let x = a[0]; x+=1; return x; }
+let values=[7]; wt first_copy(values),values;

@@ -1,0 +1,14 @@
+let saved:Vec<Int>:=[];
+let end:=3;
+for i in 0..end { saved.push_back(i); i=99; end=0; }
+wt saved;
+let a:Vec<Int>:=[];
+for i in 0..3 { a.push_back(i); i:=10; }
+wt a;
+for x in a { x+=1; } wt a;
+for row in [[1],[2]] { row[0]+=10; wt row; }
+let total:=0;
+for i in 0..5 { if i==2 { continue; } total+=i; } else { wt total; }
+for i in 0..3 { break; } else { wt "wrong"; }
+for i in 3..0 { wt "wrong"; } else { wt "empty"; }
+for i in 9223372036854775806..9223372036854775807 { wt i; }

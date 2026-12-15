@@ -1,0 +1,11 @@
+fn empty_size(a: Vec<Int>) -> Int { return a.len(); }
+extern fn first(a: Vec<Int>) -> Int {
+    cpp_name: "first_vec_int",
+    code: "Obj<std::int64_t> first_vec_int(Obj<IntVec> a, Loc loc) { return (*a)[vec_int_index(*a, 0, loc)]; }",
+}
+let a: Vec<Int> := [];
+push_back(a,1);
+first(a)=2;
+wt empty_size([]),a;
+__assign__(a,[]);
+wt len(a);

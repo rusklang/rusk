@@ -1,0 +1,1 @@
+let values:Vec<Int>=[];let cursor=values.map((x:Int)=>x);wt "before";sort(values);wt cursor.to_vec();

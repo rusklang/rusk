@@ -4,8 +4,8 @@
 // ユークリッドの互除法
 in x, y: Int;
 while y {
-    let remainder := x % y;
-    x := y;
-    y := remainder;
+    let remainder = x % y;
+    x = y;
+    y = remainder;
 }
 wt x;

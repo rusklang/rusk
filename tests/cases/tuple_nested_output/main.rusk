@@ -1,0 +1,37 @@
+struct Score {
+    n: Int;
+}
+fn score(x: Int) -> Score {
+    return Score {
+        n: x
+    };
+}
+fn __write__(x: Score) {
+    __write__(x.n + 100);
+}
+wt ((1, score(2)), 3);
+struct Row {
+    ch: Char;
+}
+fn __write__(row: Row) {
+    __write__(row.ch);
+}
+fn show(values: Vec<(Row, Row)>) {
+    wt values;
+}
+let text = "ab";
+{
+    let rows = [
+        (
+            Row {
+                ch: text[0]
+            },
+            Row {
+                ch: text[1]
+            }
+        )
+    ];
+    show(rows);
+}
+text.push_back('!');
+wt text;

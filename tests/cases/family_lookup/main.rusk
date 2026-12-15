@@ -1,0 +1,16 @@
+fn apply<T, F>(value: T, operation: F) -> Int {
+    fn choose(value: T) -> Int {
+        return 99;
+    }
+    return operation(value);
+}
+fn choose(value: Int) -> Int {
+    return 1;
+}
+let operation = choose;
+{
+    fn choose(value: Int) -> Int {
+        return 2;
+    }
+    wt operation(0), apply(0, operation);
+}

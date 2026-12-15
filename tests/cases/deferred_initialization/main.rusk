@@ -1,0 +1,24 @@
+struct Cell { n: Int; }
+fn __assign__(ref dest: Cell, src: Cell) { dest.n = dest.n + src.n; }
+fn make(ref hits: Int) -> Cell { hits += 1; return Cell { n: 5 }; }
+fn pick(n: Int) -> Int {
+    let x: Int;
+    if n < 0 { return 7; }
+    if n == 0 { x = 10; } else { x = 20; }
+    return x;
+}
+in n: Int;
+let c: Cell;
+let hits = 0;
+if n > 0 { c = Cell { n: 2 }; }
+c = make(hits);
+wt c.n, hits, pick(n);
+let values: Vec<Int>;
+rd values(2);
+wt values;
+rep i, 3 {
+    let item: Cell;
+    item = Cell { n: i };
+    item = Cell { n: 10 };
+    wt item.n;
+}

@@ -64,11 +64,34 @@ fn load(args: &LibraryArgs) -> Result<Catalog, String> {
     let _stage = enter(Stage::SourceLoading);
     let mut catalog = Catalog::default();
     if args.file.is_none() || args.stdlib {
-        catalog.extend(Origin::Standard, crate::stdlib::documented()?);
+        let mut sources = crate::source::SourceFiles::default();
+        let builtins = "<stdlib/core/builtins.rusk-api>";
+        let signatures = include_str!("../../lib/core/builtins.rusk-api");
+        let modules = crate::compiler::documented_modules();
+        for (name, text, private, opaque) in
+            modules.chain([(builtins, signatures, &[][..], &[][..])])
+        {
+            let file = sources.add(name.into(), None);
+            let cst = crate::syntax::parse_cst(text, name.as_ref())?;
+            let unit = crate::syntax::ast::lower(&cst, file, &sources)?;
+            let start = catalog.entries.len();
+            catalog.add(Origin::Standard, name, text, &unit, private, opaque);
+            if name == builtins {
+                for entry in &mut catalog.entries[start..] {
+                    if entry.kind == "struct" {
+                        entry.kind = "builtin type";
+                        entry.signature = entry.signature.replacen("struct ", "type ", 1);
+                    }
+                }
+            }
+        }
     }
     if let Some(file) = &args.file {
-        catalog.extend(Origin::User, crate::frontend::source::documented(file)?);
+        crate::compiler::inspect_sources(file, &mut |path, text, unit| {
+            catalog.add(Origin::User, &path.to_string_lossy(), text, unit, &[], &[]);
+        })?;
     }
+    catalog.finish();
     Ok(catalog)
 }
 

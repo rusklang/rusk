@@ -1,0 +1,11 @@
+let count:=0;let a:=[1];let b:=[2];
+let picked:=if (count+=1)==1 {a} else {b};picked[0]=7;
+let none:Option<Vec<Int>>:=None;let some:=Some(a);
+let fallback:=()=>[(count+=10)];
+let held:=some??fallback();held[0]=8;
+let absent:=none??fallback();
+wt a,b,count,absent;
+let chosen:=if false {fallback()} else {a};chosen[0]=9;
+wt a,count;
+let nested:=None::<Option<Int>>()??Some(4);wt nested?!;
+let n:Option<Int>:=None;wt n??5,n.is_none(),!some;

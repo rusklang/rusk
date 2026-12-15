@@ -24,15 +24,25 @@ struct IntLazySegTree<Op, Map, Compose> {
 
 /// 値配列に集計値と遅延タグを格納する遅延セグメント木です。
 struct ValueLazySegTree<S, F, Op, Map, Compose> {
+    /// 元の列の要素数です。
     length: Int;
+    /// 内部の木の葉の数です。
     size: Int;
+    /// 各節が担当する区間の集約値です。
     values: ValueArray<S>;
+    /// 子への伝播を保留した作用を節ごとに保持します。
     lazy: ValueArray<F>;
+    /// 各節に未伝播の作用があるかを示します。
     has_lazy: ValueArray<Bool>;
+    /// 空区間の集約値となる単位元です。
     identity: S;
+    /// 集約値を変化させない恒等作用です。
     identity_action: F;
+    /// 隣接する区間の集約値を左から順に結合する関数です。
     operation: Op;
+    /// 作用を区間の集約値に適用する関数です。
     mapping: Map;
+    /// 連続する二つの作用を合成する関数です。
     composition: Compose;
 }
 
@@ -45,11 +55,12 @@ fn LazySegTree<Op, Map, Compose>(
     mapping: Map,
     composition: Compose
 ) -> IntLazySegTree<Op, Map, Compose> {
-    let (size, tree) := __build_value_segtree__(values, identity, operation);
+    let initial = SegTree(values, identity, operation);
+    let size = initial.size;
     return IntLazySegTree::<Op, Map, Compose> {
         length: values.len(),
         size: size,
-        values: tree,
+        values: initial.values,
         lazy: ValueArray(size, identity_action),
         has_lazy: BitVec(size, false),
         identity: copy(identity),
@@ -69,11 +80,12 @@ fn LazySegTree<S, F, Op, Map, Compose>(
     mapping: Map,
     composition: Compose
 ) -> ValueLazySegTree<S, F, Op, Map, Compose> {
-    let (size, tree) := __build_value_segtree__(values, identity, operation);
+    let initial = SegTree(values, identity, operation);
+    let size = initial.size;
     return ValueLazySegTree::<S, F, Op, Map, Compose> {
         length: values.len(),
         size: size,
-        values: tree,
+        values: initial.values,
         lazy: ValueArray(size, identity_action),
         has_lazy: ValueArray(size, false),
         identity: copy(identity),
@@ -84,7 +96,12 @@ fn LazySegTree<S, F, Op, Map, Compose>(
     };
 }
 
-fn __value_lazy_segtree_apply_node__<Tree, F>(seg: Tree, node: Int, action: F, segment_length: Int) {
+fn __value_lazy_segtree_apply_node__<Tree, F>(
+    ref seg: Tree,
+    node: Int,
+    action: F,
+    segment_length: Int
+) {
     seg.values.set(node, seg.mapping(action, seg.values.get(node), segment_length));
     if node < seg.size {
         if seg.has_lazy.get(node) {
@@ -96,9 +113,9 @@ fn __value_lazy_segtree_apply_node__<Tree, F>(seg: Tree, node: Int, action: F, s
     }
 }
 
-fn __value_lazy_segtree_push__<Tree>(seg: Tree, node: Int, segment_length: Int) {
+fn __value_lazy_segtree_push__<Tree>(ref seg: Tree, node: Int, segment_length: Int) {
     if node < seg.size && seg.has_lazy.get(node) {
-        let child_length := segment_length / 2;
+        let child_length = segment_length / 2;
         __value_lazy_segtree_apply_node__(seg, 2 * node, seg.lazy.get(node), child_length);
         __value_lazy_segtree_apply_node__(seg, 2 * node + 1, seg.lazy.get(node), child_length);
         seg.lazy.set(node, seg.identity_action);
@@ -107,7 +124,7 @@ fn __value_lazy_segtree_push__<Tree>(seg: Tree, node: Int, segment_length: Int) 
 }
 
 fn __value_lazy_segtree_apply_range__<Tree, F>(
-    seg: Tree,
+    ref seg: Tree,
     node: Int,
     node_left: Int,
     node_right: Int,
@@ -123,13 +140,13 @@ fn __value_lazy_segtree_apply_range__<Tree, F>(
         return;
     }
     __value_lazy_segtree_push__(seg, node, node_right - node_left);
-    let middle := (node_left + node_right) / 2;
+    let middle = (node_left + node_right) / 2;
     __value_lazy_segtree_apply_range__(seg, 2 * node, node_left, middle, left, right, action);
     __value_lazy_segtree_apply_range__(seg, 2 * node + 1, middle, node_right, left, right, action);
     seg.values.set(node, seg.operation(seg.values.get(2 * node), seg.values.get(2 * node + 1)));
 }
 
-fn __value_lazy_apply_range_reference__<Tree, F>(seg: Tree, left: Int, right: Int, action: F) {
+fn __value_lazy_apply_range_reference__<Tree, F>(ref seg: Tree, left: Int, right: Int, action: F) {
     assert(0 <= left && left <= right && right <= seg.length);
     if left < right {
         __value_lazy_segtree_apply_range__(seg, 1, 0, seg.size, left, right, action);
@@ -137,7 +154,7 @@ fn __value_lazy_apply_range_reference__<Tree, F>(seg: Tree, left: Int, right: In
 }
 
 fn __value_lazy_segtree_prod__<S, Tree>(
-    seg: Tree,
+    ref seg: Tree,
     node: Int,
     node_left: Int,
     node_right: Int,
@@ -151,9 +168,9 @@ fn __value_lazy_segtree_prod__<S, Tree>(
         return seg.values.get(node);
     }
     __value_lazy_segtree_push__(seg, node, node_right - node_left);
-    let middle := (node_left + node_right) / 2;
-    let a := __value_lazy_segtree_prod__::<S, Tree>(seg, 2 * node, node_left, middle, left, right);
-    let b := __value_lazy_segtree_prod__::<S, Tree>(
+    let middle = (node_left + node_right) / 2;
+    let a = __value_lazy_segtree_prod__::<S, Tree>(seg, 2 * node, node_left, middle, left, right);
+    let b = __value_lazy_segtree_prod__::<S, Tree>(
         seg,
         2 * node + 1,
         middle,
@@ -164,7 +181,7 @@ fn __value_lazy_segtree_prod__<S, Tree>(
     return seg.operation(a, b);
 }
 
-fn __value_lazy_prod_reference__<S, Tree>(seg: Tree, left: Int, right: Int) -> S {
+fn __value_lazy_prod_reference__<S, Tree>(ref seg: Tree, left: Int, right: Int) -> S {
     assert(0 <= left && left <= right && right <= seg.length);
     if left == right {
         return copy(seg.identity);
@@ -173,7 +190,7 @@ fn __value_lazy_prod_reference__<S, Tree>(seg: Tree, left: Int, right: Int) -> S
 }
 
 fn __value_lazy_segtree_set__<Tree, S>(
-    seg: Tree,
+    ref seg: Tree,
     node: Int,
     node_left: Int,
     node_right: Int,
@@ -185,7 +202,7 @@ fn __value_lazy_segtree_set__<Tree, S>(
         return;
     }
     __value_lazy_segtree_push__(seg, node, node_right - node_left);
-    let middle := (node_left + node_right) / 2;
+    let middle = (node_left + node_right) / 2;
     if position < middle {
         __value_lazy_segtree_set__(seg, 2 * node, node_left, middle, position, value);
     } else {
@@ -194,38 +211,14 @@ fn __value_lazy_segtree_set__<Tree, S>(
     seg.values.set(node, seg.operation(seg.values.get(2 * node), seg.values.get(2 * node + 1)));
 }
 
-fn __value_lazy_set_reference__<Tree, S>(seg: Tree, position: Int, value: S) {
+fn __value_lazy_set_reference__<Tree, S>(ref seg: Tree, position: Int, value: S) {
     assert(0 <= position && position < seg.length);
     __value_lazy_segtree_set__(seg, 1, 0, seg.size, position, value);
 }
 
-fn __int_lazy_apply_range_reference__<Op, Map, Compose>(
-    seg: IntLazySegTree<Op, Map, Compose>,
-    left: Int,
-    right: Int,
-    action: Int
-) {
-    __value_lazy_apply_range_reference__(seg, left, right, action);
-}
-
-fn __int_lazy_prod_reference__<Op, Map, Compose>(
-    seg: IntLazySegTree<Op, Map, Compose>,
-    left: Int,
-    right: Int
-) -> Int {
-    return __value_lazy_prod_reference__::<Int, IntLazySegTree<Op, Map, Compose>>(seg, left, right);
-}
-
-fn __int_lazy_set_reference__<Op, Map, Compose>(
-    seg: IntLazySegTree<Op, Map, Compose>,
-    position: Int,
-    value: Int
-) {
-    __value_lazy_set_reference__(seg, position, value);
-}
-
+/// 半開区間 [left, right) の要素に作用 action を適用します。
 fn apply_range<S, F, Op, Map, Compose>(
-    seg: ValueLazySegTree<S, F, Op, Map, Compose>,
+    ref seg: ValueLazySegTree<S, F, Op, Map, Compose>,
     left: Int,
     right: Int,
     action: F
@@ -233,8 +226,9 @@ fn apply_range<S, F, Op, Map, Compose>(
     __value_lazy_apply_range_reference__(seg, left, right, action);
 }
 
+/// 半開区間 [left, right) の要素を演算でまとめた値を返します。
 fn prod<S, F, Op, Map, Compose>(
-    seg: ValueLazySegTree<S, F, Op, Map, Compose>,
+    ref seg: ValueLazySegTree<S, F, Op, Map, Compose>,
     left: Int,
     right: Int
 ) -> S {
@@ -245,8 +239,9 @@ fn prod<S, F, Op, Map, Compose>(
     );
 }
 
+/// 指定した位置の要素を value で上書きします。
 fn set<S, F, Op, Map, Compose>(
-    seg: ValueLazySegTree<S, F, Op, Map, Compose>,
+    ref seg: ValueLazySegTree<S, F, Op, Map, Compose>,
     position: Int,
     value: S
 ) {
@@ -254,44 +249,31 @@ fn set<S, F, Op, Map, Compose>(
 }
 
 /// 指定位置の値のコピーを返します。
-fn get<S, F, Op, Map, Compose>(seg: ValueLazySegTree<S, F, Op, Map, Compose>, position: Int) -> S {
+fn get<S, F, Op, Map, Compose>(ref seg: ValueLazySegTree<S, F, Op, Map, Compose>, position: Int) -> S {
     assert(0 <= position && position < seg.length);
     return prod(seg, position, position + 1);
 }
 
 /// 指定位置の値のコピーを返します。
-fn get<Op, Map, Compose>(seg: IntLazySegTree<Op, Map, Compose>, position: Int) -> Int {
+fn get<Op, Map, Compose>(ref seg: IntLazySegTree<Op, Map, Compose>, position: Int) -> Int {
     assert(0 <= position && position < seg.length);
     return prod(seg, position, position + 1);
 }
 
-// The reference functions supply both the effect summaries and the ordinary
-// ABI. The lowerings select the native traversal using callback effects.
 /// 半開区間[left,right)へactionを適用します。
-extern fn apply_range<Op, Map, Compose>(
-    seg: IntLazySegTree<Op, Map, Compose>,
+fn apply_range<Op, Map, Compose>(
+    ref seg: IntLazySegTree<Op, Map, Compose>,
     left: Int,
     right: Int,
     action: Int
-) -> Unit {
-    depends: "__runtime_int_lazy_segtree__",
-    effects: "checked_read_fresh",
-    lower: "([&](const auto& seg, const auto& left, const auto& right, const auto& action, Loc where) { if constexpr (@{writes_invoke Op(Int,Int)->Int} || @{writes_invoke Map(Int,Int,Int)->Int} || @{writes_invoke Compose(Int,Int)->Int}) { @{call __int_lazy_apply_range_reference__(IntLazySegTree<Op,Map,Compose>,Int,Int,Int)->Unit via (0,1,2,3) into discard}(seg, left, right, action, where); } else { auto tree = RuskIntLazySegTreeKernel{*seg, @{invoke Op(Int,Int)->Int}, @{invoke Map(Int,Int,Int)->Int}, @{invoke Compose(Int,Int)->Int}, where}; tree.apply_range(*left, *right, action); } }($0, $1, $2, $3, $loc))",
-    code: "void @{fn}(Obj<@{IntLazySegTree<Op,Map,Compose>}> seg, Obj<std::int64_t> left, Obj<std::int64_t> right, Obj<std::int64_t> action, Loc loc) { @{call __int_lazy_apply_range_reference__(IntLazySegTree<Op,Map,Compose>,Int,Int,Int)->Unit via (0,1,2,3) into discard}(seg, left, right, action, loc); }",
+) {
+    __value_lazy_apply_range_reference__(seg, left, right, action);
 }
-
-/// 半開区間[left,right)の集計を返します。
-extern fn prod<Op, Map, Compose>(seg: IntLazySegTree<Op, Map, Compose>, left: Int, right: Int) -> Int {
-    depends: "__runtime_int_lazy_segtree__",
-    effects: "checked_read_fresh",
-    lower_owned: "([&](const auto& seg, const auto& left, const auto& right, Loc where) { if constexpr (@{writes_invoke Op(Int,Int)->Int} || @{writes_invoke Map(Int,Int,Int)->Int} || @{writes_invoke Compose(Int,Int)->Int}) { return @{call __int_lazy_prod_reference__(IntLazySegTree<Op,Map,Compose>,Int,Int)->Int via (0,1,2) into return}(seg, left, right, where); } else { auto tree = RuskIntLazySegTreeKernel{*seg, @{invoke Op(Int,Int)->Int}, @{invoke Map(Int,Int,Int)->Int}, @{invoke Compose(Int,Int)->Int}, where}; return tree.prod(*left, *right); } }($0, $1, $2, $loc))",
-    code: "Obj<std::int64_t> @{fn}(Obj<@{IntLazySegTree<Op,Map,Compose>}> seg, Obj<std::int64_t> left, Obj<std::int64_t> right, Loc loc) { return @{call __int_lazy_prod_reference__(IntLazySegTree<Op,Map,Compose>,Int,Int)->Int via (0,1,2) into return}(seg, left, right, loc); }",
+/// 半開区間 [left, right) の要素を演算でまとめた値を返します。
+fn prod<Op, Map, Compose>(ref seg: IntLazySegTree<Op, Map, Compose>, left: Int, right: Int) -> Int {
+    return __value_lazy_prod_reference__::<Int, IntLazySegTree<Op, Map, Compose>>(seg, left, right);
 }
-
-/// 指定位置の値をコピーして置き換えます。
-extern fn set<Op, Map, Compose>(seg: IntLazySegTree<Op, Map, Compose>, position: Int, value: Int) -> Unit {
-    depends: "__runtime_int_lazy_segtree__",
-    effects: "checked_read_fresh",
-    lower: "([&](const auto& seg, const auto& position, const auto& value, Loc where) { if constexpr (@{writes_invoke Op(Int,Int)->Int} || @{writes_invoke Map(Int,Int,Int)->Int} || @{writes_invoke Compose(Int,Int)->Int}) { @{call __int_lazy_set_reference__(IntLazySegTree<Op,Map,Compose>,Int,Int)->Unit via (0,1,2) into discard}(seg, position, value, where); } else { auto tree = RuskIntLazySegTreeKernel{*seg, @{invoke Op(Int,Int)->Int}, @{invoke Map(Int,Int,Int)->Int}, @{invoke Compose(Int,Int)->Int}, where}; tree.set_at(*position, *value); } }($0, $1, $2, $loc))",
-    code: "void @{fn}(Obj<@{IntLazySegTree<Op,Map,Compose>}> seg, Obj<std::int64_t> position, Obj<std::int64_t> value, Loc loc) { @{call __int_lazy_set_reference__(IntLazySegTree<Op,Map,Compose>,Int,Int)->Unit via (0,1,2) into discard}(seg, position, value, loc); }",
+/// 指定した位置の要素を value で上書きします。
+fn set<Op, Map, Compose>(ref seg: IntLazySegTree<Op, Map, Compose>, position: Int, value: Int) {
+    __value_lazy_set_reference__(seg, position, value);
 }

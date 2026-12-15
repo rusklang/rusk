@@ -1,0 +1,41 @@
+fn next(x: Int) -> Int {
+    return x + 1;
+}
+fn annotated(x: Int) -> Int {
+    return x + 1;
+}
+let a = [1, 2, 3];
+let total = 0;
+for x in a {
+    let alias = x;
+    total += next(alias) + annotated(x);
+}
+wt total;
+let callback = (x: Int) => x + 2;
+for x in a {
+    wt callback(x);
+}
+fn rebound(x: Int) -> Int {
+    let old = x;
+    x = 10;
+    return old + x;
+}
+for x in a {
+    wt rebound(x);
+}
+fn code(c: Char) -> Bool {
+    return c == 'a';
+}
+let text = "ab";
+let chars = [text[0], text[1]];
+for ch in chars {
+    wt code(ch);
+}
+chars = [];
+text.push_back('!');
+wt text;
+let local = 3;
+let alias = local;
+wt next(local);
+alias = 8;
+wt local;

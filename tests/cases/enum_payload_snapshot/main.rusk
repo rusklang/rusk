@@ -1,0 +1,27 @@
+struct Leaf {
+    value: Int;
+}
+enum Choice {
+    Pair(Leaf, Int),
+    Empty
+}
+
+fn snapshot(value: Choice, ref source: Choice) -> Choice {
+    source = Choice::Empty;
+    return copy(value);
+}
+let source = Choice::Pair(
+    Leaf {
+        value: 4
+    },
+    7
+);
+let copied = snapshot(source, source);
+wt match source {
+    Pair(x, n) => false,
+    Empty => true,
+};
+wt match copied {
+    Pair(x, n) => (x.value, n),
+    Empty => (0, 0),
+};

@@ -1,0 +1,3 @@
+let x = 1.25e-3;
+wt x, Float(Str(x)) == x, format_fixed(x, 6);
+wt -0.0, 1.0 / -0.0, is_nan(0.0 / 0.0);

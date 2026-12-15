@@ -1,0 +1,6 @@
+let count = 1;
+count = 2;
+count += 3;
+let current = count;
+current = 9;
+wt count, current;

@@ -1,0 +1,14 @@
+fn read<T>(unused: T, n: Int) -> Int {
+    return n;
+}
+{
+    let n = 1;
+    fn outer() -> Int {
+        let current = n;
+        let saved = current;
+        current = 2;
+        assert(current != saved);
+        return read(0, saved);
+    }
+    wt outer(), n;
+}

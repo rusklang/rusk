@@ -1,0 +1,28 @@
+in mode: Int;
+let owner := Dict::<Int,Int>(); owner.set(1,2);
+wt "before";
+if mode == 0 {
+    let cursor := __iter__(owner);
+    owner.clear();
+    let copied = cursor; wt __iter_next__(copied);
+}
+if mode == 1 {
+    let cursor := owner.map((x:(Int,Int))=>x);
+    owner.clear();
+    let copied = cursor; wt __iter_next__(copied);
+}
+if mode == 2 {
+    let cursor := owner.filter((x:(Int,Int))=>true);
+    owner.clear();
+    let copied = cursor; wt __iter_next__(copied);
+}
+if mode == 3 {
+    let cursor := __iter__(owner);
+    owner.clear();
+    wt __iter_has_next__(cursor);
+}
+if mode == 4 {
+    let cursor := __iter__(owner);
+    owner.clear();
+    let value := __iter_next__(cursor); wt value;
+}

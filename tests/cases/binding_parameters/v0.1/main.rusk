@@ -1,0 +1,11 @@
+
+fn update(fixed x:Int)->Int{x+=1;return x;}
+fn assign<T>(fixed target:T,source:T){target=source;}
+fn replace(rebindable x:Int)->Int{x:=x+10;return x;}
+fixed let n:=1;wt update(n),n;
+assign(n,8);wt n,replace(n),n;
+let f:=(fixed x:Int)=>{x+=2;x};wt f(3);
+fixed let captured:=0;let increment:=()=>{captured+=1;captured};
+wt increment(),increment(),captured;
+let named:=update;wt named(n),n;
+fixed let shadowed:=1;let g:=(shadowed:Int)=>{shadowed:=10;shadowed};wt g(0),shadowed;

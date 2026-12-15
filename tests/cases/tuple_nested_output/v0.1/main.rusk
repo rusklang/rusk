@@ -1,0 +1,9 @@
+extern type Score{cpp_name:"std::int64_t",}
+extern fn score(x:Int)->Score{cpp_name:"tuple_score",code:"Obj<std::int64_t> tuple_score(Obj<std::int64_t> x,Loc){return x;}",}
+extern fn __write__(x:Score){cpp_name:"write_tuple_score",code:"void write_tuple_score(Obj<std::int64_t> x,Loc){rusk_write(*x+100);}",}
+wt ((1,score(2)),3);
+struct Row{ch:Char;}
+fn __write__(row:Row){__write__(row.ch);}
+fn show(readonly noescape values:Vec<(Row,Row)>){wt values;}
+let text:="ab";{let rows:=[(Row{ch:text[0]},Row{ch:text[1]})];show(rows);}
+text.push_back('!');wt text;

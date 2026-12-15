@@ -1,0 +1,4 @@
+fn apply<T, F>(value: T, *, transform: F) -> T {
+    return transform(value);
+}
+wt apply(4, transform: (x: Int) => x + 3); // 7

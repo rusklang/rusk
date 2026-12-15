@@ -1,0 +1,5 @@
+struct Row{left:readonly Int;right:Int;}
+fn bump(row:Row){row.right+=1;}
+let row:=Row{left:1,right:2};bump(row);
+let a:readonly Int:=3;let counter:=0;
+let f:=(x:Int)=>{counter+=1;a+x};wt row.left,row.right,f(4),counter;

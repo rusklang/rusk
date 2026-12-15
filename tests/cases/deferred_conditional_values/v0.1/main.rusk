@@ -1,0 +1,8 @@
+struct Item{x:Int;}
+let d:=Dict::<Int,Item>();d.set(1,Item{x:7});wt d.get(1)?!.x,d.get(2).is_none();
+let o:Option<Vec<Int>>:=Some([]);wt o?!.len();
+let explicit:=Some::<Vec<Int>>([]);wt explicit?!.len();
+let options:=Dict::<Str,Option<Int>>();options.set("a",None);wt options.get("a")?!.is_none();
+let x:Int;let y:=if true{(x:=1)}else{(x:=2)};wt x,y;
+fn unwrap_or<T>(o:Option<T>,fallback:T)->T{return o??fallback;}
+wt unwrap_or(Some(3),8),unwrap_or(None::<Int>(),8);

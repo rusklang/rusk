@@ -1,0 +1,5 @@
+extern fn pair(a: Int, b: Int) -> Int {
+ cpp_name: "pair_values",
+ code: "Obj<std::int64_t> pair_values(Obj<std::int64_t> a, Obj<std::int64_t> b, Loc) { return make_obj<std::int64_t>(*a * 10 + *b); }",
+}
+let a:=1; wt pair(a, (a = 2)); wt pair(a, (a := 3)); wt a;

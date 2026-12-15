@@ -1,0 +1,14 @@
+struct Token {
+    n: Int;
+}
+let captured = Token {
+    n: 7
+};
+let values = [[1, 2].map((x: Int) => x + captured.n)];
+let detached = values[0];
+values.clear();
+wt values.len(), detached.to_vec();
+let selected = [[3, 4].filter((x: Int) => captured.n > x)];
+let saved = selected[0];
+selected.clear();
+wt selected.len(), saved.to_vec();

@@ -3,7 +3,7 @@
 // https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_B
 // 重さに関するDP
 in n, capacity: Int;
-let best := [0; capacity + 1];
+let best = [0; capacity + 1];
 for item in 0 .. n {
     in value, weight: Int;
     let remaining = capacity;

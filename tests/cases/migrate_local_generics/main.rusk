@@ -1,0 +1,46 @@
+fn paired<T>(value: T, count: Int) -> (T, Int) { return (value, count); }
+{
+    let count = 1;
+    count = 2;
+    let a = paired(3, count);
+    let b = paired("a", count);
+    wt a[0], a[1], b[0], b[1];
+    let saved = count;
+    count = 9;
+    let old = paired(4, saved);
+    wt old[1], count;
+}
+fn even<T>(ref count: Int, value: T, depth: Int) -> Int {
+    count += 1;
+    if depth == 0 { return count; }
+    return odd(count, value, depth - 1);
+}
+fn odd<T>(ref count: Int, value: T, depth: Int) -> Int {
+    count += 1;
+    if depth == 0 { return count; }
+    return even(count, value, depth - 1);
+}
+{
+    let count = 0;
+    wt even(count, 0, 3), odd(count, "a", 0), count;
+}
+fn get<T>(unused: T, first: Char) -> Char { return first; }
+let text = "ab";
+{
+    let first = text[0];
+    let read = () => get(0, first);
+    let independent = read;
+    text[0] = 'Z';
+    wt get(0, text[0]), independent();
+}
+text.push_back('!');
+wt text;
+fn next<T>(ref count: Int, unused: T) -> Int { count += 1; return count; }
+let operation = (ref count: Int) => {
+    let a = next(count, 0);
+    let b = next(count, "a");
+    (a, b)
+};
+let state = 0;
+let detached = state;
+wt operation(detached), operation(state);

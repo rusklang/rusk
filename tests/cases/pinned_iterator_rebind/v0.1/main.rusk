@@ -1,0 +1,11 @@
+let a:=[1,2,3]; let original:=a; let seen:Vec<Int>:=[];
+for x in a {
+    seen.push_back(x);
+    if x==1 { a:=[9]; original[1]:=7; }
+}
+wt seen,a,original;
+let outer:=0;
+for i in 0..2 {
+    for j in 0..2 { break; } else { wt "wrong"; }
+    outer+=1;
+} else { wt outer; }

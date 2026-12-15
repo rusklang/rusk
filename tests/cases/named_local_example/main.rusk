@@ -1,0 +1,67 @@
+{
+    let graph = Graph(3, [(0, 1, 1), (0, 2, 1), (1, 2, 1)], directed: true);
+    let visited = [false; 3];
+    let count = 0;
+    fn dfs(ref g: Graph, v: Int, ref seen: Vec<Bool>, ref total: Int) {
+        if seen[v] {
+            return;
+        }
+        seen[v] = true;
+        total += 1;
+        for (u, _) in g.neighbors(v) {
+            dfs(g, u, seen, total);
+        }
+    }
+    dfs(graph, 0, visited, count);
+    wt count;
+}
+let factory = (start: Int) => {
+    fn next(ref count: Int) -> Int {
+        count += 1;
+        return count;
+    }
+    (next, start)
+};
+let (first, a) = factory(0);
+let (second, b) = factory(100);
+wt first(a), second(b), first(a);
+let detached = first;
+let saved = a;
+wt detached(saved), first(a);
+let walk = {
+    fn even(ref count: Int, n: Int) -> Int {
+        count += 1;
+        if n == 0 {
+            return count;
+        }
+        return odd(count, n - 1);
+    }
+    fn odd(ref count: Int, n: Int) -> Int {
+        count += 1;
+        if n == 0 {
+            return count;
+        }
+        return even(count, n - 1);
+    }
+    even
+};
+let state = 0;
+wt walk(state, 3);
+let other = walk;
+let copied = state;
+wt other(copied, 0), walk(state, 0);
+
+let text = "ab";
+{
+    let read = {
+        let ch = text[0];
+        fn read_first() -> Char {
+            return ch;
+        }
+        read_first
+    };
+    wt read();
+    text[0] = 'Z';
+}
+text.push_back('!');
+wt text;

@@ -1,0 +1,8 @@
+let value = 1;
+value += 2;
+let alias = value;
+let other = 5;
+value = other;
+let later: Int;
+later = 7;
+wt value, alias, other, later;

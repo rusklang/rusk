@@ -1,0 +1,15 @@
+in q: Int;
+rep q {
+    in lo, hi, target: Int;
+    wt first_true(lo, hi, (x: Int) => x >= target);
+}
+fn below(x: Int) -> Bool { wr x; return x < 3; }
+fn above(x: Int) -> Bool { wr x; return x > 2; }
+let values = [1, 2, 3, 4];
+wt all(values, below);
+wt any(values, above);
+let none: Vec<Int> = [];
+wt all(none, below), any(none, above);
+let add = (a: Int, b: Int) => a + b;
+wt values.fold(5, add), values.scan(5, add);
+wt none.fold(5, add), none.scan(5, add);

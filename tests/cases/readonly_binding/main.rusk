@@ -1,0 +1,25 @@
+let original = 1;
+let view = original;
+original = 2;
+wt view;
+view = 3;
+wt original, view;
+let detached = view;
+detached += 1;
+wt view, detached;
+let other = 9;
+other = 10;
+other = 11;
+wt other;
+let both = 7;
+wt both;
+let writable = 1;
+writable += 2;
+wt writable;
+let answer: Int;
+if true {
+    answer = 5;
+} else {
+    answer = 6;
+}
+wt answer;

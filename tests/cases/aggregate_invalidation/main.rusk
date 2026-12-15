@@ -1,0 +1,65 @@
+struct Item {
+    number: Int;
+}
+fn __add__(x: Item, y: Item) -> Item {
+    return Item {
+        number: x.number + y.number
+    };
+}
+fn __cmp__(x: Item, y: Item) -> Ordering {
+    return x.number <=> y.number;
+}
+in mode: Int;
+if mode == 0 {
+    let a = [1, 2];
+    wt "before";
+    let cmp = (x: Int, y: Int) => x < y;
+    let it = __iter__(a);
+    a.push_back(0);
+    wt min_by_comp(it, cmp)?!, a;
+}
+if mode == 1 {
+    let a = [
+        Item {
+            number: 1
+        },
+        Item {
+            number: 2
+        }
+    ];
+    wt "before";
+    let it = __iter__(a);
+    a.push_back(
+        Item {
+            number: 3
+        }
+    );
+    wt sum(
+        it,
+        Item {
+            number: 0
+        }
+    ).number, a.len();
+}
+if mode == 2 {
+    let a = [
+        Item {
+            number: 1
+        },
+        Item {
+            number: 2
+        }
+    ];
+    wt "before";
+    let it = __iter__(a);
+    a.push_back(
+        Item {
+            number: 0
+        }
+    );
+    wt (min(it)?!).number, a.len();
+}
+if mode == 3 {
+    let a: Vec<Int> = [9223372036854775807, 1];
+    wt a.sum();
+}

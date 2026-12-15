@@ -1,0 +1,12 @@
+fn f(value:Option<Int>)->Int{
+    let assigned:Int;
+    return match value{Some(n) if {assigned:=n;true}=>assigned,None=>0,Some(_)=>-1,};
+}
+fn g(value:Option<Int>)->Int{
+    match value{Some(_) if {return 7;}=>{wt "unreachable";},_=>{return 8;}}
+}
+wt f(Some(3)),f(None),g(Some(1)),g(None);
+let n:=0;
+outer:loop{
+    match Some(1){Some(_) if {n+=1;break outer;}=>{wt "unreachable";},_=>{n+=100;}}
+}wt n;

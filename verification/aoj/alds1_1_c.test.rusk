@@ -4,7 +4,7 @@
 // 試し割り
 in n: Int;
 in values(n): Vec<Int>;
-let count := 0;
+let count = 0;
 for value in values {
     if is_prime(value) {
         count += 1;

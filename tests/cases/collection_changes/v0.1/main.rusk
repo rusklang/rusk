@@ -1,0 +1,10 @@
+in kind:Int;
+if kind == 0 { let x:Option<Int>:=None;wt x?!; }
+if kind == 1 { let d:=Dict::<Int,Int>();d.set(1,2);for p in d{d.set(2,3);} }
+if kind == 2 { let s:=Set::<Int>();s.insert(1);for x in s{s.erase(x);} }
+if kind == 3 { let s:=Set::<Int>();s.insert(1);for x in s{s=Set::<Int>();} }
+if kind == 4 { let d:=Dict::<Int,Int>();d.set(1,2);let it:=d.map((p:(Int,Int))=>p[1]);d.clear();wt it.to_vec(); }
+if kind == 5 { wt try_read::<Int>()??0; }
+if kind == 6 { in a(-1,2):Vec<Vec<Int>>; }
+if kind == 7 { in a(0,-1):Vec<Vec<Int>>; }
+if kind == 8 { let s:=Set::<Int>();s.insert(1);wt s.map((x:Int)=>s.insert(2)).to_vec(); }

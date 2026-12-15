@@ -1,0 +1,9 @@
+
+for i in 0..4 {
+ fixed let local:Int;local:=i;
+ if i==1{continue;}
+ wt local;
+}
+fixed let once:Int;
+outer:loop{loop{once:=8;wt once;break outer;}}
+fixed let last:Int;while true{last:=9;wt last;break;}

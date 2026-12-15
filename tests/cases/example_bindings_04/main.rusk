@@ -1,0 +1,11 @@
+fn choose(flag: Bool) -> Int {
+    let answer: Int;
+    if flag {
+        answer = 1;
+    } else {
+        answer = 2;
+    }
+    return answer;
+}
+
+wt choose(true), choose(false);

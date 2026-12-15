@@ -1,0 +1,7 @@
+let values = [1, 2, 3];
+for (i, value) in values.filter((x: Int) => x >= 2).enumerate() {
+    wt i, value;
+}
+for doubled in values.map((x: Int) => x * 2) {
+    wt doubled;
+}

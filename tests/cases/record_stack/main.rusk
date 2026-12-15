@@ -1,0 +1,19 @@
+struct Row { text: Str; numbers: Vec<Int>; }
+let items: Vec<Row> = [];
+wt items.len(), items.is_empty(), Bool(items);
+let row = Row {text: "ab", numbers: [1, 2]};
+items.push_back(row);
+row.text.push_back('c');
+row.numbers[0] = 7;
+wt items.len(), items.is_empty(), Bool(items);
+let saved = copy(items);
+let top = items.pop_back();
+top.text.push_back('!');
+top.numbers[1] = 8;
+wt row.text, row.numbers, top.text, top.numbers;
+wt saved[0].text, saved[0].numbers;
+items.push_back(top);
+items.clear();
+wt items.len(), !items, saved.len();
+in mode: Int;
+if mode == 1 { items.pop_back(); }

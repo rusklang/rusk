@@ -1,0 +1,44 @@
+fn mark(ref log: Vec<Int>, value: Int) -> Int {
+    log.push_back(copy(value));
+    return value;
+}
+let log: Vec<Int> = [];
+let saved: Vec<Int> = [];
+let start = 0;
+let end = 4;
+outer: for i in mark(log, start) .. {
+    start = 1;
+    mark(log, end)
+} {
+    end = 0;
+    if i == 2 {
+        continue outer;
+    }
+    saved.push_back(i);
+    i += 10;
+} else {
+    wt 80;
+}
+for i in 9223372036854775806 .. 9223372036854775807 {
+    wt i;
+}
+for i in -9223372036854775808 .. -9223372036854775808 {
+    wt i;
+} else {
+    wt 81;
+}
+for i in 7 .. 9 {
+    wt i;
+    break;
+} else {
+    wt 82;
+}
+wt log;
+wt saved;
+let range = 2 .. 4;
+for i in range {
+    wt i;
+}
+for i in reversed(range) {
+    wt i;
+}

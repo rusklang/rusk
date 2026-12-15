@@ -1,0 +1,17 @@
+struct Box {
+    value: Int;
+}
+fn identity(box: Box) -> Box {
+    return box;
+}
+fn via_call(value: Int) -> Int {
+    let box = Box {
+        value: 0
+    };
+    let alias = identity(box);
+    alias.value = value;
+    box = alias;
+    return box.value + 1;
+}
+
+wt via_call(3);

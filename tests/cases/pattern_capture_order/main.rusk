@@ -1,0 +1,15 @@
+// Make the observable copy order explicit before capturing the scores.
+struct Score { value: Int; }
+fn snapshot(ref trace: Int, score: Score) -> Score {
+    trace = trace * 10 + score.value;
+    return score;
+}
+let a = Score { value: 1 };
+let b = Score { value: 2 };
+let trace = 0;
+let first = snapshot(trace, a);
+let second = snapshot(trace, b);
+let detached = () => second.value + first.value;
+a.value = 10;
+b.value = 20;
+wt trace, detached();

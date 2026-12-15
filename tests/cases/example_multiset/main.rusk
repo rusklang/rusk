@@ -1,0 +1,5 @@
+let keys = MultiSet::<Int>();
+keys.insert(2);
+keys.insert(2);
+wt keys.erase_one(2), keys.count(2); // Yes 1
+wt keys.erase_all(2), keys.count(2); // 1 0

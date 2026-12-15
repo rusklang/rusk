@@ -1,0 +1,1 @@
+{wt identity(3);fn identity<T>(x:T)->T{return x;}}

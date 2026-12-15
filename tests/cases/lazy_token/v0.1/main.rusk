@@ -1,0 +1,5 @@
+extern type Token{cpp_name:"std::int64_t",}
+extern fn token()->Token{cpp_name:"lazy_token",code:"Obj<std::int64_t> lazy_token(Loc){return make_obj<std::int64_t>(7);}",}
+extern fn number(x:Token)->Int{cpp_name:"lazy_token_number",code:"Obj<std::int64_t> lazy_token_number(Obj<std::int64_t> x,Loc){return x;}",}
+let values:=[token()];let mapped:=values.map((x:Token)=>x);
+wt number(mapped.to_vec()[0]);

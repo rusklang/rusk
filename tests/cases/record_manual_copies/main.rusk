@@ -1,0 +1,29 @@
+struct Item {
+    value: Int;
+}
+fn __copy__(x: Item) -> Item {
+    return x;
+}
+fn leak(x: Item) -> Item {
+    let y = copy(x);
+    return y;
+}
+let a = Item {
+    value: 1
+};
+let b = copy(a);
+b.value = 2;
+let c = leak(a);
+c.value = 3;
+wt a.value, b.value, c.value;
+fn __copy__(v: Vec<Int>) -> Vec<Int> {
+    return v;
+}
+fn save(a: Vec<Int>, ref b: Vec<Int>) {
+    b = copy(a);
+}
+let row = [1];
+let other = [0];
+save(row, other);
+other[0] = 2;
+wt row, other;

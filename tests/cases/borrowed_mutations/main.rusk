@@ -1,0 +1,46 @@
+fn first(s:Str)->Char { return s[0]; }
+in mode: Int;
+if mode == 0 {
+    let s="abc"; let c=s[0]; let d=c; c='x'; s.push_back('!');
+    wt s,c,d;
+}
+if mode == 1 {
+    let s="abc"; let c=first(s); s+="!";
+    wt s,c;
+}
+if mode == 2 {
+    let s="abc"; let chars=[s[0]]; s="x";
+    wt s,chars;
+}
+if mode == 3 {
+    let s="abc"; let c=s[0]; s.push_back('x');
+    wt s,c;
+}
+if mode == 4 {
+    let s="abc"; let c=s[0]; s="longer";
+    wt s,c;
+}
+if mode == 5 {
+    let a=[1]; for x in a { a.push_back(2); }
+    wt a;
+}
+if mode == 6 {
+    let a=[1,2]; for x in a { a.sort(); }
+    wt a;
+}
+if mode == 7 {
+    let a=[1,2]; let alias=a; for x in a { alias.reverse(); }
+    wt a,alias;
+}
+if mode == 8 {
+    let a=[1,2]; let alias=a; for x in a { alias += [3]; }
+    wt a,alias;
+}
+if mode == 9 {
+    let a=[1,2]; let alias=a; for x in a { alias=[4]; }
+    wt a,alias;
+}
+if mode == 10 {
+    let a=[1,2]; let alias=a; for x in a { alias=alias; }
+    wt a,alias;
+}

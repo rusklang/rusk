@@ -1,0 +1,13 @@
+struct Item {
+    value: Int;
+}
+fn item_value(value: Item) -> Int {
+    return value.value;
+}
+fn extract<T>(value: T) -> Int {
+    return item_value(value);
+}
+let item = Item {
+    value: 7
+};
+wt extract(item);

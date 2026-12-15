@@ -1,0 +1,3 @@
+let values: Vec<Int> = [];
+let text = "Rusk";
+wt values.is_empty(), text.is_empty(); // Yes No

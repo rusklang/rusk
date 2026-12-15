@@ -1,0 +1,33 @@
+// Use allocated payloads so a leak or premature release is visible to ASan/LSan.
+struct Item { text: Str; values: Vec<Int>; }
+fn make(n: Int) -> Item {
+    let x = Item { text: Str(n), values: [n; 32] };
+    return x;
+}
+fn early(n: Int) {
+    let x = make(n);
+    if x.values[0] == n { return; }
+    assert(false);
+}
+let held: Vec<Item> = [];
+{
+    let a = make(5);
+    let b = a;
+    a = make(0);
+    held.push_back(b);
+    b = make(0);
+}
+wt held[0].text, held[0].values[0];
+held = [];
+early(6);
+for i in 0..3 {
+    let item = make(i);
+    held.push_back(item);
+    continue;
+}
+loop {
+    let x = make(8);
+    held.push_back(x);
+    break;
+}
+wt held.len(), held[0].text, held[-1].values[0];

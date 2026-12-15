@@ -1,0 +1,4 @@
+let (g, x, y) = extended_gcd(-15, 21);
+wt g, -15i128 * x + 21i128 * y; // 3 3
+let (r, m) = crt([(-2, 6), (4, 8)]).unwrap();
+wt r, m, isqrt(15); // 4 24 3

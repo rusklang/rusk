@@ -1,0 +1,7 @@
+enum Choice{Pair(Int,Vec<Int>),Empty}
+fn detached(readonly noescape value:Choice)->Choice{return copy(value);}
+let values:=[1,2];let first:=Choice::Pair(3,values);let second:=detached(first);values[0]=9;
+wt match second{Pair(n,v)=>(n,v[0]),Empty=>(0,0),};
+fn optional(readonly noescape value:Option<Unit>)->Option<Unit>{return copy(value);}
+extern fn same(a:Unit,b:Unit)->Bool{cpp_name:"same",code:"Obj<bool> same(Obj<Unit> a,Obj<Unit> b,Loc){return make_obj<bool>(a==b);}",}
+let source:=Some({});let copied:=optional(source);wt same(source.unwrap(),copied.unwrap());

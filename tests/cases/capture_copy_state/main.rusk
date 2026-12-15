@@ -1,0 +1,39 @@
+struct Holder<T> {
+    value: T;
+}
+struct Cell {
+    value: Int;
+}
+fn duplicate(ref calls: Int, x: Cell) -> Cell {
+    calls += 1;
+    return x;
+}
+fn duplicate_holder(ref calls: Int, x: Holder<Cell>) -> Holder<Cell> {
+    return Holder::<Cell> {
+        value: duplicate(calls, x.value)
+    };
+}
+fn duplicate_option(ref calls: Int, x: Option<Cell>) -> Option<Cell> {
+    if let Some(value) = x {
+        return Some(duplicate(calls, value));
+    }
+    return None;
+}
+let calls = 0;
+let holder = Holder::<Cell> {
+    value: Cell {
+        value: 7
+    }
+};
+let detached = duplicate_holder(calls, holder);
+let optional = Some(
+    Cell {
+        value: 9
+    }
+);
+let detached_optional = duplicate_option(calls, optional);
+holder = duplicate_holder(calls, detached);
+optional = duplicate_option(calls, detached_optional);
+assert(holder.value.value == 7);
+assert(optional?!.value == 9);
+wt calls, detached.value.value, detached_optional?!.value;

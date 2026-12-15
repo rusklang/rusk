@@ -1,0 +1,19 @@
+in mode: Int;
+if mode==0 {let a:=[1,2];wt "before";min_by_comp(a,(x:Int,y:Int)=>{a.push_back(0);x<y});}
+if mode==1 {fn check() {
+    struct Item { number:Int; }
+    let a := [Item{number:1}, Item{number:2}];
+    fn __add__(x:Item,y:Item)->Item { a.push_back(x); return y; }
+    wt "before";
+    sum(a, Item{number:0});
+}
+check();}
+if mode==2 {fn check() {
+    struct Item { number:Int; }
+    let a := [Item{number:1}, Item{number:2}];
+    fn __cmp__(x:Item,y:Item)->Ordering { a.push_back(x); return Ordering::Less; }
+    wt "before";
+    min(a);
+}
+check();}
+if mode==3 {let a: Vec<readonly Int> := [9223372036854775807, 1]; wt a.sum();}

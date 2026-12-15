@@ -1,0 +1,10 @@
+fn read(readonly noescape values: Vec<Int>) {
+    for value in values { wt value; }
+    for (index, value) in values.enumerate() { wt index, value; }
+    for (left, right) in zip(values, values) { wt left, right; }
+    let cursor := values.enumerate();
+    let shared := cursor;
+    let detached = cursor;
+    wt __iter_next__(cursor), __iter_next__(shared), __iter_next__(detached);
+}
+read([4, 7]);

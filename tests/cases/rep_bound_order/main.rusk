@@ -1,0 +1,24 @@
+fn record(ref log:Vec<Int>, value:Int)->Int {
+    log.push_back(copy(value));
+    return value;
+}
+let log:Vec<Int>=[];
+let a=-1;
+let b=2;
+rep i, record(log,a), record(log,b) {
+    wt i;
+    a=9;
+    b=9;
+}
+a=-2;
+b=1;
+rrep i, record(log,a), record(log,b) {
+    wt i;
+    a=-9;
+    b=-9;
+}
+wt log;
+rep i, 3, 3 { wt i; } else { wt 8; }
+rrep i, 4, 1 { wt i; } else { wt 9; }
+rep i, 9223372036854775806, 9223372036854775807 { wt i; }
+rrep i, -9223372036854775808, -9223372036854775807 { wt i; }

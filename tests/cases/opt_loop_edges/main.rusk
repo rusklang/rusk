@@ -1,0 +1,28 @@
+let n = 0;
+while n < 4 {
+    n += 1;
+    if n == 2 {
+        continue;
+    }
+    wt n;
+} else {
+    wt n;
+}
+for i in -2 .. 3 {
+    if i == 1 {
+        break;
+    }
+    wt i * i;
+} else {
+    wt 999;
+}
+let x = 1;
+wt false && (x = 2), true || (x = 3), x;
+wt -9223372036854775808, 9223372036854775807;
+wt -7 / 3, 7 / -3, -7 % 3, 7 % -3;
+let s = "abc";
+let c = s[0];
+wt c == 'a', !c, copy(c);
+c = 'z';
+s.push_back('!');
+wt s;

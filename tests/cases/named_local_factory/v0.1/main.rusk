@@ -1,0 +1,11 @@
+
+let factory := (start:Int) => {
+    let count:=start;
+    fn next()->Int {count+=1;return count;}
+    next
+};
+let a:=factory(0);
+let b:=factory(100);
+wt a(),b(),a();
+let detached=a;
+wt detached(),a();

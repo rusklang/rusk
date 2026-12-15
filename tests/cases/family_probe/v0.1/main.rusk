@@ -1,0 +1,13 @@
+extern fn probe(x:Int)->Int {
+        cpp_name:"audit_probe",
+        code:"Obj<std::int64_t> audit_probe(Obj<std::int64_t> x,Loc){return x;}",
+    }
+
+extern fn apply<F,T,R>(f:F,x:T)->R {
+    code:"@{return R} @{fn}(Obj<@{F}> f,Obj<@{T}> x,Loc loc){return @{invoke F(T)->R}(f,x,loc);}",
+}
+extern fn apply0<F,R>(f:F)->R {
+    code:"@{return R} @{fn}(Obj<@{F}> f,Loc loc){return @{invoke F()->R}(f,loc);}",
+}
+
+fn forward(x:Int)->Int{return probe(x);} wt apply(forward,42);

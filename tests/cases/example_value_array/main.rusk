@@ -1,0 +1,4 @@
+let names = ValueArray(["red", "blue"]);
+let before = names.get(0);
+names.set(0, "green");
+wt before, names[0]; // red green

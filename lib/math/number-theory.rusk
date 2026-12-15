@@ -1,22 +1,103 @@
+/// 二つの整数の最大公約数を返します。
+///
+/// ```rusk
+/// wt gcd(18, 12);
+/// ```
+///
+/// 出力
+///
+/// ```text
+/// 6
+/// ```
+fn gcd(a: Int, b: Int) -> Int {
+    while b != 0 {
+        let remainder = a % b;
+        a = b;
+        b = remainder;
+    }
+    return if a < 0 {
+        -a
+    } else {
+        a
+    };
+}
+
+/// 二つの整数の最小公倍数を返します。
+fn lcm(a: Int, b: Int) -> Int {
+    if a == 0 || b == 0 {
+        return 0;
+    }
+    let product = (a / gcd(a, b)) * b;
+    return if product < 0 {
+        -product
+    } else {
+        product
+    };
+}
+
+/// 商を正の無限大の方向に切り上げた整数を返します。
+fn ceil_div(a: Int, b: Int) -> Int {
+    let quotient = a / b;
+    return if a % b == 0 {
+        quotient
+    } else {
+        quotient + 1
+    };
+}
+
+/// 非負整数の平方根を切り捨てた整数を返します。
+fn isqrt(n: Int) -> Int {
+    assert(n >= 0);
+    let low = 0;
+    let high = 3037000500;
+    while high - low > 1 {
+        let mid = low + (high - low) / 2;
+        if mid <= n / mid {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    return low;
+}
+
+/// n が素数かどうかを判定します。
+fn is_prime(n: Int) -> Bool {
+    if n < 2 {
+        return false;
+    }
+    if n % 2 == 0 {
+        return n == 2;
+    }
+    let divisor = 3;
+    while divisor <= n / divisor {
+        if n % divisor == 0 {
+            return false;
+        }
+        divisor += 2;
+    }
+    return true;
+}
+
 // The inputs to this helper have magnitude at most 2^63.
 fn __extended_gcd__(a: Int128, b: Int128) -> (Int128, Int128, Int128) {
-    let r := a;
-    let next_r := b;
-    let x := 1i128;
-    let next_x := 0i128;
-    let y := 0i128;
-    let next_y := 1i128;
+    let r = a;
+    let next_r = b;
+    let x = 1i128;
+    let next_x = 0i128;
+    let y = 0i128;
+    let next_y = 1i128;
     while next_r != 0i128 {
-        let q := r / next_r;
-        let remainder := r - q * next_r;
-        let coefficient_x := x - q * next_x;
-        let coefficient_y := y - q * next_y;
-        r := next_r;
-        next_r := remainder;
-        x := next_x;
-        next_x := coefficient_x;
-        y := next_y;
-        next_y := coefficient_y;
+        let q = r / next_r;
+        let remainder = r - q * next_r;
+        let coefficient_x = x - q * next_x;
+        let coefficient_y = y - q * next_y;
+        r = next_r;
+        next_r = remainder;
+        x = next_x;
+        next_x = coefficient_x;
+        y = next_y;
+        next_y = coefficient_y;
     }
     if r < 0i128 {
         return (-r, -x, -y);
@@ -29,58 +110,25 @@ fn extended_gcd(a: Int, b: Int) -> (Int128, Int128, Int128) {
     return __extended_gcd__(Int128(a), Int128(b));
 }
 
-fn __positive_remainder__(a: Int128, modulus: Int128) -> Int128 {
-    let remainder := a % modulus;
-    return if remainder < 0i128 {
-        remainder + modulus
-    } else {
-        remainder
-    };
-}
-
 /// (剰余, 正の法)の組を統合し、解があれば最小非負解と周期を返します。
 fn crt(congruences: Vec<(Int, Int)>) -> Option<(Int, Int)> {
     for pair in congruences {
         assert(pair[1] > 0);
     }
-    let residue := 0i128;
-    let modulus := 1i128;
+    let residue = 0i128;
+    let modulus = 1i128;
     for pair in congruences {
-        let other := Int128(pair[1]);
-        let target := __positive_remainder__(Int128(pair[0]), other);
-        let (gcd, inverse, _) := __extended_gcd__(modulus, other);
-        let difference := target - residue;
+        let other = Int128(pair[1]);
+        let target = Int128(pair[0]) % other;
+        let (gcd, inverse, _) = __extended_gcd__(modulus, other);
+        let difference = target - residue;
         if difference % gcd != 0i128 {
-            return Option::<(Int, Int)>::None;
+            return None;
         }
-        let factor := other / gcd;
-        let offset := __positive_remainder__((difference / gcd) * inverse, factor);
+        let factor = other / gcd;
+        let offset = ((difference / gcd) * inverse) % factor;
         residue += modulus * offset;
-        modulus := Int128(Int(modulus * factor));
+        modulus = Int128(Int(modulus * factor));
     }
-    return Option::<(Int, Int)>::Some((Int(residue), Int(modulus)));
-}
-
-/// 非負のnに対し、平方がn以下となる最大の整数を返します。
-fn isqrt(n: Int) -> Int {
-    assert(n >= 0);
-    let low := 0;
-    let high := 3037000500;
-    while high - low > 1 {
-        let middle := low + (high - low) / 2;
-        if middle <= n / middle {
-            low := middle;
-        } else {
-            high := middle;
-        }
-    }
-    return low;
-}
-
-/// a / b を正の無限大へ丸めます。ゼロ除算とIntの範囲外は実行時エラーです。
-extern fn ceil_div(a: Int, b: Int) -> Int {
-    cpp_name: "rusk_std_ceil_div",
-    lower: "rusk_ceil_div_int(*$0, *$1, $loc)",
-    code: "Obj<std::int64_t> rusk_std_ceil_div(Obj<std::int64_t> a, Obj<std::int64_t> b, Loc loc) { return make_obj<std::int64_t>(rusk_ceil_div_int(*a, *b, loc)); }",
-    effects: "checked_read_fresh",
+    return Some((Int(residue), Int(modulus)));
 }
