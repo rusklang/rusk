@@ -12,7 +12,7 @@ wt a.sum();
 
 Rust stable でソースからビルドする場合はリポジトリのルートで `cargo install --path . --locked` を実行します。実行ファイルの生成には Clang、提出用 C++ のコンパイルには C++20 対応コンパイラを使います。
 
-Linux x86-64 用の配布アーカイブを利用する場合は、[Releases](https://github.com/rusklang/rusk/releases) から `rusk-0.2.0-x86_64-unknown-linux-gnu.tar.gz` とファイル名の末尾に `.sha256` が付いた検証用ファイル をダウンロードし、次の手順でインストールします。
+Linux x86-64 用の配布アーカイブを利用する場合は、[Releases](https://github.com/rusklang/rusk/releases) から `rusk-0.2.0-x86_64-unknown-linux-gnu.tar.gz` とファイル名の末尾に `.sha256` が付いた検証用ファイルをダウンロードし、次の手順でインストールします。
 
 ```sh
 (
@@ -43,6 +43,8 @@ printf '4\n3 1 4 2\n' | ./main
 ```
 
 `compile` は既定で最適化レベル `-O2` を使います。`rusk transpile main.rusk` で LLVM IR を確認できます。単一の C++20 ファイルを作る場合は `rusk transpile main.rusk --target cpp -o main.cpp` を使います。
+
+合計が表示されたら、[チュートリアル](tutorial.md) で配列の一部を集計し、更新にも対応してみましょう。
 
 ## 関数を調べる
 

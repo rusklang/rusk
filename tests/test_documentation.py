@@ -9,6 +9,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
+    "tutorial": [
+        ("4 7\n", "11\nYes\n"),
+        ("5\n3 1 4 1 5\n1 4\n", "6\n"),
+        ("5 4\n3 1 4 1 5\n1 4\n0 5\n2 2\n4 5\n", "6\n14\n0\n5\n"),
+        ("5 4\n3 1 4 1 5\n1 1 4\n0 2 6\n1 1 4\n1 0 5\n", "6\n12\n20\n"),
+    ],
     "README": [("10 32\n", "42\n")],
     "index": [("4\n3 1 4 2\n", "10\n")],
     "language": [("", "1\n42\n")],
@@ -114,3 +120,27 @@ class Guides(unittest.TestCase):
         with (ROOT / "compatibility/0.1.1/operators.tsv").open() as stream:
             for row in csv.DictReader(stream, delimiter="\t"):
                 self.assertIn("`" + row["syntax"] + "`", table.replace(r"\|", "|"))
+
+    def test_cli_reference_tracks_help(self):
+        guide = (ROOT / "docs/cli.md").read_text()
+
+        def help_text(*args):
+            return subprocess.check_output([*self.compiler, *args, "--help"], cwd=ROOT,
+                                           text=True, timeout=600)
+
+        root = help_text()
+        commands = re.findall(r"^  ([a-z]+) +", root.split("Options:")[0], re.M)
+        self.assertIn("compile", commands)
+        for command in commands:
+            self.assertIn("rusk " + command, guide)
+        for command in ["", *commands]:
+            if command == "help":
+                continue
+            text = help_text(command) if command else root
+            options = text.split("Options:")[1]
+            for flag in re.findall(r"(?<!\S)(--[a-z][a-z-]*|-[a-zA-Z])\b", options):
+                self.assertIn(flag, guide, command)
+            for choices in re.findall(r"\[possible values: (.*?)\]", options):
+                for choice in choices.split(", "):
+                    self.assertIn(choice, guide, command)
+        self.assertIn("--compat=0.1", guide)

@@ -1,43 +1,103 @@
 # コマンドライン
 
+`rusk --version`（`-V`）で実行中の版を調べます。0.2.0 の構文は `rusk コマンド オプション 引数` です。`rusk help`、`rusk -h`、`rusk --help` は一覧、`rusk help compile` と `rusk compile --help` は個別の説明を表示します。各コマンドにも `-h` と `--help` があります。
+
+以下では [入門](index.md) の `main.rusk` を使います。リポジトリから `cargo build --release --locked` でビルドした場合、コマンド先頭の `rusk` を `target/release/rusk` に読み替えます。
+
 ## 実行ファイルを作る
 
-次の例はソースからビルドした場合の手順です。インストール済みの場合は `target/release/rusk` を `rusk` と読み替えます。
+`rusk compile [OPTIONS] FILE` は LLVM IR を生成し、Clang に標準入力から渡してリンクします。プログラムは別のコマンドとして起動します。
 
 ```sh
-cargo build --release --locked
-target/release/rusk --version
-target/release/rusk compile examples/hello.rusk -o /tmp/rusk-example
-/tmp/rusk-example
+rusk compile main.rusk -o main
+printf '4\n3 1 4 2\n' | ./main
 ```
 
-`compile` は Clang を呼び出して実行ファイルを作ります。`-o` を省略した場合は作業ディレクトリに `a.out`（Windows では `a.exe`）を作ります。使用する Clang は環境変数 `CLANG` で指定できます。LLVM IR を自分でリンクする場合、Linux では `clang program.ll -lm -o program` として累乗に使う数学ライブラリもリンクできます。最適化レベルは `-O0` と `-O2` から選べます。省略時は `-O2` です。
+| 指定 | 意味 |
+|---|---|
+| `-o PATH`、`--output PATH` | 実行ファイルの保存先。既定は作業ディレクトリの `a.out`（Windows は `a.exe`） |
+| `-O0` | Clang の最適化を無効にする。試行中にリンクまでの時間を短縮したい場合に使う |
+| `-O2` | Clang の最適化を有効にする。省略時はこちら。`-O 2` とも書ける |
 
-最初の例の実行ファイルは `42` と改行を出力します。`examples/character.rusk` を使うと `A` と改行を出力します。
+`CLANG` には使用する実行ファイルの名前かパスを指定できます。空文字列または未設定なら `clang` を使います。オプションを含むシェルコマンドは渡せません。`could not start` が出たら `clang --version` と `PATH` を確認してください。
 
-## LLVM IR と提出用の C++20
+## LLVM IR と C++20 を生成する
 
-`transpile` の出力形式は `--target` で指定します。`llvm-ir` が既定値です。`cpp` は標準ライブラリだけでビルドできる単一の C++20 ソースを生成します。`-o` を省略すると標準出力に書き出します。`transpile` の実行に Clang は不要です。
+`rusk transpile [OPTIONS] FILE` は生成コードを標準出力に書きます。生成までなら Clang は不要です。
 
-C++ の先頭には、コンパイラの版・公開元・ビルド時の Git リビジョンと変更の有無、および読み込んだ各入力ファイルの名前と全文を記録します。`--compact` は元ソースを JSON のみにして、生成コードの空行と字下げを省きます。Rusk プログラムからも `compiler_version()`、`compiler_source_url()`、`compiler_revision()`、`compiler_modified()` でビルド情報を取得できます。Git 情報のないソース配布では後二者は `None` です。
+| 指定 | 意味 |
+|---|---|
+| `--target llvm-ir` | LLVM IR のテキストを出力する。省略時はこちら |
+| `--target cpp` | 単独でコンパイルできる C++20 ソースを出力する |
+| `-o PATH`、`--output PATH` | 標準出力の代わりにファイルへ保存する |
+| `--compact` | `--target cpp` と併用し、字下げや空行を省いて元ソースの記録を JSON にまとめる |
 
 ```sh
-cargo run --locked -- transpile examples/hello.rusk --target llvm-ir -o /tmp/rusk-example.ll
-cargo run --locked -- transpile examples/hello.rusk --target cpp --compact -o /tmp/rusk-example.cpp
-c++ -std=c++20 -O2 /tmp/rusk-example.cpp -o /tmp/rusk-example-cpp
+rusk transpile main.rusk --target llvm-ir -o main.ll
+clang -O2 main.ll -lm -o main-llvm
+rusk transpile main.rusk --target cpp --compact -o main.cpp
+c++ -std=c++20 -O2 main.cpp -o main-cpp
 ```
 
-## 整形・依存関係・ライブラリ検索
+Linux で LLVM IR を自分でリンクするときは数学ライブラリを `-lm` で指定します。`-O2` は上の例では各外部コンパイラのオプションです。`transpile` には最適化レベルの指定はありません。
+
+### オンラインジャッジに提出する
+
+1. ジャッジが C++20 を受け付けること、使用可能なコンパイラとソースサイズ上限を確認します。
+2. 上の手順で `main.cpp` を生成し、提出先に近い設定でコンパイルします。元のプログラムを編集したら再生成します。
+3. 問題の入力例を `sample.in`、期待出力を `sample.out` に保存し、次のように両経路の出力を照合します。浮動小数点の許容誤差や複数の正解がある問題では、問題ごとの判定方法に従ってください。
+4. 提出言語で C++20 を選び、`main.cpp` 全体を提出します。対話問題は [入出力モード](io.md) も確認してください。
+
+```sh
+./main-llvm < sample.in > llvm.out
+./main-cpp < sample.in > cpp.out
+diff -u sample.out llvm.out
+diff -u sample.out cpp.out
+wc -c main.cpp
+```
+
+生成物には処理系の版、公開元、ビルド時の Git リビジョンと変更の有無、読み込んだファイル名と全文が含まれます。**`--compact` でも元ソースは残ります。** コメントや取り込み先も含めて公開してよい内容か確認してください。Rusk からも `compiler_version()`、`compiler_source_url()`、`compiler_revision()`、`compiler_modified()` で処理系の情報を取得できます。Git 情報がなければ後二者は `None` です。
+
+## 整形と依存ファイル
+
+`rusk fmt [OPTIONS] FILE...` は各ファイルの構文を解析し、字下げや空白を整えます。型検査や `include` 先の読み込みは行いません。
 
 | コマンド | 動作 |
 |---|---|
-| `rusk fmt main.rusk` | 整形結果を標準出力に表示 |
-| `rusk fmt --check main.rusk` | 整形が必要なら失敗 |
-| `rusk fmt --write main.rusk` | 整形結果で上書き |
-| `rusk dependencies main.rusk` | 読み込むファイルの一覧を表示 |
-| `rusk search sum` | 標準ライブラリを検索 |
-| `rusk doc` | API 文書を生成 |
+| `rusk fmt main.rusk` | 1 ファイルの整形結果を標準出力に表示。入力は変更しない |
+| `rusk fmt --check main.rusk lib.rusk` | 整形が必要なファイルがあれば失敗。CI 向け |
+| `rusk fmt --write main.rusk lib.rusk` | 全入力を解析してから、変更があるファイルを上書き |
+| `rusk dependencies main.rusk` | 起点とそこから取り込むファイルを、絶対パスで 1 行に 1 件表示 |
 
-## 0.1.1 のプログラム
+複数ファイルを整形する場合は `--check` か `--write` の一方を選びます。両者は併用できません。`dependencies` は型検査を必要としないので、型エラーの修正中にも依存関係を調べられます。
 
-`rusk --compat=0.1 compile main.rusk -o main.cpp` は同梱した旧版を使います。通常の `compile` とは出力形式が異なります。[移行ガイド](migration-0.2.md) に共有とコピーの違いをまとめています。
+## 宣言を探す・文書を生成する
+
+`rusk search [OPTIONS] QUERY` は大文字・小文字を区別せずに名前・署名・説明を探します。名前の完全一致、前方一致、名前や署名の部分一致、説明の一致の順に表示します。`rusk doc [OPTIONS]` は Markdown の一覧を生成します。既定の対象は標準ライブラリの公開宣言です。
+
+| オプション | 適用先と動作 |
+|---|---|
+| `--file FILE` | 両コマンドで指定ファイルと取り込み先を対象にする |
+| `--stdlib` | `--file` と一緒に指定して標準ライブラリを加える |
+| `--all` | 標準ライブラリ内部の宣言も表示。呼び出しやフィールド参照の権限は変わらない |
+| `--json` | 両コマンドで機械可読な JSON を出力する |
+| `--source-url URL` | `doc` の Markdown に標準ライブラリの定義へのリンクを追加。`--json` と併用不可 |
+
+```sh
+rusk search sum
+rusk search 'Vec<Int>' --file main.rusk --stdlib --json
+rusk doc --file main.rusk > project.md
+rusk doc --json > api.json
+```
+
+JSON の `version` は出力形式の版です。`entries` の各要素に `id`、`signature`、`qualified_name`、`description`、定義位置 `file`・`line`・`column` などがあります。`doc` にはファイル単位の説明 `files` もあります。ブラウザからは [API リファレンス](library/api.md) の検索欄を使えます。
+
+## ファイル名と終了ステータス
+
+空白を含むパスは引用符で囲みます。`-` で始まるファイル名には `rusk compile -o main -- -sample.rusk` のように `--` を置きます。生成先には入力ファイルや取り込み先と異なるパスを使ってください。
+
+通常の成功は終了コード 0、処理中のエラーは 1、引数やオプションの誤りは 2 です。診断は標準エラーに出ます。生成した実行ファイルの失敗については [エラーと制限事項](errors.md) を参照してください。
+
+## 0.1.1 を呼び出す
+
+`rusk --compat=0.1 compile main.rusk -o main.cpp` のように、互換指定を最初に置くと残りの引数は旧処理系に渡ります。この場合の `compile` は C++ を出力します。旧版の指定は `rusk --compat=0.1 --help` で確認できます。配布版は同梱の `rusk-0.1` を使い、別の場所にある場合は `RUSK_LEGACY` にそのパスを指定します。[移行ガイド](migration-0.2.md) でプログラムの変更点を確認できます。
