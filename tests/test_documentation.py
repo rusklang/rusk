@@ -10,6 +10,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
+    "practice": [
+        ("4 5\n0 0 1\n1 0 2\n0 2 1\n1 0 2\n1 3 3\n", "0\n1\n1\n"),
+        ("4 4 0 3\n0 1 2\n0 2 7\n1 2 1\n2 3 4\n", "7 3\n0 1\n1 2\n2 3\n"),
+        ("", "37\n11\n"),
+    ],
     "modules": [("", "1 2 3 6\n7\n"), ("", "12\n10\n40\n"),
                 ("", "0 3 7\n"), ("", "0 1 2\n2 1\n1 0\n")],
     "patterns": [("", "zero\nsmall\ndone\n"), ("", "6\n8\n0\n"), ("", "3 1 Yes 100\n")],

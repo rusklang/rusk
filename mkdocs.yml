@@ -26,6 +26,7 @@ nav:
       - ファイル分割と補助ライブラリ: modules.md
       - エラーと制限事項: errors.md
   - 標準ライブラリ:
+      - 競技プログラミングの実践例: practice.md
       - コレクションとデータ構造: collections.md
       - アルゴリズム: algorithms.md
   - API リファレンス: library/api.md

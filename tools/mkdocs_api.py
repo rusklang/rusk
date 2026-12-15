@@ -83,7 +83,7 @@ def on_page_markdown(markdown, page, config, files):
         # GitHub needs escaped pipes inside table code spans. Python-Markdown
         # treats them as ordinary code and would show the backslash.
         return re.sub(r"^\|.*$", lambda line: line[0].replace(r"\|", "|"), markdown, flags=re.M)
-    if page.file.src_uri != "migration-0.2.md":
+    if page.file.src_uri not in {"migration-0.2.md", "practice.md"}:
         return markdown
     revision = os.environ.get('GITHUB_SHA', 'main')
     base = config.repo_url.rstrip('/')

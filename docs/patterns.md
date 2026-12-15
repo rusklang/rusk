@@ -58,7 +58,7 @@ for let Some(x) in items if x > 0 {
 wt double_or_zero(None);
 ```
 
-出力は 6、8、0 の 3 行です。`for let` は `None` でも走査を続けます。入力を読み尽くすには `while let Some(x) = try_read::<Int>()` のように終了条件へパターンを置きます。
+配列の中にある `None` の型が決まるよう、`items` に型注釈を付けています。出力は 6、8、0 の 3 行です。`for let` は `None` でも走査を続けます。入力を読み尽くすには `while let Some(x) = try_read::<Int>()` のように終了条件へパターンを置きます。
 
 ## ガードと副作用
 
