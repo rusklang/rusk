@@ -2117,7 +2117,10 @@ def digest(path):
         return hashlib.file_digest(file, "sha256").digest()
 
 
-def benchmark(rusk, work, reference):
+def benchmark(rusk, work, reference, baseline):
+    command(rusk, "--version")
+    if baseline:
+        command(baseline, "--version")
     command(CLANG, "--version")
     old = reference_compiler(reference) if reference else None
     command(CXX, "--version")
@@ -2142,6 +2145,11 @@ def benchmark(rusk, work, reference):
             program["LLVM " + flag] = executable
         cpp = work / "program.cpp"
         compilers = [("C++20 -O2", (rusk, "transpile", source, "--target", "cpp"))]
+        if baseline:
+            executable = work / "baseline-llvm"
+            command(baseline, "compile", "-O2", source, "-o", executable)
+            program["baseline LLVM -O2"] = executable
+            compilers.append(("baseline C++20 -O2", (baseline, "transpile", source, "--target", "cpp")))
         if old and original is not None:
             compilers.append(("0.1.1 C++20", (old, "compile", reference / original)))
         for label, compiler_command in compilers:
@@ -2168,7 +2176,7 @@ def benchmark(rusk, work, reference):
         print(f"{name} ({dimensions})", flush=True)
         for label, times in measurements.items():
             wall, rss = zip(*times)
-            print(f"  {label}: {median(wall):.1f} ms, {median(rss):.1f} MiB peak RSS", flush=True)
+            print(f"  {label}: {median(wall):.1f} ms [{min(wall):.1f}, {max(wall):.1f}], {median(rss):.1f} MiB peak RSS", flush=True)
 
 
 def main():
@@ -2187,9 +2195,11 @@ def main():
         mode.add_argument("--shard", type=shard_value, metavar="I/N",
                           help="run partition I of N (1-based, after group filtering)")
     bench = modes.add_parser("benchmark", help="measure executable time and peak RSS on large inputs")
+    bench.add_argument("--baseline", type=Path, help="also run a compatible Rusk executable at -O2 on identical sources")
     bench.add_argument("--reference", type=Path, help="also measure original 0.1.1 solutions")
     args = parser.parse_args()
     rusk = args.rusk.resolve()
+    baseline = args.baseline.resolve() if getattr(args, "baseline", None) else None
     reference = args.reference.resolve() if getattr(args, "reference", None) else None
     os.chdir(ROOT)
     with TemporaryDirectory(prefix="rusk-verify-") as directory:
@@ -2232,7 +2242,7 @@ def main():
         elif args.mode == "sanitizers":
             validate_programs(rusk, work, args.backend, args.group, args.shard)
         else:
-            benchmark(rusk, work, reference)
+            benchmark(rusk, work, reference, baseline)
 
 
 if __name__ == "__main__":

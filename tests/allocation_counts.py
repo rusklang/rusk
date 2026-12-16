@@ -30,6 +30,7 @@ SYMBOLS = ("malloc", "calloc", "realloc", "_Znwm", "_Znam")
 SOURCE = """enum Flag { On, Off }
 struct Pair { a: ModInt998244353; b: ModInt998244353; }
 enum Item { Data(Pair), Empty }
+fn read_pair(values: Vec<Pair>, i: Int) -> Pair { return values[i]; }
 in mode, n: Int;
 let total = 0;
 if mode == 0 {
@@ -71,7 +72,10 @@ if mode == 0 {
     for i in 0 .. n {
         values[i] = Pair { a: ModInt998244353(i), b: ModInt998244353(i+1) };
     }
-    for pair in values { total += pair.a.value() + pair.b.value(); }
+    for i in 0 .. n {
+        let pair = read_pair(values, i);
+        total += pair.a.value() + pair.b.value();
+    }
 }
 wt total;
 """
