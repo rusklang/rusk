@@ -86,7 +86,12 @@ fn __sub__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
 }
 fn __mul__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
     return ModInt::<M> {
-        residue: modular_multiply(a.residue, b.residue, M)
+        // Private residues are in [0, M). (M-1)^2 fits in Int up to this bound.
+        residue: if 1 < M && M <= 3037000500 {
+            (a.residue * b.residue) % M
+        } else {
+            modular_multiply(a.residue, b.residue, M)
+        }
     };
 }
 fn __neg__<M: Int>(x: ModInt<M>) -> ModInt<M> {
