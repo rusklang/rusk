@@ -2,6 +2,7 @@ mod control_flow;
 mod integer_output;
 mod ir;
 mod lower;
+mod optimize;
 mod reachability;
 mod validate;
 

@@ -315,6 +315,10 @@ fn emit_operation(
             sequence_path(record),
             operand(*value)
         ),
+        Operation::Move {
+            destination: LocalId(dst),
+            source: LocalId(src),
+        } => writeln!(output, "    v{dst} = std::move(v{src});"),
         Operation::Assign {
             destination: LocalId(dst),
             value,

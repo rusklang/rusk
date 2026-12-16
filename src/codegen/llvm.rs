@@ -434,6 +434,17 @@ impl FunctionEmitter<'_, '_> {
                 let ptr = self.field_address(&base, ty, index);
                 self.write_element(&ptr, value.ty(self.locals), value);
             }
+            Operation::Move {
+                destination,
+                source,
+            } => {
+                let ty = self.locals[source.0];
+                let value = self.operand(Operand::Local(source), ty);
+                self.store(destination, ty, &value);
+                if self.inline.owns_heap(ty) {
+                    writeln!(self.ir, "  store ptr null, ptr %slot{}", source.0).unwrap();
+                }
+            }
             Operation::Assign { destination, value } => {
                 let ty = value.ty(self.locals);
                 let value = self.operand(value, ty);
