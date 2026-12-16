@@ -10,14 +10,16 @@ struct Layouts {
     types: Vec<hir::Type>,
 }
 
-pub(super) struct Storage {
+pub(super) struct Storage<'a> {
+    hir: &'a hir::Program,
     layouts: RefCell<Layouts>,
     pub(super) borrowed: Vec<Vec<bool>>,
 }
 
-impl Storage {
-    pub(super) fn new(hir: &hir::Program) -> Self {
+impl<'a> Storage<'a> {
+    pub(super) fn new(hir: &'a hir::Program) -> Self {
         Self {
+            hir,
             layouts: Default::default(),
             borrowed: hir
                 .functions
@@ -30,7 +32,8 @@ impl Storage {
     pub(super) fn ty(&self, ty: &hir::Type) -> Type {
         use hir::Type as H;
         match ty {
-            H::Tuple(_) | H::Record { .. } => {
+            H::Option(child) if !self.small_value(ty, &mut 8) => Type::vector_of(self.ty(child)),
+            H::Tuple(_) | H::Record { .. } | H::Option(_) => {
                 let mut layouts = self.layouts.borrow_mut();
                 if let Some(id) = layouts.ids.get(ty) {
                     return Type::Record(*id);
@@ -46,12 +49,52 @@ impl Storage {
             H::Char => Type::Char,
             H::Unit | H::Function(_) | H::Bool => Type::Bool,
             H::Str => Type::Str,
-            H::Vector(child) | H::Option(child) => Type::vector_of(self.ty(child)),
+            H::Vector(child) => Type::vector_of(self.ty(child)),
         }
     }
+
+    // None must have a canonical payload without constructing a user value.
+    // Use a bounded structural walk, even for recursive or expanding types.
+    fn small_value(&self, ty: &hir::Type, budget: &mut usize) -> bool {
+        use hir::Type as H;
+        if *budget == 0 || !ty.within_specialization_limit() {
+            return false;
+        }
+        *budget -= 1;
+        match ty {
+            H::Str | H::Vector(_) => false,
+            H::Option(child) => self.small_value(child, budget),
+            H::Tuple(_) | H::Record { .. } => self
+                .hir
+                .record_layout(ty)
+                .iter()
+                .all(|field| self.small_value(field, budget)),
+            H::Int128 => {
+                if *budget == 0 {
+                    return false;
+                }
+                *budget -= 1;
+                true
+            }
+            _ => true,
+        }
+    }
+
+    fn field_types(&self, ty: &hir::Type) -> Vec<hir::Type> {
+        if let hir::Type::Option(child) = ty {
+            vec![hir::Type::Int, child.as_ref().clone()]
+        } else {
+            self.hir.record_layout(ty)
+        }
+    }
+
+    pub(super) fn fields(&self, id: usize) -> Vec<Type> {
+        let ty = self.layouts.borrow().types[id].clone();
+        self.field_types(&ty).iter().map(|t| self.ty(t)).collect()
+    }
+
     pub(super) fn finish(
         self,
-        hir: &hir::Program,
         sources: &SourceFiles,
     ) -> Result<BTreeMap<usize, crate::lir::ir::RecordLayout>, String> {
         // Library declarations also enter HIR. Emit layouts only for reachable types,
@@ -67,7 +110,7 @@ impl Storage {
             }
             for id in start..end {
                 let ty = self.layouts.borrow().types[id].clone();
-                let fields = hir.record_layout(&ty);
+                let fields = self.field_types(&ty);
                 if let hir::Type::Record {
                     definition,
                     arguments,

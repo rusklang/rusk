@@ -1,0 +1,36 @@
+struct Mixed {
+    flag: Bool;
+    wide: Int128;
+    ch: Char;
+}
+struct Cell {
+    item: Option<Mixed>;
+}
+fn replace(ref item: Mixed) {
+    item.flag = false;
+    item.wide += Int128(1);
+}
+let value = Mixed {
+    flag: true,
+    wide: Int128(1) << 80,
+    ch: 'a'
+};
+let row = [value];
+row.push(value);
+let rows = [row];
+rows.push(row);
+let saved = rows;
+rows[0][1].ch = 'b';
+wt saved == rows, saved[0][1].ch, rows[0][1].ch;
+let popped = rows.pop();
+let local = popped.pop();
+replace(local);
+wt local.flag, local.wide, value.flag, value.wide;
+let absent = Cell {
+    item: None
+};
+let cells = [absent; 4];
+cells[1].item = Some(value);
+wt cells[0] == cells[2], cells[1] == cells[0], cells[1].item?!.ch;
+let nested: Option<Option<Int>> = Some(None::<Int>());
+wt nested.is_some(), nested?!.is_none(), nested == None::<Option<Int>>();

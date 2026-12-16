@@ -93,8 +93,16 @@ mod tests {
             ops.any(|op| matches!(op, lir::Operation::Record { fields, .. } if fields.len() == 2))
         );
         assert!(ops.any(|op| matches!(op, lir::Operation::FieldLoad { index: 0, .. })));
-        assert!(ops.any(|op| matches!(op, lir::Operation::VectorLength { .. })));
-        assert!(ops.any(|op| matches!(op, lir::Operation::VectorLoad { .. })));
+        // Scalar variant payloads use a presence flag and an inline value.
+        assert!(ops.any(|op| matches!(op, lir::Operation::FieldLoad { index: 0, .. })));
+        assert!(ops.any(|op| matches!(op, lir::Operation::FieldLoad { index: 1, .. })));
+        assert!(
+            !lir.entry
+                .blocks
+                .iter()
+                .flat_map(|b| &b.operations)
+                .any(|op| matches!(op, lir::Operation::VectorAllocate { .. }))
+        );
     }
 
     #[test]
