@@ -1,3 +1,4 @@
+use super::layout::InlineRecords;
 use crate::types::BitCount;
 mod records;
 mod runtime_error;
@@ -11,28 +12,36 @@ use crate::source::SourceFiles;
 use runtime_error::RuntimeErrors;
 use std::fmt::{Display, Write};
 
-fn llvm_type(ty: Type) -> &'static str {
+fn llvm_type(inline: &InlineRecords, ty: Type) -> String {
     match ty {
         Type::Int => "i64",
         Type::Int128 => "i128",
         Type::Float => "double",
         Type::Char => "i8",
         Type::Bool => "i1",
+        Type::Record(id) if inline.contains(id) => return format!("%record.{id}"),
         Type::Vector { .. } | Type::Str | Type::Record(_) => "ptr",
     }
+    .into()
 }
 
-fn sequence_width(ty: Type) -> usize {
+fn sequence_width(inline: &InlineRecords, ty: Type) -> String {
     match ty.sequence_element() {
-        Some(Type::Float | Type::Int) => 8,
-        Some(Type::Int128) => 16,
-        Some(Type::Char | Type::Bool) => 1,
-        Some(_) => size_of::<usize>(),
+        Some(Type::Float | Type::Int) => 8.to_string(),
+        Some(Type::Int128) => 16.to_string(),
+        Some(Type::Char | Type::Bool) => 1.to_string(),
+        Some(Type::Record(id)) if inline.contains(id) => record_width(id),
+        Some(_) => size_of::<usize>().to_string(),
         None => unreachable!("expected a sequence type"),
     }
 }
 
-fn sequence_layout(mut ty: Type) -> (usize, usize) {
+// Ask LLVM for the actual stride, including target-specific padding.
+fn record_width(id: usize) -> String {
+    format!("ptrtoint (ptr getelementptr (%record.{id}, ptr null, i64 1) to i64)")
+}
+
+fn sequence_layout(inline: &InlineRecords, mut ty: Type) -> (usize, String) {
     let mut levels = 0;
     while let Some(child) = ty.sequence_element() {
         if child.sequence_element().is_none() {
@@ -41,7 +50,7 @@ fn sequence_layout(mut ty: Type) -> (usize, usize) {
         levels += 1;
         ty = child;
     }
-    (levels, sequence_width(ty))
+    (levels, sequence_width(inline, ty))
 }
 
 pub(crate) fn generate(program: &Program, sources: &SourceFiles) -> String {
@@ -62,11 +71,13 @@ pub(crate) fn generate(program: &Program, sources: &SourceFiles) -> String {
         "declare { i128, i1 } @llvm.smul.with.overflow.i128(i128, i128)\n\n",
     ));
     runtime_error::emit_location_type(&mut ir);
-    records::emit(&mut ir, program);
+    let inline = InlineRecords::new(program);
+    records::emit(&mut ir, program, &inline);
     let mut errors = RuntimeErrors::new(sources);
     let fallible = runtime_error::fallible_functions(&program.functions);
     emit_function(
         &mut ir,
+        &inline,
         &program.entry,
         &program.functions,
         None,
@@ -77,6 +88,7 @@ pub(crate) fn generate(program: &Program, sources: &SourceFiles) -> String {
         ir.push('\n');
         emit_function(
             &mut ir,
+            &inline,
             function,
             &program.functions,
             Some(index),
@@ -137,6 +149,7 @@ pub(crate) fn generate(program: &Program, sources: &SourceFiles) -> String {
 
 fn emit_function(
     ir: &mut String,
+    inline: &InlineRecords,
     function: &Function,
     functions: &[Function],
     id: Option<usize>,
@@ -144,7 +157,9 @@ fn emit_function(
     errors: &mut RuntimeErrors<'_>,
 ) {
     if let Some(id) = id {
-        let result = function.return_type.map_or("void", llvm_type);
+        let result = function
+            .return_type
+            .map_or_else(|| "void".into(), |ty| llvm_type(inline, ty));
         write!(ir, "define internal {result} @rusk.fn.{id}(").unwrap();
     } else {
         assert!(function.parameter_types().is_empty() && function.return_type.is_none());
@@ -157,7 +172,7 @@ fn emit_function(
         if function.is_ref_parameter(index) {
             write!(ir, "ptr %slot{index}").unwrap();
         } else {
-            write!(ir, "{} %arg{index}", llvm_type(ty)).unwrap();
+            write!(ir, "{} %arg{index}", llvm_type(inline, ty)).unwrap();
         }
     }
     if function.track_caller {
@@ -171,8 +186,8 @@ fn emit_function(
         if function.is_ref_parameter(index) {
             continue;
         }
-        writeln!(ir, "  %slot{index} = alloca {}", llvm_type(ty)).unwrap();
-        if ty.owned() {
+        writeln!(ir, "  %slot{index} = alloca {}", llvm_type(inline, ty)).unwrap();
+        if inline.owns_heap(ty) {
             writeln!(ir, "  store ptr null, ptr %slot{index}").unwrap();
         }
     }
@@ -181,7 +196,7 @@ fn emit_function(
             writeln!(
                 ir,
                 "  store {} %arg{index}, ptr %slot{index}",
-                llvm_type(ty)
+                llvm_type(inline, ty)
             )
             .unwrap();
         }
@@ -189,6 +204,7 @@ fn emit_function(
     ir.push_str("  br label %bb0\n");
 
     let mut emitter = FunctionEmitter {
+        inline,
         ir,
         locals: &function.locals,
         function,
@@ -211,9 +227,12 @@ fn emit_function(
         match (id, function.return_type) {
             (None, _) => emitter.ir.push_str("  ret i32 1\n"),
             (_, None) => emitter.ir.push_str("  ret void\n"),
-            (_, Some(ty)) => {
-                writeln!(emitter.ir, "  ret {} zeroinitializer", llvm_type(ty)).unwrap()
-            }
+            (_, Some(ty)) => writeln!(
+                emitter.ir,
+                "  ret {} zeroinitializer",
+                llvm_type(inline, ty)
+            )
+            .unwrap(),
         }
     }
     emitter.ir.push_str("}\n");
@@ -221,6 +240,7 @@ fn emit_function(
 
 struct FunctionEmitter<'a, 'source> {
     ir: &'a mut String,
+    inline: &'a InlineRecords,
     locals: &'a [Type],
     function: &'a Function,
     functions: &'a [Function],
@@ -248,26 +268,26 @@ impl FunctionEmitter<'_, '_> {
             Operand::Bool(value) => value.to_string(),
             Operand::Local(LocalId(local)) => self.temporary(format_args!(
                 "load {}, ptr %slot{local}",
-                llvm_type(expected)
+                llvm_type(self.inline, expected)
             )),
         }
     }
 
     fn store(&mut self, LocalId(destination): LocalId, ty: Type, value: &str) {
         assert_eq!(self.locals[destination], ty, "assignment type mismatch");
-        if ty.owned() {
+        if self.inline.owns_heap(ty) {
             self.release_sequence(destination);
         }
         writeln!(
             self.ir,
             "  store {} {value}, ptr %slot{destination}",
-            llvm_type(ty)
+            llvm_type(self.inline, ty)
         )
         .unwrap();
     }
 
     fn store_copy(&mut self, destination: LocalId, ty: Type, mut value: String) {
-        if ty.owned() {
+        if self.inline.owns_heap(ty) {
             value = self.clone_sequence(&value, ty);
         }
         self.store(destination, ty, &value);
@@ -279,11 +299,11 @@ impl FunctionEmitter<'_, '_> {
     }
 
     fn drop_sequence(&mut self, value: &str, ty: Type) {
-        writeln!(self.ir, "  {}", records::drop_value(ty, value)).unwrap();
+        writeln!(self.ir, "  {}", records::drop_value(self.inline, ty, value)).unwrap();
     }
 
     fn clone_sequence(&mut self, value: &str, ty: Type) -> String {
-        self.temporary(records::clone_value(ty, value))
+        self.temporary(records::clone_value(self.inline, ty, value))
     }
 
     fn field_address(&mut self, base: &str, ty: Type, index: usize) -> String {
@@ -295,17 +315,22 @@ impl FunctionEmitter<'_, '_> {
 
     fn write_element(&mut self, ptr: &str, ty: Type, value: Operand) {
         let mut value = self.operand(value, ty);
-        if ty.owned() {
+        if self.inline.owns_heap(ty) {
             value = self.clone_sequence(&value, ty);
             let previous = self.temporary(format_args!("load ptr, ptr {ptr}"));
             self.drop_sequence(&previous, ty);
         }
-        writeln!(self.ir, "  store {} {value}, ptr {ptr}", llvm_type(ty)).unwrap();
+        writeln!(
+            self.ir,
+            "  store {} {value}, ptr {ptr}",
+            llvm_type(self.inline, ty)
+        )
+        .unwrap();
     }
 
     fn release_sequences(&mut self) {
         for (index, &ty) in self.locals.iter().enumerate() {
-            if ty.owned() && !self.function.is_ref_parameter(index) {
+            if self.inline.owns_heap(ty) && !self.function.is_ref_parameter(index) {
                 self.release_sequence(index);
             }
         }
@@ -318,7 +343,7 @@ impl FunctionEmitter<'_, '_> {
         let mut slot = format!("%slot{root}");
         let mut ty = self.locals[root];
         for &step in &path.indices {
-            let base = self.temporary(format_args!("load ptr, ptr {slot}"));
+            let base = self.aggregate_address(slot, ty);
             (slot, ty) = match step {
                 PathStep::Index(index) => self.element_address(&base, ty, index),
                 PathStep::Field { index, ty: child } => {
@@ -329,9 +354,17 @@ impl FunctionEmitter<'_, '_> {
         (slot, ty)
     }
 
+    fn aggregate_address(&mut self, slot: String, ty: Type) -> String {
+        if self.inline.is_inline(ty) {
+            slot
+        } else {
+            self.temporary(format_args!("load ptr, ptr {slot}"))
+        }
+    }
+
     fn sequence_path(&mut self, path: &SequencePath) -> (String, Type) {
         let (slot, ty) = self.path_slot(path);
-        (self.temporary(format_args!("load ptr, ptr {slot}")), ty)
+        (self.aggregate_address(slot, ty), ty)
     }
 
     fn sequence_element(&mut self, path: &SequencePath, index: Operand) -> (String, Type) {
@@ -345,7 +378,7 @@ impl FunctionEmitter<'_, '_> {
         let data = self.temporary(format_args!("getelementptr i64, ptr {vector}, i64 2"));
         let address = self.temporary(format_args!(
             "getelementptr {}, ptr {data}, i64 {index}",
-            llvm_type(element)
+            llvm_type(self.inline, element)
         ));
         (address, element)
     }
@@ -358,6 +391,19 @@ impl FunctionEmitter<'_, '_> {
             } => {
                 let ty = self.locals[destination.0];
                 let Type::Record(id) = ty else { unreachable!() };
+                if self.inline.contains(id) {
+                    let mut aggregate = "zeroinitializer".to_owned();
+                    for (index, &field) in fields.iter().enumerate() {
+                        let child = field.ty(self.locals);
+                        let value = self.operand(field, child);
+                        let kind = llvm_type(self.inline, child);
+                        aggregate = self.temporary(format_args!(
+                            "insertvalue %record.{id} {aggregate}, {kind} {value}, {index}"
+                        ));
+                    }
+                    self.store(destination, ty, &aggregate);
+                    return;
+                }
                 let record = self.temporary(format_args!("call ptr @record.{id}.new()"));
                 for (index, &field) in fields.iter().enumerate() {
                     let addr = self.field_address(&record, ty, index);
@@ -373,7 +419,10 @@ impl FunctionEmitter<'_, '_> {
                 let (base, ty) = self.sequence_path(record);
                 let ptr = self.field_address(&base, ty, index);
                 let child = self.locals[destination.0];
-                let value = self.temporary(format_args!("load {}, ptr {ptr}", llvm_type(child)));
+                let value = self.temporary(format_args!(
+                    "load {}, ptr {ptr}",
+                    llvm_type(self.inline, child)
+                ));
                 self.store_copy(destination, child, value);
             }
             Operation::FieldStore {
@@ -401,7 +450,7 @@ impl FunctionEmitter<'_, '_> {
                 {
                     let a = self.operand(left, ty);
                     let b = self.operand(right, ty);
-                    let mut eq = self.temporary(records::equal(ty, &a, &b));
+                    let mut eq = self.temporary(records::equal(self.inline, ty, &a, &b));
                     if matches!(op, BinaryOp::NotEqual) {
                         eq = self.temporary(format_args!("xor i1 {eq}, true"));
                     }
@@ -463,7 +512,7 @@ impl FunctionEmitter<'_, '_> {
                 };
                 let left = self.operand(left, input_type);
                 let right = self.operand(right, input_type);
-                let input_type = llvm_type(input_type);
+                let input_type = llvm_type(self.inline, input_type);
                 let result =
                     self.temporary(format_args!("{instruction} {input_type} {left}, {right}"));
                 self.store(destination, output_type, &result);
@@ -492,7 +541,7 @@ impl FunctionEmitter<'_, '_> {
                 right,
             } => {
                 let ty = left.ty(self.locals);
-                let width = llvm_type(ty);
+                let width = llvm_type(self.inline, ty);
                 let intrinsic = match op {
                     CheckedOp::Add => "llvm.sadd.with.overflow",
                     CheckedOp::Subtract => "llvm.ssub.with.overflow",
@@ -524,15 +573,18 @@ impl FunctionEmitter<'_, '_> {
                 let number = self.operand(value, from);
                 let result = self.temporary(format_args!(
                     "{instruction} {} {number} to {}",
-                    llvm_type(from),
-                    llvm_type(to)
+                    llvm_type(self.inline, from),
+                    llvm_type(self.inline, to)
                 ));
                 self.store(destination, to, &result);
             }
             Operation::ZeroExtendToInt { destination, value } => {
                 let ty = value.ty(self.locals);
                 let value = self.operand(value, ty);
-                let result = self.temporary(format_args!("zext {} {value} to i64", llvm_type(ty)));
+                let result = self.temporary(format_args!(
+                    "zext {} {value} to i64",
+                    llvm_type(self.inline, ty)
+                ));
                 self.store(destination, Type::Int, &result);
             }
             Operation::TruncateToChar { destination, value } => {
@@ -569,19 +621,19 @@ impl FunctionEmitter<'_, '_> {
                         ) => {
                             assert_eq!(ty, child);
                             let owner = self.locals[root.0];
-                            let base = self.operand(Operand::Local(root), owner);
+                            let base = self.aggregate_address(format!("%slot{}", root.0), owner);
                             let slot = self.field_address(&base, owner, index);
                             format!("ptr {slot}")
                         }
                         (CallArgument::Value(argument), false) => {
                             let value = self.operand(argument, ty);
-                            if ty.owned() {
+                            if self.inline.owns_heap(ty) {
                                 let Operand::Local(LocalId(slot)) = argument else {
                                     unreachable!("a sequence argument requires an owned local");
                                 };
                                 writeln!(self.ir, "  store ptr null, ptr %slot{slot}").unwrap();
                             }
-                            format!("{} {value}", llvm_type(ty))
+                            format!("{} {value}", llvm_type(self.inline, ty))
                         }
                         _ => unreachable!("LIR call argument mode does not match the parameter"),
                     })
@@ -593,13 +645,13 @@ impl FunctionEmitter<'_, '_> {
                     arguments.push(format!("%rusk.loc {location}"));
                 }
                 let arguments = arguments.join(", ");
-                let ty = return_type.map_or("void", llvm_type);
+                let ty = return_type.map_or_else(|| "void".into(), |ty| llvm_type(self.inline, ty));
                 let call = format_args!("call {ty} @rusk.fn.{function}({arguments})");
                 if let Some(destination) = destination {
                     let ty = return_type.expect("a call destination requires a return type");
                     let value = self.temporary(call);
                     self.store(destination, ty, &value);
-                } else if return_type.is_some_and(Type::owned) {
+                } else if return_type.is_some_and(|ty| self.inline.owns_heap(ty)) {
                     let value = self.temporary(call);
                     self.drop_sequence(&value, return_type.unwrap());
                 } else {
@@ -656,7 +708,7 @@ impl FunctionEmitter<'_, '_> {
                 let condition = self.operand(condition, Type::Bool);
                 let if_true = self.operand(if_true, ty);
                 let if_false = self.operand(if_false, ty);
-                let llvm_ty = llvm_type(ty);
+                let llvm_ty = llvm_type(self.inline, ty);
                 let value = self.temporary(format_args!(
                     "select i1 {condition}, {llvm_ty} {if_true}, {llvm_ty} {if_false}"
                 ));
@@ -669,7 +721,7 @@ impl FunctionEmitter<'_, '_> {
             } => {
                 let length = self.operand(length, Type::Int);
                 let ty = self.locals[destination.0];
-                let width = sequence_width(ty);
+                let width = sequence_width(self.inline, ty);
                 let value = self.temporary(format_args!(
                     "call ptr @rusk.vec.allocate(i64 {length}, i64 {width})"
                 ));
@@ -685,13 +737,14 @@ impl FunctionEmitter<'_, '_> {
                 let (slot, _) = self.path_slot(vector);
                 let element = value.ty(self.locals);
                 let value = self.operand(value, element);
-                let status = if element.owned() {
-                    let (levels, leaf, callback) = records::clone_layout(element);
+                let status = if self.inline.owns_heap(element) {
+                    let (levels, leaf, callback) = records::clone_layout(self.inline, element);
                     self.temporary(format_args!("call i1 @rusk.vec.push.child(ptr {slot}, ptr {value}, i64 {levels}, i64 {leaf}, ptr {callback})"))
                 } else {
-                    let ty = llvm_type(element);
+                    let ty = llvm_type(self.inline, element);
+                    let suffix = ty.trim_start_matches('%');
                     self.temporary(format_args!(
-                        "call i1 @rusk.vec.push.{ty}(ptr {slot}, {ty} {value})"
+                        "call i1 @rusk.vec.push.{suffix}(ptr {slot}, {ty} {value})"
                     ))
                 };
                 self.store(failed, Type::Bool, &status);
@@ -699,7 +752,7 @@ impl FunctionEmitter<'_, '_> {
             Operation::VectorSetLength { ref vector, length } => {
                 // Pop removes the last initialized element.
                 if let Some(child) = vector.ty(self.locals).sequence_element()
-                    && child.owned()
+                    && self.inline.owns_heap(child)
                 {
                     let (address, _) = self.sequence_element(vector, length);
                     let removed = self.temporary(format_args!("load ptr, ptr {address}"));
@@ -723,8 +776,11 @@ impl FunctionEmitter<'_, '_> {
                 index,
             } => {
                 let (ptr, element) = self.sequence_element(vector, index);
-                let value = self.temporary(format_args!("load {}, ptr {ptr}", llvm_type(element)));
-                let value = if element.owned() {
+                let value = self.temporary(format_args!(
+                    "load {}, ptr {ptr}",
+                    llvm_type(self.inline, element)
+                ));
+                let value = if self.inline.owns_heap(element) {
                     self.clone_sequence(&value, element)
                 } else {
                     value
@@ -773,7 +829,7 @@ impl FunctionEmitter<'_, '_> {
                     .return_type
                     .expect("LIR return value requires a result type");
                 let mut result = self.operand(value, ty);
-                if ty.owned() {
+                if self.inline.owns_heap(ty) {
                     let Operand::Local(LocalId(slot)) = value else {
                         unreachable!("a sequence result requires a local");
                     };
@@ -784,7 +840,7 @@ impl FunctionEmitter<'_, '_> {
                     }
                 }
                 self.release_sequences();
-                writeln!(self.ir, "  ret {} {result}", llvm_type(ty)).unwrap();
+                writeln!(self.ir, "  ret {} {result}", llvm_type(self.inline, ty)).unwrap();
             }
             Terminator::Fail(ref error) => {
                 self.needs_cleanup = true;

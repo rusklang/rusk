@@ -104,20 +104,24 @@ pub(super) fn emit(ir: &mut String) {
         ("i128", 16),
         ("double", 8),
     ] {
-        writeln!(
-            ir,
-            "define internal i1 @rusk.vec.push.{ty}(ptr %slot, {ty} %value) {{"
-        )
-        .unwrap();
-        writeln!(
-            ir,
-            "  %element = call ptr @rusk.vec.append.slot(ptr %slot, i64 {width})"
-        )
-        .unwrap();
-        ir.push_str("  %failed = icmp eq ptr %element, null\n  br i1 %failed, label %failure, label %append\nappend:\n");
-        writeln!(ir, "  store {ty} %value, ptr %element").unwrap();
-        ir.push_str("  ret i1 false\nfailure:\n  ret i1 true\n}\n");
+        emit_push(ir, ty, ty, &width.to_string());
     }
+}
+
+pub(super) fn emit_push(ir: &mut String, suffix: &str, ty: &str, width: &str) {
+    writeln!(
+        ir,
+        "define internal i1 @rusk.vec.push.{suffix}(ptr %slot, {ty} %value) {{"
+    )
+    .unwrap();
+    writeln!(
+        ir,
+        "  %element = call ptr @rusk.vec.append.slot(ptr %slot, i64 {width})"
+    )
+    .unwrap();
+    ir.push_str("  %failed = icmp eq ptr %element, null\n  br i1 %failed, label %failure, label %append\nappend:\n");
+    writeln!(ir, "  store {ty} %value, ptr %element").unwrap();
+    ir.push_str("  ret i1 false\nfailure:\n  ret i1 true\n}\n");
 }
 
 fn native_size<'a>(ir: &mut String, value: &'a str) -> &'a str {

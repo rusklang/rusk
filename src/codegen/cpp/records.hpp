@@ -2,6 +2,8 @@
 template<class T>
 struct record_box {
     std::unique_ptr<T> value;
+    T* operator->() { return value.get(); }
+    const T* operator->() const { return value.get(); }
     record_box() = default;
     explicit record_box(T item) : value(std::make_unique<T>(std::move(item))) {}
     record_box(record_box const& other)
@@ -20,9 +22,20 @@ struct record_box {
 template<class T>
 struct immutable_record_box {
     std::shared_ptr<const T> value;
+    const T* operator->() const { return value.get(); }
     immutable_record_box() = default;
     explicit immutable_record_box(T item) : value(std::make_shared<const T>(std::move(item))) {}
     bool operator==(immutable_record_box const& other) const {
         return value == other.value || (value && other.value && *value == *other.value);
     }
+};
+
+template<class T>
+struct inline_record {
+    T value{};
+    inline_record() = default;
+    explicit inline_record(T item) : value(item) {}
+    T* operator->() { return &value; }
+    const T* operator->() const { return &value; }
+    bool operator==(const inline_record&) const = default;
 };
