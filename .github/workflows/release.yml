@@ -35,6 +35,12 @@ jobs:
           python3 tools/candidate.py
           cd target/candidates
           sha256sum --check "rusk-$version-x86_64-unknown-linux-gnu.tar.gz.sha256"
+      - name: Extract release notes from the annotated tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          git cat-file tag "$GITHUB_REF" | sed '1,/^$/d; /^-----BEGIN .*SIGNATURE-----$/,$d' > target/candidates/release-notes.md
+          grep -q '[^[:space:]]' target/candidates/release-notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: rusk-linux-x86-64
@@ -59,4 +65,4 @@ jobs:
           sha256sum --check "$archive.sha256"
           gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" \
             --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
-            --title "Rusk ${GITHUB_REF_NAME#v}" --notes-from-tag
+            --title "Rusk ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
