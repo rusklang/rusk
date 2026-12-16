@@ -26,7 +26,7 @@
 
 `SegTree` は `Vec<T>` を受け取ります。`LazySegTree(values, identity, identity_action, operation, mapping, composition)` は半開区間に対する `apply_range(left, right, action)` を提供します。`mapping(action, total, length)` は作用後の集計値、`composition(newer, older)` は古い作用の後に新しい作用を適用した結果を返します。`get` と `prod` も遅延タグを子に伝播するため、木を変数に格納して呼び出します。
 
-0.2.1 では、例えば `ModInt998244353` と、それを 2 個持つ作用の構造体を配列に連続して格納します。`LazySegTree` でアフィン変換を合成する[実行例](../tests/benchmarks/range_affine_range_sum.rusk)では、更新のたびに作用をヒープへ確保する必要がありません。文字列や配列を含む型、大きな構造体、再帰型では、値のコピーでヒープ確保が生じる場合があります。
+0.2.1 では、例えば `ModInt998244353` と、それを 2 個持つ作用の構造体を配列に連続して格納します。`LazySegTree` でアフィン変換を合成する[実行例](https://github.com/rusklang/rusk/blob/main/tests/benchmarks/range_affine_range_sum.rusk)では、更新のたびに作用をヒープへ確保する必要がありません。文字列や配列を含む型、大きな構造体、再帰型では、値のコピーでヒープ確保が生じる場合があります。
 
 区間加算と区間和なら、集計値も作用も `Int` で表せます。作用の適用は `total + delta * length`、合成は加算です。中間値が型の範囲に収まることを確認し、提出する形式で最大規模の入力を試してください。
 
