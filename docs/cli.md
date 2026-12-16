@@ -1,6 +1,6 @@
 # コマンドライン
 
-`rusk --version`（`-V`）で実行中の版を調べます。0.2.0 の構文は `rusk コマンド オプション 引数` です。`rusk help`、`rusk -h`、`rusk --help` は一覧、`rusk help compile` と `rusk compile --help` は個別の説明を表示します。各コマンドにも `-h` と `--help` があります。
+`rusk --version`（`-V`）で実行中の版を調べます。0.2.1 の構文は `rusk コマンド オプション 引数` です。`rusk help`、`rusk -h`、`rusk --help` は一覧、`rusk help compile` と `rusk compile --help` は個別の説明を表示します。各コマンドにも `-h` と `--help` があります。
 
 以下では [入門](index.md) の `main.rusk` を使います。リポジトリから `cargo build --release --locked` でビルドした場合、コマンド先頭の `rusk` を `target/release/rusk` に読み替えます。
 

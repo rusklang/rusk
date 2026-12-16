@@ -1,6 +1,6 @@
-# Rusk 0.2.0 を使う
+# Rusk 0.2.1 を使う
 
-Rusk 0.2.0 は競技プログラミング向けの言語処理系です。標準入力から整数列を読み、合計を出力する例を `main.rusk` に保存します。
+Rusk 0.2.1 は競技プログラミング向けの言語処理系です。標準入力から整数列を読み、合計を出力する例を `main.rusk` に保存します。
 
 ```rusk
 in n: Int;
@@ -12,12 +12,12 @@ wt a.sum();
 
 Rust stable でソースからビルドする場合はリポジトリのルートで `cargo install --path . --locked` を実行します。実行ファイルの生成には Clang、提出用 C++ のコンパイルには C++20 対応コンパイラを使います。
 
-Linux x86-64 用の配布アーカイブを利用する場合は、[Releases](https://github.com/rusklang/rusk/releases) から `rusk-0.2.0-x86_64-unknown-linux-gnu.tar.gz` とファイル名の末尾に `.sha256` が付いた検証用ファイルをダウンロードし、次の手順でインストールします。
+Linux x86-64 用の配布アーカイブを利用する場合は、[Releases](https://github.com/rusklang/rusk/releases) から `rusk-0.2.1-x86_64-unknown-linux-gnu.tar.gz` とファイル名の末尾に `.sha256` が付いた検証用ファイルをダウンロードし、次の手順でインストールします。
 
 ```sh
 (
   set -eu
-  archive=rusk-0.2.0-x86_64-unknown-linux-gnu.tar.gz
+  archive=rusk-0.2.1-x86_64-unknown-linux-gnu.tar.gz
   sha256sum --check "$archive.sha256"
   dest=$(mktemp -d)
   tar -xzf "$archive" -C "$dest" rusk
@@ -29,7 +29,7 @@ export PATH="$HOME/.local/bin:$PATH"
 rusk --version
 ```
 
-`rusk 0.2.0` と表示されたら準備完了です。
+`rusk 0.2.1` と表示されたら準備完了です。
 
 ## 実行する
 

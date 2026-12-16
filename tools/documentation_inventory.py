@@ -69,6 +69,7 @@ COMPONENTS = {
 }
 # Standalone native regression groups without a counterpart in the old evidence.
 NATIVE = {
+    "compiler": "inline_record_vectors", "collections": "modint_product_boundary",
     "algorithms": "binary_search coin_change gcd longest_common_subsequence",
     "semantics": "borrowed_arguments deferred_initialization library_type_shadow nested_order nested_updates sequence_iteration_copy",
     "functions": "call_statements read_into_ref",

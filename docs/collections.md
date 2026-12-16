@@ -26,7 +26,7 @@
 
 `SegTree` は `Vec<T>` を受け取ります。`LazySegTree(values, identity, identity_action, operation, mapping, composition)` は半開区間に対する `apply_range(left, right, action)` を提供します。`mapping(action, total, length)` は作用後の集計値、`composition(newer, older)` は古い作用の後に新しい作用を適用した結果を返します。`get` と `prod` も遅延タグを子に伝播するため、木を変数に格納して呼び出します。
 
-**大きな入力での性能に注意してください。** 0.2.0 では構造体のコピーでヒープ確保が生じることがあります。特に `LazySegTree` で集計値に `ModInt`、作用に複数のフィールドを持つ構造体を使うと、遅延伝播のたびに確保と解放が繰り返されます。区間操作が O(log n) でも、数十万回の更新や集計で時間・メモリ制限を超える場合があります。
+0.2.1 では、例えば `ModInt998244353` と、それを 2 個持つ作用の構造体を配列に連続して格納します。`LazySegTree` でアフィン変換を合成する[実行例](../tests/benchmarks/range_affine_range_sum.rusk)では、更新のたびに作用をヒープへ確保する必要がありません。文字列や配列を含む型、大きな構造体、再帰型では、値のコピーでヒープ確保が生じる場合があります。
 
 区間加算と区間和なら、集計値も作用も `Int` で表せます。作用の適用は `total + delta * length`、合成は加算です。中間値が型の範囲に収まることを確認し、提出する形式で最大規模の入力を試してください。
 
@@ -38,7 +38,7 @@
 
 ## 連結性と履歴
 
-標準の `UnionFind` と `RollbackUnionFind` は `uf.unite(a, b)` で集合を併合します。`let checkpoint = uf.snapshot();` と `uf.rollback(checkpoint);` で後者の状態を復元できます。0.2.0 は併合時の頂点番号を履歴にコピーします。
+標準の `UnionFind` と `RollbackUnionFind` は `uf.unite(a, b)` で集合を併合します。`let checkpoint = uf.snapshot();` と `uf.rollback(checkpoint);` で後者の状態を復元できます。0.2.1 は併合時の頂点番号を履歴にコピーします。
 
 `PotentializedUnionFind(n, identity, combine, inverse)` は群の積と逆元を関数またはラムダで受け取ります。`constrain(u, v, delta)` は併合の成否と矛盾を区別し、`diff(u, v)` は同じ成分なら相対ポテンシャルを返します。
 
@@ -48,7 +48,7 @@
 
 `sort_by_key` は各要素のキーを入力順に一度だけ計算し、同じキーの要素の順序を保ちます。`sort_by_comp` は比較関数で安定ソートし、`partition` は述語を満たす要素を元の順番で前に集め、後半が始まる添字を返します。
 
-`values.sum()` は要素型の初期値から順に加算し、`values.sum(seed)` は指定した値から加算します。整数の途中和が範囲を超えると実行時エラーです。文字列と配列の加算では左から連結します。0.2.0 は空配列を初期値にできるため、`[[1, 2], [3]].sum()` の結果は `[1, 2, 3]` です。
+`values.sum()` は要素型の初期値から順に加算し、`values.sum(seed)` は指定した値から加算します。整数の途中和が範囲を超えると実行時エラーです。文字列と配列の加算では左から連結します。0.2.1 は空配列を初期値にできるため、`[[1, 2], [3]].sum()` の結果は `[1, 2, 3]` です。
 
 独自型を `for` で走査するには、走査元を受け取ってカーソルを返す `__iter__`、カーソルを受け取って `Bool` を返す `__iter_has_next__`、次の要素を返す `__iter_next__` を定義します。ループは最初に `__iter__` を 1 回呼び、返されたカーソルを保持します。位置を進める仮引数には `ref` を付けます。`for row in it` は順列カーソルのコピーを走査し、`__iter_next__(it)` は指定したカーソルを進めます。
 

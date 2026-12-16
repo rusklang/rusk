@@ -138,7 +138,7 @@ def main():
     history = args.history.resolve()
     preview = args.preview_version
     if preview is not None and not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', preview):
-        parser.error('preview version must be a stable release name such as v0.2.0')
+        parser.error('preview version must be a stable release name such as v0.2.1')
     pinned = subprocess.check_output(
         ['git', 'rev-parse', 'refs/tags/v0.1.1^{commit}'], cwd=history, text=True,
     ).strip()
