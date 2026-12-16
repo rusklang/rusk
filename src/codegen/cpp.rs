@@ -91,7 +91,7 @@ fn signature(output: &mut String, name: &str, function: &Function) {
     let result = function
         .return_type
         .map_or_else(|| "void".to_owned(), type_name);
-    write!(output, "{result} {name}(").unwrap();
+    write!(output, "static {result} {name}(").unwrap();
     for (index, ty) in function.parameter_types().iter().enumerate() {
         if index > 0 {
             output.push_str(", ");
