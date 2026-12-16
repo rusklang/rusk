@@ -63,20 +63,21 @@ def measure(work, rusk, backend, samples, repeats):
     print(backend, 'allocations (init, init + 1000 queries)', counts, flush=True)
     passed = counts[0] == counts[1] and counts[0] > 0
     for seed in range(3):
-        elapsed, rss = [], []
+        elapsed, rss, cpu = [], [], []
         data = work / f'{seed}.in'
         expected = data.with_suffix('.out').read_bytes()
         for _ in range(repeats):
             with data.open('rb') as stream:
-                proc = run('/usr/bin/time', '-f', '%e %M', work / 'main', stdin=stream,
+                proc = run('/usr/bin/time', '-f', '%e %M %U %S', work / 'main', stdin=stream,
                            env={**os.environ, 'LC_ALL': 'C'}, capture_output=True)
             if proc.stdout != expected:
                 raise RuntimeError(f'wrong answer on seed {seed}')
-            seconds, kib = proc.stderr.split()
+            seconds, kib, user, system = proc.stderr.split()
+            cpu.append(round(float(user) + float(system), 2))
             elapsed.append(float(seconds))
             rss.append(int(kib))
         median = statistics.median(elapsed)
-        print(backend, 'seed', seed, 'seconds', elapsed, 'median', median, 'peak KiB', max(rss), flush=True)
+        print(backend, 'seed', seed, 'seconds', elapsed, 'median', median, 'cpu seconds', cpu, 'peak KiB', max(rss), flush=True)
         passed &= median <= 3 and max(rss) <= 80 * 1024
     return passed
 

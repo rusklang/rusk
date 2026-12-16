@@ -59,6 +59,9 @@ if mode == 0 {
         };
     }
 } else if mode == 6 {
+    let f = (i: Int) => i * 2 + n;
+    for i in 0 .. n { total += f(i) - n + 1; }
+} else if mode == 7 {
     let values = [0; n];
     for i in 0 .. n { values[i] = i * 2 + 1; }
     for value in values { total += value; }
@@ -94,10 +97,10 @@ def check(rusk, work):
             run(*compiler, opt, "-c", source, "-o", "main.o")
             run(cxx, "main.o", "count.o", *wrap, "-lm", "-o", "probe")
             counts = []
-            for mode, n in enumerate((10000, 1000, 1000, 1000, 1000, 10000, 10000, 10000)):
+            for mode, n in enumerate((10000, 1000, 1000, 1000, 1000, 10000, 10000, 10000, 10000)):
                 out = subprocess.run([work / "probe"], input=f"{mode} {n}\n", cwd=work,
                                      capture_output=True, text=True, timeout=10, check=True)
-                expected = n * n if mode in (0, 5, 6, 7) else n
+                expected = n * n if mode in (0, 5, 6, 7, 8) else n
                 if out.stdout != f"{expected}\n":
                     raise RuntimeError(f"{backend} {opt} {mode}: wrong sum {out.stdout!r}")
                 counts.append(int(out.stderr))

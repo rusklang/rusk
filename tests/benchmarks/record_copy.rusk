@@ -1,0 +1,33 @@
+struct Pair {
+    a: Int;
+    b: Int;
+}
+struct Entry {
+    left: Pair;
+    right: Pair;
+}
+in n, rounds: Int;
+let entries: Vec<Entry> = [];
+for i in 0 .. n {
+    entries.push(
+        Entry {
+            left: Pair {
+                a: i,
+                b: i + 1
+            },
+            right: Pair {
+                a: i + 2,
+                b: i + 3
+            }
+        }
+    );
+}
+let total = 0;
+rep rounds {
+    let copied = entries;
+    for i in 0 .. n {
+        copied[i].left.a += copied[i].right.b;
+        total += copied[i].left.a;
+    }
+}
+wt total, entries[n - 1].left.a;

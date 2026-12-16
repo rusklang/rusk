@@ -1,4 +1,4 @@
-"""Reproduce the Rusk 0.2.0 release checks on Linux."""
+"""Reproduce the Rusk 0.2.1 release checks on Linux."""
 import argparse
 import ast
 from bisect import bisect_left, bisect_right
@@ -19,6 +19,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from partitions import select, shard_value
+import benchmark_inputs
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = Path("tests/cases")
@@ -2037,6 +2038,8 @@ for d in sieve.divisors(n) { wt d; }
 
 def benchmark_input(name, stdin, expected):
     rng = random.Random(20261205)
+    if name in benchmark_inputs.SOURCES:
+        return benchmark_inputs.generate(name, stdin, expected, rng)
     n = 1_000_000
     if name == "static_range_sum":
         q = 500_000
@@ -2126,6 +2129,7 @@ def benchmark(rusk, work, reference):
     benchmarks.append(("abc177_e", coprime, coprime))
     persistent = CASES / "persistent_versions"
     benchmarks.append(("persistent_versions", persistent / "main.rusk", (persistent / "v0.1/main.rusk").resolve()))
+    benchmarks.extend((name, path, None) for name, path in benchmark_inputs.SOURCES.items())
     for name, source, original in benchmarks:
         stdin, expected, output, memory = (work / name for name in ("input", "expected", "output", "rss"))
         with stdin.open("w") as data, expected.open("w") as answers:
@@ -2138,7 +2142,7 @@ def benchmark(rusk, work, reference):
             program["LLVM " + flag] = executable
         cpp = work / "program.cpp"
         compilers = [("C++20 -O2", (rusk, "transpile", source, "--target", "cpp"))]
-        if old:
+        if old and original is not None:
             compilers.append(("0.1.1 C++20", (old, "compile", reference / original)))
         for label, compiler_command in compilers:
             command(*compiler_command, "-o", cpp)

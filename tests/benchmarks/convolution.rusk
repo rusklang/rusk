@@ -1,0 +1,64 @@
+// Number theoretic transform for two input polynomials of equal power-of-two length.
+type Mint = ModInt998244353;
+fn transform(ref a: Vec<Mint>, inverse: Bool) {
+    let n = a.len();
+    let j = 0;
+    for i in 1 .. n {
+        let bit = n >> 1;
+        while j & bit {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j ^= bit;
+        if i < j {
+            let tmp = a[i];
+            a[i] = a[j];
+            a[j] = tmp;
+        }
+    }
+    let size = 2;
+    while size <= n {
+        let step = ModInt998244353(3).pow(998244352 / size);
+        if inverse {
+            step = step.inv();
+        }
+        let half = size / 2;
+        for base in (0 .. n).step_by(size) {
+            let w = ModInt998244353(1);
+            for k in base .. base + half {
+                let u = a[k];
+                let v = w * a[k + half];
+                a[k] = u + v;
+                a[k + half] = u - v;
+                w *= step;
+            }
+        }
+        size *= 2;
+    }
+    if inverse {
+        let scale = ModInt998244353(n).inv();
+        for i in 0 .. n {
+            a[i] *= scale;
+        }
+    }
+}
+in n: Int;
+let a = [ModInt998244353(0); n * 2];
+let b = a;
+for i in 0 .. n {
+    in x: Int;
+    a[i] = ModInt998244353(x);
+}
+for i in 0 .. n {
+    in x: Int;
+    b[i] = ModInt998244353(x);
+}
+transform(a, false);
+transform(b, false);
+for i in 0 .. 2 * n {
+    a[i] *= b[i];
+}
+transform(a, true);
+for i in 0 .. 2 * n - 1 {
+    wt a[i].value();
+}
