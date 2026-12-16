@@ -1,9 +1,11 @@
 fn test<M: Int>() {
     let a = ModInt::<M>(-1);
     let b = ModInt::<M>(M - 2);
-    wt a * a, a * b, b * b, a * ModInt::<M>(0);
+    wt a + b, a * a, a * b, b * b, a * ModInt::<M>(0);
 }
 test::<3037000499>();
 test::<3037000500>();
 test::<3037000501>();
+test::<4611686018427387904>();
+test::<4611686018427387905>();
 test::<9223372036854775807>();

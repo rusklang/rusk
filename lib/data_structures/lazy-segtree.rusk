@@ -107,8 +107,12 @@ fn __lazy_segtree_apply_range__<S, F, Op, Map, Compose>(
     }
     __lazy_segtree_push__(seg, node, node_right - node_left);
     let middle = (node_left + node_right) / 2;
-    __lazy_segtree_apply_range__(seg, 2 * node, node_left, middle, left, right, action);
-    __lazy_segtree_apply_range__(seg, 2 * node + 1, middle, node_right, left, right, action);
+    if left < middle {
+        __lazy_segtree_apply_range__(seg, 2 * node, node_left, middle, left, right, action);
+    }
+    if right > middle {
+        __lazy_segtree_apply_range__(seg, 2 * node + 1, middle, node_right, left, right, action);
+    }
     seg.values[node] = seg.operation(seg.values[2 * node], seg.values[2 * node + 1]);
 }
 
@@ -141,8 +145,17 @@ fn __lazy_segtree_prod__<S, F, Op, Map, Compose>(
     }
     __lazy_segtree_push__(seg, node, node_right - node_left);
     let middle = (node_left + node_right) / 2;
-    let a = __lazy_segtree_prod__(seg, 2 * node, node_left, middle, left, right);
-    let b = __lazy_segtree_prod__(seg, 2 * node + 1, middle, node_right, left, right);
+    // Preserve copy hooks and the order of operations for uncovered children.
+    let a = if left < middle {
+        __lazy_segtree_prod__(seg, 2 * node, node_left, middle, left, right)
+    } else {
+        copy(seg.identity)
+    };
+    let b = if right > middle {
+        __lazy_segtree_prod__(seg, 2 * node + 1, middle, node_right, left, right)
+    } else {
+        copy(seg.identity)
+    };
     return seg.operation(a, b);
 }
 

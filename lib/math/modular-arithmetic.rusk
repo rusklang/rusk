@@ -78,7 +78,16 @@ fn __write__<M: Int>(x: ModInt<M>) {
 }
 fn __add__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
     return ModInt::<M> {
-        residue: modular_add(a.residue, b.residue, M)
+        residue: if 1 < M && M <= 4611686018427387904 {
+            let sum = a.residue + b.residue;
+            if sum >= M {
+                sum - M
+            } else {
+                sum
+            }
+        } else {
+            modular_add(a.residue, b.residue, M)
+        }
     };
 }
 fn __sub__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
