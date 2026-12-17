@@ -61,7 +61,7 @@ pub(crate) fn lower(
     if needs_integer_output {
         functions.extend(integer_output::functions(FunctionId(integer_output.0 + 1)));
     }
-    let records = storage.finish(hir, sources)?;
+    let records = storage.finish(sources)?;
     Ok(Program {
         entry,
         functions,
@@ -114,7 +114,7 @@ fn lower_body(
 }
 
 struct FunctionLowering<'a> {
-    storage: &'a Storage,
+    storage: &'a Storage<'a>,
     initialization: initialization::Initialization,
     interactive: bool,
     named_locals: usize,
@@ -559,7 +559,7 @@ impl FunctionLowering<'_> {
                 position,
             } => {
                 let payload = value.as_ref().map(|v| self.value(v));
-                let dest = self.local(Type::vector_of(self.storage.ty(element)));
+                let dest = self.local(self.storage.ty(&hir::Type::option_of(element.clone())));
                 self.store_option(dest, payload, *position);
                 Operand::Local(dest)
             }
@@ -588,7 +588,7 @@ impl FunctionLowering<'_> {
                 element,
                 position,
                 reader,
-            } => self.try_read(self.storage.ty(element), reader, *position),
+            } => self.try_read(element, reader, *position),
             hir::Value::Read {
                 ty,
                 reader,

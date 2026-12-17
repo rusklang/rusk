@@ -60,6 +60,7 @@ fn private_name(name: &str) -> bool {
         name,
         "record_box"
             | "immutable_record_box"
+            | "inline_record"
             | "runtime_failure"
             | "rusk_detail"
             | "checked_add"

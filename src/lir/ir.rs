@@ -145,6 +145,10 @@ pub(crate) enum Operation {
         index: usize,
         value: Operand,
     },
+    Move {
+        destination: LocalId,
+        source: LocalId,
+    },
     Assign {
         destination: LocalId,
         value: Operand,

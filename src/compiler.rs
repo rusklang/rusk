@@ -39,8 +39,8 @@ impl Compilation {
         }
         let mut lir = lir::lower(&hir, &self.0.sources)?;
         lir.validate_control_flow();
-        lir.simplify_control_flow();
-        lir.retain_reachable();
+        lir.optimize();
+        lir.validate_control_flow();
         Ok(match target {
             TranspileTarget::LlvmIr => llvm::generate(&lir, &self.0.sources),
             TranspileTarget::Cpp => cpp::generate(&lir, &self.0.sources, compact),
@@ -93,8 +93,16 @@ mod tests {
             ops.any(|op| matches!(op, lir::Operation::Record { fields, .. } if fields.len() == 2))
         );
         assert!(ops.any(|op| matches!(op, lir::Operation::FieldLoad { index: 0, .. })));
-        assert!(ops.any(|op| matches!(op, lir::Operation::VectorLength { .. })));
-        assert!(ops.any(|op| matches!(op, lir::Operation::VectorLoad { .. })));
+        // Scalar variant payloads use a presence flag and an inline value.
+        assert!(ops.any(|op| matches!(op, lir::Operation::FieldLoad { index: 0, .. })));
+        assert!(ops.any(|op| matches!(op, lir::Operation::FieldLoad { index: 1, .. })));
+        assert!(
+            !lir.entry
+                .blocks
+                .iter()
+                .flat_map(|b| &b.operations)
+                .any(|op| matches!(op, lir::Operation::VectorAllocate { .. }))
+        );
     }
 
     #[test]
@@ -198,13 +206,9 @@ mod tests {
     fn lowers_integer_variable_output_to_a_runtime_call() {
         let ir = transpile("let x = 12; wt x; x = 0; wt x;", Path::new("example.rusk")).unwrap();
         assert!(ir.contains(concat!(
-            "  store i64 12, ptr %slot0\n",
-            "  %v0 = load i64, ptr %slot0\n",
-            "  call void @rusk.fn.0(i64 %v0)\n",
+            "  call void @rusk.fn.0(i64 12)\n",
             "  call i32 @putchar(i32 10)\n",
-            "  store i64 0, ptr %slot0\n",
-            "  %v1 = load i64, ptr %slot0\n",
-            "  call void @rusk.fn.0(i64 %v1)\n",
+            "  call void @rusk.fn.0(i64 0)\n",
         )));
         assert_eq!(ir.matches("define internal void").count(), 2);
         assert!(ir.contains("br i1 "));
@@ -215,7 +219,7 @@ mod tests {
     #[test]
     fn allows_a_program_with_only_a_declaration() {
         let ir = transpile("let x = 1;", Path::new("example.rusk")).unwrap();
-        assert!(ir.contains("store i64 1, ptr %slot0"));
+        assert!(!ir.contains("store i64 1, ptr %slot0"));
         assert!(!ir.contains("call i32 @putchar"));
     }
 
@@ -237,6 +241,65 @@ mod tests {
         ] {
             assert_eq!(transpile(source, path).unwrap_err(), expected);
         }
+    }
+
+    #[test]
+    fn optimizes_checked_constants_without_erasing_failures() {
+        let optimized = |source| {
+            let unit = load(source, Path::new("opt.rusk")).unwrap();
+            let hir = hir::lower(&unit.0.ast, &unit.0.sources).unwrap();
+            let mut program = lir::lower(&hir, &unit.0.sources).unwrap();
+            program.optimize();
+            program.validate_control_flow();
+            program
+        };
+        let ok = optimized("let x = 4 + 5 * 2; wt x;");
+        assert!(ok.entry.blocks.iter().flat_map(|b| &b.operations).any(|op|
+            matches!(op,lir::Operation::Call {arguments,..} if matches!(arguments.as_slice(), [lir::CallArgument::Value(lir::Operand::Int(14))]))));
+        assert!(
+            !ok.entry
+                .blocks
+                .iter()
+                .any(|b| matches!(b.terminator, lir::Terminator::Fail(_)))
+        );
+        let overflow = optimized("wt 9223372036854775807 + 1;");
+        assert!(overflow.entry.blocks.iter().any(|b| matches!(
+            b.terminator,lir::Terminator::Fail(lir::RuntimeError::IntegerOverflow(pos)) if pos.column==24
+        )));
+        let indexing = optimized("let a = [4, 9]; wt a[-1];");
+        assert!(!indexing.entry.blocks.iter().any(|b| matches!(
+            b.terminator,
+            lir::Terminator::Fail(lir::RuntimeError::IndexOutOfRange(_))
+        )));
+        let resize = optimized("let a = [4, 9]; a.pop(); wt a[1];");
+        assert!(resize.entry.blocks.iter().any(|b| matches!(
+            b.terminator,
+            lir::Terminator::Fail(lir::RuntimeError::IndexOutOfRange(_))
+        )));
+    }
+
+    #[test]
+    fn moves_only_after_the_last_use_on_all_paths() {
+        let path = Path::new("move.rusk");
+        let once = transpile("let a = [1,2]; let b = a; wt b[0];", path).unwrap();
+        let reused = transpile(
+            "let a = [1,2]; in n: Int; rep n { let b = a; b[0] += 1; wt b[0]; }",
+            path,
+        )
+        .unwrap();
+        // The runtime itself also defines a clone helper, so count its callers.
+        let clones = |text: &str| {
+            text.split("define i32 @main(")
+                .nth(1)
+                .unwrap()
+                .split("\n}")
+                .next()
+                .unwrap()
+                .matches("call ptr @rusk.vec.clone")
+                .count()
+        };
+        assert_eq!(clones(&once), 0);
+        assert_eq!(clones(&reused), 1);
     }
 
     #[test]

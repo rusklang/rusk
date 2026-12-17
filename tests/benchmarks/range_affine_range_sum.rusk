@@ -1,0 +1,45 @@
+type Mint = ModInt998244353;
+struct Action {
+    scale: Mint;
+    shift: Mint;
+}
+fn sum(a: Mint, b: Mint) -> Mint {
+    return a + b;
+}
+fn map(f: Action, total: Mint, length: Int) -> Mint {
+    return f.scale * total + f.shift * ModInt998244353(length);
+}
+fn compose(f: Action, g: Action) -> Action {
+    return Action {
+        scale: f.scale * g.scale,
+        shift: f.scale * g.shift + f.shift
+    };
+}
+in n, q: Int;
+let zero = ModInt998244353(0);
+let input = [zero; n];
+for i in 0 .. n {
+    in x: Int;
+    input[i] = ModInt998244353(x);
+}
+let identity = Action {
+    scale: ModInt998244353(1),
+    shift: zero
+};
+let lazy = LazySegTree(input, zero, identity, sum, map, compose);
+rep q {
+    in t, l, r: Int;
+    if t == 0 {
+        in b, c: Int;
+        lazy.apply_range(
+            l,
+            r,
+            Action {
+                scale: ModInt998244353(b),
+                shift: ModInt998244353(c)
+            }
+        );
+    } else {
+        wt lazy.prod(l, r).value();
+    }
+}

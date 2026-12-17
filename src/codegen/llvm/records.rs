@@ -1,22 +1,28 @@
-use super::{llvm_type, sequence_layout};
+use super::{InlineRecords, llvm_type, record_width, sequence_layout};
 use crate::lir::{Program, Type};
 use crate::types::Scalar;
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-pub(super) fn clone_layout(ty: Type) -> (usize, usize, String) {
-    if let Some((id, depth)) = ty.record_leaf() {
-        return (depth, size_of::<usize>(), format!("@record.{id}.clone"));
+pub(super) fn clone_layout(inline: &InlineRecords, ty: Type) -> (usize, String, String) {
+    if let Some((id, depth)) = ty.record_leaf()
+        && !inline.contains(id)
+    {
+        return (
+            depth,
+            size_of::<usize>().to_string(),
+            format!("@record.{id}.clone"),
+        );
     }
-    let (levels, width) = sequence_layout(ty);
+    let (levels, width) = sequence_layout(inline, ty);
     (levels, width, "null".into())
 }
 
-pub(super) fn clone_value(ty: Type, v: &str) -> String {
+pub(super) fn clone_value(inline: &InlineRecords, ty: Type, v: &str) -> String {
     if let Type::Record(id) = ty {
         return format!("call ptr @record.{id}.clone(ptr {v})");
     }
-    let (levels, width, callback) = clone_layout(ty);
+    let (levels, width, callback) = clone_layout(inline, ty);
     if levels == 0 {
         format!("call ptr @rusk.vec.clone(ptr {v}, i64 {width})")
     } else {
@@ -24,14 +30,16 @@ pub(super) fn clone_value(ty: Type, v: &str) -> String {
     }
 }
 
-pub(super) fn drop_value(ty: Type, v: &str) -> String {
-    if let Some((id, depth)) = ty.record_leaf() {
+pub(super) fn drop_value(inline: &InlineRecords, ty: Type, v: &str) -> String {
+    if let Some((id, depth)) = ty.record_leaf()
+        && !inline.contains(id)
+    {
         if depth == 0 {
             return format!("call void @record.{id}.drop(ptr {v})");
         }
         return format!("call void @rusk.vec.drop(ptr {v}, i64 {depth}, ptr @record.{id}.drop)");
     }
-    let (levels, _) = sequence_layout(ty);
+    let (levels, _) = sequence_layout(inline, ty);
     if levels == 0 {
         format!("call void @free(ptr {v})")
     } else {
@@ -53,19 +61,50 @@ fn symbol(ty: Type) -> String {
     }
 }
 
-pub(super) fn equal(ty: Type, a: &str, b: &str) -> String {
-    if ty.owned() {
+pub(super) fn equal(inline: &InlineRecords, ty: Type, a: &str, b: &str) -> String {
+    if let Type::Record(id) = ty
+        && inline.contains(id)
+    {
+        format!("call i1 @eq.record.{id}(%record.{id} {a}, %record.{id} {b})")
+    } else if ty.owned() {
         format!("call i1 @eq.{}(ptr {a}, ptr {b})", symbol(ty))
     } else if ty == Type::Float {
         format!("fcmp oeq double {a}, {b}")
     } else {
-        format!("icmp eq {} {a}, {b}", llvm_type(ty))
+        format!("icmp eq {} {a}, {b}", llvm_type(inline, ty))
     }
 }
 
-pub(super) fn emit(ir: &mut String, program: &Program) {
+pub(super) fn emit(ir: &mut String, program: &Program, inline: &InlineRecords) {
     if program.records.is_empty() {
         return;
+    }
+    // LLVM needs complete element layouts before any vector GEP.
+    for id in &inline.order {
+        let fields = &program.records[id].fields;
+        let mut members = fields
+            .iter()
+            .map(|&ty| llvm_type(inline, ty))
+            .collect::<Vec<_>>();
+        if fields.is_empty() {
+            members.push("i8".into());
+        }
+        writeln!(ir, "%record.{id} = type {{ {} }}", members.join(", ")).unwrap();
+        super::vector::emit_push(
+            ir,
+            &format!("record.{id}"),
+            &format!("%record.{id}"),
+            &record_width(*id),
+        );
+        writeln!(
+            ir,
+            "define internal i1 @eq.record.{id}(%record.{id} %a, %record.{id} %b) {{"
+        )
+        .unwrap();
+        for (i, &ty) in fields.iter().enumerate() {
+            writeln!(ir, "  %a{i} = extractvalue %record.{id} %a, {i}\n  %b{i} = extractvalue %record.{id} %b, {i}\n  %ok{i} = {}\n  br i1 %ok{i}, label %next{i}, label %no\nnext{i}:", equal(inline, ty, &format!("%a{i}"), &format!("%b{i}"))).unwrap();
+        }
+        ir.push_str("  ret i1 true\nno:\n  ret i1 false\n}\n");
     }
     let mut sequences = BTreeMap::new();
     for &ty in program.records.values().flat_map(|r| &r.fields).chain(
@@ -80,7 +119,7 @@ pub(super) fn emit(ir: &mut String, program: &Program) {
         }
     }
     for (name, child) in sequences {
-        let elem = llvm_type(child);
+        let elem = llvm_type(inline, child);
         writeln!(
             ir,
             "define internal i1 @eq.{name}(ptr %a, ptr %b) {{
@@ -108,18 +147,20 @@ no:
 yes:
   ret i1 true
 }}",
-            equal(child, "%av", "%bv")
+            equal(inline, child, "%av", "%bv")
         )
         .unwrap();
     }
     for (id, record) in &program.records {
+        if inline.contains(*id) {
+            continue;
+        }
         let fields = &record.fields;
         let bits = usize::BITS;
         let count_index = fields.len();
         let mut members = fields
             .iter()
-            .map(|&ty| llvm_type(ty))
-            .map(str::to_owned)
+            .map(|&ty| llvm_type(inline, ty))
             .collect::<Vec<_>>();
         if record.immutable {
             members.push(format!("i{bits}"));
@@ -171,11 +212,11 @@ done:
         } else {
             writeln!(ir,"define internal ptr @record.{id}.clone(ptr %src) {{\n  %dst = call ptr @record.{id}.new()").unwrap();
             for (i, &ty) in fields.iter().enumerate() {
-                let kind = llvm_type(ty);
+                let kind = llvm_type(inline, ty);
                 writeln!(ir,"  %p{i} = getelementptr %record.{id}, ptr %src, i32 0, i32 {i}\n  %v{i} = load {kind}, ptr %p{i}\n  %q{i} = getelementptr %record.{id}, ptr %dst, i32 0, i32 {i}").unwrap();
                 let mut val = format!("%v{i}");
-                if ty.owned() {
-                    writeln!(ir, "  %c{i} = {}", clone_value(ty, &val)).unwrap();
+                if inline.owns_heap(ty) {
+                    writeln!(ir, "  %c{i} = {}", clone_value(inline, ty, &val)).unwrap();
                     val = format!("%c{i}");
                 }
                 writeln!(ir, "  store {kind} {val}, ptr %q{i}").unwrap();
@@ -196,14 +237,18 @@ destroy:"
             )
             .unwrap();
         }
-        for (i, &ty) in fields.iter().enumerate().filter(|(_, ty)| ty.owned()) {
-            writeln!(ir,"  %p{i} = getelementptr %record.{id}, ptr %src, i32 0, i32 {i}\n  %v{i} = load ptr, ptr %p{i}\n  {}",drop_value(ty,&format!("%v{i}"))).unwrap();
+        for (i, &ty) in fields
+            .iter()
+            .enumerate()
+            .filter(|(_, ty)| inline.owns_heap(**ty))
+        {
+            writeln!(ir,"  %p{i} = getelementptr %record.{id}, ptr %src, i32 0, i32 {i}\n  %v{i} = load ptr, ptr %p{i}\n  {}",drop_value(inline, ty,&format!("%v{i}"))).unwrap();
         }
         ir.push_str("  call void @free(ptr %src)\n  br label %done\ndone:\n  ret void\n}\n");
         writeln!(ir, "define internal i1 @eq.record.{id}(ptr %a, ptr %b) {{").unwrap();
         for (i, &ty) in fields.iter().enumerate() {
-            let kind = llvm_type(ty);
-            writeln!(ir,"  %pa{i} = getelementptr %record.{id}, ptr %a, i32 0, i32 {i}\n  %pb{i} = getelementptr %record.{id}, ptr %b, i32 0, i32 {i}\n  %a{i} = load {kind}, ptr %pa{i}\n  %b{i} = load {kind}, ptr %pb{i}\n  %ok{i} = {}\n  br i1 %ok{i}, label %next{i}, label %no\nnext{i}:",equal(ty,&format!("%a{i}"),&format!("%b{i}"))).unwrap();
+            let kind = llvm_type(inline, ty);
+            writeln!(ir,"  %pa{i} = getelementptr %record.{id}, ptr %a, i32 0, i32 {i}\n  %pb{i} = getelementptr %record.{id}, ptr %b, i32 0, i32 {i}\n  %a{i} = load {kind}, ptr %pa{i}\n  %b{i} = load {kind}, ptr %pb{i}\n  %ok{i} = {}\n  br i1 %ok{i}, label %next{i}, label %no\nnext{i}:",equal(inline, ty,&format!("%a{i}"),&format!("%b{i}"))).unwrap();
         }
         ir.push_str("  ret i1 true\nno:\n  ret i1 false\n}\n");
     }

@@ -1,0 +1,8 @@
+in n, offset: Int;
+let keep = (x: Int) => (x + offset) % 3 == 0;
+let scale = (x: Int) => x * 2 + offset;
+let total = 0;
+for item in (0 .. n).filter(keep).map(scale) {
+    total += item;
+}
+wt total;

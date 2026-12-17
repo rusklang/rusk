@@ -1,4 +1,4 @@
-"""Reproduce the Rusk 0.2.0 release checks on Linux."""
+"""Reproduce the Rusk 0.2.1 release checks on Linux."""
 import argparse
 import ast
 from bisect import bisect_left, bisect_right
@@ -19,6 +19,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from partitions import select, shard_value
+import benchmark_inputs
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = Path("tests/cases")
@@ -2037,6 +2038,8 @@ for d in sieve.divisors(n) { wt d; }
 
 def benchmark_input(name, stdin, expected):
     rng = random.Random(20261205)
+    if name in benchmark_inputs.SOURCES:
+        return benchmark_inputs.generate(name, stdin, expected, rng)
     n = 1_000_000
     if name == "static_range_sum":
         q = 500_000
@@ -2114,7 +2117,10 @@ def digest(path):
         return hashlib.file_digest(file, "sha256").digest()
 
 
-def benchmark(rusk, work, reference):
+def benchmark(rusk, work, reference, baseline):
+    command(rusk, "--version")
+    if baseline:
+        command(baseline, "--version")
     command(CLANG, "--version")
     old = reference_compiler(reference) if reference else None
     command(CXX, "--version")
@@ -2126,6 +2132,7 @@ def benchmark(rusk, work, reference):
     benchmarks.append(("abc177_e", coprime, coprime))
     persistent = CASES / "persistent_versions"
     benchmarks.append(("persistent_versions", persistent / "main.rusk", (persistent / "v0.1/main.rusk").resolve()))
+    benchmarks.extend((name, path, None) for name, path in benchmark_inputs.SOURCES.items())
     for name, source, original in benchmarks:
         stdin, expected, output, memory = (work / name for name in ("input", "expected", "output", "rss"))
         with stdin.open("w") as data, expected.open("w") as answers:
@@ -2138,7 +2145,12 @@ def benchmark(rusk, work, reference):
             program["LLVM " + flag] = executable
         cpp = work / "program.cpp"
         compilers = [("C++20 -O2", (rusk, "transpile", source, "--target", "cpp"))]
-        if old:
+        if baseline:
+            executable = work / "baseline-llvm"
+            command(baseline, "compile", "-O2", source, "-o", executable)
+            program["baseline LLVM -O2"] = executable
+            compilers.append(("baseline C++20 -O2", (baseline, "transpile", source, "--target", "cpp")))
+        if old and original is not None:
             compilers.append(("0.1.1 C++20", (old, "compile", reference / original)))
         for label, compiler_command in compilers:
             command(*compiler_command, "-o", cpp)
@@ -2164,7 +2176,7 @@ def benchmark(rusk, work, reference):
         print(f"{name} ({dimensions})", flush=True)
         for label, times in measurements.items():
             wall, rss = zip(*times)
-            print(f"  {label}: {median(wall):.1f} ms, {median(rss):.1f} MiB peak RSS", flush=True)
+            print(f"  {label}: {median(wall):.1f} ms [{min(wall):.1f}, {max(wall):.1f}], {median(rss):.1f} MiB peak RSS", flush=True)
 
 
 def main():
@@ -2183,9 +2195,11 @@ def main():
         mode.add_argument("--shard", type=shard_value, metavar="I/N",
                           help="run partition I of N (1-based, after group filtering)")
     bench = modes.add_parser("benchmark", help="measure executable time and peak RSS on large inputs")
+    bench.add_argument("--baseline", type=Path, help="also run a compatible Rusk executable at -O2 on identical sources")
     bench.add_argument("--reference", type=Path, help="also measure original 0.1.1 solutions")
     args = parser.parse_args()
     rusk = args.rusk.resolve()
+    baseline = args.baseline.resolve() if getattr(args, "baseline", None) else None
     reference = args.reference.resolve() if getattr(args, "reference", None) else None
     os.chdir(ROOT)
     with TemporaryDirectory(prefix="rusk-verify-") as directory:
@@ -2228,7 +2242,7 @@ def main():
         elif args.mode == "sanitizers":
             validate_programs(rusk, work, args.backend, args.group, args.shard)
         else:
-            benchmark(rusk, work, reference)
+            benchmark(rusk, work, reference, baseline)
 
 
 if __name__ == "__main__":

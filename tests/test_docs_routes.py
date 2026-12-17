@@ -16,7 +16,7 @@ class ReleaseRoutes(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             old = root / "v0.1.1"
-            current = root / "v0.2.0"
+            current = root / "v0.2.1"
             old_pages = (ROOT / "compatibility/0.1.1/pages.txt").read_text().splitlines()
             paths = [p[5:-3] for p in old_pages if p.startswith("docs/")] + ["library/api"]
             for key in paths:
@@ -30,7 +30,7 @@ class ReleaseRoutes(unittest.TestCase):
                 page.parent.mkdir(parents=True, exist_ok=True)
                 page.write_text("current")
             (current / "404.html").write_text("404")
-            assemble(root, ["v0.2.0", "v0.1.1"], "v0.2.0")
+            assemble(root, ["v0.2.1", "v0.1.1"], "v0.2.1")
             for key in paths:
                 historical = key in ARCHIVED or "/beta" in key
                 relative = "" if key == "index" else key.removesuffix("/index")

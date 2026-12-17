@@ -45,17 +45,35 @@ constexpr u64 magnitude(i64 n) { return n < 0 ? u64{0} - bits(n) : bits(n); }
 
 // @runtime checked_add
 inline std::tuple<i64, bool> checked_add(i64 a, i64 b) {
+#if defined(__GNUC__) || defined(__clang__)
+    i64 result;
+    const bool overflow = __builtin_add_overflow(a, b, &result);
+    return {result, overflow};
+#else
     return {add(a, b), (b > 0 && a > max_int - b) || (b < 0 && a < min_int - b)};
+#endif
 }
 // @runtime checked_sub
 inline std::tuple<i64, bool> checked_sub(i64 a, i64 b) {
+#if defined(__GNUC__) || defined(__clang__)
+    i64 result;
+    const bool overflow = __builtin_sub_overflow(a, b, &result);
+    return {result, overflow};
+#else
     return {sub(a, b), (b > 0 && a < min_int + b) || (b < 0 && a > max_int + b)};
+#endif
 }
 // @runtime checked_mul
 inline std::tuple<i64, bool> checked_mul(i64 a, i64 b) {
+#if defined(__GNUC__) || defined(__clang__)
+    i64 result;
+    const bool overflow = __builtin_mul_overflow(a, b, &result);
+    return {result, overflow};
+#else
     const u64 limit = bits(max_int) + ((a < 0) != (b < 0));
     const u64 divisor = magnitude(b);
     return {from_bits(bits(a) * bits(b)), divisor != 0 && magnitude(a) > limit / divisor};
+#endif
 }
 
 // @runtime i128 u128

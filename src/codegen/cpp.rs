@@ -12,13 +12,18 @@ pub(crate) fn generate(program: &Program, sources: &SourceFiles, compact: bool) 
         for id in program.records.keys() {
             writeln!(output, "struct Record{id};").unwrap();
         }
+        let inline = super::layout::InlineRecords::new(program);
         for (id, layout) in &program.records {
-            if layout.immutable {
+            if layout.immutable && !inline.contains(*id) {
                 writeln!(output, "template<> struct record_box<Record{id}> : immutable_record_box<Record{id}> {{ using immutable_record_box<Record{id}>::immutable_record_box; }};").unwrap();
             }
         }
-        for (id, layout) in &program.records {
-            let fields = &layout.fields;
+        for id in inline
+            .order
+            .iter()
+            .chain(program.records.keys().filter(|id| !inline.contains(**id)))
+        {
+            let fields = &program.records[id].fields;
             writeln!(output, "struct Record{id} {{").unwrap();
             for (index, &ty) in fields.iter().enumerate() {
                 writeln!(output, "    {} f{index}{{}};", type_name(ty)).unwrap();
@@ -28,6 +33,9 @@ pub(crate) fn generate(program: &Program, sources: &SourceFiles, compact: bool) 
                 "    bool operator==(const Record{id}&) const = default;\n}};"
             )
             .unwrap();
+            if inline.contains(*id) {
+                writeln!(output, "template<> struct record_box<Record{id}> : inline_record<Record{id}> {{ using inline_record<Record{id}>::inline_record; }};").unwrap();
+            }
         }
     }
     for (index, function) in program.functions.iter().enumerate() {
@@ -83,7 +91,7 @@ fn signature(output: &mut String, name: &str, function: &Function) {
     let result = function
         .return_type
         .map_or_else(|| "void".to_owned(), type_name);
-    write!(output, "{result} {name}(").unwrap();
+    write!(output, "static {result} {name}(").unwrap();
     for (index, ty) in function.parameter_types().iter().enumerate() {
         if index > 0 {
             output.push_str(", ");
@@ -214,7 +222,7 @@ fn sequence_path(path: &SequencePath) -> String {
             PathStep::Index(index) => {
                 write!(result, "[static_cast<std::size_t>({})]", operand(index))
             }
-            PathStep::Field { index, .. } => write!(result, ".value->f{index}"),
+            PathStep::Field { index, .. } => write!(result, "->f{index}"),
         }
         .unwrap();
     }
@@ -296,21 +304,21 @@ fn emit_operation(
             destination: LocalId(dst),
             record,
             index,
-        } => writeln!(
-            output,
-            "    v{dst} = {}.value->f{index};",
-            sequence_path(record)
-        ),
+        } => writeln!(output, "    v{dst} = {}->f{index};", sequence_path(record)),
         Operation::FieldStore {
             record,
             index,
             value,
         } => writeln!(
             output,
-            "    {}.value->f{index} = {};",
+            "    {}->f{index} = {};",
             sequence_path(record),
             operand(*value)
         ),
+        Operation::Move {
+            destination: LocalId(dst),
+            source: LocalId(src),
+        } => writeln!(output, "    v{dst} = std::move(v{src});"),
         Operation::Assign {
             destination: LocalId(dst),
             value,
@@ -419,7 +427,7 @@ fn emit_operation(
                         root: LocalId(root),
                         index,
                         ..
-                    } => write!(output, "v{root}.value->f{index}").unwrap(),
+                    } => write!(output, "v{root}->f{index}").unwrap(),
                     CallArgument::Ref(LocalId(local)) => write!(output, "v{local}").unwrap(),
                 }
             }

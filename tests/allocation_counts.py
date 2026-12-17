@@ -28,6 +28,9 @@ SYMBOLS = ("malloc", "calloc", "realloc", "_Znwm", "_Znam")
 # Keep the loop count unknown until runtime. In the control branch the same
 # values are stored in a vector, so a disconnected counter cannot report a pass.
 SOURCE = """enum Flag { On, Off }
+struct Pair { a: ModInt998244353; b: ModInt998244353; }
+enum Item { Data(Pair), Empty }
+fn read_pair(values: Vec<Pair>, i: Int) -> Pair { return values[i]; }
 in mode, n: Int;
 let total = 0;
 if mode == 0 {
@@ -45,10 +48,34 @@ if mode == 0 {
 } else if mode == 4 {
     let i = 0;
     while i < n { let value = 'a'; let alias = value; if alias == 'a' { total += 1; } i += 1; }
-} else {
+} else if mode == 5 {
+    for i in 0 .. n {
+        let pair = Pair { a: ModInt998244353(i), b: ModInt998244353(i+1) };
+        let item = Item::Data(pair);
+        let opt = Some((i, pair));
+        let (k, saved) = opt?!;
+        total += match item {
+            Data(x) => x.a.value() + saved.b.value(),
+            Empty => k,
+        };
+    }
+} else if mode == 6 {
+    let f = (i: Int) => i * 2 + n;
+    for i in 0 .. n { total += f(i) - n + 1; }
+} else if mode == 7 {
     let values = [0; n];
     for i in 0 .. n { values[i] = i * 2 + 1; }
     for value in values { total += value; }
+} else {
+    let zero = ModInt998244353(0);
+    let values = [Pair { a: zero, b: zero }; n];
+    for i in 0 .. n {
+        values[i] = Pair { a: ModInt998244353(i), b: ModInt998244353(i+1) };
+    }
+    for i in 0 .. n {
+        let pair = read_pair(values, i);
+        total += pair.a.value() + pair.b.value();
+    }
 }
 wt total;
 """
@@ -74,16 +101,16 @@ def check(rusk, work):
             run(*compiler, opt, "-c", source, "-o", "main.o")
             run(cxx, "main.o", "count.o", *wrap, "-lm", "-o", "probe")
             counts = []
-            for mode, n in enumerate((10000, 1000, 1000, 1000, 1000, 10000)):
+            for mode, n in enumerate((10000, 1000, 1000, 1000, 1000, 10000, 10000, 10000, 10000)):
                 out = subprocess.run([work / "probe"], input=f"{mode} {n}\n", cwd=work,
                                      capture_output=True, text=True, timeout=10, check=True)
-                expected = n * n if mode in (0, 5) else n
+                expected = n * n if mode in (0, 5, 6, 7, 8) else n
                 if out.stdout != f"{expected}\n":
                     raise RuntimeError(f"{backend} {opt} {mode}: wrong sum {out.stdout!r}")
                 counts.append(int(out.stderr))
-            if any(counts[:-1]) or counts[-1] < 1:
+            if any(counts[:-2]) or counts[-2] < 1 or counts[-1] != counts[-2]:
                 raise RuntimeError(f"{backend} {opt}: unexpected scalar/vector counts {counts}")
-            print(f"{backend} {opt}: {counts[:-1]} scalar allocations, {counts[-1]} vector allocations")
+            print(f"{backend} {opt}: {counts[:-2]} scalar/aggregate allocations, {counts[-2:]} vector allocations")
 
 
 if __name__ == "__main__":

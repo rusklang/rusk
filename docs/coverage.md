@@ -6,7 +6,7 @@
 
 旧版は `053343c923d511be2cb94cc07d18a0c5c71cb151` に固定しています。ヘッダーのバージョン選択で `v0.1.1` に切り替えると、旧版の本文と当時の API 一覧を確認できます。
 
-| 旧版の内容 | 0.2.0 の対応先 |
+| 旧版の内容 | 0.2.1 の対応先 |
 |---|---|
 | 導入・チュートリアル・コマンド・整形 | [インストール](index.md)、[区間和の演習](tutorial.md)、[CLI](cli.md) |
 | 共有・再束縛・アクセス制限・脱出解析 | [値の規則](semantics.md)、[関数とコピー](functions.md)、[旧契約の移行](migration-0.2.md) |
@@ -29,7 +29,7 @@ cargo build --release --locked
 python3 tools/documentation_inventory.py --rusk target/release/rusk
 ```
 
-`target/documentation-inventory.json` に以下の対応が出ます。件数は 0.2.0 の文書整備時点の値です。`pages` のファイル名と `sections` の出典は旧版、対応先のページ名は現行版を指します。
+`target/documentation-inventory.json` に以下の対応が出ます。件数は 0.2.1 の文書整備時点の値です。`pages` のファイル名と `sections` の出典は旧版、対応先のページ名は現行版を指します。
 
 | キー | 照合内容 |
 |---|---|
@@ -40,7 +40,7 @@ python3 tools/documentation_inventory.py --rusk target/release/rusk
 | `grammar`・`operators` | 文法 241 規則と旧版の演算子・構文 47 項目。旧記法の廃止も追跡する |
 | `commands` | 主コマンドとサブコマンドのヘルプから取得したオプション |
 | `compiler`・`library` | `src/` の実装ファイルと `lib/` の宣言元。明示的な取り込み専用の 7 ファイルは [補助ライブラリ](modules.md) を参照 |
-| `tests` | 回帰テスト 799 グループ。既存の検証記録と現行版固有の例から対応する章を引く |
+| `tests` | 回帰テスト 801 グループ。既存の検証記録と現行版固有の例から対応する章を引く |
 
 `same_name` は検索候補です。オーバーロードの統合や `ref` の追加があるため、互換性を判断するときは `status`、`note`、`tests` も確認してください。動的配列とそのイテレーターを統合したため、廃止された名前は [移行ガイド](migration-0.2.md) を参照してください。`Slice.version` はスライスが所有元をコピーするようになったため現行の宣言にはありません。
 

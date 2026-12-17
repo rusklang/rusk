@@ -1,6 +1,6 @@
-# Rusk 0.2.0 の検証と配布
+# Rusk 0.2.1 の検証と配布
 
-Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `release/0.2.0` ブランチを使用します。
+Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `release/0.2.1` ブランチを使用します。
 
 ## 候補を検証する
 
@@ -28,11 +28,14 @@ python3 tools/candidate.py
 
 ## ベンチマークの読み方
 
-`python3 tests/verify.py benchmark` は静的区間和、二分探索、格子 BFS、Union-Find、ABC177 E、永続データ構造の 6 種類の入力と正答を生成します。
+`python3 tests/verify.py benchmark` は静的区間和、二分探索、格子 BFS、Union-Find、ABC177 E、永続データ構造に加え、区間の関数合成、最短路、永続 Union-Find、畳み込み、構造体のコピー、イテレータとクロージャの計 12 種類の入力と正答を生成します。
 
 - LLVM は `-O0` と `-O2`、提出用 C++20 は `-O2` で測ります。
-- 実行順の先頭をずらしながら各条件を 6 回試し、全回の出力を検査します。初回を除く 5 回の実行時間と最大常駐メモリの中央値が表示されます。コンパイル時間は含みません。
+- 実行順の先頭をずらしながら各条件を 6 回試し、全回の出力を検査します。初回を除く 5 回の実行時間と最大常駐メモリの中央値を表示します。実行時間には最小値と最大値を併記します。コンパイル時間は含みません。
+- `python3 tests/verify.py benchmark --baseline /path/to/v0.2.0/rusk` とすると、同じソースを指定した比較用コンパイラでも LLVM と C++20 の `-O2` で実行します。
 - 記録には入力規模、リビジョン、CPU、Clang と C++ コンパイラの版も添えます。異なるマシンの数値を直接比べず、同じ環境で再測定してください。
+
+`python3 tests/benchmark_affine.py --check --repeats 5` は Library Checker の `range_affine_range_sum` の最大ランダム入力（N = Q = 500,000、seed 0〜2）を生成し、公式解と全出力を照合します。LLVM と C++20 の各 `-O2` について、入力ごとに実時間の中央値が 3 秒以内、全試行のピーク RSS が 80 MiB 以内かを調べます。確保回数は seed 0 の初期化のみと先頭 1,000 クエリを追加した場合を別プロセスで比較し、差が 0 か確認します。キャッシュの場所は `--problems`、比較する処理系は `--rusk` で変更できます。
 
 ## 文書を公開前に検証する
 
@@ -50,7 +53,7 @@ python3 tests/native_api.py target/release/rusk
 `tools/build_versioned_docs.py` は各タグのコードとビルドフックを実行するため、`--history` には信頼できる公式の履歴を指定してください。各版の API はその版の処理系から生成します。リリース前は次のように作業ツリーを開発版と次の正式版候補の両方に使えます。正式タグの作成もリモートへの書き込みも行いません。
 
 ```sh
-RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.2.0
+RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.2.1
 python3 tools/check_docs_links.py target/docs-preview
 python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 ```
@@ -64,7 +67,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 作業ツリーの変更をコミットし、検証した HEAD と `candidate.json` のリビジョンが一致することを確認します。配布候補はコミットから新規にビルドされます。`archive` には今回生成されたファイルのベース名を指定します。
 
 ```sh
-archive=rusk-0.2.0-x86_64-unknown-linux-gnu.tar.gz
+archive=rusk-0.2.1-x86_64-unknown-linux-gnu.tar.gz
 (cd target/candidates && sha256sum --check "$archive.sha256")
 file="$PWD/target/candidates/$archive"
 dest=$(mktemp -d)
@@ -76,7 +79,7 @@ tar -xzf "$file" -C "$dest"
 
 ## 公開時の手順
 
-1. `release/0.2.0` の Actions で配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
-2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.2.0` を付けます。[リリースノート](../releases/0.2.0.md) をタグの注釈に使います。
+1. `release/0.2.1` の Actions で配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
+2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.2.1` を付けます。[リリースノート](../releases/0.2.1.md) をタグの注釈に使います。
 3. タグを push すると Release ワークフローが版を照合し、再ビルドと展開検査を通過したアーカイブと SHA-256 を GitHub Releases へ公開します。
 4. 版別ドキュメントの再生成後、`latest` と導入例が配布版に一致し、旧版の URL も開けることを確認します。問題があれば旧版を案内し、公開タグを変更せず修正版を別の版として検証します。

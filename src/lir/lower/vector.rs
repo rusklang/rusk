@@ -241,6 +241,10 @@ impl FunctionLowering<'_> {
     }
 
     pub(super) fn path_length(&mut self, path: &SequencePath) -> Operand {
+        // An inline Option stores its presence flag in field zero.
+        if matches!(path.ty(&self.locals), Type::Record(_)) {
+            return self.field_load(path.clone(), 0, Type::Int);
+        }
         let destination = self.local(Type::Int);
         self.operations.push(Operation::VectorLength {
             destination,
@@ -287,6 +291,10 @@ impl FunctionLowering<'_> {
     }
 
     pub(super) fn vector_load(&mut self, vector: Operand, index: Operand) -> Operand {
+        if let Type::Record(id) = vector.ty(&self.locals) {
+            assert!(matches!(index, Operand::Int(0)));
+            return self.field_load(vector.into(), 1, self.storage.fields(id)[1]);
+        }
         self.path_load(&vector.into(), index)
     }
 
