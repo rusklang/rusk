@@ -231,3 +231,6 @@ mod tests {
         assert_eq!(&cst.source[span.end..], " // end\n  ");
     }
 }
+
+#[cfg(test)]
+mod coverage;

@@ -1,0 +1,32 @@
+enum Flag {
+    On(),
+    Off
+}
+struct Empty {}
+struct Point {
+    x: Int;
+    y: Int;
+}
+let a = 1;
+let b = 2;
+let c = 3;
+(a, b, c) = (b, c, a);
+wt a, b, c;
+let empty = Empty();
+wt match (empty) {
+    Empty {} => 42,
+};
+let point = Point {
+    x: 4,
+    y: 5
+};
+wt match (point) {
+    Point {
+        x,
+        y,
+    } => x + y,
+};
+wt match Flag::On {
+    On() => true,
+    Off => false,
+};

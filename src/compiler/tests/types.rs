@@ -246,7 +246,10 @@ fn rejects_invalid_option_operations() {
 #[test]
 fn validates_enum_declarations_patterns_and_operations() {
     for (source, message) in [
-        ("enum E {}", "requires at least one variant"),
+        (
+            include_str!("../../../tests/compile_errors/empty_enum.rusk"),
+            "requires at least one variant",
+        ),
         ("enum E { X, X }", "duplicate enum variant"),
         ("enum E { X } type E = Int;", "duplicate type"),
         ("enum E { X } wt E::Y;", "unknown enum variant"),

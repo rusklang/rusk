@@ -40,7 +40,7 @@ python3 tools/documentation_inventory.py --rusk target/release/rusk
 | `grammar`・`operators` | 文法 241 規則と旧版の演算子・構文 47 項目。旧記法の廃止も追跡する |
 | `commands` | 主コマンドとサブコマンドのヘルプから取得したオプション |
 | `compiler`・`library` | `src/` の実装ファイルと `lib/` の宣言元。明示的な取り込み専用の 7 ファイルは [補助ライブラリ](modules.md) を参照 |
-| `tests` | 回帰テスト 805 グループ。既存の検証記録と現行版固有の例から対応する章を引く |
+| `tests` | 回帰テスト 806 グループ。既存の検証記録と現行版固有の例から対応する章を引く |
 
 `same_name` は検索候補です。オーバーロードの統合や `ref` の追加があるため、互換性を判断するときは `status`、`note`、`tests` も確認してください。動的配列とそのイテレーターを統合したため、廃止された名前は [移行ガイド](migration-0.2.md) を参照してください。`Slice.version` はスライスが所有元をコピーするようになったため現行の宣言にはありません。
 
@@ -54,3 +54,15 @@ python3 tools/documentation_inventory.py --rusk target/release/rusk
 2. `tests/test_documentation.py` で掲載例とエラー位置を検査し、`tests/native_api.py` で各署名の説明・前提条件・計算量・実行例を検査します。実行例は LLVM と C++20 の双方で出力を照合します。
 3. `tools/documentation_inventory.py` で出典行や未登録の回帰グループを確認します。計算量と前提条件は該当する実装のループ、再帰、データ構造、境界検査と照合します。
 4. [公開前の手順](release-candidate.md) に従い、生成サイトの内部リンク、ソース位置、API 検索、バージョン切り替えを確認します。
+
+## 構文と演算子を調べる
+
+```sh
+cargo test --locked grammar_coverage -- --ignored --nocapture
+cargo build --locked --release
+python3 tools/operator_matrix.py --jobs 4
+```
+
+最初のコマンドは Parol が選んだ生成規則ごとに、対応するファイルを `target/language-coverage.json` に書きます。対象は `tests/cases`、`tests/compile_errors`、`examples`、`verification`、`lib` の Rusk ソースです。旧版の `v0.1` は除きます。省略・反復を展開した後の規則を数えるため、文法台帳の件数とは異なります。空の列挙型は構文解析を通り、型検査で拒否される例です。
+
+最後のコマンドは `Int`、`Int128`、`Float`、`Bool`、`Char`、`Str`、`Vec<Int>`、`Option<Int>` の引数に演算子を適用し、コンパイルの成否と診断を `target/operator-matrix.tsv` に記録します。`--rusk` と `--output` で別の版を指定して比較できます。リテラルの型推論、ユーザー定義演算、実行時の値や評価順序はこの集計の対象外です。
