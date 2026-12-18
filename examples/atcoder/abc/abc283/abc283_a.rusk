@@ -1,0 +1,4 @@
+// A - Power
+// https://atcoder.jp/contests/abc283/tasks/abc283_a
+in a, b: Int;
+wt a ** b;

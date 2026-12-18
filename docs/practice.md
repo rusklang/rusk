@@ -14,6 +14,20 @@
 | 最短距離 | [bfs・zero_one_bfs・shortest_path_dijkstra](algorithms.md) | 辺数、重み 0/1、非負の重みの順に選ぶ。負の辺に Dijkstra 法は使えない |
 | 文字列の接頭辞 | [z_algorithm・suffix_array・lcp_array](algorithms.md) | 元文字列の先頭と各位置の比較なら Z、接尾辞の辞書順を使うなら接尾辞配列 |
 
+## 解答例から機能を探す
+
+| 解答 | 読みどころ |
+|---|---|
+| [ABC283 A](../examples/atcoder/abc/abc283/abc283_a.rusk) | 整数の累乗を `a ** b` と書く |
+| [ABC095 B](../examples/atcoder/abc/abc095/abc095_b.rusk) | 非空配列の最小値を `min()?!` で求め、ソートを省く |
+| [ABC395 A](../examples/atcoder/abc/abc395/abc395_a.rusk) | 隣同士の比較を `all` に渡し、条件を満たさない位置で走査を終える |
+| [ABC252 B](../examples/atcoder/abc/abc252/abc252_b.rusk) | `any` と配列を参照するラムダで条件に合う要素を探す |
+| [ABC308 B](../examples/atcoder/abc/abc308/abc308_b.rusk) | `zip` で色と価格を組にして辞書に登録し、未登録なら `??` で既定値を使う |
+| [ABC305 C](../examples/atcoder/abc/abc305/abc305_c.rusk) | `<?=` と `>?=` で長方形の上下左右の境界を更新する |
+| [ABC125 C](../examples/atcoder/abc/abc125/abc125_c.rusk) | `scan` と `reversed` で左右から最大公約数を累積する |
+
+ABC125 C では `scan(0, gcd)` の先頭に初期値 0 が入ります。`left[i]` は左から i 個、`right[n - i - 1]` は右から n − i − 1 個の最大公約数です。この二つの最大公約数を求めると、位置 i の要素だけを除けます。`gcd(0, x)` は正の x に対して x なので、両端も同じ式で扱えます。
+
 ## 連結性を 0 と 1 で答える
 
 最初に頂点数 n と操作数 q を読みます。`0 u v` で無向辺を加え、`1 u v` で u と v がつながっているかを答えます。`wt` で真偽値を直接出すと `Yes` または `No` になるため、数字を要求する場合は `Int` に変換します。
