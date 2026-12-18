@@ -65,12 +65,32 @@ pub(crate) fn tokenize(text: &str) -> Vec<Token<'_>> {
     tokens
 }
 
+// The delimiter budget and split-shift diagnostics need the original
+// scanner spans, including line endings consumed by comment tokens.
+pub(super) struct Scanner(RuskGrammarScanner);
+
+impl Scanner {
+    pub(super) fn new() -> Self {
+        Self(RuskGrammarScanner::new())
+    }
+
+    pub(super) fn tokens<'a>(&'a self, source: &'a str) -> impl Iterator<Item = Token<'a>> {
+        self.0.find_matches(source, 0).map(|found| Token {
+            kind: TERMINAL_NAMES[found.token_type],
+            text: &source[found.span.clone()],
+            range: found.span,
+        })
+    }
+}
+
 // Preserve the exact byte ranges before layout and documentation skip whitespace.
 fn scan<'a>(text: &'a str, mut emit: impl FnMut(Token<'a>)) {
-    for found in RuskGrammarScanner::new().find_matches(text, 0) {
-        let mut kind = TERMINAL_NAMES[found.token_type];
-        let range = found.span;
-        let raw = &text[range.clone()];
+    for Token {
+        mut kind,
+        range,
+        text: raw,
+    } in Scanner::new().tokens(text)
+    {
         let mut end = range.end;
         if raw.trim().is_empty() {
             kind = "Whitespace";

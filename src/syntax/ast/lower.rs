@@ -6,6 +6,7 @@ mod expressions;
 mod operators;
 mod patterns;
 mod statements;
+mod types;
 
 use super::{
     Call, ComparisonOp, Expression, File, ForBinding, ForSource, Function, GuardedPattern,
@@ -14,6 +15,7 @@ use super::{
 use crate::syntax::ast;
 use crate::syntax::parser::MAX_DEPTH;
 use crate::syntax::parser::rusk_grammar_trait::{CommonStatement, ValueBlock};
+use crate::syntax::parser::{ToSpan, Token};
 use crate::{
     source::{Position, SourceFiles, SourceId},
     syntax::parser::{
@@ -31,7 +33,6 @@ use crate::{
         },
     },
 };
-use parol_runtime::{ToSpan, Token};
 use std::iter;
 
 pub(crate) fn lower(cst: &Cst<'_>, file: SourceId, sources: &SourceFiles) -> Result<File, String> {
