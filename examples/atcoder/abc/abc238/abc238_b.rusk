@@ -12,6 +12,6 @@ for rotation in rotations {
 cuts.sort();
 let answer = 0;
 for i in 1 .. cuts.len() {
-    answer = max(answer, cuts[i] - cuts[i - 1]);
+    answer >?= cuts[i] - cuts[i - 1];
 }
 wt answer;

@@ -24,7 +24,7 @@ for v in tree.postorder() {
             second = first;
             first = extra;
         } else {
-            second = min(second, extra);
+            second <?= extra;
         }
     }
     station[v] = build;

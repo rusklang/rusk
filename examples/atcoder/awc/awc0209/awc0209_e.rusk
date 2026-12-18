@@ -52,13 +52,13 @@ for start in 0 .. n {
     }
     // 開始頂点からi番目の他の頂点は、開始頂点へ戻るまでにlength-i回進む。
     score += length * (total_load - loads[start]);
-    answer = max(answer, score);
+    answer >?= score;
 
     // 回収口を1つ進めると、次の頂点へ流入する荷物の移動回数から一周分を引く。
     v = next[start];
     while v != start {
         score += total_load - length * loads[v];
-        answer = max(answer, score);
+        answer >?= score;
         v = next[v];
     }
 }

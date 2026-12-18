@@ -19,6 +19,6 @@ for split in 1 .. n {
             common += 1;
         }
     }
-    answer = max(answer, common);
+    answer >?= common;
 }
 wt answer;

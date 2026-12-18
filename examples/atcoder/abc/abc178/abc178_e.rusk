@@ -8,9 +8,9 @@ let min_diff = 1000000000;
 let max_diff = -1000000000;
 for i in 0 .. n {
     in x, y: Int;
-    min_sum = min(min_sum, x + y);
-    max_sum = max(max_sum, x + y);
-    min_diff = min(min_diff, x - y);
-    max_diff = max(max_diff, x - y);
+    min_sum <?= x + y;
+    max_sum >?= x + y;
+    min_diff <?= x - y;
+    max_diff >?= x - y;
 }
 wt max(max_sum - min_sum, max_diff - min_diff);

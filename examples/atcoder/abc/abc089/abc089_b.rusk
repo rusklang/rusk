@@ -3,8 +3,4 @@
 // 配列の検索
 in n: Int;
 in colors(n): Vec<Char>;
-if colors.contains('Y') {
-    wt "Four";
-} else {
-    wt "Three";
-}
+wt if colors.contains('Y') { "Four" } else { "Three" };

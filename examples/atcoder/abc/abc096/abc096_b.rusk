@@ -3,8 +3,4 @@
 // 貪欲法
 in a, b, c, k: Int;
 let largest = max(a, max(b, c));
-let doubled = largest;
-for i in 0 .. k {
-    doubled *= 2;
-}
-wt a + b + c - largest + doubled;
+wt a + b + c - largest + largest * 2 ** k;

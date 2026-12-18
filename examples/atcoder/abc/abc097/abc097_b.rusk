@@ -5,7 +5,7 @@ let answer = 1;
 for base in 2 .. (x + 1) {
     let power = base * base;
     while power <= x {
-        answer = max(answer, power);
+        answer >?= power;
         power *= base;
     }
 }
