@@ -59,7 +59,7 @@ ROUTES = {
 }
 ARCHIVED = {"future", "development/extern", "reference/escape", "reference/access", "development/history", "development/plan", "development/pipeline-history"}
 COMPONENTS = {
-    "api": "extending cli", "cli.rs": "cli", "codegen": "compiler cli",
+    "api": "extending cli", "cli.rs": "cli", "clang.rs": "compiler cli", "codegen": "compiler cli",
     "compiler": "compiler modules extending", "compiler.rs": "compiler",
     "diagnostics": "errors", "diagnostics.rs": "errors", "format": "cli",
     "hir": "compiler semantics functions types patterns operators control-flow",
@@ -69,13 +69,13 @@ COMPONENTS = {
 }
 # Standalone native regression groups without a counterpart in the old evidence.
 NATIVE = {
-    "compiler": "inline_record_vectors", "collections": "modint_product_boundary",
+    "compiler": "inline_record_vectors", "collections": "modint_product_boundary collection_sizes readonly_subslice",
     "algorithms": "binary_search coin_change gcd longest_common_subsequence",
     "semantics": "borrowed_arguments deferred_initialization library_type_shadow nested_order nested_updates sequence_iteration_copy",
     "functions": "call_statements read_into_ref",
     "errors": "caller_locations failure_cleanup ref_index_error value_array_error",
     "io": "integer_input interactive_io vector_input write_bool write_character write_escaped_character write_integer",
-    "operators": "scalar_updates", "control-flow": "conditionals",
+    "operators": "scalar_updates wide_overloads", "control-flow": "conditionals",
     "modules": "dijkstra int_dictionary", "tutorial": "static_range_sum",
 }
 

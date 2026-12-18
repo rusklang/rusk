@@ -1,0 +1,17 @@
+let counts = Counter::<Int>();
+wt counts.is_empty();
+counts.inc(4);
+counts.inc(4);
+counts.dec(4);
+wt counts.is_empty();
+counts.dec(4);
+wt counts.is_empty();
+
+let queue = PriorityQueue([4, 2], (x: Int, y: Int) => x < y);
+wt queue.len();
+queue.pop();
+wt queue.len();
+queue.pop();
+wt queue.len();
+queue.push(7);
+wt queue.len();
