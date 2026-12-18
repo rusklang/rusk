@@ -9,33 +9,19 @@ impl FunctionEmitter<'_, '_> {
         arguments: &[CallArgument],
     ) {
         let callee = &self.functions[function];
-        let parameters = callee.parameter_types();
         let return_type = callee.return_type;
-        assert_eq!(arguments.len(), parameters.len(), "argument count mismatch");
         let mut arguments = arguments
             .iter()
-            .zip(parameters)
-            .zip(&callee.ref_parameters)
-            .map(|((&argument, &ty), &by_ref)| match (argument, by_ref) {
-                (CallArgument::Ref(LocalId(slot)), true) => {
-                    assert_eq!(self.locals[slot], ty);
-                    format!("ptr %slot{slot}")
-                }
-                (
-                    CallArgument::FieldRef {
-                        root,
-                        index,
-                        ty: child,
-                    },
-                    true,
-                ) => {
-                    assert_eq!(ty, child);
+            .map(|&argument| match argument {
+                CallArgument::Ref(LocalId(slot)) => format!("ptr %slot{slot}"),
+                CallArgument::FieldRef { root, index, .. } => {
                     let owner = self.locals[root.0];
                     let base = self.aggregate_address(format!("%slot{}", root.0), owner);
                     let slot = self.field_address(&base, owner, index);
                     format!("ptr {slot}")
                 }
-                (CallArgument::Value(argument), false) => {
+                CallArgument::Value(argument) => {
+                    let ty = argument.ty(self.locals);
                     let value = self.operand(argument, ty);
                     if self.inline.owns_heap(ty) {
                         let Operand::Local(LocalId(slot)) = argument else {
@@ -45,7 +31,6 @@ impl FunctionEmitter<'_, '_> {
                     }
                     format!("{} {value}", llvm_type(self.inline, ty))
                 }
-                _ => unreachable!("LIR call argument mode does not match the parameter"),
             })
             .collect::<Vec<_>>();
         if callee.track_caller {
@@ -61,9 +46,9 @@ impl FunctionEmitter<'_, '_> {
             let ty = return_type.expect("a call destination requires a return type");
             let value = self.temporary(call);
             self.store(destination, ty, &value);
-        } else if return_type.is_some_and(|ty| self.inline.owns_heap(ty)) {
+        } else if let Some(ty) = return_type.filter(|&ty| self.inline.owns_heap(ty)) {
             let value = self.temporary(call);
-            self.drop_sequence(&value, return_type.unwrap());
+            self.drop_sequence(&value, ty);
         } else {
             writeln!(self.ir, "  {call}").unwrap();
         }

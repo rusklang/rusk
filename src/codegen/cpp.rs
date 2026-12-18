@@ -1,3 +1,4 @@
+mod compact;
 mod functions;
 mod operands;
 mod operations;
@@ -8,7 +9,6 @@ use functions::{emit_function, signature};
 use operands::{binary, location, operand, sequence_path, string_literal};
 use operations::emit_operation;
 use types::type_name;
-mod compact;
 
 use crate::types::BitCount;
 use crate::{lir::*, source::SourceFiles};

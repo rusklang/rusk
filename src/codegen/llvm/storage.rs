@@ -43,7 +43,7 @@ impl FunctionEmitter<'_, '_> {
         self.store(destination, ty, &value);
     }
 
-    pub(super) fn release_sequence(&mut self, slot: usize) {
+    fn release_sequence(&mut self, slot: usize) {
         let previous = self.temporary(format_args!("load ptr, ptr %slot{slot}"));
         self.drop_sequence(&previous, self.locals[slot]);
     }
@@ -126,12 +126,7 @@ impl FunctionEmitter<'_, '_> {
         self.element_address(&vector, ty, index)
     }
 
-    pub(super) fn element_address(
-        &mut self,
-        vector: &str,
-        ty: Type,
-        index: Operand,
-    ) -> (String, Type) {
+    fn element_address(&mut self, vector: &str, ty: Type, index: Operand) -> (String, Type) {
         let element = ty.sequence_element().expect("expected sequence");
         let index = self.operand(index, Type::Int);
         let data = self.temporary(format_args!("getelementptr i64, ptr {vector}, i64 2"));

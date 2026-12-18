@@ -253,7 +253,7 @@ impl FunctionLowering<'_> {
         Operand::Local(destination)
     }
 
-    pub(super) fn checked_index(
+    fn checked_index(
         &mut self,
         path: &SequencePath,
         index: Operand,

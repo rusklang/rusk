@@ -111,7 +111,7 @@ impl Relation {
 }
 
 impl Call {
-    pub(crate) fn may_write(&self, local: LocalId) -> bool {
+    fn may_write(&self, local: LocalId) -> bool {
         self.receiver.as_ref().is_some_and(|v| v.may_write(local))
             || self.arguments.iter().any(|a| a.may_write(local))
     }

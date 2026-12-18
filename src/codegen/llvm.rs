@@ -2,17 +2,17 @@ mod binary;
 mod call;
 mod functions;
 mod operations;
+mod records;
 mod runtime;
+mod runtime_error;
 mod storage;
 mod types;
+mod vector;
 
 use super::layout::InlineRecords;
 use crate::types::BitCount;
 use functions::emit_function;
 use types::{llvm_type, record_width, sequence_layout, sequence_width};
-mod records;
-mod runtime_error;
-mod vector;
 
 use crate::lir::{
     BinaryOp, BlockId, CallArgument, CharOperand, CheckedOp, Function, FunctionId, LocalId,
