@@ -27,3 +27,29 @@ def execute(program, data, **kwargs):
     return subprocess.run(
         [program], input=data, capture_output=True, timeout=30, **kwargs
     )
+
+
+def build_compact(rusk, source, program, backend):
+    """Check the embedded sources and byte count, then link the shortened output."""
+    llvm = backend == "llvm"
+    target = "llvm-ir" if llvm else "cpp"
+    generated = program.with_suffix(".ll" if llvm else ".cpp")
+    prefix = b"; Rusk source JSON: " if llvm else b"// Rusk source JSON: "
+
+    def provenance(data):
+        return [line for line in data.splitlines() if line.startswith(prefix)]
+
+    args = [rusk, "transpile", source, "--target", target]
+    ordinary = command(*args, capture_output=True).stdout
+    command(*args, "--compact", "-o", generated)
+    compact = generated.read_bytes()
+    records = provenance(ordinary)
+    if not records or provenance(compact) != records:
+        raise RuntimeError(f"{source}: compact {target} changed source metadata")
+    if len(compact) >= len(ordinary):
+        raise RuntimeError(f"{source}: compact {target} did not shrink")
+    if llvm:
+        command(CLANG, "-Wno-override-module", "-O2", generated, "-lm", "-o", program)
+    else:
+        command(CXX, "-std=c++20", "-pedantic-errors", "-O2", generated, "-o", program)
+    return len(ordinary), len(compact)

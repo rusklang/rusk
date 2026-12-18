@@ -29,7 +29,7 @@ cargo build --release --locked
 python3 tools/documentation_inventory.py --rusk target/release/rusk
 ```
 
-`target/documentation-inventory.json` に以下の対応が出ます。件数は 0.2.2 の文書整備時点の値です。`pages` のファイル名と `sections` の出典は旧版、対応先のページ名は現行版を指します。
+`target/documentation-inventory.json` に以下の対応が出ます。件数は開発版の文書整備時点の値です。`pages` のファイル名と `sections` の出典は旧版、対応先のページ名は現行版を指します。
 
 | キー | 照合内容 |
 |---|---|

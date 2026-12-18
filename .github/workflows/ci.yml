@@ -61,6 +61,7 @@ jobs:
       - run: chmod +x "$RUSK"
       - run: bash tests/run.sh --shard "$SHARD"
       - run: python3 tests/verify.py compact --shard "$SHARD"
+      - run: python3 tests/verify.py compact --shard "$SHARD" --backend llvm
       - run: python3 tests/verify.py sanitizers --shard "$SHARD"
       - run: python3 tests/verify.py sanitizers --backend cpp --shard "$SHARD"
 
@@ -147,6 +148,7 @@ jobs:
             target/library-checker-venv/bin/python target/library-checker-problems/generate.py -p "${problem_ids[@]}"
           )
           python3 tests/library_checker.py --problems target/library-checker-problems
+          python3 tests/library_checker.py --problems target/library-checker-problems --backend llvm-compact
           python3 tests/library_checker.py --problems target/library-checker-problems --backend cpp
 
   atcoder-samples:
@@ -165,4 +167,5 @@ jobs:
       - run: chmod +x target/release/rusk
       - run: |
           python3 tests/judge_samples.py atcoder
+          python3 tests/judge_samples.py atcoder --backend llvm-compact
           python3 tests/judge_samples.py atcoder --backend cpp

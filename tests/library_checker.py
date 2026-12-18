@@ -9,6 +9,8 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+from checks.common import build_compact
+
 ROOT = Path(__file__).resolve().parent.parent
 SOLUTIONS = ROOT / "verification/library_checker"
 INVENTORY = ROOT / "verification/problems.tsv"
@@ -73,7 +75,9 @@ def check_reference_coverage(solutions):
 
 
 def build(rusk, source, program, backend):
-    if backend == "llvm":
+    if backend == "llvm-compact":
+        build_compact(rusk, source, program, "llvm")
+    elif backend == "llvm":
         subprocess.run([rusk, "compile", source, "-o", program], check=True)
     else:
         cpp = program.with_suffix(".cpp")
@@ -117,7 +121,7 @@ def main():
     parser.add_argument("--problems", type=Path, help="checkout with generated cases")
     parser.add_argument("--list-problems", action="store_true", help="list the problem IDs to generate")
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
-    parser.add_argument("--backend", choices=("llvm", "cpp"), default="llvm")
+    parser.add_argument("--backend", choices=("llvm", "llvm-compact", "cpp"), default="llvm")
     parser.add_argument("--timeout", type=float, default=60)
     parser.add_argument("solutions", type=Path, nargs="*")
     args = parser.parse_args()
