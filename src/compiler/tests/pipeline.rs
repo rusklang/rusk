@@ -28,7 +28,7 @@ fn lowers_enum_matching_before_target_selection() {
         hir::Pattern::Variant { index: 1, .. }
     ));
 
-    let lir = lir::lower(&hir, &compilation.0.sources).unwrap();
+    let mut lir = lir::lower(&hir, &compilation.0.sources).unwrap();
     lir.validate_control_flow();
     let mut ops = lir.entry.blocks.iter().flat_map(|block| &block.operations);
     assert!(ops.any(|op| matches!(op, lir::Operation::Record { fields, .. } if fields.len() == 2)));

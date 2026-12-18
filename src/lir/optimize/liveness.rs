@@ -18,7 +18,7 @@ fn live_out(function: &mut Function) -> Vec<HashSet<usize>> {
                     inputs.insert(id.0);
                 }
             });
-            if let Some(id) = op.result_slot() {
+            for id in op.effects().definitions() {
                 defined[i].insert(id.0);
             }
         }
@@ -49,23 +49,14 @@ pub(super) fn optimize(function: &mut Function) {
         }
         block.operations.reverse();
         block.operations.retain_mut(|op| {
-            if let Some(dst) = op.result_slot() {
+            let effects = op.effects();
+            if let Some((id, _)) = effects.secondary {
+                live.remove(&id.0);
+            }
+            if let Some(dst) = effects.result {
                 let used = live.remove(&dst.0);
-                // Stores through a reference remain observable after return.
-                if !used
-                    && refs.get(dst.0) != Some(&true)
-                    && matches!(
-                        op,
-                        Operation::Assign { .. }
-                            | Operation::Binary { .. }
-                            | Operation::Select { .. }
-                            | Operation::BitCast { .. }
-                            | Operation::ZeroExtendToInt { .. }
-                            | Operation::TruncateToChar { .. }
-                            | Operation::CountBits { .. }
-                            | Operation::VectorLength { .. }
-                    )
-                {
+                // A write through a reference is observable after return.
+                if !used && refs.get(dst.0) != Some(&true) && effects.removable() {
                     return false;
                 }
                 // Only LIR value assignments can transfer ownership. A source

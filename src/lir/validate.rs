@@ -1,17 +1,66 @@
 //! Check the control-flow contracts shared by the two backends.
-use super::{BlockId, Function, Operand, Program, Terminator, Type};
+use super::{BlockId, Function, Operand, Operation, Program, Terminator, Type};
 
 impl Program {
-    pub(crate) fn validate_control_flow(&self) {
+    pub(crate) fn validate_control_flow(&mut self) {
         let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::LirValidation);
+        let count = self.functions.len();
         self.entry.validate_control_flow("entry");
-        for (index, function) in self.functions.iter().enumerate() {
+        self.entry.validate_operations("entry", count);
+        for (index, function) in self.functions.iter_mut().enumerate() {
             function.validate_control_flow(index);
+            function.validate_operations(index, count);
         }
     }
 }
 
 impl Function {
+    // Reuse the substitution visitor without changing any operands.
+    fn validate_operations(&mut self, name: impl std::fmt::Display, functions: usize) {
+        for (block, body) in self.blocks.iter_mut().enumerate() {
+            let check = |id: super::LocalId| {
+                assert!(
+                    id.0 < self.locals.len(),
+                    "LIR invariant violated: {name} block {block} uses missing local {}",
+                    id.0
+                )
+            };
+            for op in &mut body.operations {
+                op.inputs(|value| {
+                    if let Operand::Local(id) = *value {
+                        check(id);
+                    }
+                });
+                let effects = op.effects();
+                effects.definitions().for_each(check);
+                if let Some((id, ty)) = effects.secondary {
+                    assert!(
+                        self.locals[id.0] == ty && effects.result.is_none_or(|dst| dst.0 != id.0),
+                        "LIR invariant violated: {name} block {block} has invalid secondary result"
+                    );
+                }
+                match *op {
+                    Operation::Call { function, .. } => assert!(
+                        function.0 < functions,
+                        "LIR invariant violated: {name} block {block} calls missing function {}",
+                        function.0
+                    ),
+                    Operation::Move {
+                        source,
+                        destination,
+                    } => assert!(
+                        source.0 != destination.0
+                            && self.locals[source.0].owned()
+                            && self.locals[source.0] == self.locals[destination.0]
+                            && self.ref_parameters.get(source.0) != Some(&true),
+                        "LIR invariant violated: {name} block {block} has invalid ownership transfer"
+                    ),
+                    _ => {}
+                }
+            }
+        }
+    }
+
     pub(super) fn validate_control_flow(&self, name: impl std::fmt::Display) {
         assert!(
             !self.blocks.is_empty(),

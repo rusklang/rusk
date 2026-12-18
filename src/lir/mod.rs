@@ -1,4 +1,5 @@
 mod control_flow;
+mod effects;
 mod integer_output;
 mod ir;
 mod lower;
