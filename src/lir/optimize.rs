@@ -130,15 +130,8 @@ fn propagate(function: &mut Function) {
     let mut incoming = vec![0usize; blocks.len()];
     incoming[0] = 1;
     for block in blocks.iter() {
-        match block.terminator {
-            Terminator::Jump(to) => incoming[to.0] += 1,
-            Terminator::Branch {
-                if_true, if_false, ..
-            } => {
-                incoming[if_true.0] += 1;
-                incoming[if_false.0] += 1;
-            }
-            _ => {}
+        for to in block.terminator.successors() {
+            incoming[to.0] += 1;
         }
     }
     let mut seen = vec![false; blocks.len()];

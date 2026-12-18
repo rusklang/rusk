@@ -61,7 +61,7 @@ impl Initialization {
                     Access::Read(_) => {}
                 }
             }
-            let mut visit = |target: BlockId| {
+            let visit = |target: BlockId| {
                 match &mut incoming[target.0] {
                     Some(prior) if missing.is_subset(prior) => return,
                     Some(prior) => prior.extend(&missing),
@@ -69,16 +69,7 @@ impl Initialization {
                 }
                 work.push_back(target.0);
             };
-            match blocks[block].terminator {
-                Terminator::Branch {
-                    if_true, if_false, ..
-                } => {
-                    visit(if_true);
-                    visit(if_false);
-                }
-                Terminator::Jump(target) => visit(target),
-                _ => {}
-            }
+            blocks[block].terminator.successors().for_each(visit);
         }
         Ok(())
     }

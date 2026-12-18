@@ -44,21 +44,13 @@ impl Function {
                     value.map(ty) == self.return_type,
                     "LIR invariant violated: {name} block {block} has an invalid return type"
                 ),
-                Terminator::Branch {
-                    condition,
-                    if_true,
-                    if_false,
-                } => {
-                    assert!(
-                        ty(condition) == Type::Bool,
-                        "LIR invariant violated: {name} block {block} requires a Bool condition"
-                    );
-                    target(if_true);
-                    target(if_false);
-                }
-                Terminator::Jump(id) => target(id),
-                Terminator::Unreachable | Terminator::Fail(_) => {}
+                Terminator::Branch { condition, .. } => assert!(
+                    ty(condition) == Type::Bool,
+                    "LIR invariant violated: {name} block {block} requires a Bool condition"
+                ),
+                Terminator::Jump(_) | Terminator::Unreachable | Terminator::Fail(_) => {}
             }
+            body.terminator.successors().for_each(target);
         }
     }
 }

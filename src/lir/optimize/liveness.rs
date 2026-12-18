@@ -1,24 +1,14 @@
 //! Compute live-out sets for mutable LIR slots. A slot is live across an edge
 //! if any successor can read it before the next complete definition.
-use super::{Function, Operand, Operation, Terminator};
+use super::{Function, Operand, Operation};
 use std::collections::HashSet;
 
 fn live_out(function: &mut Function) -> Vec<HashSet<usize>> {
     let n = function.blocks.len();
-    let mut predecessors = vec![Vec::new(); n];
+    let predecessors = function.predecessors();
     let mut defined = vec![HashSet::new(); n];
     let mut pending = Vec::new();
     for (i, block) in function.blocks.iter_mut().enumerate() {
-        match block.terminator {
-            Terminator::Jump(next) => predecessors[next.0].push(i),
-            Terminator::Branch {
-                if_true, if_false, ..
-            } => {
-                predecessors[if_true.0].push(i);
-                predecessors[if_false.0].push(i);
-            }
-            _ => {}
-        }
         let mut inputs = HashSet::new();
         for op in &mut block.operations {
             op.inputs(|value| {
