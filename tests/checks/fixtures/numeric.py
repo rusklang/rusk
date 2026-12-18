@@ -120,3 +120,25 @@ def scalar_math(group):
         low, high = min(a, b), max(a, b)
         output = f"{low} {high} {low} {high}\n{abs(b)}\n"
         yield f"extremes-{a}-{b}", f"{a} {b}\n".encode(), 0, output.encode(), b""
+
+
+def integer_overflow_modes(group):
+    # Python integers provide an independent exact result before narrowing.
+    rng = random.Random(0x0F10)
+    for width in (64, 128):
+        limit = 1 << (width - 1)
+        edges = [-limit, -limit + 1, -2, -1, 0, 1, 2, limit - 2, limit - 1]
+        pairs = list(product(edges, repeat=2))
+        for _ in range(128):
+            pairs.append((rng.randrange(-limit, limit), rng.randrange(-limit, limit)))
+        rows, expected = [], []
+        for a, b in pairs:
+            rows.append(f"{width} {a} {b}")
+            for exact in (a + b, a - b, a * b):
+                wrapped = (exact + limit) % (2 * limit) - limit
+                saturated = min(limit - 1, max(-limit, exact))
+                fits = wrapped == exact
+                present, overflow = ("Yes", "No") if fits else ("No", "Yes")
+                expected.append(f"{wrapped} {present} {exact if fits else 0} {wrapped} {overflow} {saturated}")
+        data = "\n".join([str(len(rows)), *rows]) + "\n"
+        yield f"i{width}", data.encode(), 0, ("\n".join(expected) + "\n").encode(), b""

@@ -150,3 +150,21 @@ fn checks_total_order_and_output_hooks() {
         assert!(error.contains(message), "{source}: {error}");
     }
 }
+
+#[test]
+fn overflow_functions_require_matching_integers() {
+    let path = Path::new("overflow.rusk");
+    for source in [
+        "let x = 1; let y = 2i128; wt x.wrapping_add(y);",
+        "let x = 1i128; let y = 2; let z = checked_mul(x, y);",
+        "wt overflowing_sub(true, false);",
+        "wt saturating_mul(1.5, 2.0);",
+        "wt __overflowing_add__(1, 2);",
+    ] {
+        let error = transpile(source, path).unwrap_err();
+        assert!(
+            error.contains("no matching overload") || error.contains("undefined function"),
+            "{source}: {error}"
+        );
+    }
+}

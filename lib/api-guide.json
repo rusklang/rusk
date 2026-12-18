@@ -2564,5 +2564,125 @@
     "output": [
       "5 0 3 0 1"
     ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_add(a: Int, b: Int) -> (Int, Bool)",
+      "fn wrapping_add(a: Int, b: Int) -> Int",
+      "fn checked_add(a: Int, b: Int) -> Option<Int>",
+      "fn saturating_add(a: Int, b: Int) -> Int"
+    ],
+    "requires": "両方の引数を Int にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = 9223372036854775807;",
+      "let b = 1;",
+      "wt a.wrapping_add(b), a.checked_add(b).is_none();",
+      "wt a.saturating_add(b), a.overflowing_add(b);"
+    ],
+    "output": [
+      "-9223372036854775808 Yes",
+      "9223372036854775807 -9223372036854775808 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_sub(a: Int, b: Int) -> (Int, Bool)",
+      "fn wrapping_sub(a: Int, b: Int) -> Int",
+      "fn checked_sub(a: Int, b: Int) -> Option<Int>",
+      "fn saturating_sub(a: Int, b: Int) -> Int"
+    ],
+    "requires": "両方の引数を Int にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -9223372036854775808;",
+      "let b = 1;",
+      "wt a.wrapping_sub(b), a.checked_sub(b).is_none();",
+      "wt a.saturating_sub(b), a.overflowing_sub(b);"
+    ],
+    "output": [
+      "9223372036854775807 Yes",
+      "-9223372036854775808 9223372036854775807 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_mul(a: Int, b: Int) -> (Int, Bool)",
+      "fn wrapping_mul(a: Int, b: Int) -> Int",
+      "fn checked_mul(a: Int, b: Int) -> Option<Int>",
+      "fn saturating_mul(a: Int, b: Int) -> Int"
+    ],
+    "requires": "両方の引数を Int にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = 9223372036854775807;",
+      "let b = 2;",
+      "wt a.wrapping_mul(b), a.checked_mul(b).is_none();",
+      "wt a.saturating_mul(b), a.overflowing_mul(b);"
+    ],
+    "output": [
+      "-2 Yes",
+      "9223372036854775807 -2 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_add(a: Int128, b: Int128) -> (Int128, Bool)",
+      "fn wrapping_add(a: Int128, b: Int128) -> Int128",
+      "fn checked_add(a: Int128, b: Int128) -> Option<Int128>",
+      "fn saturating_add(a: Int128, b: Int128) -> Int128"
+    ],
+    "requires": "両方の引数を Int128 にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = 170141183460469231731687303715884105727i128;",
+      "let b = 1i128;",
+      "wt a.wrapping_add(b), a.checked_add(b).is_none();",
+      "wt a.saturating_add(b), a.overflowing_add(b);"
+    ],
+    "output": [
+      "-170141183460469231731687303715884105728 Yes",
+      "170141183460469231731687303715884105727 -170141183460469231731687303715884105728 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_sub(a: Int128, b: Int128) -> (Int128, Bool)",
+      "fn wrapping_sub(a: Int128, b: Int128) -> Int128",
+      "fn checked_sub(a: Int128, b: Int128) -> Option<Int128>",
+      "fn saturating_sub(a: Int128, b: Int128) -> Int128"
+    ],
+    "requires": "両方の引数を Int128 にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -170141183460469231731687303715884105728i128;",
+      "let b = 1i128;",
+      "wt a.wrapping_sub(b), a.checked_sub(b).is_none();",
+      "wt a.saturating_sub(b), a.overflowing_sub(b);"
+    ],
+    "output": [
+      "170141183460469231731687303715884105727 Yes",
+      "-170141183460469231731687303715884105728 170141183460469231731687303715884105727 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_mul(a: Int128, b: Int128) -> (Int128, Bool)",
+      "fn wrapping_mul(a: Int128, b: Int128) -> Int128",
+      "fn checked_mul(a: Int128, b: Int128) -> Option<Int128>",
+      "fn saturating_mul(a: Int128, b: Int128) -> Int128"
+    ],
+    "requires": "両方の引数を Int128 にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = 170141183460469231731687303715884105727i128;",
+      "let b = 2i128;",
+      "wt a.wrapping_mul(b), a.checked_mul(b).is_none();",
+      "wt a.saturating_mul(b), a.overflowing_mul(b);"
+    ],
+    "output": [
+      "-2 Yes",
+      "170141183460469231731687303715884105727 -2 Yes"
+    ]
   }
 ]

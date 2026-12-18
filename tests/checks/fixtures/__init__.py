@@ -17,6 +17,7 @@ GENERATORS = {
     "hash_operations": collections.hash_operations,
     "int128_checked": numeric.int128_checked,
     "integer_extrema_division": numeric.integer_extrema_division,
+    "integer_overflow_modes": numeric.integer_overflow_modes,
     "io_integer_boundary": io_and_control.io_integer_boundary,
     "io_integer_edge": io_and_control.io_integer_edge,
     "io_token_boundary": io_and_control.io_token_boundary,

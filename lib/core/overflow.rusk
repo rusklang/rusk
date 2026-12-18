@@ -1,0 +1,193 @@
+//! 符号付き整数の加減乗算で、範囲を超えたときの動作を選べます。
+
+/// 和の下位 64 ビットを Int として解釈した値と、範囲を超えたかを返します。
+fn overflowing_add(a: Int, b: Int) -> (Int, Bool) {
+    return __overflowing_add__(a, b);
+}
+
+/// 和の下位 64 ビットを Int として返します。
+fn wrapping_add(a: Int, b: Int) -> Int {
+    return overflowing_add(a, b)[0];
+}
+
+/// 和が Int の範囲内なら Some、範囲外なら None を返します。
+fn checked_add(a: Int, b: Int) -> Option<Int> {
+    let (value, overflow) = overflowing_add(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 和を Int の最小値から最大値までの範囲に収めて返します。
+fn saturating_add(a: Int, b: Int) -> Int {
+    let (value, overflow) = overflowing_add(a, b);
+    if !overflow {
+        return value;
+    }
+    return if a < 0 {
+        -9223372036854775808
+    } else {
+        9223372036854775807
+    };
+}
+
+/// 差の下位 64 ビットを Int として解釈した値と、範囲を超えたかを返します。
+fn overflowing_sub(a: Int, b: Int) -> (Int, Bool) {
+    return __overflowing_sub__(a, b);
+}
+
+/// 差の下位 64 ビットを Int として返します。
+fn wrapping_sub(a: Int, b: Int) -> Int {
+    return overflowing_sub(a, b)[0];
+}
+
+/// 差が Int の範囲内なら Some、範囲外なら None を返します。
+fn checked_sub(a: Int, b: Int) -> Option<Int> {
+    let (value, overflow) = overflowing_sub(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 差を Int の最小値から最大値までの範囲に収めて返します。
+fn saturating_sub(a: Int, b: Int) -> Int {
+    let (value, overflow) = overflowing_sub(a, b);
+    if !overflow {
+        return value;
+    }
+    return if a < 0 {
+        -9223372036854775808
+    } else {
+        9223372036854775807
+    };
+}
+
+/// 積の下位 64 ビットを Int として解釈した値と、範囲を超えたかを返します。
+fn overflowing_mul(a: Int, b: Int) -> (Int, Bool) {
+    return __overflowing_mul__(a, b);
+}
+
+/// 積の下位 64 ビットを Int として返します。
+fn wrapping_mul(a: Int, b: Int) -> Int {
+    return overflowing_mul(a, b)[0];
+}
+
+/// 積が Int の範囲内なら Some、範囲外なら None を返します。
+fn checked_mul(a: Int, b: Int) -> Option<Int> {
+    let (value, overflow) = overflowing_mul(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 積を Int の最小値から最大値までの範囲に収めて返します。
+fn saturating_mul(a: Int, b: Int) -> Int {
+    let (value, overflow) = overflowing_mul(a, b);
+    if !overflow {
+        return value;
+    }
+    return if (a < 0) != (b < 0) {
+        -9223372036854775808
+    } else {
+        9223372036854775807
+    };
+}
+
+/// 和の下位 128 ビットを Int128 として解釈した値と、範囲を超えたかを返します。
+fn overflowing_add(a: Int128, b: Int128) -> (Int128, Bool) {
+    return __overflowing_add__(a, b);
+}
+
+/// 和の下位 128 ビットを Int128 として返します。
+fn wrapping_add(a: Int128, b: Int128) -> Int128 {
+    return overflowing_add(a, b)[0];
+}
+
+/// 和が Int128 の範囲内なら Some、範囲外なら None を返します。
+fn checked_add(a: Int128, b: Int128) -> Option<Int128> {
+    let (value, overflow) = overflowing_add(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 和を Int128 の最小値から最大値までの範囲に収めて返します。
+fn saturating_add(a: Int128, b: Int128) -> Int128 {
+    let (value, overflow) = overflowing_add(a, b);
+    if !overflow {
+        return value;
+    }
+    return if a < 0i128 {
+        -170141183460469231731687303715884105728i128
+    } else {
+        170141183460469231731687303715884105727i128
+    };
+}
+
+/// 差の下位 128 ビットを Int128 として解釈した値と、範囲を超えたかを返します。
+fn overflowing_sub(a: Int128, b: Int128) -> (Int128, Bool) {
+    return __overflowing_sub__(a, b);
+}
+
+/// 差の下位 128 ビットを Int128 として返します。
+fn wrapping_sub(a: Int128, b: Int128) -> Int128 {
+    return overflowing_sub(a, b)[0];
+}
+
+/// 差が Int128 の範囲内なら Some、範囲外なら None を返します。
+fn checked_sub(a: Int128, b: Int128) -> Option<Int128> {
+    let (value, overflow) = overflowing_sub(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 差を Int128 の最小値から最大値までの範囲に収めて返します。
+fn saturating_sub(a: Int128, b: Int128) -> Int128 {
+    let (value, overflow) = overflowing_sub(a, b);
+    if !overflow {
+        return value;
+    }
+    return if a < 0i128 {
+        -170141183460469231731687303715884105728i128
+    } else {
+        170141183460469231731687303715884105727i128
+    };
+}
+
+/// 積の下位 128 ビットを Int128 として解釈した値と、範囲を超えたかを返します。
+fn overflowing_mul(a: Int128, b: Int128) -> (Int128, Bool) {
+    return __overflowing_mul__(a, b);
+}
+
+/// 積の下位 128 ビットを Int128 として返します。
+fn wrapping_mul(a: Int128, b: Int128) -> Int128 {
+    return overflowing_mul(a, b)[0];
+}
+
+/// 積が Int128 の範囲内なら Some、範囲外なら None を返します。
+fn checked_mul(a: Int128, b: Int128) -> Option<Int128> {
+    let (value, overflow) = overflowing_mul(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 積を Int128 の最小値から最大値までの範囲に収めて返します。
+fn saturating_mul(a: Int128, b: Int128) -> Int128 {
+    let (value, overflow) = overflowing_mul(a, b);
+    if !overflow {
+        return value;
+    }
+    return if (a < 0i128) != (b < 0i128) {
+        -170141183460469231731687303715884105728i128
+    } else {
+        170141183460469231731687303715884105727i128
+    };
+}

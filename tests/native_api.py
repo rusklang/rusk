@@ -194,7 +194,7 @@ def check_standard(run, main):
     url = "https://example.test/source"
     markdown = run("doc", "--source-url", url)
     entries = json.loads(run("doc", "--json"))["entries"]
-    assert len({e["id"] for e in entries}) == len(entries) == 639
+    assert len({e["id"] for e in entries}) == len(entries) == 663
     signatures = {e["signature"] for e in entries if e["file"].endswith(".rusk-api>")}
     assert {"type Vec<T>", "enum Option<T>", "Some(T)", "None", "fn try_read<T>() -> Option<T>",
             "fn push_back<T>(ref a: Vec<T>, value: T) -> Unit", "fn read_line() -> Str",
@@ -232,7 +232,7 @@ def check_standard(run, main):
             subprocess.run([os.environ.get("CXX") or "c++", "-std=c++20", "example.cpp", "-o", "cpp"],
                            cwd=main.parent, check=True, timeout=120)
             assert subprocess.check_output([main.parent / "cpp"], input=data.encode(), timeout=30) == expected.encode(), case
-    assert len(examples) == 122
+    assert len(examples) == 128
 
     def search(query, *args):
         return json.loads(run("search", query, *args, "--json"))["entries"]

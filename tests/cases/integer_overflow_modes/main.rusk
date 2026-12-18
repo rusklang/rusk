@@ -1,0 +1,19 @@
+fn show<T>(a: T, b: T, zero: T) {
+    let sum = a.checked_add(b);
+    wt a.wrapping_add(b), sum.is_some(), sum ?? zero, a.overflowing_add(b), a.saturating_add(b);
+    let diff = checked_sub(a, b);
+    wt wrapping_sub(a, b), diff.is_some(), diff ?? zero, overflowing_sub(a, b), saturating_sub(a, b);
+    let prod = a.checked_mul(b);
+    wt a.wrapping_mul(b), prod.is_some(), prod ?? zero, a.overflowing_mul(b), a.saturating_mul(b);
+}
+in q: Int;
+rep q {
+    in width: Int;
+    if width == 64 {
+        in a, b: Int;
+        show(a, b, 0);
+    } else {
+        in a, b: Int128;
+        show(a, b, 0i128);
+    }
+}

@@ -9,6 +9,13 @@ pub(crate) enum RecordAccess {
 }
 
 #[derive(Clone, Copy)]
+pub(crate) enum CheckedOp {
+    Add,
+    Subtract,
+    Multiply,
+}
+
+#[derive(Clone, Copy)]
 pub(crate) enum BitCount {
     Ones,
     TrailingZeros,
