@@ -1,10 +1,17 @@
-use crate::hir::types::GenericArgument;
+mod arguments;
+mod builtins;
 mod callable;
 mod hashing;
+mod indexing;
+mod inference;
 mod iterators;
+mod operators;
+mod overload;
+
 use super::functions::Signature;
 use super::generics::ArgumentType;
 use super::{Lowering, error, lower_expected, require_type, truth};
+use crate::hir::types::GenericArgument;
 use crate::types::BitCount;
 use crate::{
     hir::{Argument, Call, ComparisonOp, LocalId, Type, Value},
@@ -13,23 +20,16 @@ use crate::{
 };
 use std::collections::{HashMap, HashSet};
 
-mod inference;
-use inference::accepts_hint;
-use inference::parameter_hints;
+use arguments::bind_call;
+pub(super) use arguments::{bind_arguments, reference_argument, sequence_target};
+pub(super) use indexing::{bind_index_hook, index_hook};
+use inference::{accepts_hint, parameter_hints};
 pub(super) use inference::{argument_hints, known_argument_type};
-mod operators;
 pub(super) use operators::{
     MutationHook, bind_operator, builtin_update, compound_hook, operator_hook,
 };
-mod indexing;
-pub(super) use indexing::{bind_index_hook, index_hook};
-mod overload;
 use overload::argument_type_names;
 pub(super) use overload::{resolve_at, resolve_overload};
-mod arguments;
-use arguments::bind_call;
-pub(super) use arguments::{bind_arguments, reference_argument, sequence_target};
-mod builtins;
 
 pub(super) enum ResolvedCall {
     BuiltinValue(Value),

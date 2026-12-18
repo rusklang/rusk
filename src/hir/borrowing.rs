@@ -1,6 +1,9 @@
 // A value parameter can use a borrowed slot when the body only reads it.
 // Functions with explicit references may mutate a second alias to the argument.
-use super::{Argument, ForSource, Function, LocalId, Projection, Statement, Type, Value};
+use super::{
+    Argument, Call, ForSource, Function, LocalId, Match, Pattern, Projection, Relation,
+    SequenceTarget, Statement, Type, Value,
+};
 
 impl Function {
     pub(crate) fn borrowed_parameters(&self) -> Vec<bool> {
@@ -36,10 +39,6 @@ impl Argument {
 
 pub(super) fn writes(block: &[Statement], local: LocalId) -> bool {
     use Statement::*;
-    let path_writes = |path: &[Projection]| {
-        path.iter()
-            .any(|p| matches!(p, Projection::Index(_, v) if v.may_write(local)))
-    };
     block.iter().any(|statement| match statement {
         Uninitialized { local: id, .. } => *id == local,
         AssignHook { destination, call } => *destination == local || call.may_write(local),
@@ -52,10 +51,8 @@ pub(super) fn writes(block: &[Statement], local: LocalId) -> bool {
             indices,
             value,
             ..
-        } => *vector == local || path_writes(indices) || value.may_write(local),
-        Push { vector, value, .. } => {
-            vector.root == local || path_writes(&vector.path) || value.may_write(local)
-        }
+        } => *vector == local || path_writes(indices, local) || value.may_write(local),
+        Push { vector, value, .. } => vector.may_write(local) || value.may_write(local),
         Write(values, _) => values.iter().any(|o| {
             o.value.may_write(local)
                 || (matches!(o.writer, Some((_, true, _)))
@@ -102,14 +99,124 @@ pub(super) fn writes(block: &[Statement], local: LocalId) -> bool {
                 || writes(body, local)
                 || writes(else_block, local)
         }
-        Match(branches) => {
-            branches.subject.may_write(local)
-                || branches.arms.iter().any(|arm| {
-                    arm.pattern.binds(local)
-                        || arm.guard.as_ref().is_some_and(|g| g.may_write(local))
-                        || writes(&arm.body, local)
-                })
-        }
+        Match(branches) => branches.may_write(local, |body| writes(body, local)),
         Break(_) | Continue(_) => false,
     })
+}
+
+impl Relation {
+    pub(crate) fn may_write(self, local: LocalId) -> bool {
+        matches!(self, Self::Hook { references, .. } if references.contains(&Some(local)))
+    }
+}
+
+impl Call {
+    pub(crate) fn may_write(&self, local: LocalId) -> bool {
+        self.receiver.as_ref().is_some_and(|v| v.may_write(local))
+            || self.arguments.iter().any(|a| a.may_write(local))
+    }
+}
+
+impl Pattern {
+    fn binds(&self, local: LocalId) -> bool {
+        match self {
+            Self::Bind(id) => *id == local,
+            Self::Fields(items) => items.iter().any(|(_, item)| item.binds(local)),
+            Self::Or(items) => items.iter().any(|item| item.binds(local)),
+            Self::Some(inner) | Self::Variant { inner, .. } => inner.binds(local),
+            Self::Literal(_) | Self::Wildcard | Self::None => false,
+        }
+    }
+}
+
+impl Value {
+    pub(crate) fn may_write(&self, local: LocalId) -> bool {
+        match self {
+            Self::Block { statements, tail } => writes(statements, local) || tail.may_write(local),
+            Self::Unit | Self::Unreachable(_) => false,
+            Self::Call { call, .. } => call.may_write(local),
+            Self::Compare {
+                op,
+                left,
+                right,
+                rest,
+            } => {
+                op.may_write(local)
+                    || left.may_write(local)
+                    || right.may_write(local)
+                    || rest
+                        .iter()
+                        .any(|(op, value)| op.may_write(local) || value.may_write(local))
+            }
+            Self::Contains {
+                sequence: left,
+                needle: right,
+            }
+            | Self::Binary { left, right, .. } => left.may_write(local) || right.may_write(local),
+            Self::If {
+                condition,
+                then_value,
+                else_value,
+                ..
+            } => {
+                condition.may_write(local)
+                    || then_value.may_write(local)
+                    || else_value.may_write(local)
+            }
+            Self::Record { fields, .. } => fields.iter().any(|(_, value)| value.may_write(local)),
+            Self::Field { receiver, .. } => receiver.may_write(local),
+            Self::Index { vector, index, .. } => vector.may_write(local) || index.may_write(local),
+            Self::RepeatVector { value, length, .. } => {
+                value.may_write(local) || length.may_write(local)
+            }
+            Self::Length(value)
+            | Self::CountBits(_, value)
+            | Self::FloatBits { value, .. }
+            | Self::Convert { value, .. } => value.may_write(local),
+            Self::Pop { vector, .. } => vector.may_write(local),
+            Self::Vector { elements, .. } => elements.iter().any(|value| value.may_write(local)),
+            Self::Optional { value, .. } => value.as_ref().is_some_and(|v| v.may_write(local)),
+            Self::Unwrap { option, .. } => option.may_write(local),
+            Self::WithLocal { value, body, .. } => value.may_write(local) || body.may_write(local),
+            Self::Match { branches, .. } => branches.may_write(local, |body| body.may_write(local)),
+            Self::Matches { subject, pattern } => pattern.binds(local) || subject.may_write(local),
+            Self::Read { .. }
+            | Self::TryRead { .. }
+            | Self::ReadLine(_)
+            | Self::Function(_)
+            | Self::Variant { .. }
+            | Self::Local(..)
+            | Self::Float(_)
+            | Self::Int128(_)
+            | Self::Int(_)
+            | Self::Char(_)
+            | Self::Bool(_)
+            | Self::Str { .. } => false,
+        }
+    }
+}
+
+fn path_writes(path: &[Projection], local: LocalId) -> bool {
+    path.iter()
+        .any(|p| matches!(p, Projection::Index(_, v) if v.may_write(local)))
+}
+
+impl SequenceTarget {
+    fn may_write(&self, local: LocalId) -> bool {
+        self.root == local || path_writes(&self.path, local)
+    }
+}
+
+impl<T> Match<T> {
+    fn may_write(&self, local: LocalId, body_writes: impl Fn(&T) -> bool) -> bool {
+        self.subject.may_write(local)
+            || self.arms.iter().any(|arm| {
+                arm.pattern.binds(local)
+                    || arm
+                        .guard
+                        .as_ref()
+                        .is_some_and(|guard| guard.may_write(local))
+                    || body_writes(&arm.body)
+            })
+    }
 }

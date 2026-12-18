@@ -2,9 +2,9 @@ mod assignment;
 mod calls;
 mod coalescing;
 mod comparison;
-mod type_declarations;
-use calls::{ResolvedCall, lower_call};
+mod conditions;
 mod enums;
+mod expressions;
 mod functions;
 mod generics;
 mod indexed_update;
@@ -14,8 +14,17 @@ mod matches;
 mod patterns;
 mod readers;
 mod records;
+mod scope;
+mod statements;
+mod type_declarations;
+
+use calls::{ResolvedCall, lower_call};
+use conditions::{builtin_truth, diverging_bool, lower_condition, truth};
+use expressions::{lower_expected, lower_expression, lower_int, lower_integer_op, tuple_index};
 use patterns::{lower_pattern, lower_test};
 pub(super) use records::RecordFields;
+use scope::{check_new_binding, declare, resolve};
+use statements::{lower_block, lower_block_items};
 
 use self::functions::{Signatures, collect_signatures, lower_functions};
 use self::generics::{TypeBindings, resolve_type};
@@ -96,14 +105,6 @@ enum ReturnContext {
     Lambda(std::rc::Rc<std::cell::RefCell<Option<Type>>>),
 }
 
-mod statements;
-use statements::{lower_block, lower_block_items};
-mod expressions;
-use expressions::{lower_expected, lower_expression, lower_int, lower_integer_op, tuple_index};
-mod conditions;
-use conditions::{builtin_truth, diverging_bool, lower_condition, truth};
-mod scope;
-use scope::{check_new_binding, declare, resolve};
 fn require_type(
     value: Value,
     expected: Type,

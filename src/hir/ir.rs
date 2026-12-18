@@ -55,12 +55,6 @@ pub(crate) enum Relation {
     },
 }
 
-impl Relation {
-    pub(crate) fn may_write(self, local: LocalId) -> bool {
-        matches!(self, Self::Hook { references, .. } if references.contains(&Some(local)))
-    }
-}
-
 pub(crate) struct OutputValue {
     pub(crate) value: Value,
     pub(crate) writer: Option<(FunctionId, bool, Position)>,
@@ -181,13 +175,6 @@ pub(crate) struct Call {
     pub(crate) arguments: Vec<Argument>,
 }
 
-impl Call {
-    pub(crate) fn may_write(&self, local: LocalId) -> bool {
-        self.receiver.as_ref().is_some_and(|v| v.may_write(local))
-            || self.arguments.iter().any(|a| a.may_write(local))
-    }
-}
-
 pub(crate) enum Argument {
     Value(Value),
     Ref(LocalId),
@@ -211,18 +198,6 @@ pub(crate) enum Pattern {
     Literal(Box<Value>),
     Some(Box<Pattern>),
     None,
-}
-
-impl Pattern {
-    pub(super) fn binds(&self, local: LocalId) -> bool {
-        match self {
-            Self::Bind(id) => *id == local,
-            Self::Fields(items) => items.iter().any(|(_, item)| item.binds(local)),
-            Self::Or(items) => items.iter().any(|item| item.binds(local)),
-            Self::Some(inner) | Self::Variant { inner, .. } => inner.binds(local),
-            _ => false,
-        }
-    }
 }
 
 pub(crate) enum Value {
@@ -543,86 +518,6 @@ impl Value {
                 else_value.apply_vector_type(expected);
             }
             _ => unreachable!("expected inferred vector"),
-        }
-    }
-
-    pub(crate) fn may_write(&self, local: LocalId) -> bool {
-        match self {
-            Self::Block { statements, tail } => {
-                super::borrowing::writes(statements, local) || tail.may_write(local)
-            }
-            Self::Unit | Self::Unreachable(_) => false,
-            Self::Call { call, .. } => call.may_write(local),
-            Self::Compare {
-                op,
-                left,
-                right,
-                rest,
-            } => {
-                op.may_write(local)
-                    || left.may_write(local)
-                    || right.may_write(local)
-                    || rest
-                        .iter()
-                        .any(|(op, value)| op.may_write(local) || value.may_write(local))
-            }
-            Self::Contains {
-                sequence: left,
-                needle: right,
-            }
-            | Self::Binary { left, right, .. } => left.may_write(local) || right.may_write(local),
-            Self::If {
-                condition,
-                then_value,
-                else_value,
-                ..
-            } => {
-                condition.may_write(local)
-                    || then_value.may_write(local)
-                    || else_value.may_write(local)
-            }
-            Self::Record { fields, .. } => fields.iter().any(|(_, value)| value.may_write(local)),
-            Self::Field { receiver, .. } => receiver.may_write(local),
-            Self::Index { vector, index, .. } => vector.may_write(local) || index.may_write(local),
-            Self::RepeatVector { value, length, .. } => {
-                value.may_write(local) || length.may_write(local)
-            }
-            Self::Length(value)
-            | Self::CountBits(_, value)
-            | Self::FloatBits { value, .. }
-            | Self::Convert { value, .. } => value.may_write(local),
-            Self::Pop { vector, .. } => {
-                vector.root == local
-                    || vector
-                        .path
-                        .iter()
-                        .any(|p| matches!(p,Projection::Index(_,value) if value.may_write(local)))
-            }
-            Self::Vector { elements, .. } => elements.iter().any(|value| value.may_write(local)),
-            Self::Optional { value, .. } => value.as_ref().is_some_and(|v| v.may_write(local)),
-            Self::Unwrap { option, .. } => option.may_write(local),
-            Self::WithLocal { value, body, .. } => value.may_write(local) || body.may_write(local),
-            Self::Match { branches, .. } => {
-                branches.subject.may_write(local)
-                    || branches.arms.iter().any(|arm| {
-                        arm.pattern.binds(local)
-                            || arm.guard.as_ref().is_some_and(|g| g.may_write(local))
-                            || arm.body.may_write(local)
-                    })
-            }
-            Self::Matches { subject, pattern } => pattern.binds(local) || subject.may_write(local),
-            Self::Read { .. }
-            | Self::TryRead { .. }
-            | Self::ReadLine(_)
-            | Self::Function(_)
-            | Self::Variant { .. }
-            | Self::Local(..)
-            | Self::Float(_)
-            | Self::Int128(_)
-            | Self::Int(_)
-            | Self::Char(_)
-            | Self::Bool(_)
-            | Self::Str { .. } => false,
         }
     }
 
