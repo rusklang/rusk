@@ -2,7 +2,7 @@ mod source_loader;
 mod stdlib;
 
 pub(crate) use source_loader::{dependencies, inspect_sources};
-pub(crate) use stdlib::documented_modules;
+pub(crate) use stdlib::{documented_modules, parse_library_file};
 
 use crate::{
     codegen::{cpp, llvm},
