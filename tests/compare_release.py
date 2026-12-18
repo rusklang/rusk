@@ -19,6 +19,36 @@ INVALID = [
     "let a: Int; wt a;", "fn bump(ref n: Int) { n += 1; } bump(1);",
     "let x = [1];\nwt x[true];", "fn f(x: Int) -> Int { return false; }",
     "wt match true { true => 1, };", "break;", "let m = ModInt998244353(1); wt m.residue;",
+    # Source loading, lexical positions, limits and malformed syntax.
+    'include "missing.rusk";', 'include "invalid.rusk";', 'include "bad.rusk";',
+    'fn f() { include "missing.rusk"; }', 'wt 1;\n#interactive\nwt 2;',
+    '#batch\n#interactive\nwt 0;', 'wt "unterminated;', 'wt "\\q";',
+    'wt 1 < < 2;', 'wt 1 > > 2;', 'wt (1 + 2;', 'wt 1 +',
+    'wt ' + '(' * 129 + '1' + ')' * 129 + ';', '// 日本語\r\nwt missing;',
+    # Scope, control flow and definite initialization.
+    'let x = 1; let x = 2;', '{ let x = 1; } wt x;', 'continue;',
+    'if true { fn hidden() {} } hidden();', 'let x: Int; if false { x = 1; } wt x;',
+    'let a: Int; a += 2;', 'let a: Int; let f = () => a;',
+    'let a = if true { 1 } else { "s" };',
+    'let x: Vec<Int> = [1, true];', 'let a = [1]; a[0] = "x";',
+    # Overload resolution, ref arguments, generics and captures.
+    'fn f(x:Int){} fn f(y:Int){} f(1);', 'fn f(x:Int){} f();',
+    'fn f(x:Int){} f(true);', 'fn f(*, x:Int){} f(y:1);',
+    'fn f(*, x:Int){} f(x:1,x:2);', 'fn f(*, x:Int){} f();',
+    'fn f(ref x:Int,ref y:Int){} let x=0; f(x,x);',
+    'fn f(x:Int){} let x=0; f(ref x);', 'let f=(ref x:Int)=>x; wt f(3);',
+    'let f=(x:Int)=>x; wt f();', 'let n=0; let f=()=>{n+=1;};',
+    'fn id<T>(a:T)->T{return a;} wt id::<Int>("s");',
+    'fn same<T>(a:T,b:T){} same(1,true);', 'fn f<T,T>(a:T){}',
+    # Record construction, matching, operators and library constraints.
+    'struct A { x:Int; } let a=A{x:1}; wt a.y;',
+    'struct A { x:Int; } let a=A{x:true};', 'struct A { x:Int; x:Bool; }',
+    'wt match true { true => 1, false => "s", };',
+    'wt match true { 1 => 2, _ => 3, };',
+    'wt match Some(1) { Some(x) => x, };',
+    'let x: Missing = 1;', 'let x: Vec<Int,Bool> = [];',
+    'wt true + 1;', 'wt 1[0];', 'let x = BigInt(1); wt x.words;',
+    'let d=Dict::<Int,Int>(); wt d.buckets;', 'let s=Set::<Int>(); wt s.entries;',
 ]
 TARGETS = {"llvm": ["--target", "llvm-ir"], "cpp": ["--target", "cpp"],
            "compact": ["--target", "cpp", "--compact"]}
@@ -58,6 +88,7 @@ def measure(binary, source, flags):
 
 def compare(source, binaries):
     result = {}
+    records = None
     for target, flags in TARGETS.items():
         (old, a), (new, b) = (measure(binary, source, flags) for binary in binaries)
         if target == "llvm":
@@ -70,6 +101,18 @@ def compare(source, binaries):
             candidate = header.split(b"\n", 1)[0] + b"\n" + body
         else:
             candidate = new
+        prefix = b"; Rusk source JSON: " if target == "llvm" else b"// Rusk source JSON: "
+        embedded = [json.loads(line[len(prefix):]) for line in new.split(b"\n") if line.startswith(prefix)]
+        if records is None:
+            records = embedded
+            paths = [Path(item["name"]).resolve() for item in records]
+            if not paths or paths[0] != source.resolve() or len(set(paths)) != len(paths):
+                raise ValueError(f"invalid source paths: {source}")
+            for path, item in zip(paths, records):
+                if item["text"].encode() != path.read_bytes():
+                    raise ValueError(f"source bytes changed: {path}")
+        elif embedded != records:
+            raise ValueError(f"source metadata differs between targets: {source} ({target})")
         if source.parent.name == "compiler_metadata":
             if not metadata_output(target, old) == metadata_output(target, new) == b"Yes Yes 42\nYes\n":
                 raise ValueError(f"incorrect compiler metadata output: {target}")
@@ -98,11 +141,13 @@ def main():
         raise ValueError("public API changed")
     with TemporaryDirectory() as folder:
         path = Path(folder) / "invalid.rusk"
+        (path.parent / "bad.rusk").write_bytes(b"// nested\r\nwt missing;\r\n")
         for source in INVALID:
             path.write_text(source)
             for flags in TARGETS.values():
                 a, b = (run(binary, "transpile", path, *flags) for binary in binaries)
-                if not (a.returncode == b.returncode == 1 and a.stderr == b.stderr and a.stderr
+                if not (a.returncode == b.returncode == 1 and a.stderr == b.stderr
+                        and re.search(rb"\.rusk:\d+:\d+:", a.stderr)
                         and not a.stdout and not b.stdout):
                     raise ValueError((source, a.stderr, b.stderr))
     sources = sorted(Path("tests/cases").glob("*/main.rusk"))

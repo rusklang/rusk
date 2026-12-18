@@ -65,12 +65,20 @@ def check_includes(invoke, project):
                     'include "lib/../lib/common.rusk"; wt twice(3),7;')
     ordered = [main, lib / "left.rusk", lib / "common.rusk", lib / "right.rusk"]
     assert invoke(["dependencies", main]).splitlines() == list(map(os.fsencode, ordered))
-    ir = invoke(["transpile", main, "--target", "llvm-ir"])
-    header, body = ir.split(b"\n; Generated LLVM IR\n", 1)
-    prefix = b"; Rusk source JSON: "
-    records = [json.loads(line[len(prefix):]) for line in header.splitlines() if line.startswith(prefix)]
-    assert records == [{"name": str(path), "text": path.read_bytes().decode()} for path in ordered]
-    assert b';| wt "before";' in header and b"define " in body
+    expected = [{"name": str(path), "text": path.read_bytes().decode()} for path in ordered]
+    for target, flags, marker, delimiter in (
+        ("llvm-ir", [], b";", b"Generated LLVM IR"),
+        ("cpp", [], b"//", b"Generated C++"),
+        ("cpp", ["--compact"], b"//", b"Generated C++"),
+    ):
+        data = invoke(["transpile", main, "--target", target, *flags])
+        header, body = data.split(b"\n" + marker + b" " + delimiter + b"\n", 1)
+        prefix = marker + b" Rusk source JSON: "
+        records = [json.loads(line[len(prefix):]) for line in header.split(b"\n") if line.startswith(prefix)]
+        assert records == expected and prefix not in body
+        assert (marker + b'| wt "before";' in header) == (not flags)
+        if target == "llvm-ir":
+            assert b"define " in body
     invoke(["compile", main, "-o", "expanded"])
     assert subprocess.check_output([project / "expanded"], timeout=30) == b"before\ncommon\nleft\nright\n6 7\n"
 
