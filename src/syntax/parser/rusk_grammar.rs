@@ -1,6 +1,6 @@
 //! Parol actions for CST construction, recursion limits and formatting hints.
+use super::layout::Scanner;
 use super::rusk_grammar_trait::*;
-use super::rusk_parser::rusk_grammar_scanner::RuskGrammarScanner;
 use parol_runtime::{ParolError, Token};
 use std::path::Path;
 
@@ -20,14 +20,14 @@ pub(super) fn delimiters(source: &str, path: &Path) -> Result<(), String> {
         return Ok(());
     }
     let mut depth = 0usize;
-    for token in RuskGrammarScanner::new().find_matches(source, 0) {
-        match &source[token.span.clone()] {
+    for token in Scanner::new().tokens(source) {
+        match token.text {
             "(" | "[" | "{" => depth += 1,
             ")" | "]" | "}" => depth = depth.saturating_sub(1),
             _ => continue,
         }
         if depth > MAX_DEPTH {
-            let (line, column) = location(source, token.span.start);
+            let (line, column) = location(source, token.range.start);
             return Err(format!(
                 "{}:{line}:{column}: delimiter nesting limit ({MAX_DEPTH}) exceeded",
                 path.display()

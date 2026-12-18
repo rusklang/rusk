@@ -1,4 +1,4 @@
-//! Thread jumps through empty blocks before computing reachable functions.
+//! Control-flow edges, jump threading and unreachable block elimination.
 use super::{BasicBlock, BlockId, Function, Program, Terminator};
 
 impl Program {
@@ -6,6 +6,33 @@ impl Program {
         for function in std::iter::once(&mut self.entry).chain(&mut self.functions) {
             simplify(function);
         }
+    }
+}
+
+impl Terminator {
+    // Retain both edges of a branch, even when they share a destination.
+    // Initialization diagnostics rely on visiting the true edge first.
+    pub(super) fn successors(&self) -> impl Iterator<Item = BlockId> {
+        let edges = match *self {
+            Self::Jump(to) => [Some(to), None],
+            Self::Branch {
+                if_true, if_false, ..
+            } => [Some(if_true), Some(if_false)],
+            Self::Return(_) | Self::Fail(_) | Self::Unreachable => [None, None],
+        };
+        edges.into_iter().flatten()
+    }
+}
+
+impl Function {
+    pub(super) fn predecessors(&self) -> Vec<Vec<usize>> {
+        let mut incoming = vec![Vec::new(); self.blocks.len()];
+        for (from, block) in self.blocks.iter().enumerate() {
+            for to in block.terminator.successors() {
+                incoming[to.0].push(from);
+            }
+        }
+        incoming
     }
 }
 
@@ -60,18 +87,9 @@ fn simplify(function: &mut Function) {
         return;
     }
     let target = destinations(blocks);
-    let mut live = vec![false; blocks.len()];
-    live[0] = true;
-    let mut pending = vec![0];
-    while let Some(index) = pending.pop() {
-        let terminator = &mut blocks[index].terminator;
-        visit_targets(terminator, |to| {
-            to.0 = target[to.0];
-            if !live[to.0] {
-                live[to.0] = true;
-                pending.push(to.0);
-            }
-        });
+    for block in blocks.iter_mut() {
+        let terminator = &mut block.terminator;
+        visit_targets(terminator, |to| to.0 = target[to.0]);
         if let Terminator::Branch {
             if_true, if_false, ..
         } = terminator
@@ -80,6 +98,26 @@ fn simplify(function: &mut Function) {
             *terminator = Terminator::Jump(*if_true);
         }
     }
+    let live = reachable(blocks);
+    retain_blocks(blocks, &live);
+}
+
+fn reachable(blocks: &[BasicBlock]) -> Vec<bool> {
+    let mut live = vec![false; blocks.len()];
+    live[0] = true;
+    let mut pending = vec![0];
+    while let Some(index) = pending.pop() {
+        for to in blocks[index].terminator.successors() {
+            if !live[to.0] {
+                live[to.0] = true;
+                pending.push(to.0);
+            }
+        }
+    }
+    live
+}
+
+fn retain_blocks(blocks: &mut Vec<BasicBlock>, live: &[bool]) {
     if live.iter().all(|&used| used) {
         return;
     }
@@ -111,6 +149,27 @@ mod tests {
     }
     fn jump(index: usize) -> BasicBlock {
         block(Terminator::Jump(BlockId(index)))
+    }
+
+    #[test]
+    fn parallel_edges_and_disconnected_cycles() {
+        let f = Function {
+            track_caller: false,
+            locals: vec![],
+            ref_parameters: vec![],
+            return_type: None,
+            blocks: vec![
+                block(Terminator::Branch {
+                    condition: Operand::Bool(true),
+                    if_true: BlockId(1),
+                    if_false: BlockId(1),
+                }),
+                jump(0),
+                jump(2),
+            ],
+        };
+        assert_eq!(f.predecessors(), [vec![1], vec![0, 0], vec![2]]);
+        assert_eq!(reachable(&f.blocks), [true, true, false]);
     }
 
     #[test]

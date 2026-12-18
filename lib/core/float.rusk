@@ -1,4 +1,4 @@
-//! IEEE 754 binary64. Decimal conversions round to nearest, ties to even.
+//! IEEE 754 binary64 の十進変換には BigInt を使い、最も近い値へ丸めます。ちょうど中間なら偶数側を選びます。
 fn __pos__(a: Float) -> Float {
     return a;
 }
@@ -347,7 +347,7 @@ fn float_fixed_digits(digits: Str, scale: Int) -> Str {
     }
     return result;
 }
-/// 小数点以下を precision 桁に丸めた固定小数点表記を返します。
+/// 小数点以下を precision 桁に丸めた固定小数点表記を返します。precision は 0 以上 1000 以下です。
 fn format_fixed(x: Float, precision: Int) -> Str {
     __require__(0 <= precision && precision <= 1000, "Float precision must be in 0..1000 inclusive");
     if !is_finite(x) {

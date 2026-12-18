@@ -1,39 +1,7 @@
-//! Runtime declarations precede their users in the bundled header. Select
-//! blocks backwards so retained definitions keep their own dependencies.
-use std::collections::{HashMap, HashSet};
+use super::runtime::identifiers;
+use std::collections::HashMap;
 
-const RUNTIME: &str = include_str!("runtime.hpp");
-
-fn identifiers(text: &str) -> impl Iterator<Item = &str> {
-    text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-        .filter(|token| !token.is_empty())
-}
-
-pub(super) fn append_program(submission: &mut String, body: &str, compact: bool) {
-    let mut sections = RUNTIME.split("// @runtime ");
-    let preamble = sections.next().unwrap();
-    let mut blocks: Vec<_> = sections.map(|s| s.split_once('\n').unwrap()).collect();
-    if !compact {
-        submission.push_str(preamble);
-        for (_, code) in blocks {
-            submission.push_str(code);
-        }
-        submission.push_str(body);
-        return;
-    }
-
-    // A token in a comment or literal can only keep an extra definition.
-    let mut used: HashSet<_> = identifiers(body).collect();
-    for (names, code) in blocks.iter_mut().rev() {
-        if names.split_whitespace().any(|name| used.contains(name)) {
-            used.extend(identifiers(code));
-        } else {
-            *code = "";
-        }
-    }
-    let parts = std::iter::once(preamble)
-        .chain(blocks.into_iter().map(|(_, code)| code))
-        .chain([body]);
+pub(super) fn append<'a>(submission: &mut String, parts: impl Iterator<Item = &'a str> + Clone) {
     let aliases = short_names(parts.clone());
     for part in parts {
         for line in part.lines().map(str::trim).filter(|s| !s.is_empty()) {
@@ -127,7 +95,9 @@ fn shorten(result: &mut String, text: &str, aliases: &HashMap<&str, String>) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::runtime::append_program;
     use super::*;
+    use std::collections::HashSet;
 
     fn render(body: &str, compact: bool) -> String {
         let mut cpp = String::new();

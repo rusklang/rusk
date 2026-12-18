@@ -1,5 +1,6 @@
 use self::{rusk_grammar::RuskGrammar, rusk_grammar_trait::Rusk};
-use parol_runtime::{ParolError, ParserError, ToSpan};
+use parol_runtime::{ParolError, ParserError};
+pub(super) use parol_runtime::{ToSpan, Token};
 use std::path::Path;
 
 include!(concat!(env!("OUT_DIR"), "/parol_modules.rs"));
@@ -28,11 +29,10 @@ impl<'source> Cst<'source> {
 // Check only the reported location, after parsing has failed, so spaced
 // closing angles in nested type arguments remain valid.
 fn split_shift(source: &str, offset: usize) -> Option<(usize, usize)> {
-    let scanner = rusk_parser::rusk_grammar_scanner::RuskGrammarScanner::new();
     let mut previous = None;
-    for token in scanner.find_matches(source, 0) {
-        let start = token.span.start;
-        let raw = &source[token.span.clone()];
+    for token in layout::Scanner::new().tokens(source) {
+        let start = token.range.start;
+        let raw = token.text;
         if raw.trim().is_empty() || raw.starts_with("//") {
             continue;
         }
@@ -46,7 +46,7 @@ fn split_shift(source: &str, offset: usize) -> Option<(usize, usize)> {
         if start > offset {
             break;
         }
-        previous = matches!(raw, "<" | ">").then_some((start, token.span.end, raw));
+        previous = matches!(raw, "<" | ">").then_some((start, token.range.end, raw));
     }
     None
 }

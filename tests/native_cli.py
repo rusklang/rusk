@@ -1,5 +1,6 @@
 """Exercise the installed 0.2 command line in an empty project directory."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -64,6 +65,20 @@ def check_includes(invoke, project):
                     'include "lib/../lib/common.rusk"; wt twice(3),7;')
     ordered = [main, lib / "left.rusk", lib / "common.rusk", lib / "right.rusk"]
     assert invoke(["dependencies", main]).splitlines() == list(map(os.fsencode, ordered))
+    expected = [{"name": str(path), "text": path.read_bytes().decode()} for path in ordered]
+    for target, flags, marker, delimiter in (
+        ("llvm-ir", [], b";", b"Generated LLVM IR"),
+        ("cpp", [], b"//", b"Generated C++"),
+        ("cpp", ["--compact"], b"//", b"Generated C++"),
+    ):
+        data = invoke(["transpile", main, "--target", target, *flags])
+        header, body = data.split(b"\n" + marker + b" " + delimiter + b"\n", 1)
+        prefix = marker + b" Rusk source JSON: "
+        records = [json.loads(line[len(prefix):]) for line in header.split(b"\n") if line.startswith(prefix)]
+        assert records == expected and prefix not in body
+        assert (marker + b'| wt "before";' in header) == (not flags)
+        if target == "llvm-ir":
+            assert b"define " in body
     invoke(["compile", main, "-o", "expanded"])
     assert subprocess.check_output([project / "expanded"], timeout=30) == b"before\ncommon\nleft\nright\n6 7\n"
 
@@ -250,7 +265,7 @@ def verify(rusk, project):
     ]:
         help_text = invoke(args)
         assert b"Usage:" in help_text and keyword in help_text, (args, help_text)
-    assert invoke(["--version"]).strip() == b"rusk 0.2.1"
+    assert invoke(["--version"]).strip() == b"rusk 0.2.2"
 
     for args in [
         [], ["unknown"], ["--compat=0.1", "--version"], ["compile"], ["transpile"], ["dependencies"],

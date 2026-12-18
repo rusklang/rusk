@@ -33,7 +33,7 @@ wt [1, 3, 3, 5].count_at_least(3);
 
 ## 同梱する
 
-1. 既存の集計に加えるなら `lib/algorithms/aggregate.rusk` に関数と `///` を置きます。新規ファイルの場合は `src/compiler/stdlib.rs` の `MODULES` に `module!("algorithms/count.rusk")` のように登録します。パスは `lib/` からの相対パスです。
+1. 既存の集計に加えるなら `lib/algorithms/aggregate.rusk` に関数と `///` を置きます。新規ファイルの場合は `src/compiler/stdlib/modules.rs` の `MODULES` に `module!("algorithms/count.rusk")` のように登録します。パスは `lib/` からの相対パスです。
 2. 同名の候補を `rusk search count_at_least --all` で確認します。要素を変更しない例では `Vec<Int>` を通常の引数にします。呼び出し元への変更を仕様に含めるときだけ仮引数に `ref` を付けます。
 3. `cargo build --release --locked` で再ビルドします。`include_str!` で同梱するため、インストール先で `lib/` を別途探す必要はありません。
 4. `target/release/rusk doc --json` で署名を取得して次の API ガイドを記入します。再ビルド後、引数の型・戻り値・説明・定義行を確認します。署名変更では古いガイドのキーも同時に変更してください。
@@ -88,3 +88,30 @@ RUSK=target/release/rusk python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
 `tests/run.sh --shard 1/4` のように 1 始まりで分割できます。全件を検査するにはすべての分割を走らせます。ベンチマーク、サニタイザーの使い分けは [検証と配布](release-candidate.md) にまとめています。
+
+## 標準ライブラリの依存関係をたどる
+
+次の図の矢印は、左の処理が右の型や関数を使うことを示します。自動で登録されるライブラリのうち、変更の影響が複数のファイルに及ぶ代表例です。型引数やオーバーロードによって呼び出し先が変わるので、実際の型を使った例でも確認します。
+
+```text
+Float の十進変換 ──→ BigInt ──→ Vec<Int> のハッシュ（BigInt のハッシュ時）
+Combinations ─────→ ModInt
+
+Counter ──┬───────→ OrderedDict
+          └───────→ OrderedSet ──→ OrderedDict
+MultiSet ─────────→ OrderedDict
+
+Dijkstra 法 ──┬───→ Graph（グラフを渡す場合）
+              └───→ PriorityQueue
+```
+
+- 数値変換は `core/float.rusk` と `math/big-int.rusk`、配列のハッシュは `collections/hash.rusk` にあります。十進変換の実行にハッシュ計算は不要です。
+- `data_structures/ordered-dict.rusk` の比較や削除を変更するときは、集合の境界検索、多重集合の重複削除、カウンタの頻度順も確認します。
+- `graph/shortest-path.rusk` では重み付きの経路探索で `data_structures/priority-queue.rusk` を使います。距離と頂点の組を比較する関数も確認します。
+
+[明示的に取り込む補助ライブラリ](modules.md) には、次のファイル間の依存があります。こちらは `rusk dependencies` でも確認できます。
+
+```text
+graph/dijkstra.rusk     → collections/int-min-heap.rusk
+graph/tree-queries.rusk → graph/adjacency.rusk
+```

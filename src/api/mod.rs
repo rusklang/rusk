@@ -72,9 +72,7 @@ fn load(args: &LibraryArgs) -> Result<Catalog, String> {
         for (name, text, private, hidden) in
             modules.chain([(builtins, signatures, &[][..], Vec::new())])
         {
-            let file = sources.add(name.into(), None);
-            let cst = crate::syntax::parse_cst(text, name.as_ref())?;
-            let unit = crate::syntax::ast::lower(&cst, file, &sources)?;
+            let unit = crate::compiler::parse_library_file(&mut sources, name, text)?;
             let start = catalog.entries.len();
             catalog.add(Origin::Standard, name, text, &unit, private, &hidden);
             if name == builtins {

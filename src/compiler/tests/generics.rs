@@ -1,0 +1,276 @@
+use super::*;
+
+#[test]
+fn result_context_cannot_override_known_type_arguments() {
+    let path = Path::new("context.rusk");
+    let definitions = "struct Cell<T>{v:T;} fn cell<T>(x:T)->Cell<T>{return Cell::<T>{v:x};}
+            fn empty<T>()->Cell<T>{return cell(T());} fn same<T>(x:T)->T{return x;}";
+    for call in ["empty::<Int>()", "cell(1)", "same::<Cell<Int>>(cell(1))"] {
+        let source = format!("{definitions} let c:Cell<Str>={call};");
+        let error = transpile(&source, path).unwrap_err();
+        assert!(
+            error.contains("expected Cell<Str>, got Cell<Int>"),
+            "{call}: {error}"
+        );
+    }
+    let error = transpile(&format!("{definitions} empty();"), path).unwrap_err();
+    assert!(error.contains("no matching overload of 'empty'"), "{error}");
+}
+#[test]
+fn result_context_does_not_break_generic_overload_ties() {
+    let path = Path::new("context.rusk");
+    for definitions in [
+        "fn pick<T>(x:T)->Int{return 1;}fn pick<T>(x:Vec<T>)->Str{return \"x\";}",
+        "fn pick<T>(x:T)->T{return x;}fn pick<T>(x:Vec<T>)->T{return x[0];}",
+        "fn pick<T>(x:Vec<T>)->T{return x[0];}fn pick<T>(x:T)->T{return x;}",
+    ] {
+        let source = format!("{definitions} let result:Int=pick([1]);");
+        let error = transpile(&source, path).unwrap_err();
+        assert!(
+            error.contains("ambiguous generic call to 'pick'"),
+            "{error}"
+        );
+    }
+}
+#[test]
+fn checks_generic_specializations() {
+    let path = Path::new("example.rusk");
+    for (source, message) in [
+        ("fn f<T,T>() {}", "duplicate type parameter 'T'"),
+        ("fn f<T>(a:T,a:T) {}", "duplicate variable 'a'"),
+        (
+            "fn f<T>(x:T,y:T) {} f(1,true);",
+            "no matching overload of 'f'",
+        ),
+        ("fn f<T>(x:T) {} f::<Missing>(1);", "unknown type 'Missing'"),
+        (
+            "fn f<T>(x:T) {} f::<Int,Str>(1);",
+            "no matching specialization of 'f'",
+        ),
+        (
+            "fn f<T>(x:T) {} f::<Bool>(1);",
+            "no matching specialization of 'f'",
+        ),
+        (
+            "fn zero<T>()->T {return T();} zero();",
+            "no matching overload of 'zero'",
+        ),
+        (
+            "fn grow<T>(x:T) {grow([x]);} grow(0);",
+            "generic function specialization limit exceeded",
+        ),
+    ] {
+        let diagnostic = transpile(source, path).unwrap_err();
+        assert!(
+            diagnostic.starts_with("example.rusk:") && diagnostic.contains(message),
+            "{diagnostic}"
+        );
+    }
+    let declarations =
+        "fn f<A,B>(x:A,y:B)->Int {return 1;} fn f<T>(x:T,y:Int)->Int {return missing;}";
+    transpile(declarations, path).unwrap();
+    let diagnostic = transpile(&format!("{declarations}\nwt f(1,2);"), path).unwrap_err();
+    assert!(
+        diagnostic.contains("undefined variable 'missing'"),
+        "{diagnostic}"
+    );
+    assert!(
+        diagnostic.contains("example.rusk:2:4: while instantiating 'f'"),
+        "{diagnostic}"
+    );
+
+    let source = "fn a<T>(x:T){b(x);} fn b<T>(x:T){a(x);} a(1); a(2); a(true);";
+    let compilation = load(source, path).unwrap();
+    let program = compilation.checked_hir().unwrap();
+    assert_eq!(program.functions.len(), 4);
+}
+#[test]
+fn counts_distinct_specializations_and_allows_reuse_at_the_limit() {
+    let path = Path::new("budget.rusk");
+    let mut program = String::from("fn read_n<N: Int>() -> Int { return N; }\n");
+    for n in 0..256 {
+        program.push_str(&format!("wt read_n::<{n}>();\n"));
+    }
+    program.push_str("wt read_n::<0>();");
+    transpile(&program, path).unwrap();
+    program.push_str("wt read_n::<256>();");
+    let message = transpile(&program, path).unwrap_err();
+    assert!(
+        message.contains("generic function specialization limit exceeded"),
+        "{message}"
+    );
+}
+#[test]
+fn validates_integer_parameters_and_specialization_identity() {
+    let path = Path::new("constants.rusk");
+    for (source, message) in [
+        (
+            "struct X<N: Str> {}",
+            "constant parameter requires Int or Bool",
+        ),
+        ("fn f<N: Int, N>() {}", "duplicate type parameter"),
+        (
+            "fn f<N: Bool>(N:Int) {}",
+            "conflicts with a constant parameter",
+        ),
+        (
+            "struct X<B: Bool> {} type Bad = X<1>;",
+            "expected a boolean constant argument",
+        ),
+        (
+            "struct X<N: Int> {} type Bad = X<true>;",
+            "expected an integer constant argument",
+        ),
+        (
+            "struct X<B: Bool> {} fn f<N:Int>(x:X<N>) {}",
+            "expected a boolean constant argument",
+        ),
+        (
+            "struct X<B:Bool>{} let x=X::<1>();",
+            "argument kind mismatch",
+        ),
+        ("fn f<B:Bool>() {} f::<0>();", "no matching specialization"),
+        (
+            "fn f<B:Bool>() { B = false; } f::<true>();",
+            "undefined variable",
+        ),
+        (
+            "struct X<B:Bool>{} let x=X::<true>(); x=X::<false>();",
+            "cannot assign X<false>",
+        ),
+        ("struct X<N: Int> { x: N; }", "expected a type"),
+        (
+            "struct X<N: Int> {} type Bad = X<Int>;",
+            "expected an integer constant argument",
+        ),
+        (
+            "struct X<N: Int> {} let a=X::<Int>();",
+            "argument kind mismatch",
+        ),
+        ("let a=Some::<7>(1);", "expected a type argument"),
+        (
+            "fn value<N: Int>()->Int{return N;} wt value::<9223372036854775808>();",
+            "out of range",
+        ),
+        (
+            "fn value<N: Int>()->Int{return N;} wt value::<Int>();",
+            "no matching specialization",
+        ),
+        (
+            "struct X<N: Int> {} let a=X::<7>(); a=X::<11>();",
+            "cannot assign X<11>",
+        ),
+        (
+            "wt ModInt::<7>(1) + ModInt::<11>(1);",
+            "unsupported operand",
+        ),
+        (
+            "fn update<N: Int>() {N = 1;} update::<2>();",
+            "undefined variable",
+        ),
+    ] {
+        let diagnostic = transpile(source, path).unwrap_err();
+        assert!(diagnostic.contains(message), "{source}: {diagnostic}");
+    }
+    let source = "fn literal<N: Int>()->Int{return N;} wt literal::<-9223372036854775808>();";
+    transpile(source, path).unwrap();
+}
+#[test]
+fn validates_bound_function_type_arguments() {
+    let path = Path::new("bound.rusk");
+    let declaration = "fn id<T>(x:T)->T {return x;}";
+    for (body, expected) in [
+        (
+            "let f=id::<Int,Str>;",
+            "no matching function specialization",
+        ),
+        ("let f=id::<3>;", "no matching function specialization"),
+        ("let f=id::<Missing>;", "unknown type"),
+        (
+            "let f=id; let g=f::<Int>;",
+            "no matching function specialization",
+        ),
+        (
+            "let f=id::<Int>; wt f::<Int>(3);",
+            "type arguments already supplied",
+        ),
+        ("let f=id::<Int>; wt f(true);", "no matching overload"),
+        ("let f=id::<Int>; f=id::<Bool>;", "cannot assign"),
+    ] {
+        let error = transpile(&format!("{declaration} {body}"), path).unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    }
+}
+#[test]
+fn generic_default_construction_uses_the_concrete_record() {
+    let path = Path::new("default.rusk");
+    let factory = "fn zero<T>() -> T { return T(); }";
+    for valid in [
+        "struct Tag {} let value:Tag=zero();",
+        "struct Tag<T> {} let value:Tag<Int>=zero();",
+        "struct Box { n:Int; } fn Box()->Box { return Box { n:3 }; } let value:Box=zero();",
+    ] {
+        transpile(&format!("{factory} {valid}"), path).unwrap();
+    }
+    let error = transpile(
+        &format!("{factory} struct Box {{ n:Int; }} let value:Box=zero();"),
+        path,
+    )
+    .unwrap_err();
+    assert!(
+        error.contains("no zero-argument constructor for Box"),
+        "{error}"
+    );
+}
+#[test]
+fn validates_generic_record_fields_arguments_and_identity() {
+    let path = Path::new("record.rusk");
+    for (source, message) in [
+        ("struct A<T,T>{}", "duplicate type parameter"),
+        ("struct A<T>{x:T; x:T;}", "duplicate field"),
+        ("struct A<T>{x:Missing;}", "unknown type 'Missing'"),
+        ("struct A<T>{} struct A{}", "duplicate type"),
+        (
+            "struct A<T>{x:T;} let x = A {x:1};",
+            "expects 1 type arguments",
+        ),
+        (
+            "struct A<T>{} fn f(x:A<Int,Int>){}",
+            "expects 1 type arguments",
+        ),
+        (
+            "struct A<T>{} fn f(x:Vec<A<Missing>>){}",
+            "unknown type 'Missing'",
+        ),
+        (
+            "struct A<T>{} let a=A::<Bool>(); a=A::<Int>();",
+            "cannot assign A<Int>",
+        ),
+        (
+            "struct A<T>{} fn f(x:A<Int>){} {struct A<T>{} f(A::<Int>());}",
+            "argument struct declared here",
+        ),
+        (
+            "struct A<T>{x:T;} let a=A::<Int>{x:true};",
+            "field 'x' expects Int",
+        ),
+        (
+            "struct A<T>{a:T;b:T;} let a=A::<Int>{a:1};",
+            "missing field 'b'",
+        ),
+        (
+            "struct Grow<T>{next:Grow<Vec<T>>;}let value:Grow<Int>;",
+            "struct specialization limit",
+        ),
+        (
+            "struct Grow<T>{next:Grow<(T,T)>;}let value:Grow<Int>;",
+            "struct specialization limit",
+        ),
+    ] {
+        let diagnostic = transpile(source, path).unwrap_err();
+        assert!(
+            diagnostic.starts_with("record.rusk:") && diagnostic.contains(message),
+            "{source}: {diagnostic}"
+        );
+    }
+}
