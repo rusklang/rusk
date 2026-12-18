@@ -8,6 +8,32 @@ import subprocess
 import tempfile
 
 
+def check_compact_llvm(invoke, project):
+    source = project / "compact;test.rusk"
+    source.write_text('in x: Int; wt x + 1;')
+    output = project / "short.ll"
+    plain = invoke(["transpile", source])
+    compact = invoke(["transpile", "--compact", source])
+    assert len(compact) < len(plain)
+    invoke(["transpile", source, "--target", "llvm-ir", "--compact", "-o", output])
+    assert output.read_bytes() == compact
+    program = project / "short"
+    subprocess.run([os.environ.get("CLANG") or "clang", "-Wno-override-module",
+                    output, "-lm", "-o", program], check=True, timeout=60)
+    assert subprocess.check_output([program], input=b"41\n", timeout=30) == b"42\n"
+    result = subprocess.run([program], input=b"9223372036854775807\n",
+                            capture_output=True, timeout=30)
+    assert result.returncode == 1
+    assert result.stderr == os.fsencode(source) + b":1:17: integer overflow\n"
+
+    # Failure must not overwrite a previous result or silently skip Clang.
+    from unittest.mock import patch
+    with patch.dict(os.environ, CLANG=str(project / "missing-clang")):
+        assert invoke(["transpile", source]) == plain
+        assert b"could not start" in invoke(["transpile", source, "--compact", "-o", output], 1)
+        assert output.read_bytes() == compact
+
+
 def check_reachability(invoke, project):
     source = project / "reachability.rusk"
     # Removing interleaved definitions must not change call targets or the
@@ -68,6 +94,7 @@ def check_includes(invoke, project):
     expected = [{"name": str(path), "text": path.read_bytes().decode()} for path in ordered]
     for target, flags, marker, delimiter in (
         ("llvm-ir", [], b";", b"Generated LLVM IR"),
+        ("llvm-ir", ["--compact"], b";", b"Generated LLVM IR"),
         ("cpp", [], b"//", b"Generated C++"),
         ("cpp", ["--compact"], b"//", b"Generated C++"),
     ):
@@ -272,7 +299,7 @@ def verify(rusk, project):
         ["transpile", "missing", "--target", "unknown"], ["transpile", "--target"],
         ["compile", "missing", "--output"], ["compile", "missing", "--unknown"],
         ["compile", "missing", "-O1"], ["compile", "missing", "extra"],
-        ["transpile", "missing", "-o", "result", "--compact"], ["dependencies", "--no-opt"],
+        ["dependencies", "--no-opt"],
         ["dependencies", "missing", "extra"],
     ]:
         error = invoke(args, 2)
@@ -331,6 +358,7 @@ def verify(rusk, project):
         with os.fdopen(write_end, "wb") as closed_pipe:
             error = invoke(["dependencies", "--", source.name], 1, closed_pipe)
             assert b"stdout:" in error and b"panicked" not in error, error
+    check_compact_llvm(invoke, project)
     check_reachability(invoke, project)
     check_includes(invoke, project)
     check_format(invoke, project)

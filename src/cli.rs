@@ -35,7 +35,7 @@ pub(crate) enum Operation {
         /// Write the generated code to this path.
         #[arg(short, long, value_name = "PATH")]
         output: Option<PathBuf>,
-        /// Compact the generated C++20.
+        /// Shorten LLVM IR (requires Clang) or C++20.
         #[arg(long)]
         compact: bool,
     },
@@ -73,19 +73,6 @@ impl CommandLine {
             return Err(Self::command().error(
                 ErrorKind::ArgumentConflict,
                 "multiple files require --check or --write",
-            ));
-        }
-        if matches!(
-            cli.command,
-            Operation::Transpile {
-                compact: true,
-                target: TranspileTarget::LlvmIr,
-                ..
-            }
-        ) {
-            return Err(Self::command().error(
-                ErrorKind::ArgumentConflict,
-                "--compact requires --target cpp",
             ));
         }
         Ok(cli)

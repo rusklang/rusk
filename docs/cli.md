@@ -23,23 +23,26 @@ printf '4\n3 1 4 2\n' | ./main
 
 ## LLVM IR と C++20 を生成する
 
-`rusk transpile [OPTIONS] FILE` は生成コードを標準出力に書きます。生成までなら Clang は不要です。
+`rusk transpile [OPTIONS] FILE` は生成コードを標準出力に書きます。LLVM IR を短縮する場合だけ、生成時に Clang が必要です。
 
 | 指定 | 意味 |
 |---|---|
 | `--target llvm-ir` | LLVM IR のテキストを出力する。省略時はこちら |
 | `--target cpp` | 単独でコンパイルできる C++20 ソースを出力する |
 | `-o PATH`、`--output PATH` | 標準出力の代わりにファイルへ保存する |
-| `--compact` | `--target cpp` と併用し、字下げや空行を省いて元ソースの記録を JSON にまとめる |
+| `--compact` | LLVM IR または C++20 を短縮し、元ソースの記録を JSON にまとめる |
 
 ```sh
 rusk transpile main.rusk --target llvm-ir -o main.ll
+rusk transpile main.rusk --compact -o short.ll
 clang -O2 main.ll -lm -o main-llvm
 rusk transpile main.rusk --target cpp --compact -o main.cpp
 c++ -std=c++20 -O2 main.cpp -o main-cpp
 ```
 
-LLVM IR と C++ の先頭には、入力ファイルと `include` で読み込んだ各ファイルのパスと原文がコメントとして入ります。LLVM IR では `;| ` に続いて原文を表示し、`; Rusk source JSON: ` に続く JSON の `name` と `text` からファイル名と改行を含む原文を復元できます。C++ の `--compact` でも JSON は残ります。生成ファイルを共有する前に、パスやコメントに公開したくない情報が含まれていないか確認してください。
+LLVM IR と C++ の先頭には、入力ファイルと `include` で読み込んだ各ファイルのパスと原文がコメントとして入ります。LLVM IR では `;| ` に続いて原文を表示し、`; Rusk source JSON: ` に続く JSON の `name` と `text` からファイル名と改行を含む原文を復元できます。どちらの出力でも `--compact` を指定すると、元ソースは JSON だけに残ります。生成ファイルを共有する前に、パスやコメントに公開したくない情報が含まれていないか確認してください。
+
+LLVM IR の `--compact` は `CLANG` で指定した Clang に `-Oz -S -emit-llvm` を渡します。最適化前後の IR から空行・字下げ・説明コメントを除き、バイト数が少ない方を出力します。最適化後の IR は生成環境のターゲットや LLVM の版に依存するため、同じ Clang でのコンパイルを推奨します。Clang の呼び出しに失敗するとエラーになります。
 
 Linux で LLVM IR を自分でリンクするときは数学ライブラリを `-lm` で指定します。`-O2` は上の例では各外部コンパイラのオプションです。`transpile` には最適化レベルの指定はありません。
 

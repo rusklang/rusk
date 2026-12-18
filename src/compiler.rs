@@ -52,7 +52,7 @@ impl Compilation {
     ) -> Result<String, String> {
         let lir = self.optimized_lir()?;
         Ok(match target {
-            TranspileTarget::LlvmIr => llvm::generate(&lir, &self.0.sources),
+            TranspileTarget::LlvmIr => llvm::generate(&lir, &self.0.sources, compact)?,
             TranspileTarget::Cpp => cpp::generate(&lir, &self.0.sources, compact),
         })
     }

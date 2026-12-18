@@ -1,5 +1,6 @@
 mod binary;
 mod call;
+mod compact;
 mod functions;
 mod operations;
 mod records;
@@ -22,9 +23,14 @@ use crate::source::SourceFiles;
 use runtime_error::RuntimeErrors;
 use std::fmt::{Display, Write};
 
-pub(crate) fn generate(program: &Program, sources: &SourceFiles) -> String {
+pub(crate) fn generate(
+    program: &Program,
+    sources: &SourceFiles,
+    compact: bool,
+) -> Result<String, String> {
     let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Llvm);
-    let mut ir = crate::metadata::llvm_header(sources);
+    let mut ir = crate::metadata::llvm_header(sources, compact);
+    let start = ir.len();
     ir.push_str(concat!(
         "declare i32 @putchar(i32)\n",
         "declare i32 @fflush(ptr)\n",
@@ -67,7 +73,12 @@ pub(crate) fn generate(program: &Program, sources: &SourceFiles) -> String {
     }
     errors.emit_runtime(&mut ir);
     runtime::emit(&mut ir, program);
-    ir
+    if compact {
+        let body = compact::shorten(&ir[start..])?;
+        ir.truncate(start);
+        ir.push_str(&body);
+    }
+    Ok(ir)
 }
 
 struct FunctionEmitter<'a, 'source> {
@@ -118,7 +129,7 @@ mod tests {
             records: Default::default(),
         };
 
-        let ir = generate(&program, &SourceFiles::default());
+        let ir = generate(&program, &SourceFiles::default(), false).unwrap();
         assert!(ir.contains(concat!(
             "bb0:\n",
             "  store i64 12, ptr %slot0\n",
