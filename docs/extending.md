@@ -33,7 +33,7 @@ wt [1, 3, 3, 5].count_at_least(3);
 
 ## 同梱する
 
-1. 既存の集計に加えるなら `lib/algorithms/aggregate.rusk` に関数と `///` を置きます。新規ファイルの場合は `src/compiler/stdlib.rs` の `MODULES` に `module!("algorithms/count.rusk")` のように登録します。パスは `lib/` からの相対パスです。
+1. 既存の集計に加えるなら `lib/algorithms/aggregate.rusk` に関数と `///` を置きます。新規ファイルの場合は `src/compiler/stdlib/modules.rs` の `MODULES` に `module!("algorithms/count.rusk")` のように登録します。パスは `lib/` からの相対パスです。
 2. 同名の候補を `rusk search count_at_least --all` で確認します。要素を変更しない例では `Vec<Int>` を通常の引数にします。呼び出し元への変更を仕様に含めるときだけ仮引数に `ref` を付けます。
 3. `cargo build --release --locked` で再ビルドします。`include_str!` で同梱するため、インストール先で `lib/` を別途探す必要はありません。
 4. `target/release/rusk doc --json` で署名を取得して次の API ガイドを記入します。再ビルド後、引数の型・戻り値・説明・定義行を確認します。署名変更では古いガイドのキーも同時に変更してください。
