@@ -118,24 +118,32 @@ def benchmark(rusk, work, reference, baseline):
             dimensions = benchmark_input(name, data, answers)
         target = digest(expected)
         program = {}
-        for flag in ("-O0", "-O2"):
-            executable = work / flag[1:]
-            command(rusk, "compile", flag, source, "-o", executable)
-            program["LLVM " + flag] = executable
+        builds = {}
+
+        def build(label, *commands):
+            executable = work / label
+            start = perf_counter()
+            for args in commands:
+                command(*args)
+            builds[label] = (1000 * (perf_counter() - start), executable.stat().st_size)
+            program[label] = executable
+
+        def llvm(compiler, flag, prefix=""):
+            label = prefix + "LLVM " + flag
+            build(label, (compiler, "compile", flag, source, "-o", work / label))
+
+        llvm(rusk, "-O0")
+        llvm(rusk, "-O2")
         cpp = work / "program.cpp"
         compilers = [("C++20 -O2", (rusk, "transpile", source, "--target", "cpp"))]
         if baseline:
-            executable = work / "baseline-llvm"
-            command(baseline, "compile", "-O2", source, "-o", executable)
-            program["baseline LLVM -O2"] = executable
+            llvm(baseline, "-O2", "baseline ")
             compilers.append(("baseline C++20 -O2", (baseline, "transpile", source, "--target", "cpp")))
         if old and original is not None:
             compilers.append(("0.1.1 C++20", (old, "compile", reference / original)))
         for label, compiler_command in compilers:
-            command(*compiler_command, "-o", cpp)
-            executable = work / label
-            command(CXX, "-std=c++20", "-O2", cpp, "-o", executable)
-            program[label] = executable
+            build(label, (*compiler_command, "-o", cpp),
+                  (CXX, "-std=c++20", "-O2", cpp, "-o", work / label))
         measurements = {label: [] for label in program}
         labels = list(program)
         for repeat in range(6):
@@ -155,4 +163,6 @@ def benchmark(rusk, work, reference, baseline):
         print(f"{name} ({dimensions})", flush=True)
         for label, times in measurements.items():
             wall, rss = zip(*times)
-            print(f"  {label}: {median(wall):.1f} ms [{min(wall):.1f}, {max(wall):.1f}], {median(rss):.1f} MiB peak RSS", flush=True)
+            compile_ms, size = builds[label]
+            print(f"  {label}: {median(wall):.1f} ms [{min(wall):.1f}, {max(wall):.1f}], {median(rss):.1f} MiB peak RSS, "
+                  f"build {compile_ms:.1f} ms, executable {size} bytes", flush=True)
