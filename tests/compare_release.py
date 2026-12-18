@@ -60,10 +60,20 @@ def compare(source, binaries):
     result = {}
     for target, flags in TARGETS.items():
         (old, a), (new, b) = (measure(binary, source, flags) for binary in binaries)
+        if target == "llvm":
+            # 0.2.2 adds source comments after the existing LLVM license line.
+            header, body = new.split(b"\n; Generated LLVM IR\n", 1)
+            if not header.startswith(b"; Rusk-provided code: MIT-0\n") or b"\n; Rusk source JSON: " not in header:
+                raise ValueError(f"missing LLVM metadata: {source}")
+            if any(line and not line.startswith(b";") for line in header.splitlines()):
+                raise ValueError(f"unexpected LLVM instruction in header: {source}")
+            candidate = header.split(b"\n", 1)[0] + b"\n" + body
+        else:
+            candidate = new
         if source.parent.name == "compiler_metadata":
             if not metadata_output(target, old) == metadata_output(target, new) == b"Yes Yes 42\nYes\n":
                 raise ValueError(f"incorrect compiler metadata output: {target}")
-        elif code(old) != code(new):
+        elif code(old) != code(candidate):
             raise ValueError(f"generated code changed: {source} ({target})")
         result[target] = [a, b, len(old), len(new)]
     return result

@@ -86,6 +86,10 @@ fn keeps_checked_arithmetic_in_the_lir_for_constant_operands() {
         }]
     ));
 }
+fn llvm_body(ir: &str) -> &str {
+    ir.split_once("\n; Generated LLVM IR\n").unwrap().1
+}
+
 #[test]
 fn omits_unused_functions_and_records_after_type_checking() {
     let path = Path::new("reachability.rusk");
@@ -98,7 +102,10 @@ fn omits_unused_functions_and_records_after_type_checking() {
         "#;
     let program = load(source, path).unwrap();
     let llvm = program.transpile(TranspileTarget::LlvmIr, false).unwrap();
-    assert_eq!(llvm, transpile("wt 42;", path).unwrap());
+    assert_eq!(
+        llvm_body(&llvm),
+        llvm_body(&transpile("wt 42;", path).unwrap())
+    );
     for compact in [false, true] {
         let cpp = program.transpile(TranspileTarget::Cpp, compact).unwrap();
         let (_, body) = cpp.split_once("// Generated C++\n").unwrap();
@@ -136,8 +143,8 @@ fn removes_dead_recursive_cycles_but_keeps_recursive_callbacks() {
     let with_dead = load(&extended, path).unwrap();
     let llvm = live.transpile(TranspileTarget::LlvmIr, false).unwrap();
     assert_eq!(
-        llvm,
-        with_dead.transpile(TranspileTarget::LlvmIr, false).unwrap()
+        llvm_body(&llvm),
+        llvm_body(&with_dead.transpile(TranspileTarget::LlvmIr, false).unwrap())
     );
     for compact in [false, true] {
         let cpp = live.transpile(TranspileTarget::Cpp, compact).unwrap();

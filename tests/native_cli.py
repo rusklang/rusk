@@ -1,5 +1,6 @@
 """Exercise the installed 0.2 command line in an empty project directory."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -64,6 +65,12 @@ def check_includes(invoke, project):
                     'include "lib/../lib/common.rusk"; wt twice(3),7;')
     ordered = [main, lib / "left.rusk", lib / "common.rusk", lib / "right.rusk"]
     assert invoke(["dependencies", main]).splitlines() == list(map(os.fsencode, ordered))
+    ir = invoke(["transpile", main, "--target", "llvm-ir"])
+    header, body = ir.split(b"\n; Generated LLVM IR\n", 1)
+    prefix = b"; Rusk source JSON: "
+    records = [json.loads(line[len(prefix):]) for line in header.splitlines() if line.startswith(prefix)]
+    assert records == [{"name": str(path), "text": path.read_bytes().decode()} for path in ordered]
+    assert b';| wt "before";' in header and b"define " in body
     invoke(["compile", main, "-o", "expanded"])
     assert subprocess.check_output([project / "expanded"], timeout=30) == b"before\ncommon\nleft\nright\n6 7\n"
 

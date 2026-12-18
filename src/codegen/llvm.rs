@@ -55,8 +55,8 @@ fn sequence_layout(inline: &InlineRecords, mut ty: Type) -> (usize, String) {
 
 pub(crate) fn generate(program: &Program, sources: &SourceFiles) -> String {
     let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Llvm);
-    let mut ir = String::from(concat!(
-        "; Rusk-provided code: MIT-0\n",
+    let mut ir = crate::metadata::llvm_header(sources);
+    ir.push_str(concat!(
         "declare i32 @putchar(i32)\n",
         "declare i32 @fflush(ptr)\n",
         "declare void @exit(i32) noreturn\n",

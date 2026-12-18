@@ -39,6 +39,8 @@ rusk transpile main.rusk --target cpp --compact -o main.cpp
 c++ -std=c++20 -O2 main.cpp -o main-cpp
 ```
 
+LLVM IR と C++ の先頭には、入力ファイルと `include` で読み込んだ各ファイルのパスと原文がコメントとして入ります。LLVM IR では `;| ` に続いて原文を表示し、`; Rusk source JSON: ` に続く JSON の `name` と `text` からファイル名と改行を含む原文を復元できます。C++ の `--compact` でも JSON は残ります。生成ファイルを共有する前に、パスやコメントに公開したくない情報が含まれていないか確認してください。
+
 Linux で LLVM IR を自分でリンクするときは数学ライブラリを `-lm` で指定します。`-O2` は上の例では各外部コンパイラのオプションです。`transpile` には最適化レベルの指定はありません。
 
 ### オンラインジャッジに提出する
