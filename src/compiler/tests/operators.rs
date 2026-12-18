@@ -1,0 +1,152 @@
+use super::*;
+
+#[test]
+fn checks_truth_hooks_and_indexed_updates() {
+    let path = Path::new("example.rusk");
+    for (source, message) in [
+        (
+            "fn __bool__(n:Int)->Bool{return false;} if 1 {}",
+            "ambiguous call to '__bool__'",
+        ),
+        (
+            "fn __not__(n:Int)->Int{return 7;} wt !1;",
+            "ambiguous call to '__not__'",
+        ),
+        (
+            "wt if 0.5 { 1 } else { 2 };",
+            "no truth conversion for Float",
+        ),
+        (
+            "fn __bool__(p:(Int,Int))->Int{return 1;} if (1,2) {}",
+            "must return Bool",
+        ),
+        (
+            "struct K{x:Int;} fn __bool__(x:K)->Int{return x.x;} if K{x:1} {}",
+            "'__bool__' must return Bool",
+        ),
+        (
+            "struct K{x:Int;} fn __bool__(ref x:K)->Bool{return true;} if K{x:1} {}",
+            "must be a variable for a 'ref' parameter",
+        ),
+        (
+            "let d=Dict::<Int,Str>(); d[0]*=2;",
+            "invalid operand types for compound assignment",
+        ),
+        (
+            "struct P{x:Int;} fn __getitem__(p:P,k:Int)->Int{return p.x;} fn __setitem__(ref p:P,ref k:Int,v:Int){p.x=v;} let p=P{x:0}; p[1]+=2;",
+            "argument 2 of '__setitem__' must be a variable",
+        ),
+    ] {
+        let diagnostic = transpile(source, path).unwrap_err();
+        assert!(diagnostic.contains(message), "{diagnostic}");
+    }
+}
+#[test]
+fn checks_assignment_expressions_and_mutating_hooks() {
+    let path = Path::new("example.rusk");
+    for (source, message) in [
+        ("let x=1; wt x+=2;", "put parentheses around an assignment"),
+        (
+            "let x=1; let v=x=3;",
+            "put parentheses around an assignment",
+        ),
+        (
+            "fn f(n:Int){} let x=1; f(x=2);",
+            "put parentheses around an assignment",
+        ),
+        ("wt (1+2=4);", "invalid assignment target"),
+        ("let a=[1]; wt (a[0]=false);", "expected Int"),
+        ("fn f(ref n:Int){} let x=1; f((x=2));", "must be a variable"),
+        (
+            "fn __iadd__(x:Int,y:Int){} let x=1; x+=2;",
+            "requires a ref receiver and must return Unit",
+        ),
+        (
+            "fn __iadd__(ref x:Int,y:Int)->Int{return x+y;} let v=[1]; v[0]+=2;",
+            "requires a ref receiver and must return Unit",
+        ),
+        (
+            "struct A{n:Int;} fn __iadd__(a:A,n:Int){} let a=A{n:0};a+=1;",
+            "requires a ref receiver and must return Unit",
+        ),
+        (
+            "struct A{n:Int;} fn __assign__(ref a:A,b:A)->Int{return 1;} let a=A{n:0};a=a;",
+            "requires a ref receiver and must return Unit",
+        ),
+    ] {
+        let diagnostic = transpile(source, path).unwrap_err();
+        assert!(diagnostic.contains(message), "{source}\n{diagnostic}");
+    }
+}
+#[test]
+fn validates_arithmetic_hooks_for_record_values() {
+    let path = Path::new("operator.rusk");
+    for (source, message) in [
+        (
+            "struct A{} fn __add__(a:A,b:A){} let x=A()+A();",
+            "'__add__' does not return a value",
+        ),
+        (
+            "struct A{} fn __sub__(ref a:A,b:Int)->Int{return b;} wt A()-1;",
+            "must be a variable",
+        ),
+        (
+            "struct A{} fn __add__(ref a:A,ref b:A)->Int{return 1;} let x=A(); wt x+x;",
+            "more than once",
+        ),
+    ] {
+        let diagnostic = transpile(source, path).unwrap_err();
+        assert!(diagnostic.contains(message), "{diagnostic}");
+    }
+}
+#[test]
+fn checks_total_order_and_output_hooks() {
+    for (source, message) in [
+        ("wt (1.0,2) <=> (2.0,1);", "no matching overload"),
+        (
+            "let xs:Vec<Float>=[];sort(xs);",
+            "order.rusk:1:22: while instantiating 'sort'",
+        ),
+        ("wt 1 <=> 2 <=> 3;", "syntax error"),
+        ("wt Some(1) <=> Some(2);", "no matching overload"),
+        (
+            "enum E { A } fn __lt__(a:E,b:E)->Int {return 0;} wt E::A < E::A;",
+            "expects Bool",
+        ),
+        (
+            "enum E { A } fn __cmp__(a:E,b:E)->Bool {return true;} wt E::A >= E::A;",
+            "expects Ordering",
+        ),
+        (
+            "enum E { A } fn __lt__<T>(a:T,b:E)->Bool{return true;} fn __lt__<T>(a:E,b:T)->Bool{return false;} wt E::A < E::A;",
+            "ambiguous generic call to '__lt__'",
+        ),
+        (
+            "enum E { A } fn __lt__(ref a:E,ref b:E)->Bool{return true;} let x=E::A; wt x < x;",
+            "passed by ref more than once",
+        ),
+        (
+            "enum E { A } fn __lt__(ref a:E,b:E)->Bool{return true;} wt E::A < E::A;",
+            "must be a variable",
+        ),
+        (
+            "enum E { A } fn __cmp__(a:E,b:E)->Int {return 0;} wt E::A <=> E::A;",
+            "expects Ordering",
+        ),
+        (
+            "enum E { A } fn __write__(a:E)->Int {return 0;} wt E::A;",
+            "must return Unit",
+        ),
+        (
+            "enum E { A } fn __write__(ref a:E) {} wt E::A;",
+            "requires a variable",
+        ),
+        (
+            "{ enum Ordering { Less, Equal, Greater } wt Ordering::Less < Ordering::Greater; }",
+            "do not support ordering",
+        ),
+    ] {
+        let error = transpile(source, Path::new("order.rusk")).unwrap_err();
+        assert!(error.contains(message), "{source}: {error}");
+    }
+}
