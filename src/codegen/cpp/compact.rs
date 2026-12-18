@@ -1,5 +1,5 @@
 use super::runtime::identifiers;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 pub(super) fn append<'a>(submission: &mut String, parts: impl Iterator<Item = &'a str> + Clone) {
     let aliases = short_names(parts.clone());
@@ -97,6 +97,7 @@ fn shorten(result: &mut String, text: &str, aliases: &HashMap<&str, String>) {
 mod tests {
     use super::super::runtime::append_program;
     use super::*;
+    use std::collections::HashSet;
 
     fn render(body: &str, compact: bool) -> String {
         let mut cpp = String::new();
