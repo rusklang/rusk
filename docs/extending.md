@@ -88,3 +88,30 @@ RUSK=target/release/rusk python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
 `tests/run.sh --shard 1/4` のように 1 始まりで分割できます。全件を検査するにはすべての分割を走らせます。ベンチマーク、サニタイザーの使い分けは [検証と配布](release-candidate.md) にまとめています。
+
+## 標準ライブラリの依存関係をたどる
+
+次の図の矢印は、左の処理が右の型や関数を使うことを示します。自動で登録されるライブラリのうち、変更の影響が複数のファイルに及ぶ代表例です。型引数やオーバーロードによって呼び出し先が変わるので、実際の型を使った例でも確認します。
+
+```text
+Float の十進変換 ──→ BigInt ──→ Vec<Int> のハッシュ（BigInt のハッシュ時）
+Combinations ─────→ ModInt
+
+Counter ──┬───────→ OrderedDict
+          └───────→ OrderedSet ──→ OrderedDict
+MultiSet ─────────→ OrderedDict
+
+Dijkstra 法 ──┬───→ Graph（グラフを渡す場合）
+              └───→ PriorityQueue
+```
+
+- 数値変換は `core/float.rusk` と `math/big-int.rusk`、配列のハッシュは `collections/hash.rusk` にあります。十進変換の実行にハッシュ計算は不要です。
+- `data_structures/ordered-dict.rusk` の比較や削除を変更するときは、集合の境界検索、多重集合の重複削除、カウンタの頻度順も確認します。
+- `graph/shortest-path.rusk` では重み付きの経路探索で `data_structures/priority-queue.rusk` を使います。距離と頂点の組を比較する関数も確認します。
+
+[明示的に取り込む補助ライブラリ](modules.md) には、次のファイル間の依存があります。こちらは `rusk dependencies` でも確認できます。
+
+```text
+graph/dijkstra.rusk     → collections/int-min-heap.rusk
+graph/tree-queries.rusk → graph/adjacency.rusk
+```

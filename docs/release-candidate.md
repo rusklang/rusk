@@ -38,9 +38,13 @@ python3 tools/test.py --suite tests --jobs 4 --resume
 
 ### 公開版との比較
 
-v0.2.1 の Linux x86-64 配布物を展開し、`target/published-0.2.1/rusk` に置きます。タグを取得したチェックアウトで `cargo build --locked --release` の後に `python3 tests/compare_release.py --jobs 4` を実行します。比較元の SHA-256 とタグのコミットを検査してから、公開宣言、診断と位置、各プログラムの LLVM IR・C++20・短縮版を照合します。版情報を出力する例は実行結果で比較します。LLVM IR の追加コメントは命令の比較から除き、サイズ集計には含めます。
+v0.2.1 の Linux x86-64 配布物を展開し、`target/published-0.2.1/rusk` に置きます。タグを取得したチェックアウトで `cargo build --locked --release` の後に `python3 tests/compare_release.py --jobs 4` を実行します。比較元の SHA-256 とタグのコミットを検査してから、公開宣言、62 例のエラーの終了コード・診断と位置、各プログラムの LLVM IR・C++20・短縮版を照合します。版情報を出力する例は実行結果で比較します。LLVM IR の追加コメントは命令の比較から除き、サイズ集計には含めます。LLVM IR、C++20、短縮版の各 JSON コメントから取り出したパスと原文も比較します。
 
 ## ベンチマークの読み方
+
+[0.2.2 候補の性能記録](../releases/0.2.2-performance.md) に比較条件と測定値を掲載しています。
+
+`python3 tests/benchmark_compiler.py --repeats 5` は 100・1,000・3,000 個の関数を定義して各関数を 1 回呼び出すソースを生成します。両版で交互に `compile -O2` を実行し、Clang によるリンクを含む時間とピーク RSS を測ります。生成したプログラムの出力も毎回検査します。`--functions 500 2000` のように規模を指定できます。
 
 `python3 tests/verify.py benchmark` は静的区間和、二分探索、格子 BFS、Union-Find、ABC177 E、永続データ構造に加え、区間の関数合成、最短路、永続 Union-Find、畳み込み、構造体のコピー、イテレータとクロージャの計 12 種類の入力と正答を生成します。
 
