@@ -151,7 +151,7 @@ for command in compile transpile; do
 done
 
 
-"${rusk[@]}" --version | grep -Fxq "rusk 0.2.1"
+"${rusk[@]}" --version | grep -Fxq "rusk 0.2.2"
 
 expect_cli_error() {
     local expected=$1

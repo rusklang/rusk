@@ -1,4 +1,4 @@
-"""Reproduce the Rusk 0.2.1 release checks on Linux."""
+"""Reproduce the Rusk 0.2.2 release checks on Linux."""
 import argparse
 import ast
 from bisect import bisect_left, bisect_right
