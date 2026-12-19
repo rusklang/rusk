@@ -18,13 +18,23 @@ python3 tools/candidate.py
 | `--suite` | 検査対象 |
 |---|---|
 | `checks` | Rust と Rusk の整形、Clippy |
-| `tests` | Cargo テスト、Python テスト、CLI・API、全入出力例と短縮版 C++20 |
+| `tests` | Cargo テスト、Python テスト、CLI・API、全入出力例と短縮版 LLVM IR・C++20 |
 | `local` | `checks` と `tests` |
 | `sanitizers` | LLVM と C++ のメモリ・リーク検査、C++ の未定義動作検査 |
-| `public` | LLVM と C++ で Library Checker、AOJ、AtCoder の全対象 |
+| `public` | 通常の LLVM IR・短縮版 LLVM IR・C++20 で Library Checker、AOJ、AtCoder の全対象 |
 | `all`（既定） | 上記の全段階 |
 
-生成済みの公式 checker と入力、ローカルの `~/procon-statements/aoj/problems`、同梱の `verification/atcoder.json` を使います。[検証対象](../verification/problems.tsv) は Library Checker 17 問 18 解答、AOJ 53 解答、AtCoder 128 問 377 サンプルです。リーク検査が動作しない環境では、対応する環境で再実行します。
+生成済みの公式 checker と入力、ローカルの `~/procon-statements/aoj/problems`、同梱の `verification/atcoder.json` を使います。[検証対象](../verification/problems.tsv) は Library Checker 19 問 20 解答、AOJ 53 解答、AtCoder 132 問 388 サンプルです。リーク検査が動作しない環境では、対応する環境で再実行します。
+
+短縮版は通常版とのバイト数と元ソースの JSON を比較し、生成したプログラムを実行します。LLVM IR は短縮時とリンク時に同じ `CLANG` を使用します。単独で実行する場合は以下のコマンドを使います。
+
+```sh
+python3 tests/verify.py compact --backend llvm
+python3 tests/verify.py compact --backend cpp
+python3 tests/judge_samples.py atcoder --backend llvm-compact
+python3 tests/judge_samples.py aoj --backend llvm-compact
+python3 tests/library_checker.py --problems /path/to/library-checker-problems --backend llvm-compact
+```
 
 ### 並列実行と中断後の再開
 

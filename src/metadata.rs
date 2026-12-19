@@ -27,9 +27,9 @@ pub(crate) fn cpp_header(sources: &SourceFiles, compact: bool) -> String {
     output
 }
 
-pub(crate) fn llvm_header(sources: &SourceFiles) -> String {
+pub(crate) fn llvm_header(sources: &SourceFiles, compact: bool) -> String {
     let mut output = String::from("; Rusk-provided code: MIT-0\n");
-    append_sources(&mut output, sources, ";", false);
+    append_sources(&mut output, sources, ";", compact);
     output.push_str("\n; Generated LLVM IR\n");
     output
 }

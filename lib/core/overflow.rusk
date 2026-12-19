@@ -1,0 +1,339 @@
+//! 符号付き整数の加減乗算で、範囲を超えたときの動作を選べます。
+
+/// 和の下位 64 ビットを Int として解釈した値と、範囲を超えたかを返します。
+fn overflowing_add(a: Int, b: Int) -> (Int, Bool) {
+    return __overflowing_add__(a, b);
+}
+
+/// 和の下位 64 ビットを Int として返します。
+fn wrapping_add(a: Int, b: Int) -> Int {
+    return overflowing_add(a, b)[0];
+}
+
+/// 和が Int の範囲内なら Some、範囲外なら None を返します。
+fn checked_add(a: Int, b: Int) -> Option<Int> {
+    let (value, overflow) = overflowing_add(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 和を Int の最小値から最大値までの範囲に収めて返します。
+fn saturating_add(a: Int, b: Int) -> Int {
+    let (value, overflow) = overflowing_add(a, b);
+    if !overflow {
+        return value;
+    }
+    return if a < 0 {
+        -9223372036854775808
+    } else {
+        9223372036854775807
+    };
+}
+
+/// 差の下位 64 ビットを Int として解釈した値と、範囲を超えたかを返します。
+fn overflowing_sub(a: Int, b: Int) -> (Int, Bool) {
+    return __overflowing_sub__(a, b);
+}
+
+/// 差の下位 64 ビットを Int として返します。
+fn wrapping_sub(a: Int, b: Int) -> Int {
+    return overflowing_sub(a, b)[0];
+}
+
+/// 差が Int の範囲内なら Some、範囲外なら None を返します。
+fn checked_sub(a: Int, b: Int) -> Option<Int> {
+    let (value, overflow) = overflowing_sub(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 差を Int の最小値から最大値までの範囲に収めて返します。
+fn saturating_sub(a: Int, b: Int) -> Int {
+    let (value, overflow) = overflowing_sub(a, b);
+    if !overflow {
+        return value;
+    }
+    return if a < 0 {
+        -9223372036854775808
+    } else {
+        9223372036854775807
+    };
+}
+
+/// 積の下位 64 ビットを Int として解釈した値と、範囲を超えたかを返します。
+fn overflowing_mul(a: Int, b: Int) -> (Int, Bool) {
+    return __overflowing_mul__(a, b);
+}
+
+/// 積の下位 64 ビットを Int として返します。
+fn wrapping_mul(a: Int, b: Int) -> Int {
+    return overflowing_mul(a, b)[0];
+}
+
+/// 積が Int の範囲内なら Some、範囲外なら None を返します。
+fn checked_mul(a: Int, b: Int) -> Option<Int> {
+    let (value, overflow) = overflowing_mul(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 積を Int の最小値から最大値までの範囲に収めて返します。
+fn saturating_mul(a: Int, b: Int) -> Int {
+    let (value, overflow) = overflowing_mul(a, b);
+    if !overflow {
+        return value;
+    }
+    return if (a < 0) != (b < 0) {
+        -9223372036854775808
+    } else {
+        9223372036854775807
+    };
+}
+
+/// 和の下位 128 ビットを Int128 として解釈した値と、範囲を超えたかを返します。
+fn overflowing_add(a: Int128, b: Int128) -> (Int128, Bool) {
+    return __overflowing_add__(a, b);
+}
+
+/// 和の下位 128 ビットを Int128 として返します。
+fn wrapping_add(a: Int128, b: Int128) -> Int128 {
+    return overflowing_add(a, b)[0];
+}
+
+/// 和が Int128 の範囲内なら Some、範囲外なら None を返します。
+fn checked_add(a: Int128, b: Int128) -> Option<Int128> {
+    let (value, overflow) = overflowing_add(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 和を Int128 の最小値から最大値までの範囲に収めて返します。
+fn saturating_add(a: Int128, b: Int128) -> Int128 {
+    let (value, overflow) = overflowing_add(a, b);
+    if !overflow {
+        return value;
+    }
+    return if a < 0i128 {
+        -170141183460469231731687303715884105728i128
+    } else {
+        170141183460469231731687303715884105727i128
+    };
+}
+
+/// 差の下位 128 ビットを Int128 として解釈した値と、範囲を超えたかを返します。
+fn overflowing_sub(a: Int128, b: Int128) -> (Int128, Bool) {
+    return __overflowing_sub__(a, b);
+}
+
+/// 差の下位 128 ビットを Int128 として返します。
+fn wrapping_sub(a: Int128, b: Int128) -> Int128 {
+    return overflowing_sub(a, b)[0];
+}
+
+/// 差が Int128 の範囲内なら Some、範囲外なら None を返します。
+fn checked_sub(a: Int128, b: Int128) -> Option<Int128> {
+    let (value, overflow) = overflowing_sub(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 差を Int128 の最小値から最大値までの範囲に収めて返します。
+fn saturating_sub(a: Int128, b: Int128) -> Int128 {
+    let (value, overflow) = overflowing_sub(a, b);
+    if !overflow {
+        return value;
+    }
+    return if a < 0i128 {
+        -170141183460469231731687303715884105728i128
+    } else {
+        170141183460469231731687303715884105727i128
+    };
+}
+
+/// 積の下位 128 ビットを Int128 として解釈した値と、範囲を超えたかを返します。
+fn overflowing_mul(a: Int128, b: Int128) -> (Int128, Bool) {
+    return __overflowing_mul__(a, b);
+}
+
+/// 積の下位 128 ビットを Int128 として返します。
+fn wrapping_mul(a: Int128, b: Int128) -> Int128 {
+    return overflowing_mul(a, b)[0];
+}
+
+/// 積が Int128 の範囲内なら Some、範囲外なら None を返します。
+fn checked_mul(a: Int128, b: Int128) -> Option<Int128> {
+    let (value, overflow) = overflowing_mul(a, b);
+    if overflow {
+        return None;
+    }
+    return Some(value);
+}
+
+/// 積を Int128 の最小値から最大値までの範囲に収めて返します。
+fn saturating_mul(a: Int128, b: Int128) -> Int128 {
+    let (value, overflow) = overflowing_mul(a, b);
+    if !overflow {
+        return value;
+    }
+    return if (a < 0i128) != (b < 0i128) {
+        -170141183460469231731687303715884105728i128
+    } else {
+        170141183460469231731687303715884105727i128
+    };
+}
+
+/// 符号反転した値を返します。最小値はそのまま返します。
+fn wrapping_neg(a: Int) -> Int {
+    return wrapping_sub(0, a);
+}
+
+/// 符号反転できない最小値だけ None を返します。
+fn checked_neg(a: Int) -> Option<Int> {
+    return checked_sub(0, a);
+}
+
+/// 符号反転した値と、最小値を反転したかを返します。
+fn overflowing_neg(a: Int) -> (Int, Bool) {
+    return overflowing_sub(0, a);
+}
+
+/// 符号反転した値を返します。最小値のときは最大値を返します。
+fn saturating_neg(a: Int) -> Int {
+    return saturating_sub(0, a);
+}
+
+/// 絶対値を返します。最小値のときは None を返します。
+fn checked_abs(a: Int) -> Option<Int> {
+    if a < 0 {
+        return checked_neg(a);
+    }
+    return Some(a);
+}
+
+/// 負の無限大に丸めた商を返します。ゼロ除算と商の範囲超過では None を返します。
+fn checked_div(a: Int, b: Int) -> Option<Int> {
+    if b == 0 {
+        return None;
+    }
+    if b == -1 {
+        return checked_neg(a);
+    }
+    return Some(a / b);
+}
+
+/// 除数と同符号またはゼロの剰余を返します。除数がゼロのときだけ None を返します。
+fn checked_rem(a: Int, b: Int) -> Option<Int> {
+    if b == 0 {
+        return None;
+    }
+    return Some(a % b);
+}
+
+/// 整数の累乗を返します。負の指数や範囲超過では None を返します。
+fn checked_pow(a: Int, exponent: Int) -> Option<Int> {
+    if exponent < 0 {
+        return None;
+    }
+    let result = 1;
+    while exponent > 0 {
+        if exponent % 2 == 1 {
+            let product = checked_mul(result, a);
+            if product.is_none() {
+                return None;
+            }
+            result = product?!;
+        }
+        exponent >>= 1;
+        if exponent > 0 {
+            let square = checked_mul(a, a);
+            if square.is_none() {
+                return None;
+            }
+            a = square?!;
+        }
+    }
+    return Some(result);
+}
+
+/// 符号反転した値を返します。最小値はそのまま返します。
+fn wrapping_neg(a: Int128) -> Int128 {
+    return wrapping_sub(0i128, a);
+}
+
+/// 符号反転できない最小値だけ None を返します。
+fn checked_neg(a: Int128) -> Option<Int128> {
+    return checked_sub(0i128, a);
+}
+
+/// 符号反転した値と、最小値を反転したかを返します。
+fn overflowing_neg(a: Int128) -> (Int128, Bool) {
+    return overflowing_sub(0i128, a);
+}
+
+/// 符号反転した値を返します。最小値のときは最大値を返します。
+fn saturating_neg(a: Int128) -> Int128 {
+    return saturating_sub(0i128, a);
+}
+
+/// 絶対値を返します。最小値のときは None を返します。
+fn checked_abs(a: Int128) -> Option<Int128> {
+    if a < 0i128 {
+        return checked_neg(a);
+    }
+    return Some(a);
+}
+
+/// 負の無限大に丸めた商を返します。ゼロ除算と商の範囲超過では None を返します。
+fn checked_div(a: Int128, b: Int128) -> Option<Int128> {
+    if b == 0i128 {
+        return None;
+    }
+    if b == -1i128 {
+        return checked_neg(a);
+    }
+    return Some(a / b);
+}
+
+/// 除数と同符号またはゼロの剰余を返します。除数がゼロのときだけ None を返します。
+fn checked_rem(a: Int128, b: Int128) -> Option<Int128> {
+    if b == 0i128 {
+        return None;
+    }
+    return Some(a % b);
+}
+
+/// 整数の累乗を返します。負の指数や範囲超過では None を返します。
+fn checked_pow(a: Int128, exponent: Int) -> Option<Int128> {
+    if exponent < 0 {
+        return None;
+    }
+    let result = 1i128;
+    while exponent > 0 {
+        if exponent % 2 == 1 {
+            let product = checked_mul(result, a);
+            if product.is_none() {
+                return None;
+            }
+            result = product?!;
+        }
+        exponent >>= 1;
+        if exponent > 0 {
+            let square = checked_mul(a, a);
+            if square.is_none() {
+                return None;
+            }
+            a = square?!;
+        }
+    }
+    return Some(result);
+}

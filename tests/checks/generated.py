@@ -6,6 +6,7 @@ from .common import (
     CLANG,
     CC,
     CXX,
+    build_compact,
     command,
     execute,
 )
@@ -18,30 +19,20 @@ def compare_result(label, result, expected):
         raise RuntimeError(f"{label}\nexpected {expected!r}\nreceived {actual!r}")
 
 
-def verify_compact(rusk, work, groups, shard):
+def verify_compact(rusk, work, groups, shard, backend):
     sources = {p.parent.name: p for p in sorted(CASES.glob("*/main.rusk"))}
     if groups and (unknown := set(groups).difference(sources)):
         raise ValueError(f"unknown compact groups: {', '.join(sorted(unknown))}")
-    cpp, program = work / "compact.cpp", work / "compact"
+    program = work / "compact"
     checked = 0
     for group in select(groups or sources, shard):
         source = sources[group]
-        args = [rusk, "transpile", source, "--target", "cpp"]
-        ordinary = command(*args, capture_output=True).stdout
-        command(*args, "--compact", "-o", cpp)
-        compact = cpp.read_bytes()
-        def provenance(data):
-            return [line for line in data.splitlines() if line.startswith(b"// Rusk source JSON: ")]
-        if not provenance(ordinary) or provenance(compact) != provenance(ordinary):
-            raise RuntimeError(f"{group}: compact output changed source metadata")
-        if len(compact) >= len(ordinary):
-            raise RuntimeError(f"{group}: compact output did not shrink")
-        command(CXX, "-std=c++20", "-pedantic-errors", "-O2", cpp, "-o", program)
+        before, after = build_compact(rusk, source, program, backend)
         for name, stdin, status, stdout, stderr in fixtures(source.parent):
             compare_result(f"{group}/{name} (compact)", execute(program, stdin), (status, stdout, stderr))
             checked += 1
-        print(f"compact: {group} ({len(ordinary)} -> {len(compact)} bytes)", flush=True)
-    print(f"compact C++20: {checked} cases", flush=True)
+        print(f"compact: {group} ({before} -> {after} bytes)", flush=True)
+    print(f"compact {backend}: {checked} cases", flush=True)
 
 
 def build_sanitized(rusk, source, program, backend):

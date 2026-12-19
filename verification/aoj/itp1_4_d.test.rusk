@@ -4,10 +4,4 @@
 // 集計
 in n: Int;
 in values(n): Vec<Int>;
-let low = values[0];
-let high = values[0];
-for value in values {
-    low = min(low, value);
-    high = max(high, value);
-}
-wt low, high, values.sum();
+wt values.min()?!, values.max()?!, values.sum();

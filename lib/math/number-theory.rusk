@@ -132,3 +132,37 @@ fn crt(congruences: Vec<(Int, Int)>) -> Option<(Int, Int)> {
     }
     return Some((Int(residue), Int(modulus)));
 }
+
+/// 0 以上 n 未満の i について、(a * i + b) / m を床除算した値の総和を返します。
+fn floor_sum(n: Int, m: Int, a: Int, b: Int) -> Int128 {
+    assert(n >= 0 && m > 0);
+    let count = Int128(n);
+    let modulus = Int128(m);
+    let slope = Int128(a) % modulus;
+    let offset = Int128(b) % modulus;
+    let triangle = count * (count - 1i128) / 2i128;
+    let quotient = Int128(a) / modulus;
+    let answer = count * (Int128(b) / modulus);
+    // Count lattice points for the normalized slope and offset by exchanging axes.
+    loop {
+        if slope >= modulus {
+            answer += count * (count - 1i128) / 2i128 * (slope / modulus);
+            slope %= modulus;
+        }
+        if offset >= modulus {
+            answer += count * (offset / modulus);
+            offset %= modulus;
+        }
+        let end = slope * count + offset;
+        if end < modulus {
+            break;
+        }
+        count = end / modulus;
+        offset = end % modulus;
+        (slope, modulus) = (modulus, slope);
+    }
+    // The bias and normalized sum together have magnitude below 3 * 2^125.
+    // Split the signed term so cancellation can occur before the final addition.
+    let half = triangle / 2i128;
+    return answer + half * quotient + (triangle - half) * quotient;
+}

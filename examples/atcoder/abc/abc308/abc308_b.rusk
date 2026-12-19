@@ -1,0 +1,14 @@
+// B - Default Price
+// https://atcoder.jp/contests/abc308/tasks/abc308_b
+in n, m: Int;
+in dishes(n), colors(m): Vec<Str>;
+in fallback: Int, prices(m): Vec<Int>;
+let menu = Dict::<Str, Int>();
+for (color, price) in zip(colors, prices) {
+    menu.set(color, price);
+}
+let total = 0;
+for dish in dishes {
+    total += menu.get(dish) ?? fallback;
+}
+wt total;

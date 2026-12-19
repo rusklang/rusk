@@ -69,15 +69,19 @@ def run_stages(suites, reference, problems, jobs=1, resume=False):
         run(*py, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py")
         for check in ("native_cli", "native_api", "renamed_library", "allocation_counts"):
             run(*py, f"tests/{check}.py", env["RUSK"])
+        run(*py, "tests/runtime_errors.py")
+        run(*py, "tests/differential.py", "--jobs", str(jobs))
         partitioned("bash", "tests/run.sh")
-        partitioned(*py, "tests/verify.py", "compact")
+        for backend in ("cpp", "llvm"):
+            partitioned(*py, "tests/verify.py", "compact", "--backend", backend)
     if "reference" in suites and old:
         run(*py, "tests/compatibility.py", "check", reference, "--require-complete")
         run(*py, "tests/verify.py", "compare", reference)
-    for backend in ("llvm", "cpp"):
-        if "sanitizers" in suites:
+    if "sanitizers" in suites:
+        for backend in ("llvm", "cpp"):
             partitioned(*py, "tests/verify.py", "sanitizers", "--backend", backend)
-        if "public" in suites:
+    if "public" in suites:
+        for backend in ("llvm", "llvm-compact", "cpp"):
             run(*py, "tests/library_checker.py", "--problems", problems, "--backend", backend)
             run(*py, "tests/judge_samples.py", "aoj", "--backend", backend)
             run(*py, "tests/judge_samples.py", "atcoder", "--backend", backend)

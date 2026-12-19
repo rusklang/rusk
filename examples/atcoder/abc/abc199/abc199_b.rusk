@@ -3,12 +3,4 @@
 // 区間の共通部分
 in n: Int;
 in a(n), b(n): Vec<Int>;
-let low = 0;
-let high = 1000;
-for value in a {
-    low = max(low, value);
-}
-for value in b {
-    high = min(high, value);
-}
-wt max(0, high - low + 1);
+wt 0 >? (b.min()?! - a.max()?! + 1);

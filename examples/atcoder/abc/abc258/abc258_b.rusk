@@ -17,7 +17,7 @@ for r in 0 .. n {
                     let column = (c + dc * step) % n;
                     value = value * 10 + (grid[row][column] - '0');
                 }
-                answer = max(answer, value);
+                answer >?= value;
             }
         }
     }

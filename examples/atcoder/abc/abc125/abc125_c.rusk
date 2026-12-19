@@ -1,0 +1,11 @@
+// C - GCD on Blackboard
+// https://atcoder.jp/contests/abc125/tasks/abc125_c
+in n: Int, a(n): Vec<Int>;
+// scan の先頭は初期値。空の区間の GCD を 0 とする。
+let left = a.scan(0, gcd);
+let right = a.reversed().scan(0, gcd);
+let best = 0;
+rep i, n {
+    best >?= gcd(left[i], right[n - i - 1]);
+}
+wt best;

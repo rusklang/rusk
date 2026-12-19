@@ -45,7 +45,8 @@ def main():
     compare = modes.add_parser("compare", help="compare migrated examples with Rusk 0.1.1")
     compare.add_argument("reference", type=Path, help="reference checkout with target/release/rusk built")
     compare.add_argument("--group", action="append", help="run a single regression group (repeatable)")
-    compact = modes.add_parser("compact", help="verify compact C++20 metadata, size and execution")
+    compact = modes.add_parser("compact", help="verify compact LLVM IR or C++20 metadata, size and execution")
+    compact.add_argument("--backend", choices=("llvm", "cpp"), default="cpp")
     compact.add_argument("--group", action="append", help="run a single program group (repeatable)")
     for mode in (compare, sanitizers, compact):
         mode.add_argument("--shard", type=shard_value, metavar="I/N",
@@ -94,7 +95,7 @@ def main():
             compare_ordering_diagnostics(rusk, work, reference)
             compare_shared_integer_sources(rusk, work, reference)
         elif args.mode == "compact":
-            verify_compact(rusk, work, args.group, args.shard)
+            verify_compact(rusk, work, args.group, args.shard, args.backend)
         elif args.mode == "sanitizers":
             validate_programs(rusk, work, args.backend, args.group, args.shard)
         else:

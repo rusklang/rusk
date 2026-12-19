@@ -1,0 +1,7 @@
+in a, b: Int128;
+wt abs(a);
+wt lcm(a, b);
+wt Int128(), Int128(a);
+wt Float(-1.5) == -1.5;
+let number = BigInt("1234567890123456789012345678901234567890");
+wt BigInt(number);

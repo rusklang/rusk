@@ -12,7 +12,11 @@
 
 `lib/math/prime-sieve.rusk` の `smallest_prime_factors(limit)` は、上限を含む最小素因数の表を `Vec<Int>` で返します。表を作った後は `sieve_is_prime(table, n)` で定数時間の素数判定ができます。`prime_factorization(table, n)` は素数と指数を交互に並べます。たとえば 72 の結果は `[2, 3, 3, 2]` です。`divisors(table, n)` は正の約数を昇順に返します。
 
-`popcount(x)` は Int の64ビット表現で立っているビット数、`trailing_zeros(x)` は下位から連続するゼロの数を返します。`trailing_zeros(0)` の結果は64です。
+`floor_sum(n, m, a, b)` は、0 以上 n 未満の各 i について (a × i + b) / m を負の無限大方向に丸め、合計を `Int128` で返します。4 引数は `Int` で、n は非負、m は正、a と b は負でも構いません。たとえば `floor_sum(4, 3, -2, 1)` は 0 − 1 − 1 − 2 で −4 です。総和が `Int128` の範囲外なら実行時エラーになります。
+
+`popcount(x)` は 1 の個数、`leading_zeros(x)` と `trailing_zeros(x)` はそれぞれ上位・下位から連続する 0 の個数、`bit_width(x)` は最上位の 1 までのビット数を返します。負数は 2 の補数表現で数えます。`bit_width(0)` は 0、`bit_width(-1)` は 64、`leading_zeros(0i128)` は 128 です。
+
+`x.checked_shl(k)` と `x.checked_shr(k)` は、シフト量 k が負または型の幅以上なら `None`、それ以外は通常のシフト結果を `Some` で返します。幅は `Int` が 64、`Int128` が 128 です。左シフトで上位ビットが失われても、シフト量が有効なら成功します。
 
 ## 配列と順列
 
@@ -41,6 +45,8 @@
 `lib/dp/longest-increasing-subsequence.rusk` は、比較できる要素の配列に対して `longest_increasing_subsequence(values, strict)` で全体の最長長、`longest_increasing_subsequence_lengths(values, strict)` で各位置を末尾とする最長長、`longest_increasing_subsequence_restore(values, strict)` で最長部分列の添字を返します。引数を省くか `strict: true` を渡すと狭義単調増加、`strict: false` を渡すと非減少です。
 
 ## グラフと木
+
+`two_sat(n, clauses)` は n 個の真偽値に対し、すべての節を満たす割り当てを一つ `Option<Vec<Bool>>` で返します。節 `(i, f, j, g)` は「`x[i] == f` または `x[j] == g`」です。変数番号は 0 始まりで、同じ条件を 2 回並べるとその値に固定できます。たとえば `two_sat(1, [(0, true, 0, true)])` は `Some([true])` です。矛盾する場合は `None` です。
 
 標準の `Graph(n)` は頂点番号が 0 から始まるグラフを作ります。`g.add_edge(u, v)` は重み 1 の無向辺を、`g.add_directed_edge(u, v, w)` は重み付き有向辺を追加します。`g.neighbors(u)` と `g.edges()` は追加順のコピーを返します。グラフを変数に束縛すると、`topological_sort(g)` は閉路があれば `None`、`strongly_connected_components(g)` は縮約グラフのトポロジカル順で成分を返します。
 

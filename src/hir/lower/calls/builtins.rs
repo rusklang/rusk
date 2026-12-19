@@ -289,7 +289,36 @@ pub(super) fn resolve(
                 result,
             }));
         }
-        ("__popcount__" | "__trailing_zeros__", [argument]) if context.standard_library => {
+        ("__overflowing_add__" | "__overflowing_sub__" | "__overflowing_mul__", [_, _])
+            if context.standard_library =>
+        {
+            use crate::types::CheckedOp;
+            let left = lowered.next().expect("arity checked");
+            let right = lowered.next().expect("arity checked");
+            let ty = left.ty(locals);
+            if !matches!(ty, Type::Int | Type::Int128) || right.ty(locals) != ty {
+                return Err(error(
+                    sources,
+                    name,
+                    "expected two integers of the same type",
+                ));
+            }
+            let op = match builtin {
+                "__overflowing_add__" => CheckedOp::Add,
+                "__overflowing_sub__" => CheckedOp::Subtract,
+                "__overflowing_mul__" => CheckedOp::Multiply,
+                _ => unreachable!(),
+            };
+            return Ok(ResolvedCall::BuiltinValue(Value::Overflowing {
+                op,
+                left: Box::new(left),
+                right: Box::new(right),
+                result: Type::Tuple(vec![ty, Type::Bool].into()),
+            }));
+        }
+        ("__popcount__" | "__trailing_zeros__" | "__leading_zeros__", [argument])
+            if context.standard_library =>
+        {
             let value = require_type(
                 lowered.next().unwrap(),
                 Type::Int,
@@ -298,10 +327,11 @@ pub(super) fn resolve(
                 sources,
                 "bit count expects an Int",
             )?;
-            let op = if builtin == "__popcount__" {
-                BitCount::Ones
-            } else {
-                BitCount::TrailingZeros
+            let op = match builtin {
+                "__popcount__" => BitCount::Ones,
+                "__trailing_zeros__" => BitCount::TrailingZeros,
+                "__leading_zeros__" => BitCount::LeadingZeros,
+                _ => unreachable!(),
             };
             return Ok(ResolvedCall::BuiltinValue(Value::CountBits(
                 op,

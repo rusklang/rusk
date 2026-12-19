@@ -7,7 +7,7 @@ let answer = n + 1;
 for left in 0 .. n {
     let right = seg.max_right(left, (sum: Int) => sum < target);
     if right < n {
-        answer = min(answer, right - left + 1);
+        answer <?= right - left + 1;
     }
 }
 if answer == n + 1 {

@@ -28,13 +28,14 @@ class Stages(unittest.TestCase):
     def test_wrong_reference(self):
         commands = self.invoke(lambda *_: False, "wrong", ("reference", "public"))
         self.assertFalse(any("compare" in cmd for cmd in commands))
-        self.assertEqual(sum("atcoder" in cmd for cmd in commands), 2)
-        self.assertEqual(sum("aoj" in cmd for cmd in commands), 2)
+        self.assertEqual(sum("atcoder" in cmd for cmd in commands), 3)
+        self.assertEqual(sum("aoj" in cmd for cmd in commands), 3)
 
     def test_independent_checks_and_complete_public_inputs(self):
         commands = self.invoke(lambda cmd, cwd: "fmt" in cmd)
         self.assertFalse(any("compare" in cmd or "--reference" in cmd or "tests/compatibility.py" in cmd for cmd in commands))
-        for suite in ("atcoder", "aoj", "tests/library_checker.py", "sanitizers"):
+        for suite in ("atcoder", "aoj", "tests/library_checker.py", "sanitizers", "compact"):
             runs = [cmd for cmd in commands if suite in cmd]
-            self.assertEqual(sorted(cmd[-1] for cmd in runs), ["cpp", "llvm"])
+            expected = ["cpp", "llvm"] if suite in ("compact", "sanitizers") else ["cpp", "llvm", "llvm-compact"]
+            self.assertEqual(sorted(cmd[-1] for cmd in runs), expected)
             self.assertFalse(any("--allow-missing" in cmd for cmd in runs))

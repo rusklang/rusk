@@ -3,5 +3,4 @@
 // 貪欲法
 in n, x: Int;
 in costs(n): Vec<Int>;
-costs.sort();
-wt n + (x - costs.sum()) / costs[0];
+wt n + (x - costs.sum()) / costs.min()?!;

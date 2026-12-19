@@ -11,6 +11,8 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
+from checks.common import build_compact
+
 ROOT = Path(__file__).resolve().parent.parent
 INVENTORY = ROOT / "verification/problems.tsv"
 ATCODER = ROOT / "verification/atcoder.json"
@@ -78,7 +80,9 @@ def atcoder_samples(entry):
 
 
 def build(rusk, source, program, backend, cpp_limit):
-    if backend == "llvm":
+    if backend == "llvm-compact":
+        build_compact(rusk, source, program, "llvm")
+    elif backend == "llvm":
         subprocess.run([rusk, "compile", source, "-o", program], check=True, timeout=120)
     else:
         cpp = program.with_suffix(".cpp")
@@ -98,7 +102,7 @@ def main():
     parser.add_argument("judge", choices=("aoj", "atcoder"))
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
     parser.add_argument("--aoj-cache", type=Path, default=Path.home() / "procon-statements/aoj/problems")
-    parser.add_argument("--backend", choices=("llvm", "cpp"), default="llvm")
+    parser.add_argument("--backend", choices=("llvm", "llvm-compact", "cpp"), default="llvm")
     args = parser.parse_args()
 
     try:
@@ -140,7 +144,7 @@ def main():
                 checked += len(samples)
                 print(f"{entry['source']}: {len(samples)} samples passed", flush=True)
         print(f"{args.judge} ({args.backend}): {len(entries)} solutions, {checked} samples passed")
-    except (OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
+    except (OSError, KeyError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 
 

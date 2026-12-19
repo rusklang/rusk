@@ -286,6 +286,12 @@ pub(crate) enum Value {
     },
     Length(Box<Value>),
     CountBits(BitCount, Box<Value>),
+    Overflowing {
+        op: crate::types::CheckedOp,
+        left: Box<Value>,
+        right: Box<Value>,
+        result: Type,
+    },
     FloatBits {
         value: Box<Value>,
         result: Type,
@@ -527,6 +533,7 @@ impl Value {
             Self::Unit => Type::Unit,
             Self::Unreachable(ty) => ty.clone(),
             Self::Binary { result, .. }
+            | Self::Overflowing { result, .. }
             | Self::FloatBits { result, .. }
             | Self::Convert { result, .. } => result.clone(),
             Self::Optional { element, .. } | Self::TryRead { element, .. } => {

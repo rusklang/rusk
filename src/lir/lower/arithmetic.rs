@@ -124,6 +124,17 @@ impl FunctionLowering<'_> {
         right: Operand,
         error: RuntimeError,
     ) -> Operand {
+        let (value, overflow) = self.overflowing(op, left, right);
+        self.fail_if(overflow, error);
+        value
+    }
+
+    pub(super) fn overflowing(
+        &mut self,
+        op: CheckedOp,
+        left: Operand,
+        right: Operand,
+    ) -> (Operand, Operand) {
         let destination = self.local(left.ty(&self.locals));
         let overflow = self.local(Type::Bool);
         self.operations.push(Operation::CheckedBinary {
@@ -133,8 +144,7 @@ impl FunctionLowering<'_> {
             left,
             right,
         });
-        self.fail_if(Operand::Local(overflow), error);
-        Operand::Local(destination)
+        (Operand::Local(destination), Operand::Local(overflow))
     }
 
     pub(super) fn power(

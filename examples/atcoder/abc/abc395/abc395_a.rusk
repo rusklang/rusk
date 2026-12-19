@@ -1,0 +1,4 @@
+// A - Strictly Increasing?
+// https://atcoder.jp/contests/abc395/tasks/abc395_a
+in n: Int, a(n): Vec<Int>;
+wt (1 .. n).all((i: Int) => a[i - 1] < a[i]);

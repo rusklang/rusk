@@ -1,0 +1,24 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/two_sat
+
+in p, cnf: Str, n, m: Int;
+let clauses: Vec<(Int, Bool, Int, Bool)> = [];
+rep m {
+    in a, b, end: Int;
+    clauses.push_back((abs(a) - 1, a > 0, abs(b) - 1, b > 0));
+}
+if let Some(x) = two_sat(n, clauses) {
+    wt "s SATISFIABLE";
+    let answer: Vec<Int> = [];
+    rep i, n {
+        answer.push_back(
+            if x[i] {
+                i + 1
+            } else {
+                -(i + 1)
+            }
+        );
+    }
+    wt "v", answer, 0;
+} else {
+    wt "s UNSATISFIABLE";
+}

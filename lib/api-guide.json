@@ -2564,5 +2564,319 @@
     "output": [
       "5 0 3 0 1"
     ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_add(a: Int, b: Int) -> (Int, Bool)",
+      "fn wrapping_add(a: Int, b: Int) -> Int",
+      "fn checked_add(a: Int, b: Int) -> Option<Int>",
+      "fn saturating_add(a: Int, b: Int) -> Int"
+    ],
+    "requires": "両方の引数を Int にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = 9223372036854775807;",
+      "let b = 1;",
+      "wt a.wrapping_add(b), a.checked_add(b).is_none();",
+      "wt a.saturating_add(b), a.overflowing_add(b);"
+    ],
+    "output": [
+      "-9223372036854775808 Yes",
+      "9223372036854775807 -9223372036854775808 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_sub(a: Int, b: Int) -> (Int, Bool)",
+      "fn wrapping_sub(a: Int, b: Int) -> Int",
+      "fn checked_sub(a: Int, b: Int) -> Option<Int>",
+      "fn saturating_sub(a: Int, b: Int) -> Int"
+    ],
+    "requires": "両方の引数を Int にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -9223372036854775808;",
+      "let b = 1;",
+      "wt a.wrapping_sub(b), a.checked_sub(b).is_none();",
+      "wt a.saturating_sub(b), a.overflowing_sub(b);"
+    ],
+    "output": [
+      "9223372036854775807 Yes",
+      "-9223372036854775808 9223372036854775807 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_mul(a: Int, b: Int) -> (Int, Bool)",
+      "fn wrapping_mul(a: Int, b: Int) -> Int",
+      "fn checked_mul(a: Int, b: Int) -> Option<Int>",
+      "fn saturating_mul(a: Int, b: Int) -> Int"
+    ],
+    "requires": "両方の引数を Int にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = 9223372036854775807;",
+      "let b = 2;",
+      "wt a.wrapping_mul(b), a.checked_mul(b).is_none();",
+      "wt a.saturating_mul(b), a.overflowing_mul(b);"
+    ],
+    "output": [
+      "-2 Yes",
+      "9223372036854775807 -2 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_add(a: Int128, b: Int128) -> (Int128, Bool)",
+      "fn wrapping_add(a: Int128, b: Int128) -> Int128",
+      "fn checked_add(a: Int128, b: Int128) -> Option<Int128>",
+      "fn saturating_add(a: Int128, b: Int128) -> Int128"
+    ],
+    "requires": "両方の引数を Int128 にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = 170141183460469231731687303715884105727i128;",
+      "let b = 1i128;",
+      "wt a.wrapping_add(b), a.checked_add(b).is_none();",
+      "wt a.saturating_add(b), a.overflowing_add(b);"
+    ],
+    "output": [
+      "-170141183460469231731687303715884105728 Yes",
+      "170141183460469231731687303715884105727 -170141183460469231731687303715884105728 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_sub(a: Int128, b: Int128) -> (Int128, Bool)",
+      "fn wrapping_sub(a: Int128, b: Int128) -> Int128",
+      "fn checked_sub(a: Int128, b: Int128) -> Option<Int128>",
+      "fn saturating_sub(a: Int128, b: Int128) -> Int128"
+    ],
+    "requires": "両方の引数を Int128 にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -170141183460469231731687303715884105728i128;",
+      "let b = 1i128;",
+      "wt a.wrapping_sub(b), a.checked_sub(b).is_none();",
+      "wt a.saturating_sub(b), a.overflowing_sub(b);"
+    ],
+    "output": [
+      "170141183460469231731687303715884105727 Yes",
+      "-170141183460469231731687303715884105728 170141183460469231731687303715884105727 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn overflowing_mul(a: Int128, b: Int128) -> (Int128, Bool)",
+      "fn wrapping_mul(a: Int128, b: Int128) -> Int128",
+      "fn checked_mul(a: Int128, b: Int128) -> Option<Int128>",
+      "fn saturating_mul(a: Int128, b: Int128) -> Int128"
+    ],
+    "requires": "両方の引数を Int128 にそろえる。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = 170141183460469231731687303715884105727i128;",
+      "let b = 2i128;",
+      "wt a.wrapping_mul(b), a.checked_mul(b).is_none();",
+      "wt a.saturating_mul(b), a.overflowing_mul(b);"
+    ],
+    "output": [
+      "-2 Yes",
+      "170141183460469231731687303715884105727 -2 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn wrapping_neg(a: Int) -> Int",
+      "fn checked_neg(a: Int) -> Option<Int>",
+      "fn overflowing_neg(a: Int) -> (Int, Bool)",
+      "fn saturating_neg(a: Int) -> Int",
+      "fn checked_abs(a: Int) -> Option<Int>"
+    ],
+    "requires": "整数の型は Int。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -9223372036854775808;",
+      "wt a.wrapping_neg(), a.checked_neg().is_none();",
+      "wt a.overflowing_neg(), a.saturating_neg(), a.checked_abs().is_none();"
+    ],
+    "output": [
+      "-9223372036854775808 Yes",
+      "-9223372036854775808 Yes 9223372036854775807 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_div(a: Int, b: Int) -> Option<Int>",
+      "fn checked_rem(a: Int, b: Int) -> Option<Int>"
+    ],
+    "requires": "整数の型は Int。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -7;",
+      "wt a.checked_div(3)?!, a.checked_rem(3)?!;",
+      "wt a.checked_div(0).is_none();"
+    ],
+    "output": [
+      "-3 2",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_pow(a: Int, exponent: Int) -> Option<Int>"
+    ],
+    "requires": "整数の型は Int。指数は Int。",
+    "cost": "指数が正なら O(log(exponent + 1))、それ以外は O(1)。",
+    "example": [
+      "let a = 2;",
+      "wt a.checked_pow(10)?!, a.checked_pow(63).is_none();"
+    ],
+    "output": [
+      "1024 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn wrapping_neg(a: Int128) -> Int128",
+      "fn checked_neg(a: Int128) -> Option<Int128>",
+      "fn overflowing_neg(a: Int128) -> (Int128, Bool)",
+      "fn saturating_neg(a: Int128) -> Int128",
+      "fn checked_abs(a: Int128) -> Option<Int128>"
+    ],
+    "requires": "整数の型は Int128。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -170141183460469231731687303715884105728i128;",
+      "wt a.wrapping_neg(), a.checked_neg().is_none();",
+      "wt a.overflowing_neg(), a.saturating_neg(), a.checked_abs().is_none();"
+    ],
+    "output": [
+      "-170141183460469231731687303715884105728 Yes",
+      "-170141183460469231731687303715884105728 Yes 170141183460469231731687303715884105727 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_div(a: Int128, b: Int128) -> Option<Int128>",
+      "fn checked_rem(a: Int128, b: Int128) -> Option<Int128>"
+    ],
+    "requires": "整数の型は Int128。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -7i128;",
+      "wt a.checked_div(3i128)?!, a.checked_rem(3i128)?!;",
+      "wt a.checked_div(0i128).is_none();"
+    ],
+    "output": [
+      "-3 2",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_pow(a: Int128, exponent: Int) -> Option<Int128>"
+    ],
+    "requires": "整数の型は Int128。指数は Int。",
+    "cost": "指数が正なら O(log(exponent + 1))、それ以外は O(1)。",
+    "example": [
+      "let a = 2i128;",
+      "wt a.checked_pow(10)?!, a.checked_pow(127).is_none();"
+    ],
+    "output": [
+      "1024 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn floor_sum(n: Int, m: Int, a: Int, b: Int) -> Int128"
+    ],
+    "requires": "n は非負、m は正。係数 a, b は負でもよい。総和が Int128 に収まること。",
+    "cost": "時間 O(log(m + 1))、追加領域 O(1)。",
+    "example": [
+      "wt floor_sum(4, 10, 6, 3), floor_sum(4, 3, -2, 1);"
+    ],
+    "output": [
+      "3 -4"
+    ]
+  },
+  {
+    "signatures": [
+      "fn two_sat(n: Int, clauses: Vec<(Int, Bool, Int, Bool)>) -> Option<Vec<Bool>>"
+    ],
+    "requires": "n は非負で 2*n が Int に収まること。変数番号は 0 以上 n 未満。",
+    "cost": "節数を m として時間・追加領域ともに O(n + m)。",
+    "example": [
+      "let clauses = [(0, true, 0, true), (1, false, 1, false)];",
+      "wt two_sat(2, clauses)?!;",
+      "clauses.push_back((0, false, 0, false));",
+      "wt two_sat(2, clauses).is_none();"
+    ],
+    "output": [
+      "Yes No",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn leading_zeros(x: Int) -> Int",
+      "fn bit_width(x: Int) -> Int"
+    ],
+    "requires": "Int を 64 ビットの 2 の補数表現で扱う。",
+    "cost": "O(1)。",
+    "example": [
+      "let x = 12;",
+      "wt x.leading_zeros(), x.bit_width(), x.popcount(), x.trailing_zeros();"
+    ],
+    "output": [
+      "60 4 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_shl(x: Int, amount: Int) -> Option<Int>",
+      "fn checked_shr(x: Int, amount: Int) -> Option<Int>"
+    ],
+    "requires": "シフト量は Int。0 以上 64 未満かだけを検査し、左シフトで失われる上位ビットは検査しない。",
+    "cost": "O(1)。",
+    "example": [
+      "let x = -4;",
+      "wt x.checked_shl(2)?!, x.checked_shr(1)?!, x.checked_shl(64).is_none();"
+    ],
+    "output": [
+      "-16 -2 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn leading_zeros(x: Int128) -> Int",
+      "fn bit_width(x: Int128) -> Int",
+      "fn popcount(x: Int128) -> Int",
+      "fn trailing_zeros(x: Int128) -> Int"
+    ],
+    "requires": "Int128 を 128 ビットの 2 の補数表現で扱う。",
+    "cost": "O(1)。",
+    "example": [
+      "let x = 12i128;",
+      "wt x.leading_zeros(), x.bit_width(), x.popcount(), x.trailing_zeros();"
+    ],
+    "output": [
+      "124 4 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_shl(x: Int128, amount: Int) -> Option<Int128>",
+      "fn checked_shr(x: Int128, amount: Int) -> Option<Int128>"
+    ],
+    "requires": "シフト量は Int。0 以上 128 未満かだけを検査し、左シフトで失われる上位ビットは検査しない。",
+    "cost": "O(1)。",
+    "example": [
+      "let x = -4i128;",
+      "wt x.checked_shl(2)?!, x.checked_shr(1)?!, x.checked_shl(128).is_none();"
+    ],
+    "output": [
+      "-16 -2 Yes"
+    ]
   }
 ]

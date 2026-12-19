@@ -128,6 +128,9 @@ for group in "${groups[@]}"; do
         check_interactive "$work_dir/unoptimized"
         check_interactive "$work_dir/transpiled"
         check_interactive "$work_dir/generated-cpp"
+        "${rusk[@]}" transpile "$source" --compact -o "$work_dir/compact.ll"
+        "${CLANG:-clang}" -Wno-override-module -O2 "$work_dir/compact.ll" -lm -o "$work_dir/compact"
+        check_interactive "$work_dir/compact"
     fi
 done
 

@@ -249,6 +249,22 @@ impl FunctionLowering<'_> {
                     _ => unreachable!("invalid conversion"),
                 }
             }
+            hir::Value::Overflowing {
+                op,
+                left,
+                right,
+                result,
+            } => {
+                let left = self.value_before(left, right);
+                let right = self.value(right);
+                let (value, overflow) = self.overflowing(*op, left, right);
+                let destination = self.local(self.storage.ty(result));
+                self.operations.push(Operation::Record {
+                    destination,
+                    fields: vec![value, overflow],
+                });
+                Operand::Local(destination)
+            }
             hir::Value::Binary {
                 op,
                 position,

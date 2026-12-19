@@ -8,7 +8,7 @@ let answer = 0;
 for i in 0 .. n {
     let end = i + 2;
     for j in (i + 1) .. n {
-        end = max(end, j + 1);
+        end >?= j + 1;
         while end < n && lengths[end] < lengths[i] + lengths[j] {
             end += 1;
         }

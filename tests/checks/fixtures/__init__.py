@@ -1,22 +1,26 @@
 import os
 
 from ..common import ROOT
-from . import algorithms, collections, io_and_control, numeric
+from . import algorithms, collections, contest, io_and_control, numeric
 
 GENERATORS = {
     "bigint_arithmetic": numeric.bigint_arithmetic,
+    "bit_operations": contest.bit_operations,
     "boolean_input": io_and_control.boolean_input,
     "callback_boundaries": algorithms.callback_boundaries,
     "callback_heap": algorithms.callback_heap,
+    "checked_arithmetic": numeric.checked_arithmetic,
     "compress_queries": collections.compress_queries,
     "contains": algorithms.contains,
     "deque_operations": collections.deque_operations,
     "float_decimal": numeric.float_decimal,
+    "floor_sum": contest.floor_sum,
     "graph_partitions": algorithms.graph_partitions,
     "grid_bfs": algorithms.grid_bfs,
     "hash_operations": collections.hash_operations,
     "int128_checked": numeric.int128_checked,
     "integer_extrema_division": numeric.integer_extrema_division,
+    "integer_overflow_modes": numeric.integer_overflow_modes,
     "io_integer_boundary": io_and_control.io_integer_boundary,
     "io_integer_edge": io_and_control.io_integer_edge,
     "io_token_boundary": io_and_control.io_token_boundary,
@@ -44,6 +48,7 @@ GENERATORS = {
     "suffix_array": algorithms.suffix_array,
     "suffix_bytes": algorithms.suffix_bytes,
     "token_then_line": io_and_control.token_then_line,
+    "two_sat": contest.two_sat,
 }
 
 

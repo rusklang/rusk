@@ -11254,13 +11254,13 @@
       "source_form": "copy-syntax"
     },
     "verification/aoj/itp1_4_d.test.rusk": {
-      "status": "equivalent",
-      "note": "0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "status": "migration",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "verification/aoj/itp1_4_d.test.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "original"
+      "source_form": "adapted"
     },
     "verification/aoj/itp1_6_a.test.rusk": {
       "status": "equivalent",
@@ -11354,12 +11354,12 @@
     },
     "examples/atcoder/abc/abc081/abc081_a.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc081/abc081_a.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc083/abc083_b.rusk": {
       "status": "migration",
@@ -11426,21 +11426,21 @@
     },
     "examples/atcoder/abc/abc096/abc096_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc096/abc096_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc097/abc097_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc097/abc097_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc099/abc099_b.rusk": {
       "status": "migration",
@@ -11498,12 +11498,12 @@
     },
     "examples/atcoder/abc/abc178/abc178_e.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc178/abc178_e.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc179/abc179_b.rusk": {
       "status": "migration",
@@ -11534,12 +11534,12 @@
     },
     "examples/atcoder/abc/abc186/abc186_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc186/abc186_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc186/abc186_c.rusk": {
       "status": "migration",
@@ -11588,12 +11588,12 @@
     },
     "examples/atcoder/abc/abc199/abc199_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc199/abc199_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc200/abc200_b.rusk": {
       "status": "equivalent",
@@ -11633,12 +11633,12 @@
     },
     "examples/atcoder/abc/abc229/abc229_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc229/abc229_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc235/abc235_b.rusk": {
       "status": "migration",
@@ -11696,12 +11696,12 @@
     },
     "examples/atcoder/abc/abc252/abc252_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc252/abc252_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc256/abc256_b.rusk": {
       "status": "migration",
@@ -11741,12 +11741,12 @@
     },
     "examples/atcoder/abc/abc320/abc320_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc320/abc320_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc332/abc332_b.rusk": {
       "status": "migration",
@@ -11758,13 +11758,13 @@
       "source_form": "copy-syntax"
     },
     "examples/atcoder/abc/abc373/abc373_c.rusk": {
-      "status": "equivalent",
-      "note": "0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "status": "migration",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc373/abc373_c.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "original"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc373/abc373_b.rusk": {
       "status": "migration",
@@ -11812,13 +11812,13 @@
       "source_form": "copy-syntax"
     },
     "examples/atcoder/abc/abc095/abc095_b.rusk": {
-      "status": "equivalent",
-      "note": "0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "status": "migration",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc095/abc095_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "original"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc134/abc134_c.rusk": {
       "status": "migration",
@@ -11831,12 +11831,12 @@
     },
     "examples/atcoder/abc/abc143/abc143_d.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc143/abc143_d.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc175/abc175_b.rusk": {
       "status": "migration",
@@ -11876,7 +11876,7 @@
     },
     "examples/atcoder/abc/abc238/abc238_b.rusk": {
       "status": "migration",
-      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。",
+      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc238/abc238_b.rusk",
         "tests/judge_samples.py"
@@ -11921,21 +11921,21 @@
     },
     "examples/atcoder/abc/abc098/abc098_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc098/abc098_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc176/abc176_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc176/abc176_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc221/abc221_b.rusk": {
       "status": "migration",
@@ -12093,13 +12093,13 @@
       ]
     },
     "examples/atcoder/abc/abc089/abc089_b.rusk": {
-      "status": "equivalent",
-      "note": "0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "status": "migration",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc089/abc089_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "original"
+      "source_form": "adapted"
     },
     "verification/aoj/alds1_1_c.test.rusk": {
       "status": "migration",
@@ -12420,12 +12420,12 @@
     },
     "examples/atcoder/abc/abc258/abc258_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc258/abc258_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc261/abc261_b.rusk": {
       "status": "migration",
@@ -12456,12 +12456,12 @@
     },
     "examples/atcoder/abc/abc305/abc305_c.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc305/abc305_c.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "verification/aoj/alds1_10_b.test.rusk": {
       "status": "migration",
@@ -12510,12 +12510,12 @@
     },
     "examples/atcoder/abc/abc194/abc194_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc194/abc194_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc228/abc228_b.rusk": {
       "status": "migration",
@@ -12956,7 +12956,7 @@
     },
     "examples/atcoder/awc/awc0209/awc0209_e.rusk": {
       "status": "migration",
-      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。",
+      "note": "値渡しで独立するため、冗長な copy 呼び出しを削除。現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/awc/awc0209/awc0209_e.rusk",
         "tests/judge_samples.py"
@@ -13131,12 +13131,12 @@
     },
     "examples/atcoder/awc/awc0210/awc0210_e.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/awc/awc0210/awc0210_e.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "tests/fixtures/runtime/coalesce_protocols.rusk": {
       "status": "migration",
@@ -13244,21 +13244,21 @@
     },
     "verification/aoj/dsl_3_a.test.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "verification/aoj/dsl_3_a.test.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "verification/aoj/dsl_3_a_min_left.test.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "現行の演算子・標準関数・式を使って解答を整理。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "verification/aoj/dsl_3_a_min_left.test.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "verification/aoj/grl_1_a.test.rusk": {
       "status": "migration",

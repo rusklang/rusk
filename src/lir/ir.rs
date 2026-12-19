@@ -1,7 +1,7 @@
 use crate::source::Position;
 use crate::types::BitCount;
 
-pub(crate) use crate::types::Type;
+pub(crate) use crate::types::{CheckedOp, Type};
 
 #[derive(Clone, Copy)]
 pub(crate) struct LocalId(pub(crate) usize);
@@ -77,13 +77,6 @@ pub(crate) enum BinaryOp {
     ArithmeticShiftRight,
     BoolAnd,
     BoolOr,
-}
-
-#[derive(Clone, Copy)]
-pub(crate) enum CheckedOp {
-    Add,
-    Subtract,
-    Multiply,
 }
 
 #[derive(Clone, Copy)]

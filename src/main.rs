@@ -1,4 +1,5 @@
 mod api;
+mod clang;
 mod cli;
 mod codegen;
 mod compiler;
@@ -16,35 +17,10 @@ use std::{
     env, fs,
     io::{self, Write},
     path::{Path, PathBuf},
-    process::{Command, ExitCode, Stdio},
+    process::ExitCode,
 };
 
-use cli::{CommandLine, OptimizationLevel};
-
-fn link(llvm_ir: &str, output: &Path, optimization: OptimizationLevel) -> Result<(), String> {
-    let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Linking);
-    let clang = env::var_os("CLANG")
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| "clang".into());
-    let mut child = Command::new(&clang)
-        .arg(optimization.clang_flag())
-        .args(["-Wno-override-module", "-x", "ir", "-", "-lm", "-o"])
-        .arg(output)
-        .stdin(Stdio::piped())
-        .spawn()
-        .map_err(|error| format!("could not start {clang:?}: {error}"))?;
-    let write_result = child.stdin.take().unwrap().write_all(llvm_ir.as_bytes());
-    let status = child
-        .wait()
-        .map_err(|error| format!("could not wait for {clang:?}: {error}"))?;
-    if !status.success() {
-        return Err(format!(
-            "{clang:?} failed to build {}: {status}",
-            output.display()
-        ));
-    }
-    write_result.map_err(|error| format!("could not send LLVM IR to {clang:?}: {error}"))
-}
+use cli::CommandLine;
 
 fn output_is_source(source: &Path, output: &Path) -> bool {
     #[cfg(unix)]
@@ -124,7 +100,7 @@ fn run(command: cli::Operation) -> Result<(), String> {
             let default_output = if cfg!(windows) { "a.exe" } else { "a.out" };
             let output = output.unwrap_or_else(|| PathBuf::from(default_output));
             let generated = generate(&file, Some(&output), TranspileTarget::LlvmIr, false)?;
-            link(&generated, &output, optimization)
+            clang::link(&generated, &output, optimization)
         }
         cli::Operation::Transpile {
             file,

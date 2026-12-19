@@ -1,0 +1,7 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/sum_of_floor_of_linear
+
+in t: Int;
+rep t {
+    in n, m, a, b: Int;
+    wt floor_sum(n, m, a, b);
+}

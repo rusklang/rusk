@@ -29,18 +29,18 @@ cargo build --release --locked
 python3 tools/documentation_inventory.py --rusk target/release/rusk
 ```
 
-`target/documentation-inventory.json` に以下の対応が出ます。件数は 0.2.2 の文書整備時点の値です。`pages` のファイル名と `sections` の出典は旧版、対応先のページ名は現行版を指します。
+`target/documentation-inventory.json` に以下の対応が出ます。件数は開発版の文書整備時点の値です。`pages` のファイル名と `sections` の出典は旧版、対応先のページ名は現行版を指します。
 
 | キー | 照合内容 |
 |---|---|
 | `pages` | 旧版の Markdown 69 ページ、README、生成 API の計 71 項目。歴史資料には `historical` を付ける |
 | `sections` | 旧版の仕様・運用上の主要見出し 267 件。元ファイルの行、移行判定、根拠となるテスト、現行のページを記録 |
 | `legacy_api` | 旧宣言 1,193 件。公開 683 件と内部 510 件を分け、旧署名、検証結果、同じ修飾名の現行候補を記録 |
-| `public_api` | 現行の公開宣言 639 件。宣言 ID、署名、ファイル、生成ページのアンカーを対応付ける |
+| `public_api` | 現行の公開宣言 691 件。宣言 ID、署名、ファイル、生成ページのアンカーを対応付ける |
 | `grammar`・`operators` | 文法 241 規則と旧版の演算子・構文 47 項目。旧記法の廃止も追跡する |
 | `commands` | 主コマンドとサブコマンドのヘルプから取得したオプション |
 | `compiler`・`library` | `src/` の実装ファイルと `lib/` の宣言元。明示的な取り込み専用の 7 ファイルは [補助ライブラリ](modules.md) を参照 |
-| `tests` | 回帰テスト 801 グループ。既存の検証記録と現行版固有の例から対応する章を引く |
+| `tests` | 回帰テスト 810 グループ。既存の検証記録と現行版固有の例から対応する章を引く |
 
 `same_name` は検索候補です。オーバーロードの統合や `ref` の追加があるため、互換性を判断するときは `status`、`note`、`tests` も確認してください。動的配列とそのイテレーターを統合したため、廃止された名前は [移行ガイド](migration-0.2.md) を参照してください。`Slice.version` はスライスが所有元をコピーするようになったため現行の宣言にはありません。
 
@@ -54,3 +54,34 @@ python3 tools/documentation_inventory.py --rusk target/release/rusk
 2. `tests/test_documentation.py` で掲載例とエラー位置を検査し、`tests/native_api.py` で各署名の説明・前提条件・計算量・実行例を検査します。実行例は LLVM と C++20 の双方で出力を照合します。
 3. `tools/documentation_inventory.py` で出典行や未登録の回帰グループを確認します。計算量と前提条件は該当する実装のループ、再帰、データ構造、境界検査と照合します。
 4. [公開前の手順](release-candidate.md) に従い、生成サイトの内部リンク、ソース位置、API 検索、バージョン切り替えを確認します。
+
+## 構文と演算子を調べる
+
+```sh
+cargo test --locked grammar_coverage -- --ignored --nocapture
+cargo build --locked --release
+python3 tools/operator_matrix.py --jobs 4
+```
+
+最初のコマンドは Parol が選んだ生成規則ごとに、対応するファイルを `target/language-coverage.json` に書きます。対象は `tests/cases`、`tests/compile_errors`、`examples`、`verification`、`lib` の Rusk ソースです。旧版の `v0.1` は除きます。省略・反復を展開した後の規則を数えるため、文法台帳の件数とは異なります。空の列挙型は構文解析を通り、型検査で拒否される例です。
+
+最後のコマンドは `Int`、`Int128`、`Float`、`Bool`、`Char`、`Str`、`Vec<Int>`、`Option<Int>` の引数に演算子を適用し、コンパイルの成否と診断を `target/operator-matrix.tsv` に記録します。`--rusk` と `--output` で別の版を指定して比較できます。リテラルの型推論、ユーザー定義演算、実行時の値や評価順序はこの集計の対象外です。
+
+## 実行時の診断とバックエンドの差分
+
+`python3 tools/test.py --suite local` と CI は次の検査も実行します。単独で実行する場合はリリース用バイナリを先にビルドします。
+
+```sh
+python3 tests/runtime_errors.py
+python3 tests/differential.py --seed 0 --count 128 --jobs 4
+```
+
+`runtime_errors.py` は LIR のエラー種別と標準ライブラリの `__require__` のメッセージを、回帰テストの `.err` と照合します。結果は `target/runtime-errors.tsv` に出ます。同じメッセージを出す複数の経路は区別できません。配列と文字列の確保失敗は Linux x86-64 のリンカーの `--wrap` で生成プログラム内の確保だけを失敗させ、正常時の出力と失敗時の終了コード・位置・文面を確認します。
+
+`differential.py` はシードごとに、配列のコピーと参照渡し、クロージャのキャプチャ、ジェネリクス、整数演算を組み合わせたプログラムを生成します。LLVM と C++ の各 `-O0`・`-O2` で標準出力・標準エラー出力・終了コードを Python の計算結果と照合します。通常は 16 本です。失敗した場合は `target/differential/シード値/` にソースと入力を保存します。`--seed シード値 --count 1` で再実行できます。
+
+## 標準ライブラリを比較する
+
+`python3 tools/library_comparison.py` は競技プログラミングで使う機能の対応表を `target/library-comparison.tsv` に出力します。比較対象は [ACL](https://atcoder.github.io/ac-library/production/document_ja/index.html)、[Rust の整数](https://doc.rust-lang.org/std/primitive.i64.html)と[スライス](https://doc.rust-lang.org/std/primitive.slice.html)、[C++ のアルゴリズム](https://en.cppreference.com/w/cpp/algorithm.html)と[ビット幅](https://en.cppreference.com/w/cpp/numeric/bit_width.html)から選びました。
+
+「対応」は同じ目的の操作がある場合、「一部」は対象の型や操作に制限がある場合、「代替」は既存の操作を組み合わせる場合、「未提供」は専用の公開 API が見当たらない場合です。分類は手作業で行い、スクリプトでは公開名の有無の変化を検出します。計算量や個別の境界条件はそれぞれの仕様を確認してください。

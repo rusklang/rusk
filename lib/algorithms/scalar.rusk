@@ -22,3 +22,73 @@ fn popcount(x: Int) -> Int {
 fn trailing_zeros(x: Int) -> Int {
     return __trailing_zeros__(x);
 }
+
+/// 上位から連続する 0 の個数を返します。0 では 64 です。
+fn leading_zeros(x: Int) -> Int {
+    return __leading_zeros__(x);
+}
+
+/// 最上位の 1 までのビット数を返します。0 では 0、負数では 64 です。
+fn bit_width(x: Int) -> Int {
+    return 64 - leading_zeros(x);
+}
+
+/// 128 ビット表現で 1 の個数を返します。
+fn popcount(x: Int128) -> Int {
+    return popcount(Int(x >> 64)) + popcount(Int((x << 64) >> 64));
+}
+
+/// 下位から連続する 0 の個数を返します。0 では 128 です。
+fn trailing_zeros(x: Int128) -> Int {
+    let low = Int((x << 64) >> 64);
+    if low == 0 {
+        return 64 + trailing_zeros(Int(x >> 64));
+    }
+    return trailing_zeros(low);
+}
+
+/// 上位から連続する 0 の個数を返します。0 では 128 です。
+fn leading_zeros(x: Int128) -> Int {
+    let high = Int(x >> 64);
+    if high == 0 {
+        return 64 + leading_zeros(Int((x << 64) >> 64));
+    }
+    return leading_zeros(high);
+}
+
+/// 最上位の 1 までのビット数を返します。0 では 0、負数では 128 です。
+fn bit_width(x: Int128) -> Int {
+    return 128 - leading_zeros(x);
+}
+
+/// シフト量が 0 以上 64 未満なら左シフトの結果を返し、それ以外は None を返します。
+fn checked_shl(x: Int, amount: Int) -> Option<Int> {
+    if amount < 0 || amount >= 64 {
+        return None;
+    }
+    return Some(x << amount);
+}
+
+/// シフト量が 0 以上 64 未満なら右シフトの結果を返し、それ以外は None を返します。
+fn checked_shr(x: Int, amount: Int) -> Option<Int> {
+    if amount < 0 || amount >= 64 {
+        return None;
+    }
+    return Some(x >> amount);
+}
+
+/// シフト量が 0 以上 128 未満なら左シフトの結果を返し、それ以外は None を返します。
+fn checked_shl(x: Int128, amount: Int) -> Option<Int128> {
+    if amount < 0 || amount >= 128 {
+        return None;
+    }
+    return Some(x << amount);
+}
+
+/// シフト量が 0 以上 128 未満なら右シフトの結果を返し、それ以外は None を返します。
+fn checked_shr(x: Int128, amount: Int) -> Option<Int128> {
+    if amount < 0 || amount >= 128 {
+        return None;
+    }
+    return Some(x >> amount);
+}
