@@ -11,8 +11,10 @@ library_checker	verification/library_checker/point_set_range_composite.test.rusk
 library_checker	verification/library_checker/shortest_path.test.rusk	https://judge.yosupo.jp/problem/shortest_path	-
 library_checker	verification/library_checker/static_range_sum.test.rusk	https://judge.yosupo.jp/problem/static_range_sum	-
 library_checker	verification/library_checker/staticrmq.test.rusk	https://judge.yosupo.jp/problem/staticrmq	-
+library_checker	verification/library_checker/sum_of_floor_of_linear.test.rusk	https://judge.yosupo.jp/problem/sum_of_floor_of_linear	-
 library_checker	verification/library_checker/tree_diameter.test.rusk	https://judge.yosupo.jp/problem/tree_diameter	-
 library_checker	verification/library_checker/tree_path_composite_sum.test.rusk	https://judge.yosupo.jp/problem/tree_path_composite_sum	-
+library_checker	verification/library_checker/two_sat.test.rusk	https://judge.yosupo.jp/problem/two_sat	-
 library_checker	verification/library_checker/unionfind.test.rusk	https://judge.yosupo.jp/problem/unionfind	-
 library_checker	verification/library_checker/unionfind_with_potential.test.rusk	https://judge.yosupo.jp/problem/unionfind_with_potential	-
 library_checker	verification/library_checker/unionfind_with_potential_non_commutative_group.test.rusk	https://judge.yosupo.jp/problem/unionfind_with_potential_non_commutative_group	-

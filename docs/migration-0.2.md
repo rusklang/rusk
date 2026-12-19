@@ -411,7 +411,7 @@ fn bump(ref x: Int) { x += 1; }
 | AtCoder 典型90 029 | 区間境界を追加する関数の順序付き辞書引数に `ref` を付ける。 |
 | AOJ ITP1_3_C の Option 版 | 値を返すブロック内で、最初の整数を読めた場合の束縛と EOF 時の脱出を `let Some(first) = … else { break cases; };` と書く。 |
 
-AOJ の53解答は公開サンプル86件、AtCoder は固定版の128解答377サンプルと追加の4解答11サンプル、Library Checker の17問18解答は公式 checker の346ケースで検証します。AtCoder の提出用 C++20 ソースには 512 KiB の上限も適用します。
+AOJ の53解答は公開サンプル86件、AtCoder は固定版の128解答377サンプルと追加の4解答11サンプル、Library Checker の19問20解答は公式 checker の375ケースで検証します。AtCoder の提出用 C++20 ソースには 512 KiB の上限も適用します。
 
 ## 検証結果の読み方
 

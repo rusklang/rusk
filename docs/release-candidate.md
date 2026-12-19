@@ -24,7 +24,7 @@ python3 tools/candidate.py
 | `public` | 通常の LLVM IR・短縮版 LLVM IR・C++20 で Library Checker、AOJ、AtCoder の全対象 |
 | `all`（既定） | 上記の全段階 |
 
-生成済みの公式 checker と入力、ローカルの `~/procon-statements/aoj/problems`、同梱の `verification/atcoder.json` を使います。[検証対象](../verification/problems.tsv) は Library Checker 17 問 18 解答、AOJ 53 解答、AtCoder 132 問 388 サンプルです。リーク検査が動作しない環境では、対応する環境で再実行します。
+生成済みの公式 checker と入力、ローカルの `~/procon-statements/aoj/problems`、同梱の `verification/atcoder.json` を使います。[検証対象](../verification/problems.tsv) は Library Checker 19 問 20 解答、AOJ 53 解答、AtCoder 132 問 388 サンプルです。リーク検査が動作しない環境では、対応する環境で再実行します。
 
 短縮版は通常版とのバイト数と元ソースの JSON を比較し、生成したプログラムを実行します。LLVM IR は短縮時とリンク時に同じ `CLANG` を使用します。単独で実行する場合は以下のコマンドを使います。
 
