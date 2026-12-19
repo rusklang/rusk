@@ -1,6 +1,6 @@
-# Rusk 0.2.2 の検証と配布
+# Rusk 0.2.3 の検証と配布
 
-Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `release/0.2.2` ブランチを使用します。
+Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `release/0.2.3` ブランチを使用します。
 
 ## 候補を検証する
 
@@ -48,7 +48,9 @@ python3 tools/test.py --suite tests --jobs 4 --resume
 
 ### 公開版との比較
 
-v0.2.1 の Linux x86-64 配布物を展開し、`target/published-0.2.1/rusk` に置きます。タグを取得したチェックアウトで `cargo build --locked --release` の後に `python3 tests/compare_release.py --jobs 4` を実行します。比較元の SHA-256 とタグのコミットを検査してから、公開宣言、62 例のエラーの終了コード・診断と位置、各プログラムの LLVM IR・C++20・短縮版を照合します。版情報を出力する例は実行結果で比較します。LLVM IR の追加コメントは命令の比較から除き、サイズ集計には含めます。LLVM IR、C++20、短縮版の各 JSON コメントから取り出したパスと原文も比較します。
+0.2.3 では標準ライブラリに 52 件の公開宣言を追加しました。旧版と新版で `rusk doc --json` を実行し、旧版の各宣言 ID に対応する署名を比較します。演算子と型の組み合わせは[検証手順](coverage.md)に従って両版で計測し、判定と診断を比較します。
+
+`tests/compare_release.py` は 0.2.1 と 0.2.2 の比較専用です。当時の測定を再現するには、v0.2.2 のチェックアウトでその版の手順を使用します。
 
 ## ベンチマークの読み方
 
@@ -81,7 +83,7 @@ python3 tests/native_api.py target/release/rusk
 `tools/build_versioned_docs.py` は各タグのコードとビルドフックを実行するため、`--history` には信頼できる公式の履歴を指定してください。各版の API はその版の処理系から生成します。リリース前は次のように作業ツリーを開発版と次の正式版候補の両方に使えます。正式タグの作成もリモートへの書き込みも行いません。
 
 ```sh
-RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.2.2
+RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.2.3
 python3 tools/check_docs_links.py target/docs-preview
 python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 ```
@@ -95,7 +97,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 作業ツリーの変更をコミットし、検証した HEAD と `candidate.json` のリビジョンが一致することを確認します。配布候補はコミットから新規にビルドされます。`archive` には今回生成されたファイルのベース名を指定します。
 
 ```sh
-archive=rusk-0.2.2-x86_64-unknown-linux-gnu.tar.gz
+archive=rusk-0.2.3-x86_64-unknown-linux-gnu.tar.gz
 (cd target/candidates && sha256sum --check "$archive.sha256")
 file="$PWD/target/candidates/$archive"
 dest=$(mktemp -d)
@@ -107,7 +109,7 @@ tar -xzf "$file" -C "$dest"
 
 ## 公開時の手順
 
-1. `release/0.2.2` の Actions で配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
-2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.2.2` を付けます。[リリースノート](../releases/0.2.2.md) をタグの注釈に使います。
+1. `release/0.2.3` の Actions で配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
+2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.2.3` を付けます。[リリースノート](../releases/0.2.3.md) をタグの注釈に使います。
 3. タグを push すると Release ワークフローが版を照合し、再ビルドと展開検査を通過したアーカイブと SHA-256 を GitHub Releases へ公開します。
 4. 版別ドキュメントの再生成後、`latest` と導入例が配布版に一致し、旧版の URL も開けることを確認します。問題があれば旧版を案内し、公開タグを変更せず修正版を別の版として検証します。

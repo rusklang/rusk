@@ -31,15 +31,15 @@ async function check(browser) {
   page.on("request", req => req.url().startsWith(base) || req.url().startsWith("data:")
     ? req.continue() : req.abort());
   await page.setViewport({width: 1440, height: 900});
-  const release = versions.length ? "v0.2.2/" : "";
+  const release = versions.length ? "v0.2.3/" : "";
   if (versions.length) {
-    assert.equal(versions.find(v => v.aliases.includes("latest")).version, "v0.2.2");
+    assert.equal(versions.find(v => v.aliases.includes("latest")).version, "v0.2.3");
     for (const alias of ["", "latest/"]) {
       await page.goto(base + alias + "?check=1#test");
       await page.waitForFunction(url => location.href === url, {}, base + release + "?check=1#test");
     }
-    for (const [old, current] of [["reference/grammar/", "v0.2.2/grammar/"],
-                                  ["latest/reference/enums/", "v0.2.2/types/"],
+    for (const [old, current] of [["reference/grammar/", "v0.2.3/grammar/"],
+                                  ["latest/reference/enums/", "v0.2.3/types/"],
                                   ["development/extern/", "v0.1.1/development/extern/"],
                                   ["development/beta04/", "v0.1.1/development/beta04/"]]) {
       await page.goto(base + old + "?check=1#test");
@@ -47,7 +47,7 @@ async function check(browser) {
     }
     await page.goto(base + release);
     for (const v of ["v0.1.1", ...versions.map(v => v.version).filter(v => v.startsWith("v0.0.")),
-                     "v0.2.0", "v0.2.1", "v0.1.0", "dev", "v0.2.2"]) {
+                     "v0.2.0", "v0.2.1", "v0.2.2", "v0.1.0", "dev", "v0.2.3"]) {
       await page.waitForSelector(".md-version__current");
       assert.equal(await page.$$eval(".md-version__link", els => els.length), versions.length);
       await page.click(".md-version__current");
@@ -68,7 +68,7 @@ async function check(browser) {
   assert.ok(filtered > 0 && filtered < 100);
   await page.click("[data-api-search] button");
   const all = await shown();
-  assert.equal(all, 639);
+  assert.equal(all, 691);
   await page.type("#rusk-api-query", "no_such_rusk_api");
   assert.equal(await shown(), 0);
   await page.click("[data-api-search] button");

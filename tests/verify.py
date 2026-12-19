@@ -1,4 +1,4 @@
-"""Reproduce the Rusk 0.2.2 release checks on Linux."""
+"""Reproduce the Rusk 0.2.3 release checks on Linux."""
 import argparse
 import os
 from pathlib import Path

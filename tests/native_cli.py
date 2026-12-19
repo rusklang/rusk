@@ -292,7 +292,7 @@ def verify(rusk, project):
     ]:
         help_text = invoke(args)
         assert b"Usage:" in help_text and keyword in help_text, (args, help_text)
-    assert invoke(["--version"]).strip() == b"rusk 0.2.2"
+    assert invoke(["--version"]).strip() == b"rusk 0.2.3"
 
     for args in [
         [], ["unknown"], ["--compat=0.1", "--version"], ["compile"], ["transpile"], ["dependencies"],
