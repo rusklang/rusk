@@ -66,3 +66,22 @@ python3 tools/operator_matrix.py --jobs 4
 最初のコマンドは Parol が選んだ生成規則ごとに、対応するファイルを `target/language-coverage.json` に書きます。対象は `tests/cases`、`tests/compile_errors`、`examples`、`verification`、`lib` の Rusk ソースです。旧版の `v0.1` は除きます。省略・反復を展開した後の規則を数えるため、文法台帳の件数とは異なります。空の列挙型は構文解析を通り、型検査で拒否される例です。
 
 最後のコマンドは `Int`、`Int128`、`Float`、`Bool`、`Char`、`Str`、`Vec<Int>`、`Option<Int>` の引数に演算子を適用し、コンパイルの成否と診断を `target/operator-matrix.tsv` に記録します。`--rusk` と `--output` で別の版を指定して比較できます。リテラルの型推論、ユーザー定義演算、実行時の値や評価順序はこの集計の対象外です。
+
+## 実行時の診断とバックエンドの差分
+
+`python3 tools/test.py --suite local` と CI は次の検査も実行します。単独で実行する場合はリリース用バイナリを先にビルドします。
+
+```sh
+python3 tests/runtime_errors.py
+python3 tests/differential.py --seed 0 --count 128 --jobs 4
+```
+
+`runtime_errors.py` は LIR のエラー種別と標準ライブラリの `__require__` のメッセージを、回帰テストの `.err` と照合します。結果は `target/runtime-errors.tsv` に出ます。同じメッセージを出す複数の経路は区別できません。配列と文字列の確保失敗は Linux x86-64 のリンカーの `--wrap` で生成プログラム内の確保だけを失敗させ、正常時の出力と失敗時の終了コード・位置・文面を確認します。
+
+`differential.py` はシードごとに、配列のコピーと参照渡し、クロージャのキャプチャ、ジェネリクス、整数演算を組み合わせたプログラムを生成します。LLVM と C++ の各 `-O0`・`-O2` で標準出力・標準エラー出力・終了コードを Python の計算結果と照合します。通常は 16 本です。失敗した場合は `target/differential/シード値/` にソースと入力を保存します。`--seed シード値 --count 1` で再実行できます。
+
+## 標準ライブラリを比較する
+
+`python3 tools/library_comparison.py` は競技プログラミングで使う機能の対応表を `target/library-comparison.tsv` に出力します。比較対象は [ACL](https://atcoder.github.io/ac-library/production/document_ja/index.html)、[Rust の整数](https://doc.rust-lang.org/std/primitive.i64.html)と[スライス](https://doc.rust-lang.org/std/primitive.slice.html)、[C++ のアルゴリズム](https://en.cppreference.com/w/cpp/algorithm.html)と[ビット幅](https://en.cppreference.com/w/cpp/numeric/bit_width.html)から選びました。
+
+「対応」は同じ目的の操作がある場合、「一部」は対象の型や操作に制限がある場合、「代替」は既存の操作を組み合わせる場合、「未提供」は専用の公開 API が見当たらない場合です。分類は手作業で行い、スクリプトでは公開名の有無の変化を検出します。計算量や個別の境界条件はそれぞれの仕様を確認してください。
