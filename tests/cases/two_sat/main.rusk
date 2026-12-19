@@ -1,0 +1,12 @@
+in q: Int;
+rep q {
+    in n, m: Int, clauses(m): Vec<(Int, Bool, Int, Bool)>;
+    let solution = two_sat(n, clauses);
+    if let Some(x) = solution {
+        assert(x.len() == n);
+        for (i, f, j, g) in clauses {
+            assert(x[i] == f || x[j] == g);
+        }
+    }
+    wt solution.is_some();
+}

@@ -38,6 +38,7 @@ pub(crate) fn generate(
         "declare double @llvm.pow.f64(double, double)\n",
         "declare i64 @llvm.ctpop.i64(i64)\n",
         "declare i64 @llvm.cttz.i64(i64, i1 immarg)\n",
+        "declare i64 @llvm.ctlz.i64(i64, i1 immarg)\n",
         "declare { i64, i1 } @llvm.sadd.with.overflow.i64(i64, i64)\n",
         "declare { i64, i1 } @llvm.ssub.with.overflow.i64(i64, i64)\n",
         "declare { i64, i1 } @llvm.smul.with.overflow.i64(i64, i64)\n",

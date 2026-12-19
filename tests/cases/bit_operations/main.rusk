@@ -1,0 +1,17 @@
+fn show<T>(x: T, k: Int, zero: T) {
+    let left = x.checked_shl(k);
+    let right = x.checked_shr(k);
+    wt x.popcount(), x.leading_zeros(), x.trailing_zeros(), x.bit_width();
+    wt left.is_some(), left ?? zero, right.is_some(), right ?? zero;
+}
+in q: Int;
+rep q {
+    in width, k: Int;
+    if width == 64 {
+        in x: Int;
+        show(x, k, 0);
+    } else {
+        in x: Int128;
+        show(x, k, 0i128);
+    }
+}

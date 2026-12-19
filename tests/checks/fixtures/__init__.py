@@ -1,10 +1,11 @@
 import os
 
 from ..common import ROOT
-from . import algorithms, collections, io_and_control, numeric
+from . import algorithms, collections, contest, io_and_control, numeric
 
 GENERATORS = {
     "bigint_arithmetic": numeric.bigint_arithmetic,
+    "bit_operations": contest.bit_operations,
     "boolean_input": io_and_control.boolean_input,
     "callback_boundaries": algorithms.callback_boundaries,
     "callback_heap": algorithms.callback_heap,
@@ -13,6 +14,7 @@ GENERATORS = {
     "contains": algorithms.contains,
     "deque_operations": collections.deque_operations,
     "float_decimal": numeric.float_decimal,
+    "floor_sum": contest.floor_sum,
     "graph_partitions": algorithms.graph_partitions,
     "grid_bfs": algorithms.grid_bfs,
     "hash_operations": collections.hash_operations,
@@ -46,6 +48,7 @@ GENERATORS = {
     "suffix_array": algorithms.suffix_array,
     "suffix_bytes": algorithms.suffix_bytes,
     "token_then_line": io_and_control.token_then_line,
+    "two_sat": contest.two_sat,
 }
 
 

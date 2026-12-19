@@ -122,3 +122,36 @@ fn minimum_spanning_forest(n: Int, edges: Vec<(Int, Int, Int)>) -> (Int128, Vec<
     }
     return (total, selected);
 }
+
+/// 各節 (i, f, j, g) が x[i] == f または x[j] == g を満たす真偽値の列を一つ返します。解がなければ None です。
+fn two_sat(n: Int, clauses: Vec<(Int, Bool, Int, Bool)>) -> Option<Vec<Bool>> {
+    assert(n >= 0);
+    let size = 2 * n;
+    let edges: Vec<(Int, Int)> = [];
+    for (i, f, j, g) in clauses {
+        graph_check_vertex(n, i);
+        graph_check_vertex(n, j);
+        let left = 2 * i + Int(f);
+        let right = 2 * j + Int(g);
+        edges.push_back((left ^ 1, right));
+        edges.push_back((right ^ 1, left));
+    }
+    let parts = strongly_connected_components(size, edges);
+    let id = [0; size];
+    rep k, parts.len() {
+        for v in parts[k] {
+            id[v] = k;
+        }
+    }
+    let answer = [false; n];
+    rep i, n {
+        let no = id[2 * i];
+        let yes = id[2 * i + 1];
+        if no == yes {
+            return None;
+        }
+        // SCCs are in topological order. Choose the later literal.
+        answer[i] = yes > no;
+    }
+    return Some(answer);
+}

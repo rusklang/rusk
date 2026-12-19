@@ -67,6 +67,7 @@ pub(super) fn emit_operation(
             let function = match op {
                 BitCount::Ones => "std::popcount",
                 BitCount::TrailingZeros => "std::countr_zero",
+                BitCount::LeadingZeros => "std::countl_zero",
             };
             writeln!(
                 output,

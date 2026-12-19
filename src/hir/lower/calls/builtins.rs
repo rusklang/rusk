@@ -316,7 +316,9 @@ pub(super) fn resolve(
                 result: Type::Tuple(vec![ty, Type::Bool].into()),
             }));
         }
-        ("__popcount__" | "__trailing_zeros__", [argument]) if context.standard_library => {
+        ("__popcount__" | "__trailing_zeros__" | "__leading_zeros__", [argument])
+            if context.standard_library =>
+        {
             let value = require_type(
                 lowered.next().unwrap(),
                 Type::Int,
@@ -325,10 +327,11 @@ pub(super) fn resolve(
                 sources,
                 "bit count expects an Int",
             )?;
-            let op = if builtin == "__popcount__" {
-                BitCount::Ones
-            } else {
-                BitCount::TrailingZeros
+            let op = match builtin {
+                "__popcount__" => BitCount::Ones,
+                "__trailing_zeros__" => BitCount::TrailingZeros,
+                "__leading_zeros__" => BitCount::LeadingZeros,
+                _ => unreachable!(),
             };
             return Ok(ResolvedCall::BuiltinValue(Value::CountBits(
                 op,

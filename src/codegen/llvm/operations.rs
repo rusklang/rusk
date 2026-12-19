@@ -89,6 +89,9 @@ impl FunctionEmitter<'_, '_> {
                     BitCount::TrailingZeros => self.temporary(format_args!(
                         "call i64 @llvm.cttz.i64(i64 {value}, i1 false)"
                     )),
+                    BitCount::LeadingZeros => self.temporary(format_args!(
+                        "call i64 @llvm.ctlz.i64(i64 {value}, i1 false)"
+                    )),
                 };
                 self.store(destination, Type::Int, &result);
             }

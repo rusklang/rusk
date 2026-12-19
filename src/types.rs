@@ -19,6 +19,7 @@ pub(crate) enum CheckedOp {
 pub(crate) enum BitCount {
     Ones,
     TrailingZeros,
+    LeadingZeros,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

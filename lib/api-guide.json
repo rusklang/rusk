@@ -2786,5 +2786,97 @@
     "output": [
       "1024 Yes"
     ]
+  },
+  {
+    "signatures": [
+      "fn floor_sum(n: Int, m: Int, a: Int, b: Int) -> Int128"
+    ],
+    "requires": "n は非負、m は正。係数 a, b は負でもよい。総和が Int128 に収まること。",
+    "cost": "時間 O(log(m + 1))、追加領域 O(1)。",
+    "example": [
+      "wt floor_sum(4, 10, 6, 3), floor_sum(4, 3, -2, 1);"
+    ],
+    "output": [
+      "3 -4"
+    ]
+  },
+  {
+    "signatures": [
+      "fn two_sat(n: Int, clauses: Vec<(Int, Bool, Int, Bool)>) -> Option<Vec<Bool>>"
+    ],
+    "requires": "n は非負で 2*n が Int に収まること。変数番号は 0 以上 n 未満。",
+    "cost": "節数を m として時間・追加領域ともに O(n + m)。",
+    "example": [
+      "let clauses = [(0, true, 0, true), (1, false, 1, false)];",
+      "wt two_sat(2, clauses)?!;",
+      "clauses.push_back((0, false, 0, false));",
+      "wt two_sat(2, clauses).is_none();"
+    ],
+    "output": [
+      "Yes No",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn leading_zeros(x: Int) -> Int",
+      "fn bit_width(x: Int) -> Int"
+    ],
+    "requires": "Int を 64 ビットの 2 の補数表現で扱う。",
+    "cost": "O(1)。",
+    "example": [
+      "let x = 12;",
+      "wt x.leading_zeros(), x.bit_width(), x.popcount(), x.trailing_zeros();"
+    ],
+    "output": [
+      "60 4 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_shl(x: Int, amount: Int) -> Option<Int>",
+      "fn checked_shr(x: Int, amount: Int) -> Option<Int>"
+    ],
+    "requires": "シフト量は Int。0 以上 64 未満かだけを検査し、左シフトで失われる上位ビットは検査しない。",
+    "cost": "O(1)。",
+    "example": [
+      "let x = -4;",
+      "wt x.checked_shl(2)?!, x.checked_shr(1)?!, x.checked_shl(64).is_none();"
+    ],
+    "output": [
+      "-16 -2 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn leading_zeros(x: Int128) -> Int",
+      "fn bit_width(x: Int128) -> Int",
+      "fn popcount(x: Int128) -> Int",
+      "fn trailing_zeros(x: Int128) -> Int"
+    ],
+    "requires": "Int128 を 128 ビットの 2 の補数表現で扱う。",
+    "cost": "O(1)。",
+    "example": [
+      "let x = 12i128;",
+      "wt x.leading_zeros(), x.bit_width(), x.popcount(), x.trailing_zeros();"
+    ],
+    "output": [
+      "124 4 2 2"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_shl(x: Int128, amount: Int) -> Option<Int128>",
+      "fn checked_shr(x: Int128, amount: Int) -> Option<Int128>"
+    ],
+    "requires": "シフト量は Int。0 以上 128 未満かだけを検査し、左シフトで失われる上位ビットは検査しない。",
+    "cost": "O(1)。",
+    "example": [
+      "let x = -4i128;",
+      "wt x.checked_shl(2)?!, x.checked_shr(1)?!, x.checked_shl(128).is_none();"
+    ],
+    "output": [
+      "-16 -2 Yes"
+    ]
   }
 ]
