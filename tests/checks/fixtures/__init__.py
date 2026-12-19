@@ -8,6 +8,7 @@ GENERATORS = {
     "boolean_input": io_and_control.boolean_input,
     "callback_boundaries": algorithms.callback_boundaries,
     "callback_heap": algorithms.callback_heap,
+    "checked_arithmetic": numeric.checked_arithmetic,
     "compress_queries": collections.compress_queries,
     "contains": algorithms.contains,
     "deque_operations": collections.deque_operations,

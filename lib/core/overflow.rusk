@@ -191,3 +191,149 @@ fn saturating_mul(a: Int128, b: Int128) -> Int128 {
         170141183460469231731687303715884105727i128
     };
 }
+
+/// 符号反転した値を返します。最小値はそのまま返します。
+fn wrapping_neg(a: Int) -> Int {
+    return wrapping_sub(0, a);
+}
+
+/// 符号反転できない最小値だけ None を返します。
+fn checked_neg(a: Int) -> Option<Int> {
+    return checked_sub(0, a);
+}
+
+/// 符号反転した値と、最小値を反転したかを返します。
+fn overflowing_neg(a: Int) -> (Int, Bool) {
+    return overflowing_sub(0, a);
+}
+
+/// 符号反転した値を返します。最小値のときは最大値を返します。
+fn saturating_neg(a: Int) -> Int {
+    return saturating_sub(0, a);
+}
+
+/// 絶対値を返します。最小値のときは None を返します。
+fn checked_abs(a: Int) -> Option<Int> {
+    if a < 0 {
+        return checked_neg(a);
+    }
+    return Some(a);
+}
+
+/// 負の無限大に丸めた商を返します。ゼロ除算と商の範囲超過では None を返します。
+fn checked_div(a: Int, b: Int) -> Option<Int> {
+    if b == 0 {
+        return None;
+    }
+    if b == -1 {
+        return checked_neg(a);
+    }
+    return Some(a / b);
+}
+
+/// 除数と同符号またはゼロの剰余を返します。除数がゼロのときだけ None を返します。
+fn checked_rem(a: Int, b: Int) -> Option<Int> {
+    if b == 0 {
+        return None;
+    }
+    return Some(a % b);
+}
+
+/// 整数の累乗を返します。負の指数や範囲超過では None を返します。
+fn checked_pow(a: Int, exponent: Int) -> Option<Int> {
+    if exponent < 0 {
+        return None;
+    }
+    let result = 1;
+    while exponent > 0 {
+        if exponent % 2 == 1 {
+            let product = checked_mul(result, a);
+            if product.is_none() {
+                return None;
+            }
+            result = product?!;
+        }
+        exponent >>= 1;
+        if exponent > 0 {
+            let square = checked_mul(a, a);
+            if square.is_none() {
+                return None;
+            }
+            a = square?!;
+        }
+    }
+    return Some(result);
+}
+
+/// 符号反転した値を返します。最小値はそのまま返します。
+fn wrapping_neg(a: Int128) -> Int128 {
+    return wrapping_sub(0i128, a);
+}
+
+/// 符号反転できない最小値だけ None を返します。
+fn checked_neg(a: Int128) -> Option<Int128> {
+    return checked_sub(0i128, a);
+}
+
+/// 符号反転した値と、最小値を反転したかを返します。
+fn overflowing_neg(a: Int128) -> (Int128, Bool) {
+    return overflowing_sub(0i128, a);
+}
+
+/// 符号反転した値を返します。最小値のときは最大値を返します。
+fn saturating_neg(a: Int128) -> Int128 {
+    return saturating_sub(0i128, a);
+}
+
+/// 絶対値を返します。最小値のときは None を返します。
+fn checked_abs(a: Int128) -> Option<Int128> {
+    if a < 0i128 {
+        return checked_neg(a);
+    }
+    return Some(a);
+}
+
+/// 負の無限大に丸めた商を返します。ゼロ除算と商の範囲超過では None を返します。
+fn checked_div(a: Int128, b: Int128) -> Option<Int128> {
+    if b == 0i128 {
+        return None;
+    }
+    if b == -1i128 {
+        return checked_neg(a);
+    }
+    return Some(a / b);
+}
+
+/// 除数と同符号またはゼロの剰余を返します。除数がゼロのときだけ None を返します。
+fn checked_rem(a: Int128, b: Int128) -> Option<Int128> {
+    if b == 0i128 {
+        return None;
+    }
+    return Some(a % b);
+}
+
+/// 整数の累乗を返します。負の指数や範囲超過では None を返します。
+fn checked_pow(a: Int128, exponent: Int) -> Option<Int128> {
+    if exponent < 0 {
+        return None;
+    }
+    let result = 1i128;
+    while exponent > 0 {
+        if exponent % 2 == 1 {
+            let product = checked_mul(result, a);
+            if product.is_none() {
+                return None;
+            }
+            result = product?!;
+        }
+        exponent >>= 1;
+        if exponent > 0 {
+            let square = checked_mul(a, a);
+            if square.is_none() {
+                return None;
+            }
+            a = square?!;
+        }
+    }
+    return Some(result);
+}

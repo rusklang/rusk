@@ -75,7 +75,7 @@ NATIVE = {
     "functions": "call_statements read_into_ref",
     "errors": "caller_locations failure_cleanup ref_index_error value_array_error",
     "io": "integer_input interactive_io vector_input write_bool write_character write_escaped_character write_integer",
-    "operators": "scalar_updates wide_overloads integer_overflow_modes", "patterns": "pattern_forms", "control-flow": "conditionals",
+    "operators": "scalar_updates wide_overloads integer_overflow_modes checked_arithmetic", "patterns": "pattern_forms", "control-flow": "conditionals",
     "modules": "dijkstra int_dictionary", "tutorial": "static_range_sum",
 }
 

@@ -2684,5 +2684,107 @@
       "-2 Yes",
       "170141183460469231731687303715884105727 -2 Yes"
     ]
+  },
+  {
+    "signatures": [
+      "fn wrapping_neg(a: Int) -> Int",
+      "fn checked_neg(a: Int) -> Option<Int>",
+      "fn overflowing_neg(a: Int) -> (Int, Bool)",
+      "fn saturating_neg(a: Int) -> Int",
+      "fn checked_abs(a: Int) -> Option<Int>"
+    ],
+    "requires": "整数の型は Int。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -9223372036854775808;",
+      "wt a.wrapping_neg(), a.checked_neg().is_none();",
+      "wt a.overflowing_neg(), a.saturating_neg(), a.checked_abs().is_none();"
+    ],
+    "output": [
+      "-9223372036854775808 Yes",
+      "-9223372036854775808 Yes 9223372036854775807 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_div(a: Int, b: Int) -> Option<Int>",
+      "fn checked_rem(a: Int, b: Int) -> Option<Int>"
+    ],
+    "requires": "整数の型は Int。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -7;",
+      "wt a.checked_div(3)?!, a.checked_rem(3)?!;",
+      "wt a.checked_div(0).is_none();"
+    ],
+    "output": [
+      "-3 2",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_pow(a: Int, exponent: Int) -> Option<Int>"
+    ],
+    "requires": "整数の型は Int。指数は Int。",
+    "cost": "指数が正なら O(log(exponent + 1))、それ以外は O(1)。",
+    "example": [
+      "let a = 2;",
+      "wt a.checked_pow(10)?!, a.checked_pow(63).is_none();"
+    ],
+    "output": [
+      "1024 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn wrapping_neg(a: Int128) -> Int128",
+      "fn checked_neg(a: Int128) -> Option<Int128>",
+      "fn overflowing_neg(a: Int128) -> (Int128, Bool)",
+      "fn saturating_neg(a: Int128) -> Int128",
+      "fn checked_abs(a: Int128) -> Option<Int128>"
+    ],
+    "requires": "整数の型は Int128。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -170141183460469231731687303715884105728i128;",
+      "wt a.wrapping_neg(), a.checked_neg().is_none();",
+      "wt a.overflowing_neg(), a.saturating_neg(), a.checked_abs().is_none();"
+    ],
+    "output": [
+      "-170141183460469231731687303715884105728 Yes",
+      "-170141183460469231731687303715884105728 Yes 170141183460469231731687303715884105727 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_div(a: Int128, b: Int128) -> Option<Int128>",
+      "fn checked_rem(a: Int128, b: Int128) -> Option<Int128>"
+    ],
+    "requires": "整数の型は Int128。",
+    "cost": "O(1)。",
+    "example": [
+      "let a = -7i128;",
+      "wt a.checked_div(3i128)?!, a.checked_rem(3i128)?!;",
+      "wt a.checked_div(0i128).is_none();"
+    ],
+    "output": [
+      "-3 2",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn checked_pow(a: Int128, exponent: Int) -> Option<Int128>"
+    ],
+    "requires": "整数の型は Int128。指数は Int。",
+    "cost": "指数が正なら O(log(exponent + 1))、それ以外は O(1)。",
+    "example": [
+      "let a = 2i128;",
+      "wt a.checked_pow(10)?!, a.checked_pow(127).is_none();"
+    ],
+    "output": [
+      "1024 Yes"
+    ]
   }
 ]

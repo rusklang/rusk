@@ -142,3 +142,27 @@ def integer_overflow_modes(group):
                 expected.append(f"{wrapped} {present} {exact if fits else 0} {wrapped} {overflow} {saturated}")
         data = "\n".join([str(len(rows)), *rows]) + "\n"
         yield f"i{width}", data.encode(), 0, ("\n".join(expected) + "\n").encode(), b""
+
+
+def checked_arithmetic(group):
+    def option(value):
+        return "No 0" if value is None else f"Yes {value}"
+
+    for width in (64, 128):
+        limit = 1 << (width - 1)
+        edges = [-limit, -limit + 1, -3, -2, -1, 0, 1, 2, 3, limit - 1]
+        rows, expected = [], []
+        for a, b, exponent in product(edges, edges, (-1, 0, 1, 2, 3, width - 1, width)):
+            rows.append(f"{width} {exponent} {a} {b}")
+            quotient = a // b if b and a // b < limit else None
+            remainder = a % b if b else None
+            power = a ** exponent if exponent >= 0 else limit
+            overflow = a == -limit
+            wrapped = a if overflow else -a
+            expected.append(f"{option(quotient)} {option(remainder)}")
+            expected.append(f"{option(power if -limit <= power < limit else None)} "
+                            f"{option(None if overflow else abs(a))}")
+            expected.append(f"{option(None if overflow else -a)} {wrapped} "
+                            f"{'Yes' if overflow else 'No'} {wrapped} {min(-a, limit - 1)}")
+        data = "\n".join([str(len(rows)), *rows]) + "\n"
+        yield f"i{width}", data.encode(), 0, ("\n".join(expected) + "\n").encode(), b""

@@ -1,0 +1,21 @@
+fn show<T>(a: T, b: T, e: Int, zero: T) {
+    let div = a.checked_div(b);
+    let rem = a.checked_rem(b);
+    let power = checked_pow(a, e);
+    let neg = a.checked_neg();
+    let mag = a.checked_abs();
+    wt div.is_some(), div ?? zero, rem.is_some(), rem ?? zero;
+    wt power.is_some(), power ?? zero, mag.is_some(), mag ?? zero;
+    wt neg.is_some(), neg ?? zero, a.overflowing_neg(), a.wrapping_neg(), a.saturating_neg();
+}
+in q: Int;
+rep q {
+    in width, e: Int;
+    if width == 64 {
+        in a, b: Int;
+        show(a, b, e, 0);
+    } else {
+        in a, b: Int128;
+        show(a, b, e, 0i128);
+    }
+}
