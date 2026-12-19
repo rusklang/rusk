@@ -69,6 +69,8 @@ def run_stages(suites, reference, problems, jobs=1, resume=False):
         run(*py, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py")
         for check in ("native_cli", "native_api", "renamed_library", "allocation_counts"):
             run(*py, f"tests/{check}.py", env["RUSK"])
+        run(*py, "tests/runtime_errors.py")
+        run(*py, "tests/differential.py", "--jobs", str(jobs))
         partitioned("bash", "tests/run.sh")
         for backend in ("cpp", "llvm"):
             partitioned(*py, "tests/verify.py", "compact", "--backend", backend)
