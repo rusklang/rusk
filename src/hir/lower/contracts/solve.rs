@@ -141,8 +141,10 @@ impl<'a> Contracts<'a> {
             let subject = Term::parse(&predicate.subject, params, types, sources)?;
             append(&mut requirements, subject, &predicate.bounds)?;
         }
+        self.expand_parents(&mut requirements, 0, types, sources)?;
         if predicates.iter().any(is_projection) {
             let projections = self.projections(params, &requirements);
+            let start = requirements.len();
             for predicate in predicates.iter().filter(|p| is_projection(p)) {
                 let name = &predicate.subject.name;
                 let projection = match projections.get(&name.text) {
@@ -164,6 +166,7 @@ impl<'a> Contracts<'a> {
                 };
                 append(&mut requirements, projection.symbolic(), &predicate.bounds)?;
             }
+            self.expand_parents(&mut requirements, start, types, sources)?;
         }
         Ok(requirements)
     }
@@ -304,3 +307,4 @@ impl<'a> Contracts<'a> {
 }
 
 mod obligations;
+mod parents;

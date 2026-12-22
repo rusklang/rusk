@@ -351,3 +351,35 @@ fn abstract_receivers_are_checked_before_instantiation() {
     )
     .unwrap();
 }
+
+#[test]
+fn parent_projections_substitute_arguments_and_merge_diamonds() {
+    let code = "
+        trait Base<T> { type Item; fn item(self) -> Self::Item; }
+        trait Left<X>: Base<Vec<X>> {}
+        trait Right<X>: Base<Vec<X>> {}
+        trait Both: Left<Int> + Right<Int> {}
+        impl Base<Vec<Int>> for Int {
+            type Item = Int;
+            fn item(self) -> Int { return self; }
+        }
+        impl Left<Int> for Int {}
+        impl Right<Int> for Int {}
+        impl Both for Int {}
+        fn get<T: Both>(x: T) -> T::Item { return x.item(); }
+        wt get(7);
+    ";
+    transpile(code, Path::new("inherited.rusk")).unwrap();
+}
+
+#[test]
+fn inherited_projections_distinguish_different_trait_arguments() {
+    let code = "
+        trait Base<T> { type Item; }
+        trait Left: Base<Int> {}
+        trait Right: Base<Bool> {}
+        fn get<T: Left + Right>(x: T::Item) {}
+    ";
+    let e = transpile(code, Path::new("inherited.rusk")).unwrap_err();
+    assert!(e.contains("ambiguous associated"), "{e}");
+}
