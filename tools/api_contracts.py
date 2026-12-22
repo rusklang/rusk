@@ -11,19 +11,24 @@ ROOT = Path(__file__).resolve().parents[1]
 # Constraints belong to operations, not to the mere presence of a type parameter.
 # These notes describe the family. The guide supplies per-overload preconditions.
 FAMILIES = {
-    "algorithms/aggregate": "sum は加算、初期値省略時は T()。極値は全順序または before(T,T) -> Bool。source 版は反復可能。",
+    "algorithms/aggregate": "sum は加算、初期値省略時は Default。極値は全順序または before(T,T) -> Bool。source 版は反復可能。",
     "algorithms/find": "探索は要素と対象の等値比較。",
     "algorithms/int-order": "整列・二分探索は全順序。比較関数版は before、キー版はキーの全順序。unique は等値、reverse は交換のみ。",
     "algorithms/permutation": "順列の前後移動は全順序または比較関数。argsort は三方比較。同順位では添字順。反転は交換のみ。",
     "algorithms/search": "述語 Int -> Bool は探索範囲で偽から真に単調。",
     "algorithms/selection": "選択・併合は全順序。partition は要素に対する述語。rotate は交換のみ。",
     "algorithms/sequence": "反復可能。all/any は述語、fold/scan は (累積値, 要素) -> 累積値。",
-    "collections/hash": "キー探索には等値と整合するハッシュ。hash はハッシュのみ。Dict の添字読み取りは不在なら V() を挿入。get は挿入しない。",
+    "collections/hash": "キー探索には等値と整合するハッシュ。hash はハッシュのみ。Dict の添字読み取りは不在なら V::default() を挿入。get は挿入しない。",
     "collections/slice": "所有元をコピー。区間検査に len、要素の読み取りに添字が必要。",
     "collections/vec-comparison": "contains は等値比較。",
     "collections/vector": "長さ変更時の追加分は指定値のコピー。",
     "core/builtins": "try_read は対象型の読み取り。Option の構築と判定、Vec の長さ検査は要素の順序を要求しない。",
-    "core/objects": "copy は __copy__ の解決と組み込みのコピー規則に従う。",
+    "core/arithmetic": "二項演算と複合代入は右辺の型を指定。演算結果は関連型 Output。",
+    "core/conversion": "Into の型引数は変換先、From の型引数は変換元。",
+    "core/default": "初期値を生成する要素に Default が必要。",
+    "core/equality": "要素の PartialEq と Eq に応じて列の等値比較を提供。",
+    "core/logic": "空かどうかによる真偽判定は要素の Truth を要求しない。",
+    "core/objects": "明示的な copy は Copy を要求。通常の引数渡しは値のコピー。",
     "core/ordering": "要素順序を列の比較に利用。",
     "data_structures/array": "長さ N は型の一部。要素列または反復する値を指定。",
     "data_structures/bit-vector": "Bits の長さ N は整数定数。",
@@ -53,20 +58,28 @@ FAMILIES = {
 PROTOCOLS = {
     "入出力": "read write",
     "反復・範囲": "iter iter_has_next iter_next enumerate range",
-    "コピー・代入・添字": "copy assign getitem setitem",
-    "比較・ハッシュ": "cmp eq ne lt le gt ge hash",
-    "条件・値の取り出し": "bool not coalesce_test coalesce_value unwrap",
-    "単項・二項演算": "pos neg bitnot add sub mul div mod pow bitand bitor bitxor shl shr min max",
-    "処理系内部": ("check_hash_key compiler_version compiler_source_url compiler_revision compiler_modified "
+    "添字": "getitem setitem",
+    "値の取り出し": "coalesce_test coalesce_value unwrap",
+    "処理系内部": ("compiler_version compiler_source_url compiler_revision compiler_modified "
                    "float_bits float_from_bits float_from_integer overflowing_add overflowing_sub "
                    "overflowing_mul popcount trailing_zeros leading_zeros require"),
 }
 
 
-def protocol_index():
-    index = {f"__{key}__": group for group, names in PROTOCOLS.items() for key in names.split()}
-    for op in "add sub mul div mod pow bitand bitor bitxor shl shr min max".split():
-        index[f"__i{op}__"] = "複合代入"
+TRAITS = {
+    "既定値・コピー・代入": "Default Copy Assign",
+    "比較・ハッシュ": "PartialEq Eq PartialOrd Ord Hash",
+    "条件・否定": "Truth Not",
+    "変換": "Into From",
+    "単項演算": "Pos Neg BitNot",
+    "二項演算": "Add Sub Mul Div Rem Pow Shl Shr BitAnd BitOr BitXor Min Max",
+}
+
+
+def trait_index():
+    index = {name: group for group, names in TRAITS.items() for name in names.split()}
+    for name in TRAITS["二項演算"].split():
+        index[name + "Assign"] = "複合代入"
     return index
 
 
@@ -79,7 +92,11 @@ def audit(binary):
             if signature in guides or not guide["cost"] or not guide["requires"]:
                 raise ValueError(signature)
             guides[signature] = guide
-    protocols = protocol_index()
+    traits = trait_index()
+    declared = {e["name"] for e in entries if e["kind"] == "trait" and not e["internal"]}
+    if declared != traits.keys():
+        raise ValueError(f"trait catalog mismatch: {sorted(declared ^ traits.keys())}")
+    protocols = {f"__{key}__": group for group, names in PROTOCOLS.items() for key in names.split()}
     compiler_names = set()
     names = re.compile(r'"(__[a-z_]+__)"')
     for path in (ROOT / "src").rglob("*.rs"):
@@ -89,8 +106,7 @@ def audit(binary):
                 compiler_names.add(name)
                 if name not in protocols:
                     raise ValueError(f"unclassified compiler hook {name} in {relative}")
-    stale = {name for name, group in protocols.items()
-             if group != "複合代入" and name not in compiler_names}
+    stale = protocols.keys() - compiler_names
     if stale:
         raise ValueError(f"missing hook references: {sorted(stale)}")
     families = set()
@@ -120,7 +136,7 @@ def audit(binary):
         raise ValueError("duplicate public API id")
     if guides or families != FAMILIES.keys():
         raise ValueError((guides.keys(), families ^ FAMILIES.keys()))
-    return {"public": public, "generic_families": FAMILIES, "protocols": protocols,
+    return {"public": public, "generic_families": FAMILIES, "protocols": protocols, "traits": traits,
             "internal_declarations": internal}
 
 
