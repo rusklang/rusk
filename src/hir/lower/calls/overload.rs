@@ -1,5 +1,5 @@
 //! Match call shapes and infer candidates before ranking or instantiating any of them.
-use super::super::generics::{ArgumentShapeError, Declaration};
+use super::super::generics::Declaration;
 use super::*;
 use diagnostics::KeywordError;
 
@@ -230,13 +230,10 @@ fn candidates<'a>(
                     fallback.push((decl, order));
                 }
             }
-            Err(ArgumentShapeError::Missing(i)) => {
-                shape_error.get_or_insert(KeywordError::Missing(&decl.function.parameters[i].name));
+            Err(shape) => {
+                shape_error = shape_error
+                    .or_else(|| KeywordError::from_shape(shape, decl.function, keywords));
             }
-            Err(ArgumentShapeError::Unknown(i)) => {
-                shape_error.get_or_insert(KeywordError::Unknown(&keywords[i]));
-            }
-            Err(ArgumentShapeError::Arity) => {}
         }
     }
     let mut viable = |c: &Candidate<'_>| match context.signatures.contracts.check_call(

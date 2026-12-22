@@ -34,7 +34,8 @@ pub(in crate::hir::lower) fn qualified(
         keywords,
         Lookup::Qualified,
         context,
-    ) else {
+    )?
+    else {
         return Ok(None);
     };
     let mut lowered = Vec::new();
@@ -77,7 +78,8 @@ pub(in crate::hir::lower) fn choices<'a>(
     keywords: &[ast::Lexeme],
     mode: Lookup,
     context: &'a Lowering<'_, '_>,
-) -> Option<Choices<'a>> {
+) -> Result<Option<Choices<'a>>, String> {
+    let mut shape_error = None;
     let mut choices = Vec::new();
     let mut found_owner = false;
     for (decl, receiver) in context.signatures.associated(&name.text) {
@@ -102,11 +104,21 @@ pub(in crate::hir::lower) fn choices<'a>(
             continue;
         }
         found_owner = true;
-        if let Ok(order) = decl.argument_order(count, keywords) {
-            choices.push((decl, initial, order));
+        match decl.argument_order(count, keywords) {
+            Ok(order) => choices.push((decl, initial, order)),
+            Err(shape) => {
+                shape_error = shape_error.or_else(|| {
+                    diagnostics::KeywordError::from_shape(shape, decl.function, keywords)
+                });
+            }
         }
     }
-    found_owner.then_some(choices)
+    if choices.is_empty()
+        && let Some(reason) = shape_error
+    {
+        return Err(reason.diagnostic(name, context.sources));
+    }
+    Ok(found_owner.then_some(choices))
 }
 
 pub(in crate::hir::lower) fn select(

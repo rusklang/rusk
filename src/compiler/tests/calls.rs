@@ -378,6 +378,21 @@ fn a_matching_keyword_shape_takes_priority_over_another_candidates_error() {
 }
 
 #[test]
+fn readers_and_qualified_calls_locate_the_invalid_keyword() {
+    let path = Path::new("keyword.rusk");
+    for source in [
+        "in g(2, 1, weighted: true, direction: true): Graph;",
+        "let g = Graph::read(2, 1, weighted: true, direction: true);",
+    ] {
+        let column = source.find("direction").unwrap() + 1;
+        assert_eq!(
+            transpile(source, path).unwrap_err(),
+            format!("keyword.rusk:1:{column}: unknown named argument 'direction'")
+        );
+    }
+}
+
+#[test]
 fn library_intrinsics_do_not_override_user_declarations() {
     let path = Path::new("intrinsics.rusk");
     for (name, arguments) in [

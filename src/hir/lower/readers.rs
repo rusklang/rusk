@@ -42,7 +42,7 @@ pub(super) fn resolve(
                 .contracts
                 .require("Readable", ty, &name, context.sources)
                 .map_err(|why| format!("{why}\n{}", missing()))?;
-            let choices = associated::choices(ty, &name, 0, &[], Lookup::Reader, context)
+            let choices = associated::choices(ty, &name, 0, &[], Lookup::Reader, context)?
                 .ok_or_else(missing)?;
             let signature = select_reader(choices, ty, &name, &[], context)?;
             Ok(Reader::Function {
@@ -99,7 +99,7 @@ pub(super) fn lower_input(
             &input.keywords,
             Lookup::Reader,
             context,
-        )
+        )?
         .unwrap_or_default()
     };
     let mut values = Vec::new();
@@ -174,7 +174,7 @@ fn array_reader(
             break;
         }
         if let Some(choices) =
-            associated::choices(row, name, remaining.len(), &[], Lookup::Reader, context)
+            associated::choices(row, name, remaining.len(), &[], Lookup::Reader, context)?
             && !choices.is_empty()
         {
             let signature = select_reader(choices, row, name, remaining, context)?;
