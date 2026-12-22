@@ -93,10 +93,18 @@ impl Body<'_> {
             let want = if ty.name.text == "Self" {
                 req.goal.arguments[0].clone()
             } else if let Some(member) = ty.name.text.strip_prefix("Self::") {
-                Term::Composite(
-                    terms::Constructor::Associated(req.goal.trait_id, member.to_owned()),
-                    req.goal.arguments.clone(),
-                )
+                // A method on Child may use an associated type declared on
+                // Parent. Use the same projection as the caller's T::Item.
+                let projection = self
+                    .owner_name(&req.goal.arguments[0])
+                    .map(|owner| format!("{owner}::{member}"))
+                    .and_then(|path| self.owner_term(&path));
+                projection.unwrap_or_else(|| {
+                    Term::Composite(
+                        terms::Constructor::Associated(req.goal.trait_id, member.to_owned()),
+                        req.goal.arguments.clone(),
+                    )
+                })
             } else if let Ok(t) = Term::parse(ty, &def.parameters, self.aliases, self.sources) {
                 t.substitute(&bindings)
             } else {

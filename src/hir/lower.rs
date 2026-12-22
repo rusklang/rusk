@@ -58,8 +58,8 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
     }
     let types =
         type_declarations::scope(&library, ast.type_declarations.iter(), &records, sources)?;
-    let methods = contracts::methods(ast, sources)?;
     let contracts = contracts::Contracts::collect(ast, &types, &library, sources)?;
+    let methods = contracts::methods(ast, &contracts, sources)?;
     let signatures = collect_signatures(
         contracts,
         &methods,

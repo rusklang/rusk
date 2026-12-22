@@ -4,6 +4,7 @@ mod body;
 pub(super) use body::{Dispatch, DispatchPlan, Target};
 mod constants;
 mod inference;
+mod inherited;
 mod members;
 mod projection;
 pub(super) use projection::{Projection, Projections};
@@ -24,6 +25,7 @@ use std::collections::{HashMap, HashSet};
 #[derive(Default)]
 pub(super) struct Contracts<'a> {
     proven: solve::Proven,
+    inherited: HashMap<Position, inherited::Members>,
     traits: HashMap<&'a str, &'a Contract>,
     inherent_constants: Vec<Implementation<'a>>,
     implementations: HashMap<Position, Vec<Implementation<'a>>>,
@@ -50,7 +52,7 @@ impl<'a> Contracts<'a> {
                 return Err(duplicate(sources, "trait", name, trait_name(first)));
             }
         }
-        let mut finished = HashSet::new();
+        let mut finished = HashMap::new();
         for decl in &program.contracts {
             if matches!(decl.head, ContractHead::Trait { .. }) {
                 index.check_parents(decl, &mut finished, &mut Vec::new(), sources)?;
@@ -59,7 +61,20 @@ impl<'a> Contracts<'a> {
             index.check_members(decl, sources)?;
         }
         let mut obligations = Vec::new();
-        for decl in &program.contracts {
+        // check_parents numbers the trait DAG in postorder. Index parent impls
+        // first, preserving source order within each family.
+        let mut ordered: Vec<_> = program.contracts.iter().enumerate().collect();
+        ordered.sort_by_key(|(_, decl)| match &decl.head {
+            ContractHead::Impl {
+                implemented: Some(tr),
+                ..
+            } => index
+                .traits
+                .get(tr.name.text.as_str())
+                .map(|d| finished[&trait_name(d).position]),
+            _ => None,
+        });
+        for (order, decl) in ordered {
             if let ContractHead::Impl {
                 implemented: Some(tr),
                 target,
@@ -93,7 +108,19 @@ impl<'a> Contracts<'a> {
                     types,
                     sources,
                 )?);
-                members::compare(decl, definition, &tr.name, types, sources)?;
+                let inherited = index.inherited_members(
+                    tr,
+                    definition,
+                    &head,
+                    &decl.parameters,
+                    types,
+                    sources,
+                )?;
+                if !inherited.is_empty() {
+                    index.inherited.insert(tr.name.position, inherited);
+                }
+                let subst = index.substitution(decl, Some(definition));
+                members::compare(decl, definition, &tr.name, types, sources, &subst)?;
                 let conditions =
                     index.requirements(&decl.parameters, &decl.predicates, types, sources)?;
                 let (mut associated, required) =
@@ -114,7 +141,7 @@ impl<'a> Contracts<'a> {
                         error(sources, first.name, "conflicting implementation here")
                     ));
                 }
-                obligations.push((name.position, family.len(), required));
+                obligations.push((order, name.position, family.len(), required));
                 family.push(Implementation {
                     rule: std::rc::Rc::new(projection::Rule { head, associated }),
                     name: &tr.name,
@@ -146,7 +173,9 @@ impl<'a> Contracts<'a> {
                 }
             }
         }
-        for (id, i, required) in obligations {
+        // Report the original derive request before any generated parent impl.
+        obligations.sort_unstable_by_key(|(order, ..)| *order);
+        for (_, id, i, required) in obligations {
             index.check_obligations(&index.implementations[&id][i], required, sources)?;
         }
         for ty in program
@@ -237,14 +266,14 @@ impl<'a> Contracts<'a> {
     fn check_parents(
         &self,
         decl: &'a Contract,
-        finished: &mut HashSet<Position>,
+        finished: &mut HashMap<Position, usize>,
         path: &mut Vec<&'a str>,
         sources: &SourceFiles,
     ) -> Result<(), String> {
         let ContractHead::Trait { name, parents } = &decl.head else {
             unreachable!()
         };
-        if finished.contains(&name.position) {
+        if finished.contains_key(&name.position) {
             return Ok(());
         }
         if path.len() >= 128 {
@@ -272,7 +301,7 @@ impl<'a> Contracts<'a> {
             self.check_parents(next, finished, path, sources)?;
         }
         path.pop();
-        finished.insert(name.position);
+        finished.insert(name.position, finished.len());
         Ok(())
     }
 }

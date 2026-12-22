@@ -1,0 +1,32 @@
+trait Source<T> {
+    type Item;
+}
+trait Left<T>: Source<Vec<T>> {}
+trait Right<T>: Source<Vec<T>> {}
+trait Both<T>: Left<T> + Right<T> {
+    fn data(self) -> Self::Item;
+    fn identity(self, x: Self::Item) -> Self::Item {
+        return x;
+    }
+}
+struct Pair<T> {
+    x: T;
+}
+impl<T> Both<T> for Pair<T> {
+    fn data(self) -> Self::Item {
+        return [Some(self.x)];
+    }
+}
+impl<T> Left<T> for Pair<T> {}
+impl<T> Right<T> for Pair<T> {}
+impl<U> Source<Vec<U>> for Pair<U> {
+    type Item = Vec<Option<U>>;
+}
+fn fetch<S: Both<Int, Item = Vec<Option<Int>>>>(x: S) -> S::Item {
+    return x.data();
+}
+let a = Pair::<Int> {
+    x: 3
+};
+let b = a.identity(fetch(a));
+wt b[0]?!;

@@ -811,3 +811,62 @@ fn inferred_associated_arguments_retain_the_callers_requirements() {
         assert!(msg.contains(reason), "{msg}");
     }
 }
+
+#[test]
+fn inherited_self_types_are_checked_before_specialization() {
+    let path = Path::new("inherited_item.rusk");
+    let source = "
+        trait Base { type Item; }
+        trait Child: Base { fn read_item(self) -> Self::Item; }
+        impl Child for Int { fn read_item(self) -> Bool { return true; } }
+        impl Base for Int { type Item = Int; }
+    ";
+    let e = transpile(source, path).unwrap_err();
+    assert!(e.contains("expects Int, got Bool"), "{e}");
+    let source = "
+        trait First {type Item;}
+        trait Second {type Item;}
+        trait Both: First + Second { fn data(self) -> Self::Item; }
+        impl First for Int {type Item = Int;}
+        impl Second for Int {type Item = Int;}
+        impl Both for Int {fn data(self) -> Self::Item {return 0;}}
+    ";
+    let e = transpile(source, path).unwrap_err();
+    assert!(e.contains("ambiguous associated type 'Self::Item'"), "{e}");
+}
+
+#[test]
+fn associated_bindings_follow_only_the_named_trait_parents() {
+    let defs = "
+        trait Base { type Item; }
+        trait Child: Base { fn put(self, x: Self::Item); }
+        trait Other { type Item; }
+        trait Both: Child + Other {}
+        trait Empty {}
+        impl Base for Int { type Item = Int; }
+        impl Child for Int { fn put(self, x: Int) {} }
+    ";
+    let good = format!("{defs} fn accept<S: Child<Item=Int>>(s:S) {{ s.put(1); }}");
+    transpile(&good, Path::new("binding.rusk")).unwrap();
+    for (body, reason) in [
+        (
+            "fn reject<S:Child<Item=Int>>(s:S){s.put(true);}",
+            "expects Int, got Bool",
+        ),
+        (
+            "fn check<T: Child<Item=Bool>>(x:T){} check(1);",
+            "does not match the required binding",
+        ),
+        (
+            "fn check<T: Both<Item=Int>>(x:T){}",
+            "ambiguous associated type 'Item'",
+        ),
+        (
+            "fn check<T: Base + Empty<Item=Int>>(x:T){}",
+            "unknown associated type 'Item' on 'Empty'",
+        ),
+    ] {
+        let err = transpile(&format!("{defs} {body}"), Path::new("binding.rusk")).unwrap_err();
+        assert!(err.contains(reason), "{err}");
+    }
+}

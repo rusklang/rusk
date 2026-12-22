@@ -70,8 +70,8 @@ pub(super) fn compare(
     name: &Lexeme,
     types: &TypeBindings<'_>,
     sources: &SourceFiles,
+    subst: &substitution::Substitution<'_>,
 ) -> Result<(), String> {
-    let subst = substitution::Substitution::new(implementation, Some(definition));
     let compare_type = |expected: &TypeName,
                         actual: &TypeName,
                         params: &[ast::GenericParameter]|

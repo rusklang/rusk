@@ -16,7 +16,7 @@ impl<'a> Contracts<'a> {
         let ContractHead::Trait { parents, .. } = &definition.head else {
             unreachable!()
         };
-        let subst = substitution::Substitution::new(decl, Some(definition));
+        let subst = self.substitution(decl, Some(definition));
         let mut required = Vec::new();
         let mut add = |subject: &Term, bounds: &'a [TraitBound]| -> Result<(), String> {
             for bound in bounds {

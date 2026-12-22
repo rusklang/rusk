@@ -99,6 +99,13 @@ impl Requirement<'_> {
     }
 }
 
+fn declares_type(definition: &Contract, member: &str) -> bool {
+    definition
+        .items
+        .iter()
+        .any(|i| matches!(i,ast::AssociatedItem::Type{name,..} if name.text==member))
+}
+
 impl<'a> Contracts<'a> {
     pub(in crate::hir::lower) fn requirements(
         &self,
@@ -123,23 +130,25 @@ impl<'a> Contracts<'a> {
                     types,
                     sources,
                 )?);
-                let mut associated = Vec::new();
+                let mut goal = Goal {
+                    trait_id: trait_name(definition).position,
+                    arguments,
+                    associated: Vec::new(),
+                };
                 for (member, ty) in &bound.bindings {
-                    if !definition.items.iter().any(|i|matches!(i,ast::AssociatedItem::Type{name,..} if name.text==member.text)){
-                        return Err(error(sources,member,format!("unknown associated type '{}' on '{}'",member.text,bound.name.text)));
+                    let value = Term::parse(ty, params, types, sources)?;
+                    if declares_type(definition, &member.text) {
+                        goal.associated.push((member.text.clone(), value));
+                    } else {
+                        let mut parent =
+                            self.binding_owner(&bound.name, &goal, member, types, sources)?;
+                        parent.goal.associated = vec![(member.text.clone(), value)];
+                        requirements.push(parent);
                     }
-                    associated.push((
-                        member.text.clone(),
-                        Term::parse(ty, params, types, sources)?,
-                    ));
                 }
                 requirements.push(Requirement {
                     at: &bound.name,
-                    goal: Goal {
-                        trait_id: trait_name(definition).position,
-                        arguments,
-                        associated,
-                    },
+                    goal,
                 });
             }
             Ok(())

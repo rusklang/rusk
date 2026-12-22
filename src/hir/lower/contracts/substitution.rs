@@ -5,6 +5,7 @@ use ast::AssociatedItem;
 
 pub(super) struct Substitution<'a> {
     receiver: &'a TypeName,
+    pub(super) inherited: Option<&'a inherited::Members>,
     parameters: HashMap<&'a str, &'a TypeName>,
     associated: HashMap<&'a str, (&'a TypeName, bool)>,
 }
@@ -44,6 +45,7 @@ impl<'a> Substitution<'a> {
         }
         Self {
             receiver: target,
+            inherited: None,
             parameters,
             associated,
         }
@@ -101,6 +103,15 @@ impl<'a> Substitution<'a> {
                 ));
             }
             let Some(&(value, origin)) = self.associated.get(member) else {
+                if let Some(value) = self.inherited.and_then(|m| m.get(member)) {
+                    return value.clone().ok_or_else(|| {
+                        error(
+                            sources,
+                            &ty.name,
+                            format!("ambiguous associated type '{name}'"),
+                        )
+                    });
+                }
                 return Err(error(
                     sources,
                     &ty.name,

@@ -3,7 +3,48 @@
 use super::*;
 
 impl<'a> Contracts<'a> {
-    pub(super) fn expand_parents(
+    // A constraint on a child trait is checked against the defining parent
+    // with its instantiated arguments. Unrelated bounds cannot supply it.
+    pub(super) fn binding_owner(
+        &self,
+        at: &'a Lexeme,
+        goal: &Goal,
+        member: &Lexeme,
+        types: &TypeBindings<'_>,
+        sources: &SourceFiles,
+    ) -> Result<Requirement<'a>, String> {
+        let mut chain = vec![Requirement {
+            at,
+            goal: goal.clone(),
+        }];
+        self.expand_parents(&mut chain, 0, types, sources)?;
+        let mut matches = chain.into_iter().skip(1).filter(|r| {
+            r.goal.arguments[0] == goal.arguments[0]
+                && declares_type(self.traits[r.at.text.as_str()], &member.text)
+        });
+        let first = matches.next().ok_or_else(|| {
+            error(
+                sources,
+                member,
+                format!("unknown associated type '{}' on '{}'", member.text, at.text),
+            )
+        })?;
+        if matches.any(|r| {
+            r.goal.trait_id != first.goal.trait_id || r.goal.arguments != first.goal.arguments
+        }) {
+            return Err(error(
+                sources,
+                member,
+                format!(
+                    "ambiguous associated type '{}' on '{}'",
+                    member.text, at.text
+                ),
+            ));
+        }
+        Ok(first)
+    }
+
+    pub(in crate::hir::lower::contracts) fn expand_parents(
         &self,
         requirements: &mut Vec<Requirement<'a>>,
         mut next: usize,

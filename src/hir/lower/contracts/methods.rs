@@ -13,17 +13,10 @@ pub(in crate::hir::lower) struct Method {
 
 pub(in crate::hir::lower) fn methods(
     program: &ast::Program,
+    contracts: &Contracts<'_>,
     sources: &SourceFiles,
 ) -> Result<Vec<Method>, String> {
     let mut methods = Vec::new();
-    let traits: HashMap<_, _> = program
-        .contracts
-        .iter()
-        .filter_map(|c| match &c.head {
-            ContractHead::Trait { name, .. } => Some((&name.text, c)),
-            _ => None,
-        })
-        .collect();
     for imp in &program.contracts {
         let ContractHead::Impl {
             target,
@@ -34,7 +27,7 @@ pub(in crate::hir::lower) fn methods(
         };
         let definition = implemented
             .as_ref()
-            .and_then(|tr| traits.get(&tr.name.text).copied());
+            .and_then(|tr| contracts.traits.get(tr.name.text.as_str()).copied());
         let defaults = definition
             .into_iter()
             .flat_map(|d| &d.items)
@@ -42,7 +35,7 @@ pub(in crate::hir::lower) fn methods(
                 item.has_definition()
                     && !imp.items.iter().any(|i| i.name().text == item.name().text)
             });
-        let subst = substitution::Substitution::new(imp, definition);
+        let subst = contracts.substitution(imp, definition);
         for (item, default) in imp
             .items
             .iter()
