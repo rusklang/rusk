@@ -19,7 +19,32 @@ impl<'a> Contracts<'a> {
             let ContractHead::Trait { name, parents } = &def.head else {
                 unreachable!()
             };
-            if parents.is_empty() {
+            // Add one level of associated facts. A requirement on
+            // T::Item must not expand recursively into T::Item::Item.
+            let receiver_term = req.goal.arguments[0].clone();
+            let mut implied = parents
+                .iter()
+                .map(|p| (receiver_term.clone(), p))
+                .collect::<Vec<_>>();
+            if matches!(receiver_term, Term::Variable(_)) {
+                for item in &def.items {
+                    if let ast::AssociatedItem::Type {
+                        name: member,
+                        bounds,
+                        ..
+                    } = item
+                    {
+                        for bound in bounds {
+                            let projection = Term::Composite(
+                                terms::Constructor::Associated(name.position, member.text.clone()),
+                                req.goal.arguments.clone(),
+                            );
+                            implied.push((projection, bound));
+                        }
+                    }
+                }
+            }
+            if implied.is_empty() {
                 continue;
             }
             // Self is a rigid variable in parent argument expressions.
@@ -39,9 +64,9 @@ impl<'a> Contracts<'a> {
                 .zip(&req.goal.arguments)
                 .map(|(p, t)| (p.name.position, t.clone()))
                 .collect();
-            for parent in parents {
+            for (subject, parent) in implied {
                 let base = self.lookup(&parent.name, &parent.arguments, sources)?;
-                let mut arguments = vec![values[&name.position].clone()];
+                let mut arguments = vec![subject];
                 arguments.extend(
                     Term::args(&parent.arguments, base, &params, types, sources)?
                         .into_iter()

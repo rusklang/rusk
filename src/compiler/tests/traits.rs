@@ -383,3 +383,88 @@ fn inherited_projections_distinguish_different_trait_arguments() {
     let e = transpile(code, Path::new("inherited.rusk")).unwrap_err();
     assert!(e.contains("ambiguous associated"), "{e}");
 }
+
+#[test]
+fn unused_generic_callers_must_prove_forwarded_requirements() {
+    let defs = "
+        trait Marker {}
+        trait Sub: Marker {}
+        trait Source { type Item; }
+        impl<T: Marker> Marker for Vec<T> {}
+        fn needs<U: Marker>(x: U) {}
+        fn require_type<U: Marker>() {}
+        fn passthrough<U>(x: U) -> U { return x; }
+        fn need_element<U: Marker>(x: Vec<U>) {}
+    ";
+    let path = Path::new("forward.rusk");
+    for (params, body) in [
+        ("<T>(x:T)", "needs(x);"),
+        ("<T>(x:T)", "let y=passthrough(x); y.needs();"),
+        ("<T>(x:T)", "needs([x]);"),
+        ("<T>(x:T)", "require_type::<T>();"),
+        ("<T>(xs:Vec<T>)", "needs(xs[0]);"),
+        ("<T>(xs:Vec<T>)", "need_element(xs);"),
+        ("<T:Source>(x:T::Item)", "needs(x);"),
+    ] {
+        let source = format!("{defs} fn unused{params} {{ {body} }}");
+        let e = transpile(&source, path).unwrap_err();
+        assert!(
+            e.contains("cannot prove trait requirement")
+                && e.contains("Marker")
+                && e.contains("required here")
+                && e.contains("unused"),
+            "{body}: {e}"
+        );
+    }
+    transpile(
+        &format!(
+            "{defs}
+        fn good<T: Sub>(x:T) {{
+            needs(x);
+            passthrough(x).needs();
+            needs([x]);
+            require_type::<T>();
+            need_element([x]);
+        }}
+        fn projected<T:Source>(x:T::Item) where T::Item: Marker {{ needs(x); needs([x]); }}
+        fn overloaded<T>(x:T) {{ pick(x); }}
+        fn pick<T: Marker>(x:T) {{}}
+        fn pick<T>(x:T) {{}}
+    "
+        ),
+        path,
+    )
+    .unwrap();
+}
+
+#[test]
+fn associated_equalities_are_available_to_generic_callers() {
+    let path = Path::new("equalities.rusk");
+    let defs = "
+        trait Source { type Item; }
+        trait Marker {}
+        impl Marker for Int {}
+        impl<T: Marker> Marker for Vec<T> {}
+        fn needs<U: Marker>(x: U) {}
+    ";
+    transpile(
+        &format!(
+            "{defs}
+        fn fixed<T: Source<Item=Int>>(x: T::Item) {{ needs(x); needs([x]); }}
+        fn generic<T: Source<Item=U>, U: Marker>(x: T::Item) {{ needs(x); }}
+    "
+        ),
+        path,
+    )
+    .unwrap();
+    let e = transpile(
+        &format!(
+            "{defs}
+        fn fixed<T: Source<Item=Bool>>(x: T::Item) {{ needs([x]); }}
+    "
+        ),
+        path,
+    )
+    .unwrap_err();
+    assert!(e.contains("cannot prove trait requirement"), "{e}");
+}

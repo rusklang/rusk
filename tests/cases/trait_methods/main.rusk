@@ -134,3 +134,27 @@ fn scaled<T: Scale<N>, N: Int>(x: T) -> Int {
     return x.twice() + T::factor();
 }
 wt scaled::<Int, 3>(4), scaled::<Int, 5>(2);
+trait Container {
+    type Element: Value;
+    fn element(self) -> Self::Element;
+}
+impl Container for Vec<Point> {
+    type Element = Point;
+    fn element(self) -> Point {
+        return self[0];
+    }
+}
+fn check_element<T: Value>(x: T) -> Bool {
+    return x.ready();
+}
+fn inspect<C: Container>(c: C) {
+    let e = c.element();
+    wt check_element(e), e.value();
+}
+inspect(
+    [
+        Point {
+            x: 17
+        }
+    ]
+);

@@ -1,5 +1,6 @@
 //! Resolve calls on abstract receivers before specialization. A concrete
 //! type's additional methods must not change the meaning of a generic body.
+mod calls;
 mod walk;
 use super::super::Signatures;
 use super::*;
@@ -59,7 +60,8 @@ impl DispatchPlan {
             let target = if let Some(id) = selected.get(&index) {
                 id.clone()
             } else {
-                let goal = decl.requirements[index].apply(&values);
+                let mut goal = decl.requirements[index].apply(&values);
+                contracts.normalize(&mut goal, &[], sources)?;
                 let (implementation, bindings) = contracts
                     .implementations
                     .get(&goal.trait_id)
@@ -90,6 +92,7 @@ impl DispatchPlan {
 struct Body<'a> {
     signatures: &'a Signatures<'a>,
     sources: &'a SourceFiles,
+    aliases: &'a TypeBindings<'a>,
     bounds: HashMap<String, Vec<&'a Contract>>,
     dispatch: DispatchPlan,
     decl: &'a generics::Declaration<'a>,
@@ -102,12 +105,14 @@ impl Contracts<'_> {
         decl: &generics::Declaration<'_>,
         method: Option<&Method>,
         signatures: &Signatures<'_>,
+        aliases: &TypeBindings<'_>,
         sources: &SourceFiles,
     ) -> Result<DispatchPlan, String> {
         let function = decl.function;
         let mut body = Body {
             signatures,
             sources,
+            aliases,
             bounds: HashMap::new(),
             dispatch: DispatchPlan::default(),
             decl,
@@ -124,22 +129,14 @@ impl Contracts<'_> {
         for p in &function.type_parameters {
             if p.kind.is_none() {
                 body.bounds.entry(p.name.text.clone()).or_default();
-                for bound in &p.bounds {
-                    body.include(&p.name.text, self.traits[bound.name.text.as_str()]);
-                }
             }
         }
-        for pred in &function.predicates {
-            if pred.subject.arguments.is_empty() {
-                for bound in &pred.bounds {
-                    body.include(
-                        &pred.subject.name.text,
-                        self.traits[bound.name.text.as_str()],
-                    );
-                }
+        for req in &decl.requirements {
+            if let Some(owner) = body.owner_name(&req.goal.arguments[0]) {
+                body.include(&owner, self.traits[req.at.text.as_str()]);
             }
         }
-        if !body.bounds.is_empty() {
+        if !body.bounds.is_empty() || !function.type_parameters.is_empty() {
             body.function(function, HashMap::new())?;
         }
         Ok(body.dispatch)
@@ -172,16 +169,9 @@ impl<'a> Body<'a> {
         name: &Lexeme,
         provider: Position,
     ) -> Result<(), String> {
-        if let Some(p) = self
-            .decl
-            .function
-            .type_parameters
-            .iter()
-            .find(|p| p.name.text == owner)
-        {
+        if let Some(subject) = self.owner_term(owner) {
             let mut choices = self.decl.requirements.iter().enumerate().filter(|(_, r)| {
-                r.goal.trait_id == provider
-                    && r.goal.arguments.first() == Some(&Term::Variable(p.name.position))
+                r.goal.trait_id == provider && r.goal.arguments.first() == Some(&subject)
             });
             if let Some((i, first)) = choices.next() {
                 if choices.any(|(_, other)| other.goal.arguments != first.goal.arguments) {

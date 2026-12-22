@@ -263,7 +263,7 @@ impl Pattern {
         Self::parse_with(ty, params, aliases, sources, None)
     }
 
-    fn parse_with(
+    pub(super) fn parse_with(
         mut ty: &ast::TypeName,
         params: &[ast::GenericParameter],
         aliases: &TypeBindings<'_>,

@@ -51,11 +51,11 @@ impl Term {
         }
     }
 
-    fn pattern(pattern: &Pattern, parameters: &[ast::GenericParameter]) -> Self {
+    pub(super) fn pattern(pattern: &Pattern, parameters: &[ast::GenericParameter]) -> Self {
         let var = |i: usize| Self::Variable(parameters[i].name.position);
         let (inner, layers) = match pattern {
             Pattern::Concrete(ty) => return Self::concrete(ty),
-            Pattern::Projected { .. } => unreachable!("impl heads are parsed without projections"),
+            Pattern::Projected { projection, layers } => (projection.symbolic(), layers),
             Pattern::Parameter { index, layers } => (var(*index), layers),
             Pattern::Aggregate {
                 fields,

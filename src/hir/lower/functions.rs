@@ -163,9 +163,15 @@ pub(super) fn collect_signatures<'ast>(
     }
     for decl in &signatures.declarations {
         let method = signatures.method_info.get(&decl.index).copied();
-        let dispatch = signatures
-            .contracts
-            .check_body(decl, method, &signatures, sources)?;
+        let aliases = if decl.function.origin == ast::FunctionOrigin::User {
+            user_types
+        } else {
+            library_types
+        };
+        let dispatch =
+            signatures
+                .contracts
+                .check_body(decl, method, &signatures, aliases, sources)?;
         signatures.dispatch.push(dispatch);
     }
     for decl in &signatures.declarations {

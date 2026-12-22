@@ -2,10 +2,10 @@
 //! and shadowing. Concrete expressions are typed by ordinary HIR lowering.
 use super::*;
 use ast::{Expression as E, Pattern as P, Statement as S};
-type Scope = HashMap<String, String>;
-type ResultType = Result<Option<String>, String>;
+type Scope = HashMap<String, Term>;
+type ResultType = Result<Option<Term>, String>;
 
-fn bind(scope: &mut Scope, name: &Lexeme, ty: Option<String>) {
+fn bind(scope: &mut Scope, name: &Lexeme, ty: Option<Term>) {
     if let Some(t) = ty {
         scope.insert(name.text.clone(), t);
     } else {
@@ -13,10 +13,31 @@ fn bind(scope: &mut Scope, name: &Lexeme, ty: Option<String>) {
     }
 }
 
-fn pattern(scope: &mut Scope, p: &P, ty: Option<String>) {
+fn pattern(scope: &mut Scope, p: &P, ty: Option<Term>) {
     match p {
         P::Named(n, None) => bind(scope, n, ty),
-        P::Tuple(xs) | P::Named(_, Some(xs)) | P::Variant { payload: xs, .. } => {
+        P::Tuple(xs) => {
+            let mut types = match ty {
+                Some(Term::Composite(terms::Constructor::Tuple, fields)) => fields.into_iter(),
+                _ => Vec::new().into_iter(),
+            };
+            for x in xs {
+                pattern(scope, x, types.next());
+            }
+        }
+        P::Named(n, Some(xs))
+        | P::Variant {
+            variant: n,
+            payload: xs,
+            ..
+        } if n.text == "Some" && xs.len() == 1 => {
+            let item = match ty {
+                Some(Term::Composite(terms::Constructor::Option, mut fields)) => fields.pop(),
+                _ => None,
+            };
+            pattern(scope, &xs[0], item);
+        }
+        P::Named(_, Some(xs)) | P::Variant { payload: xs, .. } => {
             for x in xs {
                 pattern(scope, x, None);
             }
@@ -38,11 +59,6 @@ fn pattern(scope: &mut Scope, p: &P, ty: Option<String>) {
 }
 
 impl Body<'_> {
-    fn annotation(&self, t: &TypeName) -> Option<String> {
-        (t.arguments.is_empty() && self.bounds.contains_key(&t.name.text))
-            .then(|| t.name.text.clone())
-    }
-
     fn parameters(
         &mut self,
         params: &[ast::TypedBinding],
@@ -53,7 +69,7 @@ impl Body<'_> {
                 self.expr(e, scope)?;
             }
             let ty = if p.name.text == "self" && self.bounds.contains_key("Self") {
-                Some("Self".to_owned())
+                self.owner_term("Self")
             } else {
                 self.annotation(&p.ty)
             };
@@ -71,7 +87,7 @@ impl Body<'_> {
     fn guard(
         &mut self,
         p: &ast::GuardedPattern,
-        ty: Option<String>,
+        ty: Option<Term>,
         scope: &mut Scope,
     ) -> Result<(), String> {
         pattern(scope, &p.pattern, ty);
@@ -179,9 +195,14 @@ impl Body<'_> {
                     else_block,
                     ..
                 } => {
+                    let mut item = None;
                     match source.as_ref() {
                         ast::ForSource::Sequence(e) => {
-                            self.expr(e, &scope)?;
+                            if let Some(Term::Composite(terms::Constructor::Vector, mut xs)) =
+                                self.expr(e, &scope)?
+                            {
+                                item = xs.pop();
+                            }
                         }
                         ast::ForSource::Range {
                             start, end, step, ..
@@ -195,9 +216,9 @@ impl Body<'_> {
                     }
                     let mut inner = scope.clone();
                     match binding {
-                        ast::ForBinding::Name(Some(n)) => bind(&mut inner, n, None),
+                        ast::ForBinding::Name(Some(n)) => bind(&mut inner, n, item),
                         ast::ForBinding::Name(None) => {}
-                        ast::ForBinding::Pattern(p) => self.guard(p, None, &mut inner)?,
+                        ast::ForBinding::Pattern(p) => self.guard(p, item, &mut inner)?,
                     }
                     self.block(body, inner, None)?;
                     self.block(else_block, scope.clone(), None)?;
@@ -228,20 +249,45 @@ impl Body<'_> {
         if let Some(e) = &c.callee {
             self.expr(e, scope)?;
         }
-        let mut result = None;
-        for (i, e) in c.arguments.iter().enumerate() {
-            let ty = self.expr(e, scope)?;
-            if i == 0
-                && c.method
-                && let Some(owner) = ty
-            {
-                result = self.resolve(&owner, &c.name, true)?;
+        let args = c
+            .arguments
+            .iter()
+            .map(|e| self.expr(e, scope))
+            .collect::<Result<Vec<_>, _>>()?;
+        if c.callee.is_some() || (!c.method && scope.contains_key(&c.name.text)) {
+            return Ok(None);
+        }
+        if c.method {
+            let Some(owner) = args
+                .first()
+                .and_then(Option::as_ref)
+                .and_then(|t| self.owner_name(t))
+            else {
+                return Ok(None);
+            };
+            let result = self.resolve(&owner, &c.name, true)?;
+            if !matches!(
+                self.dispatch.fixed.get(&c.name.position),
+                Some(Target::Free)
+            ) {
+                return Ok(result.and_then(|s| self.owner_term(&s)));
             }
         }
-        Ok(result)
+        self.free_call(c, &args)
     }
 
     fn expr(&mut self, e: &E, scope: &Scope) -> ResultType {
+        let ty = self.infer_expr(e, scope)?;
+        if ty.as_ref().is_some_and(|t| !t.within_budget(&mut 16384, 0)) {
+            return Err(e.position().diagnostic(
+                self.sources,
+                "generic expression type expansion limit exceeded",
+            ));
+        }
+        Ok(ty)
+    }
+
+    fn infer_expr(&mut self, e: &E, scope: &Scope) -> ResultType {
         match e {
             E::Name(n) => return Ok(scope.get(&n.text).cloned()),
             E::Call(c) | E::ThreeWay(c) => return self.call(c, scope),
@@ -255,7 +301,9 @@ impl Body<'_> {
                     self.expr(x, scope)?;
                 }
                 if invocation.is_some() && owner.arguments.is_empty() {
-                    return self.resolve(&owner.name.text, variant, false);
+                    return Ok(self
+                        .resolve(&owner.name.text, variant, false)?
+                        .and_then(|s| self.owner_term(&s)));
                 }
             }
             E::Block {
@@ -291,9 +339,22 @@ impl Body<'_> {
             }
             E::Assignment { target, .. } => self.assignment(target, scope)?,
             E::Tuple { elements, .. } | E::Vector { elements, .. } => {
-                for x in elements {
-                    self.expr(x, scope)?;
-                }
+                let fields = elements
+                    .iter()
+                    .map(|x| self.expr(x, scope))
+                    .collect::<Result<Vec<_>, _>>()?;
+                return Ok(if matches!(e, E::Tuple { .. }) {
+                    fields
+                        .into_iter()
+                        .collect::<Option<Vec<_>>>()
+                        .map(|ts| Term::Composite(terms::Constructor::Tuple, ts))
+                } else {
+                    fields
+                        .into_iter()
+                        .flatten()
+                        .next()
+                        .map(|t| Term::Composite(terms::Constructor::Vector, vec![t]))
+                });
             }
             E::Record { fields, .. } => {
                 for (_, x) in fields {
@@ -309,17 +370,19 @@ impl Body<'_> {
             | E::BitNot { operand, .. } => {
                 self.expr(operand, scope)?;
             }
-            E::RepeatVector {
-                value: left,
-                length: right,
-                ..
+            E::RepeatVector { value, length, .. } => {
+                let t = self.expr(value, scope)?;
+                self.expr(length, scope)?;
+                return Ok(t.map(|x| Term::Composite(terms::Constructor::Vector, vec![x])));
             }
-            | E::Index {
-                vector: left,
-                index: right,
-                ..
+            E::Index { vector, index, .. } => {
+                let ty = self.expr(vector, scope)?;
+                self.expr(index, scope)?;
+                if let Some(Term::Composite(terms::Constructor::Vector, mut xs)) = ty {
+                    return Ok(xs.pop());
+                }
             }
-            | E::Coalesce {
+            E::Coalesce {
                 option: left,
                 fallback: right,
                 ..

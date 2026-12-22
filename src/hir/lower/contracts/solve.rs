@@ -22,7 +22,15 @@ pub(in crate::hir::lower) struct Requirement<'a> {
 pub(super) struct Proven(RefCell<HashSet<Goal>>);
 
 impl Term {
-    fn within_budget(&self, remaining: &mut usize, depth: usize) -> bool {
+    pub(super) fn bound_by(&self, bindings: &Bindings) -> bool {
+        match self {
+            Self::Variable(id) => bindings.contains_key(id),
+            Self::Composite(_, xs) => xs.iter().all(|x| x.bound_by(bindings)),
+            _ => true,
+        }
+    }
+
+    pub(super) fn within_budget(&self, remaining: &mut usize, depth: usize) -> bool {
         if depth > 128 || *remaining == 0 {
             return false;
         }
@@ -64,6 +72,14 @@ impl Term {
 }
 
 impl Requirement<'_> {
+    pub(super) fn bound_by(&self, bindings: &Bindings) -> bool {
+        self.goal
+            .arguments
+            .iter()
+            .chain(self.goal.associated.iter().map(|(_, t)| t))
+            .all(|t| t.bound_by(bindings))
+    }
+
     pub(super) fn apply(&self, bindings: &Bindings) -> Goal {
         Goal {
             trait_id: self.goal.trait_id,
@@ -215,22 +231,12 @@ impl<'a> Contracts<'a> {
         assumptions: &[Requirement<'_>],
         sources: &SourceFiles,
     ) -> Result<(), String> {
-        if let Some(Term::Composite(terms::Constructor::Associated(owner, member), args)) =
-            goal.arguments.first()
-        {
-            let mut candidates = self.implementations.get(owner).into_iter().flatten();
-            let subject = candidates
-                .find_map(|i| {
-                    let bindings = i.rule.matches(args)?;
-                    Some(i.rule.associated.get(member)?.substitute(&bindings))
-                })
-                .ok_or_else(|| {
-                    owner.diagnostic(
-                        sources,
-                        format!("cannot resolve associated type '{member}'"),
-                    )
-                })?;
-            goal.arguments[0] = subject;
+        if goal.known(assumptions) {
+            return Ok(());
+        }
+        self.normalize(&mut goal, assumptions, sources)?;
+        if goal.known(assumptions) || self.proven.0.borrow().contains(&goal) {
+            return Ok(());
         }
         let mut budget = 16384;
         if !goal
@@ -241,17 +247,6 @@ impl<'a> Contracts<'a> {
             return Err(goal
                 .trait_id
                 .diagnostic(sources, "trait requirement expansion limit exceeded"));
-        }
-        if assumptions.iter().any(|a| {
-            a.goal.trait_id == goal.trait_id
-                && a.goal.arguments == goal.arguments
-                && goal
-                    .associated
-                    .iter()
-                    .all(|p| a.goal.associated.contains(p))
-        }) || self.proven.0.borrow().contains(&goal)
-        {
-            return Ok(());
         }
         if path.len() >= 64 || path.contains(&goal) {
             return Err(goal
@@ -306,5 +301,6 @@ impl<'a> Contracts<'a> {
     }
 }
 
+mod normalize;
 mod obligations;
 mod parents;
