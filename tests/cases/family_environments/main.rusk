@@ -1,13 +1,18 @@
 struct Item {
     value: Int;
 }
-fn item_value(item: Item, offset: Int) -> Int {
-    return item.value + offset;
+trait ItemValue {
+    fn item_value(self, offset: Int) -> Int;
 }
-fn read_value<T>(item: T, offset: Int) -> Int {
-    return item_value(item, offset);
+impl ItemValue for Item {
+    fn item_value(self, offset: Int) -> Int {
+        return self.value + offset;
+    }
 }
-fn combine<T>(ref count: Int, item: T, offset: Int) -> Int {
+fn read_value<T: ItemValue>(item: T, offset: Int) -> Int {
+    return item.item_value(offset);
+}
+fn combine<T: ItemValue>(ref count: Int, item: T, offset: Int) -> Int {
     count += 1;
     return count + read_value(item, offset);
 }

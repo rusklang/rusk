@@ -1,7 +1,11 @@
-fn apply<T, F>(value: T, operation: F) -> T { return operation(value); }
+fn apply<T, F>(value: T, operation: F) -> T {
+    return operation(value);
+}
 let operation = copy;
 wt apply(3, operation), apply("abc", operation);
-fn duplicate<T: Add<T, Output = T>>(value: T) -> T { return value + value; }
+fn duplicate<T: Add<T, Output = T>>(value: T) -> T {
+    return value + value;
+}
 wt [1, 2].map(duplicate).to_vec();
 fn advance<T>(ref count: Int, unused: T) -> Int {
     count += 1;
@@ -12,10 +16,21 @@ let state = 0;
 let detached = state;
 wt next(detached, 0), next(detached, "a"), next(state, 0), next(state, "a");
 
-struct Item { value: Int; }
-fn item_value(item: Item, offset: Int) -> Int { return item.value + offset; }
-fn read_value<T>(item: T, offset: Int) -> Int { return item_value(item, offset); }
-fn combine<T>(ref count: Int, item: T, offset: Int) -> Int {
+struct Item {
+    value: Int;
+}
+trait ItemValue {
+    fn item_value(self, offset: Int) -> Int;
+}
+impl ItemValue for Item {
+    fn item_value(self, offset: Int) -> Int {
+        return self.value + offset;
+    }
+}
+fn read_value<T: ItemValue>(item: T, offset: Int) -> Int {
+    return item.item_value(offset);
+}
+fn combine<T: ItemValue>(ref count: Int, item: T, offset: Int) -> Int {
     count += 1;
     return count + read_value(item, offset);
 }
@@ -24,13 +39,23 @@ let count = 0;
 let independent = count;
 {
     let offset = 10;
-    let item = Item {value: 1};
-    wt combined(count, item, offset), combined(independent, item, offset), combined(count, item, offset);
+    let item = Item {
+        value: 1
+    };
+    wt combined(count, item, offset), combined(independent, item, offset), combined(
+        count,
+        item,
+        offset
+    );
     let results: Vec<Int> = [];
-    for x in [item] { results.push_back(combined(count, x, offset)); }
+    for x in [item] {
+        results.push_back(combined(count, x, offset));
+    }
     wt results;
 }
-fn first<T>(unused: T, ch: Char) -> Char { return ch; }
+fn first<T>(unused: T, ch: Char) -> Char {
+    return ch;
+}
 let text = "ab";
 {
     let ch = text[0];

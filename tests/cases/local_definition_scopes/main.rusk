@@ -1,4 +1,4 @@
-fn operation(x: Int) -> Int {
+fn operation<T>(x: T) -> Int {
     return 1;
 }
 fn global<T>(x: T) -> Int {

@@ -5,7 +5,7 @@ struct Item {
 fn item_value(value: Item) -> Int {
     return value.value;
 }
-fn extract<T>(value: T) -> Int {
+fn extract(value: Item) -> Int {
     return item_value(value);
 }
 let item = Item {

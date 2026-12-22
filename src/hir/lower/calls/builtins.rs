@@ -4,6 +4,13 @@ mod intrinsics;
 
 use super::*;
 
+pub(in crate::hir::lower) fn is_sequence_builtin(name: &str) -> bool {
+    matches!(
+        name,
+        "contains" | "len" | "is_empty" | "push" | "push_back" | "pop" | "pop_back"
+    )
+}
+
 pub(super) struct CallTypes<'a> {
     pub(super) explicit: &'a [GenericArgument],
     pub(super) arguments: &'a [ArgumentType],
@@ -134,10 +141,7 @@ pub(super) fn resolve(
         return Ok(ResolvedCall::BuiltinValue(result));
     }
     if !explicit.is_empty() {
-        let is_vec_builtin = matches!(
-            name.text.as_str(),
-            "contains" | "len" | "is_empty" | "push" | "push_back" | "pop" | "pop_back"
-        );
+        let is_vec_builtin = is_sequence_builtin(&name.text);
         if let ([element], Some(first), true) =
             (explicit.as_slice(), values.first_mut(), is_vec_builtin)
         {

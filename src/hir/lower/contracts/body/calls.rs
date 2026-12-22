@@ -86,28 +86,48 @@ impl Body<'_> {
         keywords: &[Lexeme],
         type_arguments: &[TypeName],
         args: &[Option<Term>],
-    ) -> Option<HashMap<Position, Term>> {
+        expressions: Option<&[ast::Expression]>,
+    ) -> Result<Option<HashMap<Position, Term>>, String> {
         let params = &callee.function.type_parameters;
-        let order = callee.argument_order(args.len(), keywords).ok()?;
+        let Ok(order) = callee.argument_order(args.len(), keywords) else {
+            return Ok(None);
+        };
         let mut bindings = HashMap::new();
         if !type_arguments.is_empty() {
             if params.len() != type_arguments.len() {
-                return None;
+                return Ok(None);
             }
             for (p, t) in params.iter().zip(type_arguments) {
-                let value = self.explicit_argument(t)?;
+                let Some(value) = self.explicit_argument(t) else {
+                    return Ok(None);
+                };
                 bindings.insert(p.name.position, value);
             }
         }
-        for (arg, index) in args.iter().zip(order) {
+        for (i, (arg, index)) in args.iter().zip(order).enumerate() {
             if let Some(actual) = arg {
                 let expected = Term::pattern(&callee.parameters[index].0, params);
                 if !expected.matches(actual, &mut bindings) {
-                    return None;
+                    let Some(expressions) = expressions else {
+                        return Ok(None);
+                    };
+                    if !expected.bound_by(&bindings) {
+                        return Ok(None);
+                    }
+                    let want = expected.substitute(&bindings);
+                    self.check_known_type(&expressions[i], Some(&want), Some(actual))
+                        .map_err(|why| {
+                            let parameter = &callee.function.parameters[index].name;
+                            let note = format!(
+                                "parameter '{}' of '{}' declared here",
+                                parameter.text, callee.function.name.text
+                            );
+                            format!("{why}\n{}", error(self.sources, parameter, note))
+                        })?;
                 }
             }
         }
-        Some(bindings)
+        Ok(Some(bindings))
     }
 
     pub(super) fn free_call(
@@ -123,15 +143,38 @@ impl Body<'_> {
         {
             return Ok(None);
         }
+        // Built-in constructors and conversions can be selected after a
+        // user overload fails. Their argument checks belong to that fallback.
+        let sequence = matches!(
+            args.first(),
+            Some(Some(
+                Term::Composite(terms::Constructor::Vector, _) | Term::Atom(crate::hir::Type::Str)
+            ))
+        );
+        let sequence_builtin =
+            sequence && crate::hir::lower::calls::is_sequence_builtin(&call.name.text);
+        let has_fallback = sequence_builtin
+            || crate::hir::lower::coalescing::is_constructor(&call.name.text)
+            || generics::builtin_type(&call.name.text).is_some()
+            || self.bounds.contains_key(&call.name.text);
         let (viable, result) = self.symbolic_call(
             &call.name,
             &call.keywords,
             &call.type_arguments,
             args,
+            (!has_fallback).then_some(call.arguments.as_slice()),
             self.signatures
                 .named(&call.name, self.sources)
                 .map(|d| (d, None)),
         )?;
+        if !viable && sequence_builtin && args.len() == 1 {
+            use crate::hir::Type;
+            match call.name.text.as_str() {
+                "len" => return Ok(Some(Term::Atom(Type::Int))),
+                "is_empty" => return Ok(Some(Term::Atom(Type::Bool))),
+                _ => {}
+            }
+        }
         if !viable && !call.method && call.name.text == "try_read" && args.is_empty() {
             if let [argument] = call.type_arguments.as_slice()
                 && let Some(ty) = self.annotation(argument)
@@ -186,6 +229,7 @@ impl Body<'_> {
             keywords,
             &[],
             args,
+            None,
             self.signatures
                 .associated(&name.text)
                 .map(|(d, p)| (d, Some((p, &ty)))),
@@ -199,6 +243,7 @@ impl Body<'_> {
         keywords: &[Lexeme],
         type_arguments: &[TypeName],
         args: &[Option<Term>],
+        expressions: Option<&[ast::Expression]>,
         candidates: impl Iterator<
             Item = (
                 &'a Declaration<'a>,
@@ -210,9 +255,15 @@ impl Body<'_> {
         let mut result = None;
         let mut viable = false;
         for (callee, owner) in candidates {
-            let Some(mut bindings) = self.infer_call(callee, keywords, type_arguments, args) else {
-                continue;
-            };
+            let mut bindings =
+                match self.infer_call(callee, keywords, type_arguments, args, expressions) {
+                    Ok(Some(bindings)) => bindings,
+                    Ok(None) => continue,
+                    Err(why) => {
+                        failures.push(why);
+                        continue;
+                    }
+                };
             if let Some((pattern, actual)) = owner
                 && !Term::pattern(pattern, &callee.function.type_parameters)
                     .matches(actual, &mut bindings)

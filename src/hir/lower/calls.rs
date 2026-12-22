@@ -2,6 +2,7 @@ mod arguments;
 pub(super) mod associated;
 pub(super) use associated::qualified;
 mod builtins;
+pub(super) use builtins::is_sequence_builtin;
 mod callable;
 mod diagnostics;
 mod hashing;

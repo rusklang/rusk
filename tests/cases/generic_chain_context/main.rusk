@@ -1,7 +1,7 @@
-fn package(value: Int) -> (Int, Str) {
+fn package<S>(value: S) -> (S, Str) {
     return (value, "abc");
 }
-fn extract(value: (Int, Str)) -> Str {
+fn extract<S>(value: (S, Str)) -> Str {
     return value[1];
 }
 fn length_of(value: Str) -> Int {
@@ -10,11 +10,16 @@ fn length_of(value: Str) -> Int {
 fn chain<S>(value: S) -> Int {
     return length_of(extract(package(value)));
 }
-fn choose_element(x: Int) -> Str {
-    return "unused";
+trait ChooseElement<T> {
+    fn choose_element(self) -> T;
 }
-fn typed_empty<S, T>(source: S, values: Vec<T>) -> Int {
-    let requirement: T = choose_element(source);
+impl ChooseElement<Str> for Int {
+    fn choose_element(self) -> Str {
+        return "unused";
+    }
+}
+fn typed_empty<S: ChooseElement<T>, T>(source: S, values: Vec<T>) -> Int {
+    let requirement: T = source.choose_element();
     return values.len();
 }
 wt chain(4), typed_empty::<Int, Str>(1, []);

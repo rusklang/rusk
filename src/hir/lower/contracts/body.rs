@@ -262,8 +262,10 @@ impl<'a> Body<'a> {
         }
         if dot
             && self.signatures.named(name, self.sources).any(|decl| {
-                self.infer_call(decl, call.keywords, call.type_arguments, call.args)
-                    .is_some()
+                matches!(
+                    self.infer_call(decl, call.keywords, call.type_arguments, call.args, None),
+                    Ok(Some(_))
+                )
             })
         {
             self.dispatch.fixed.insert(name.position, Target::Free);

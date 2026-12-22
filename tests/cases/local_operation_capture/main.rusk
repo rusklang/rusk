@@ -4,7 +4,7 @@ struct Item {
 fn adjusted(x: Item, offset: Int) -> Int {
     return x.value + offset;
 }
-fn extract<T>(x: T, offset: Int) -> Int {
+fn extract(x: Item, offset: Int) -> Int {
     return adjusted(x, offset);
 }
 {

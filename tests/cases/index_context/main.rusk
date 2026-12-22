@@ -1,15 +1,9 @@
 struct Slot {
     base: Int;
 }
-fn convert(value: Int, tag: Int) -> Int {
-    return value;
-}
-fn convert(value: Int, tag: Bool) -> Bool {
-    return value != 0;
-}
-impl<T: Default> Index<Int, T> for Slot {
+impl<T> Index<Int, T> for Slot where Int: Into<T> {
     fn index(self, index: Int) -> T {
-        return convert(self.base + index, T::default());
+        return T(self.base + index);
     }
 }
 let value = Slot {

@@ -1056,6 +1056,27 @@ fn generic_record_fields_keep_their_argument_types_before_specialization() {
 }
 
 #[test]
+fn unused_free_calls_preserve_rigid_parameter_types() {
+    let path = Path::new("rigid.rusk");
+    for src in [
+        "fn take(x:Int){} fn bad<T>(x:T){take(x);}",
+        "fn take<U>(a:U,b:U){} fn bad<T>(x:T){take(1,x);}",
+        "fn take<U>(*,a:U){} fn bad<T>(x:T){take::<Int>(a:x);}",
+    ] {
+        let message = transpile(src, path).unwrap_err();
+        assert!(
+            message.contains("expects Int, got T") && message.contains("of 'take' declared here"),
+            "{message}"
+        );
+    }
+    transpile(
+        "fn take(x:Int){} fn take<U>(x:U){} fn ok<T>(x:T){take(x);}",
+        path,
+    )
+    .unwrap();
+}
+
+#[test]
 fn generic_result_must_hold_for_abstract_arguments() {
     let src = "fn choose<T,U>(x:T,y:U)->Int { return 9; }
         fn choose<T>(x:T,y:Int)->Str { return \"chosen\"; }
