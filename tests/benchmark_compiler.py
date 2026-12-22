@@ -9,7 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
-ROOT = Path(__file__).resolve().parents[1]
+from release_baseline import PUBLISHED, ROOT, verify_compilers
 
 
 def generate(count):
@@ -69,7 +69,7 @@ def startup(compilers):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--baseline", type=Path, default=ROOT / "target/published-0.2.3/rusk")
+    parser.add_argument("--baseline", type=Path, default=PUBLISHED)
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--functions", type=int, nargs="+", default=[100, 1000, 3000])
@@ -78,6 +78,7 @@ def main():
     if args.repeats < 1 or min(args.functions) < 1:
         parser.error("repeats and function counts must be positive")
     compilers = {"baseline": args.baseline.resolve(), "candidate": args.rusk.resolve()}
+    verify_compilers(args.baseline.resolve(), args.rusk.resolve())
     results = startup(compilers)
     with TemporaryDirectory() as tmp:
         source = Path(tmp) / "main.rusk"

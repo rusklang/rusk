@@ -1,0 +1,118 @@
+{
+  "aggregate_invalidation/overflow.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/aggregate_invalidation/main.rusk:67:10: integer overflow\n"
+  },
+  "aggregate_unit_equality/default.out": {
+    "reason": "Unit と Unit の配列の等価比較を追加。",
+    "expected": "No\nYes No\nYes No\nYes No\nYes No Yes\n"
+  },
+  "assignment_copy_enum/default.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/assignment_copy_enum/main.rusk:6:9: assertion failed\n"
+  },
+  "assignment_copy_record/default.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/assignment_copy_record/main.rusk:6:9: assertion failed\n"
+  },
+  "comparator_evaluation/default.out": {
+    "reason": "比較用の自由関数を明示的な PartialOrd と Ord に移行。比較は値渡し。",
+    "expected": "Less 2\nLess Greater\nseen Yes\ncYes 1\ncYes 0\ncxcYes\ncNo\nYes\nNo Yes No\nNo Yes\n0\n2 1 3\n"
+  },
+  "deque_errors/exhausted.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/deque_errors/main.rusk:8:23: iterator exhausted\n"
+  },
+  "hash_unit_values/default.out": {
+    "reason": "辞書の初期値には同名の自由関数 Unit ではなく Default を使用。",
+    "expected": "Yes Yes 1\nYes 2\n2 Yes\n"
+  },
+  "iterator_errors/filter.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/iterator_errors/main.rusk:4:65: iterator exhausted\n"
+  },
+  "iterator_errors/map.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/iterator_errors/main.rusk:6:62: iterator exhausted\n"
+  },
+  "iterator_errors/overflow.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/iterator_errors/main.rusk:2:85: enumerate index overflow\n"
+  },
+  "iterator_errors/reverse.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/iterator_errors/main.rusk:5:46: iterator exhausted\n"
+  },
+  "iterator_errors/zip.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/iterator_errors/main.rusk:3:48: zip inputs have different lengths\n"
+  },
+  "native_iadd/default.out": {
+    "reason": "Int の複合代入を同名の自由関数 __iadd__ で上書きしない。",
+    "expected": "3 1\n"
+  },
+  "numeric_rejections/18.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/numeric_rejections/main.rusk:65:8: assertion failed\n"
+  },
+  "order_hook_counts/default.out": {
+    "reason": "Ord の呼び出しと短絡を出力で計測。コピー先での変更は呼び出し元に伝播しない。",
+    "expected": "1:Yes 1:Yes 1:No 1:No 0 0\n1:2:Yes 0 0 0\n3:No 0 0\n1:1 2\n"
+  },
+  "ordering/default.out": {
+    "reason": "独立した __lt__ を廃止し、PartialOrd を Ord と整合させた。",
+    "expected": "Yes Yes Yes\nLess Equal Greater\nYes Equal\nGreater Less Less\nGreater Greater\nLess Equal Greater Yes Yes\nYes Yes\nGreater 2\nLess Greater\nlight dark light\nYes Yes No No\nYes Yes\ndark dark light\n1 0 2 1 0 dark light\nYes light dark\nYes dark light\ndark\ndark dark\ndark dark light dark dark light\nlight light\n0 2\n1 1\n"
+  },
+  "packed_segment_tree/default.out": {
+    "reason": "内部配列の長さから公開 API の to_vec による要素列の検査に変更。",
+    "expected": "4 4 10 1 9\n3 3\n12 1 2 3 4\n4 4 20 9 25\n1 2 8 9\nabc\naxc a b c\nXYY Y Yes\n"
+  },
+  "packed_tree_callbacks/default.out": {
+    "reason": "区間読み出しで子ノードに作用を伝播せず、必要な値にのみ作用を適用。",
+    "expected": "0\nmap 1 0 4\n4\nmap 1 0 2\n2 map 1 0 2\n2\nmap 1 0 2\n2 4\n"
+  },
+  "permutation_cursor_errors/busy_has.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/permutation_cursor_errors/main.rusk:5:23: assertion failed\n"
+  },
+  "permutation_cursor_errors/busy_next.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/permutation_cursor_errors/main.rusk:6:23: assertion failed\n"
+  },
+  "permutation_cursor_errors/exhausted.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/permutation_cursor_errors/main.rusk:3:31: assertion failed\n"
+  },
+  "persistent_errors/leaf.err": {
+    "reason": "内部ノードの検査を公開 API の固定長不一致の検査に変更。",
+    "expected": "tests/cases/persistent_errors/main.rusk:6:24: persistent array length mismatch\n"
+  },
+  "pinned_scalar_iadd/default.out": {
+    "reason": "Int の複合代入を同名の自由関数 __iadd__ で上書きしない。",
+    "expected": "3\n"
+  },
+  "range_errors/empty.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/range_errors/main.rusk:4:51: iterator exhausted\n"
+  },
+  "range_errors/exhausted.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/range_errors/main.rusk:5:75: iterator exhausted\n"
+  },
+  "scalar_updates/default.out": {
+    "reason": "Int の複合代入を同名の自由関数 __iadd__ で上書きしない。",
+    "expected": "3\n8\n12\n19\n4\n"
+  },
+  "sequence_errors/array_index.err": {
+    "reason": "構文移行後のエラー位置。",
+    "expected": "tests/cases/sequence_errors/main.rusk:9:51: array index out of range\n"
+  },
+  "tuple_comparison_lifetime/default.out": {
+    "reason": "タプルの辞書順比較で各要素の partial_cmp を一度だけ呼ぶ。",
+    "expected": "1,1;2,3;Yes\n1,1;2,3;Yes\n"
+  },
+  "tuple_total_order/default.out": {
+    "reason": "タプルの小なり比較は要素の PartialOrd を使い、三方比較には Ord を使う。",
+    "expected": "Yes Yes Yes\nb a c\nnan -inf -0 0 inf nan\nYes Yes\nYes Yes Yes\nLess Equal Greater\nYes Yes\nYes Yes\n1\n1 2\n2\n31Yes Less\n31Less\n9Greater\n"
+  }
+}

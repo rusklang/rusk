@@ -48,15 +48,15 @@ python3 tools/test.py --suite tests --jobs 4 --resume
 
 ### 公開版との比較
 
-比較基準は [v0.2.3](https://github.com/rusklang/rusk/releases/tag/v0.2.3) の Linux x86-64 版と、同じタグのソースです。リポジトリ直下で次の手順を実行します。
+比較基準は [v0.2.4](https://github.com/rusklang/rusk/releases/tag/v0.2.4) の Linux x86-64 版と、同じタグのソースです。リポジトリ直下で次の手順を実行します。
 
 ```sh
-mkdir -p target/published-0.2.3
+mkdir -p target/published-0.2.4
 (
-  cd target/published-0.2.3
-  archive=rusk-0.2.3-x86_64-unknown-linux-gnu.tar.gz
-  curl -fLO "https://github.com/rusklang/rusk/releases/download/v0.2.3/$archive"
-  echo "a189b55448f7452cba1e2674c3cb828b6e6418bdd8fbca5b88210e75cca0bbb8  $archive" | sha256sum -c - && tar xzf "$archive" rusk
+  cd target/published-0.2.4
+  archive=rusk-0.2.4-x86_64-unknown-linux-gnu.tar.gz
+  curl -fLO "https://github.com/rusklang/rusk/releases/download/v0.2.4/$archive"
+  echo "888f5bccece07ad1db836a4f12f307a6054cb79f1a49765ef2802b53d5c2bd75  $archive" | sha256sum -c - && tar xzf "$archive" rusk
 )
 cargo build --locked --release
 python3 tests/compare_release.py --jobs 4 --report target/release-comparison.json
@@ -64,7 +64,7 @@ python3 tests/benchmark_compiler.py
 python3 tests/benchmark_stages.py
 ```
 
-比較スクリプトはタグのコミットと実行ファイルの SHA-256 を検証します。公開宣言、エラーと位置、通常版・短縮版の LLVM IR と C++20 の生成結果を照合します。コンパイラ自身の版情報を出力するテストは両版で実行して確認します。演算子と型の組み合わせは[検証手順](coverage.md)に従って両版で測定します。
+比較スクリプトはタグのコミットと実行ファイルの SHA-256 を検証します。旧版の公開宣言 691 件を `compatibility/0.2.4/stdlib.tsv` と照合し、移行先の宣言を確認します。コンパイルエラーは位置も含めて比較し、演算と添字の診断変更は新旧それぞれの文面を検査します。旧版の 810 本について、各版のソースから LLVM IR と C++20 の通常版・短縮版を生成し、埋め込みソース、終了コード、標準出力、標準エラー出力を検査します。期待値の差分は `compatibility/0.2.4/outputs.json` に理由とともに記録します。比較結果には生成時間、バイト数、コンパイラの識別情報を除いたコードの一致も記録します。演算子と型の組み合わせは[検証手順](coverage.md)に従って両版で測定します。
 
 ## ベンチマークの読み方
 
@@ -72,13 +72,13 @@ python3 tests/benchmark_stages.py
 
 `python3 tests/benchmark_compiler.py --repeats 5` は 100・1,000・3,000 個の関数を定義して各関数を 1 回呼び出すソースを生成します。両版を交互に実行し、LLVM IR への `transpile` 単体と Clang によるリンクを含む `compile -O2` の時間とピーク RSS を別々に測ります。生成したプログラムの出力も毎回検査します。`--functions 500 2000` のように規模を指定できます。各規模で両版を1回ずつ予熱し、外部コマンドの起動から終了までの経過時間を記録します。`--version` の起動時間は各21回です。各試行の値、実行ファイルのサイズと処理系の SHA-256 は `target/compiler-times.json` に残ります。
 
-`python3 tests/benchmark_stages.py --repeats 7` は v0.2.3 のソースを Git から一時展開し、両版に同じテスト専用の計測コードを組み込んで Cargo の release 設定でビルドします。両版の依存パッケージを事前に取得してください。ソース長と呼び出し数（256回）を固定し、定数引数の種類を 1・16・64・256 に変え、各回で HIR の関数数を検査します。区間アフィン変換の例も測ります。予熱後、両版の順を交互に変えて毎回新しいプロセスで実行します。入力をメモリに読み込んだ後の標準ライブラリを含む構文解析と AST 生成、HIR、LIR、検証、最適化、LLVM IR と C++ の順でのコード生成を区切り、ナノ秒単位の結果を `target/stages.json` に記録します。両スクリプトとも `--report` で保存先を指定できます。
+`python3 tests/benchmark_stages.py --repeats 7` は v0.2.4 のソースを Git から一時展開し、両版に同じテスト専用の計測コードを組み込んで Cargo の release 設定でビルドします。両版の依存パッケージを事前に取得してください。ソース長と呼び出し数（256回）を固定し、定数引数の種類を 1・16・64・256 に変え、各回で HIR の関数数を検査します。区間アフィン変換は各版の API に対応するソースで測ります。予熱後、両版の順を交互に変えて毎回新しいプロセスで実行します。入力をメモリに読み込んだ後の標準ライブラリを含む構文解析と AST 生成、HIR、LIR、検証、最適化、LLVM IR と C++ の順でのコード生成を区切り、ナノ秒単位の結果を `target/stages.json` に記録します。両スクリプトとも `--report` で保存先を指定できます。
 
 `python3 tests/verify.py benchmark` は静的区間和、二分探索、格子 BFS、Union-Find、ABC177 E、永続データ構造に加え、区間の関数合成、最短路、永続 Union-Find、畳み込み、構造体のコピー、イテレータとクロージャの計 12 種類の入力と正答を生成します。
 
 - LLVM は `-O0` と `-O2`、提出用 C++20 は `-O2` で測ります。
 - 実行順の先頭をずらしながら各条件を 6 回試し、全回の出力を検査します。初回を除く 5 回の実行時間と最大常駐メモリの中央値を表示します。実行時間には最小値と最大値を併記します。コンパイル時間は実行時間に含めず、外部コンパイラを含むビルド時間（各条件 1 回）と実行ファイルのバイト数を別に表示します。
-- `python3 tests/verify.py benchmark --baseline target/published-0.2.3/rusk` とすると、同じソースを指定した比較用コンパイラでも LLVM と C++20 の `-O2` で実行します。
+- `python3 tests/verify.py benchmark --published` は公開版 0.2.4 のソースと実行ファイルで同じ入力と正答を使い、LLVM と C++20 の `-O2` を比較します。同じソースを別の処理系で測るには `--baseline /path/to/rusk` を使います。
 - 記録には入力規模、リビジョン、CPU、Clang と C++ コンパイラの版も添えます。異なるマシンの数値を直接比べず、同じ環境で再測定してください。
 
 `python3 tests/benchmark_affine.py --check --repeats 5` は Library Checker の `range_affine_range_sum` の最大ランダム入力（N = Q = 500,000、seed 0〜2）を生成し、公式解と全出力を照合します。LLVM と C++20 の各 `-O2` について、入力ごとに実時間の中央値が 3 秒以内、全試行のピーク RSS が 80 MiB 以内かを調べます。確保回数は各入力で初期化のみと先頭 1,000 クエリを追加した場合を別プロセスで比較し、差が 0 か確認します。キャッシュの場所は `--problems`、比較する処理系は `--rusk` で変更できます。

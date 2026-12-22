@@ -1,26 +1,24 @@
 """Compare internal stage times using the same test-only probe on both source trees."""
 import argparse
-import io
 import json
 import os
 from pathlib import Path
 import platform
 from statistics import median
 import subprocess
-import tarfile
 import tempfile
 
-from compare_release import REVISION, ROOT
+from release_baseline import CANDIDATE, REVISION, ROOT, VERSION, extract_source
 
 
 def output(*args, **kw):
     return subprocess.check_output(args, cwd=ROOT, timeout=900, **kw)
 
 
-def build_probe(root):
+def build_probe(root, target=ROOT / "target"):
     messages = subprocess.check_output(
         ["cargo", "test", "--release", "--locked", "--offline", "--bin", "rusk",
-         "--no-run", "--message-format=json-render-diagnostics", "--target-dir", ROOT / "target"],
+         "--no-run", "--message-format=json-render-diagnostics", "--target-dir", target],
         cwd=root, timeout=900)
     for line in messages.splitlines():
         message = json.loads(line)
@@ -30,16 +28,12 @@ def build_probe(root):
 
 
 def baseline(work):
-    # Only introduce the test module in the archived tree. Do not patch compiler code.
-    archive = output("git", "archive", REVISION)
-    with tarfile.open(fileobj=io.BytesIO(archive)) as source:
-        source.extractall(work, filter="data")
-    tests = work / "src/compiler/tests.rs"
-    with tests.open("a") as stream:
-        stream.write("\nmod stages;\n")
+    extract_source(work)
     probe = Path("src/compiler/tests/stages.rs")
-    (work / probe).write_bytes((ROOT / probe).read_bytes())
-    return build_probe(work)
+    if (work / probe).read_bytes() != (ROOT / probe).read_bytes():
+        raise ValueError("the baseline and candidate must use the same probe")
+    # Cargo can reuse the other tree's generated parser for identical package versions.
+    return build_probe(work, ROOT / "target" / f"probe-{VERSION}")
 
 
 def program(count):
@@ -60,13 +54,13 @@ def measure(exe, path):
     return rows[0]
 
 
-def sample_pair(probes, path, repeats, count):
+def sample_pair(probes, path, repeats, count, baseline_path=None):
     samples = {"baseline": [], "candidate": []}
     for trial in range(repeats + 1):
         for name in (list(probes) if trial % 2 == 0 else reversed(probes)):
-            sample = measure(probes[name], path)
+            sample = measure(probes[name], baseline_path if name == "baseline" and baseline_path else path)
             version = sample.pop("version")
-            if version != {"baseline": "0.2.3", "candidate": "0.2.4"}[name]:
+            if version != {"baseline": VERSION, "candidate": CANDIDATE}[name]:
                 raise ValueError(f"{name}: unexpected compiler version {version}")
             if count is not None and sample["functions"] != count:
                 raise ValueError(f"{name}: expected {count} specializations, got {sample}")
@@ -100,7 +94,8 @@ def main():
             path.write_text(program(count))
             report["samples"][path.name] = sample_pair(probes, path, args.repeats, count)
         path = ROOT / "tests/benchmarks/range_affine_range_sum.rusk"
-        report["samples"][path.name] = sample_pair(probes, path, args.repeats, None)
+        old_path = work / "baseline" / path.relative_to(ROOT)
+        report["samples"][path.name] = sample_pair(probes, path, args.repeats, None, old_path)
     args.report.write_text(json.dumps(report, indent=2) + "\n")
 
 

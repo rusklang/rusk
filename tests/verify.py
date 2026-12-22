@@ -1,4 +1,4 @@
-"""Reproduce the Rusk 0.2.4 release checks on Linux."""
+"""Reproduce the Rusk 0.3.0 release checks on Linux."""
 import argparse
 import os
 from pathlib import Path
@@ -52,7 +52,9 @@ def main():
         mode.add_argument("--shard", type=shard_value, metavar="I/N",
                           help="run partition I of N (1-based, after group filtering)")
     bench = modes.add_parser("benchmark", help="measure executable time and peak RSS on large inputs")
-    bench.add_argument("--baseline", type=Path, help="also run a compatible Rusk executable at -O2 on identical sources")
+    versions = bench.add_mutually_exclusive_group()
+    versions.add_argument("--published", action="store_true", help="use the pinned 0.2.4 compiler and sources")
+    versions.add_argument("--baseline", type=Path, help="also run a compatible Rusk executable at -O2 on identical sources")
     bench.add_argument("--reference", type=Path, help="also measure original 0.1.1 solutions")
     args = parser.parse_args()
     rusk = args.rusk.resolve()
@@ -99,7 +101,13 @@ def main():
         elif args.mode == "sanitizers":
             validate_programs(rusk, work, args.backend, args.group, args.shard)
         else:
-            benchmark(rusk, work, reference, baseline)
+            if args.published:
+                from release_baseline import PUBLISHED, extract_source, verify_compilers
+                verify_compilers(PUBLISHED, rusk)
+                extract_source(work / "baseline")
+                benchmark(rusk, work, reference, PUBLISHED, work / "baseline")
+            else:
+                benchmark(rusk, work, reference, baseline)
 
 
 if __name__ == "__main__":
