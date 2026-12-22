@@ -1,6 +1,56 @@
 [
   {
     "signatures": [
+      "trait PartialEq",
+      "PartialEq::fn eq(self, other: Self) -> Bool",
+      "impl PartialEq for Bool",
+      "impl PartialEq for Char",
+      "impl PartialEq for Int",
+      "impl PartialEq for Int128",
+      "impl PartialEq for Str",
+      "impl PartialEq for Ordering",
+      "impl PartialEq for Float",
+      "impl<T: PartialEq> PartialEq for Vec<T>",
+      "impl<T: PartialEq> PartialEq for Option<T>"
+    ],
+    "requires": "等値を定義する型に実装する。Float の NaN は自分自身とも等しくない。Vec と Option は要素に PartialEq を要求する。",
+    "cost": "整数と文字の比較は O(1)。文字列と配列は最初の相違まで走査し、配列では最大で要素数分の比較を行う。",
+    "example": [
+      "fn same<T: PartialEq>(a: T, b: T) -> Bool {",
+      "    return a.eq(b);",
+      "}",
+      "wt same([1, 2], [1, 2]), same(1, 2);"
+    ],
+    "output": [
+      "Yes No"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Eq: PartialEq",
+      "impl Eq for Bool",
+      "impl Eq for Char",
+      "impl Eq for Int",
+      "impl Eq for Int128",
+      "impl Eq for Str",
+      "impl Eq for Ordering",
+      "impl<T: Eq> Eq for Vec<T>",
+      "impl<T: Eq> Eq for Option<T>"
+    ],
+    "requires": "比較が反射律、対称律、推移律を満たす型に実装する。Float は対象外。Vec と Option は要素に Eq を要求する。",
+    "cost": "整数と文字の比較は O(1)。文字列と配列は最初の相違まで走査し、配列では最大で要素数分の比較を行う。",
+    "example": [
+      "fn same<T: Eq>(a: T, b: T) -> Bool {",
+      "    return a.eq(b);",
+      "}",
+      "wt same([1, 2], [1, 2]), same(1, 2);"
+    ],
+    "output": [
+      "Yes No"
+    ]
+  },
+  {
+    "signatures": [
       "fn sum(values: Vec<Int>) -> Int",
       "fn sum(values: Vec<Int>, initial: Int) -> Int",
       "fn sum<T>(values: Vec<T>) -> T",

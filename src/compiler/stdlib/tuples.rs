@@ -10,6 +10,13 @@ pub(super) fn declarations(arity: usize) -> String {
         .join(",");
     let pair = format!("a: ({params}), b: ({params})");
     let mut code = String::new();
+    for contract in ["PartialEq", "Eq"] {
+        let bounded = (0..arity)
+            .map(|i| format!("T{i}: {contract}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        writeln!(code, "impl<{bounded}> {contract} for ({params}) {{}}").unwrap();
+    }
     writeln!(code, "fn __eq__<{params}>({pair}) -> Bool {{").unwrap();
     for i in 0..arity {
         writeln!(code, "if !(a[{i}] == b[{i}]) {{ return false; }}").unwrap();

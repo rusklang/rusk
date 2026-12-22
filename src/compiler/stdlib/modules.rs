@@ -18,6 +18,7 @@ macro_rules! module {
 
 pub(super) const MODULES: &[Module] = &[
     module!("core/objects.rusk"),
+    module!("core/equality.rusk"),
     module!("core/arithmetic.rusk"),
     module!("core/overflow.rusk"),
     Module {

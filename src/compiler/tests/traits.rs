@@ -511,3 +511,44 @@ fn derive_expands_diamonds_once_and_checks_explicit_requests() {
         assert!(e.contains(reason), "{body}: {e}");
     }
 }
+
+#[test]
+fn structural_equality_uses_field_bounds_and_separates_float() {
+    let path = Path::new("eq.rusk");
+    let defs = "
+        fn total<T: Eq>(x:T) -> Bool {return x.eq(x);}
+        fn partial<T: PartialEq>(x:T) -> Bool {return x.eq(x);}
+        #[derive(Eq)] struct Cell<T> { x:T; }
+    ";
+    transpile(
+        &format!(
+            "{defs}
+        #[derive(PartialEq)] struct Wrapper {{ x: Float; }}
+        #[derive(Eq)] enum Tree {{ Leaf(Int), Branch(Vec<Tree>) }}
+        wt partial(1.5), partial(Cell::<Float>{{x:1.5}}), total((true,1)), total(Tree::Leaf(7));
+    "
+        ),
+        path,
+    )
+    .unwrap();
+    for (body, reason) in [
+        ("wt total(1.5);", "trait requirement 'Eq'"),
+        (
+            "wt total(Cell::<Float>{x:1.5});",
+            "implementation requires 'Eq'",
+        ),
+        (
+            "#[derive(Eq)] struct FloatKey { x: Float; }",
+            "unsatisfied concrete requirement 'Eq'",
+        ),
+        (
+            "#[derive(Eq)] enum FloatKey { Value(Float) }",
+            "unsatisfied concrete requirement 'Eq'",
+        ),
+        ("impl Eq for Float {}", "cannot implement a standard trait"),
+        ("struct Key {} impl Eq for Key {}", "requires 'PartialEq'"),
+    ] {
+        let e = transpile(&format!("{defs} {body}"), path).unwrap_err();
+        assert!(e.contains(reason), "{body}: {e}");
+    }
+}

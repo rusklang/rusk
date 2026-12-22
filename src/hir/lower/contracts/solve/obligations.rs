@@ -85,6 +85,20 @@ impl<'a> Contracts<'a> {
         requirements: Vec<Requirement<'_>>,
         sources: &SourceFiles,
     ) -> Result<(), String> {
+        // A condition with no free parameter cannot become true later.
+        // Check it independently so it cannot serve as its own assumption.
+        for req in &implementation.conditions {
+            if req.bound_by(&Bindings::new()) {
+                self.prove(req.goal.clone(), &mut Vec::new(), &[], sources)
+                    .map_err(|reason| {
+                        let message = format!(
+                            "unsatisfied concrete requirement '{}' for implementation of '{}'",
+                            req.at.text, implementation.name.text
+                        );
+                        format!("{}\n{reason}", error(sources, req.at, message))
+                    })?;
+            }
+        }
         for req in requirements {
             self.prove(
                 req.goal,

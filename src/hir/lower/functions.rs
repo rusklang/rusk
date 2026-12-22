@@ -62,6 +62,38 @@ impl Signatures<'_> {
             .map(|&i| &self.declarations[i])
     }
 
+    // Explicit operator implementations are selected by trait identity.
+    // Inherent methods and free functions of the same name are unrelated.
+    pub(super) fn explicit_method(
+        &self,
+        provider: &str,
+        name: &ast::Lexeme,
+        arguments: &[super::generics::ArgumentType],
+        sources: &SourceFiles,
+    ) -> Result<Option<std::rc::Rc<Signature>>, String> {
+        let Some(id) = self.contracts.trait_id(provider) else {
+            return Ok(None);
+        };
+        for decl in self.methods(name) {
+            let method = self.method_info[&decl.index];
+            if method.trait_id != Some(id) || method.default_body {
+                continue;
+            }
+            let Ok(order) = decl.argument_order(arguments.len(), &[]) else {
+                continue;
+            };
+            let Some(types) = decl.infer(arguments, &order, &[], None) else {
+                continue;
+            };
+            self.contracts
+                .check_call(decl, &types, name.position, sources)?;
+            return self
+                .instantiate(decl, types, order, name.position, sources)
+                .map(Some);
+        }
+        Ok(None)
+    }
+
     pub(super) fn accepts(
         &self,
         dispatch: &super::contracts::Dispatch,

@@ -92,7 +92,24 @@ fn resolve(
         ArgumentType::known(right.clone()),
     ];
     let equality = matches!(op, Equal | NotEqual);
-    let (signature, hook, result) = if let Some(signature) = resolve_overload(
+    let (signature, hook, result) = if equality
+        && left == right
+        && let Some(signature) = context.signatures.explicit_method(
+            "PartialEq",
+            &name("eq"),
+            &argument_types,
+            context.sources,
+        )? {
+        (
+            signature,
+            "PartialEq::eq",
+            if matches!(op, Equal) {
+                ComparisonResult::Predicate
+            } else {
+                ComparisonResult::NegatedPredicate
+            },
+        )
+    } else if let Some(signature) = resolve_overload(
         &name(direct),
         &argument_types,
         &[],

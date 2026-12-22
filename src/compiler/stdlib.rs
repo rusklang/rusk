@@ -119,11 +119,14 @@ pub(super) fn append(
         let path = format!("<stdlib/derive/tuple-{arity}.rusk>");
         let source = tuples::declarations(arity);
         for item in parse_library_file(sources, &path, &source)?.items {
-            let ast::Item::Function(mut function) = item else {
-                unreachable!()
-            };
-            function.origin = ast::FunctionOrigin::Derived;
-            program.functions.push(function);
+            match item {
+                ast::Item::Contract(c) => program.contracts.push(*c),
+                ast::Item::Function(mut function) => {
+                    function.origin = ast::FunctionOrigin::Derived;
+                    program.functions.push(function);
+                }
+                _ => unreachable!(),
+            }
         }
     }
     Ok(())
@@ -215,6 +218,11 @@ fn visibility_rules_name_real_declarations_once() {
                 }
                 ast::Item::Statement(ast::Statement::TypeDeclaration(t)) => {
                     types.insert(t.name.text);
+                }
+                ast::Item::Contract(c) => {
+                    if let ast::ContractHead::Trait { name, .. } = c.head {
+                        assert!(types.insert(name.text));
+                    }
                 }
                 _ => panic!("unexpected declaration in {}", module.path),
             }

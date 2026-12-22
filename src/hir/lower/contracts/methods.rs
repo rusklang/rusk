@@ -53,6 +53,11 @@ pub(in crate::hir::lower) fn methods(
                 continue;
             };
             let mut f = declaration.as_ref().clone();
+            // A library default instantiated on a user type must resolve the
+            // substituted signature in the scope of the implementation.
+            if default && !sources.is_library(target.name.position.file) {
+                f.origin = ast::FunctionOrigin::User;
+            }
             for p in &mut f.parameters {
                 p.ty = subst.apply(&p.ty, default, sources)?;
             }

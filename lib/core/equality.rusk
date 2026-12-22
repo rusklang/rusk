@@ -1,0 +1,29 @@
+/// 2つの値が等しいか判定します。浮動小数点数の NaN のように自分自身と等しくない値も扱えます。
+trait PartialEq {
+    /// self と other が等しい場合に真を返します。
+    fn eq(self, other: Self) -> Bool {
+        return self == other;
+    }
+}
+
+/// 等値判定が反射律・対称律・推移律を満たすことを表します。
+trait Eq: PartialEq {}
+
+impl PartialEq for Bool {}
+impl PartialEq for Char {}
+impl PartialEq for Int {}
+impl PartialEq for Int128 {}
+impl PartialEq for Float {}
+impl PartialEq for Str {}
+impl PartialEq for Ordering {}
+impl<T: PartialEq> PartialEq for Vec<T> {}
+impl<T: PartialEq> PartialEq for Option<T> {}
+
+impl Eq for Bool {}
+impl Eq for Char {}
+impl Eq for Int {}
+impl Eq for Int128 {}
+impl Eq for Str {}
+impl Eq for Ordering {}
+impl<T: Eq> Eq for Vec<T> {}
+impl<T: Eq> Eq for Option<T> {}

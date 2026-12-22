@@ -1,0 +1,33 @@
+#[derive(Eq)]
+struct Pair<T> {
+    a: T;
+    b: T;
+}
+struct Parity {
+    n: Int;
+}
+impl PartialEq for Parity {
+    fn eq(self, other: Self) -> Bool {
+        return self.n % 2 == other.n % 2;
+    }
+}
+impl Eq for Parity {}
+fn same<T: Eq>(a: T, b: T) -> Bool {
+    return a.eq(b);
+}
+let x = Parity {
+    n: 1
+};
+let y = Parity {
+    n: 3
+};
+let p = Pair::<Parity> {
+    a: x,
+    b: y
+};
+let q = Pair::<Parity> {
+    a: y,
+    b: x
+};
+wt x == y, x != y, same(x, y), same(p, q), p == q, same([p], [q]);
+wt same((x, true), (y, true));

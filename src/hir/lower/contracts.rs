@@ -290,3 +290,9 @@ fn duplicate(sources: &SourceFiles, kind: &str, name: &Lexeme, first: &Lexeme) -
         error(sources, first, "first declared here")
     )
 }
+
+impl Contracts<'_> {
+    pub(super) fn trait_id(&self, name: &str) -> Option<Position> {
+        self.traits.get(name).map(|def| trait_name(def).position)
+    }
+}

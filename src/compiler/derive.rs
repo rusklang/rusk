@@ -4,7 +4,8 @@
 use crate::{
     source::SourceFiles,
     syntax::ast::{
-        Contract, ContractHead, Lexeme, Program, TypeDeclaration, TypeDefinition, TypeName,
+        Contract, ContractHead, Lexeme, Predicate, Program, TraitBound, TypeDeclaration,
+        TypeDefinition, TypeName,
     },
 };
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -117,6 +118,10 @@ impl Index<'_> {
                 },
                 arguments: vec![],
             };
+            let predicates = match name {
+                "PartialEq" | "Eq" => field_bounds(decl, &implemented.name),
+                _ => Vec::new(),
+            };
             generated.push(Contract {
                 position,
                 head: ContractHead::Impl {
@@ -124,10 +129,42 @@ impl Index<'_> {
                     target: target.clone(),
                 },
                 parameters: parameters.clone(),
-                predicates: Vec::new(),
+                predicates,
                 items: Vec::new(),
             });
         }
         Ok(())
     }
+}
+
+// Derive only when the stored values support the same operation. Recurse
+// through built-in containers to stop at references to the current type.
+fn field_bounds(decl: &TypeDeclaration, provider: &Lexeme) -> Vec<Predicate> {
+    let mut pending: Vec<_> = match &decl.definition {
+        TypeDefinition::Record { fields, .. } => fields.iter().map(|(_, t)| t).collect(),
+        TypeDefinition::Enum { variants, .. } => variants.iter().flat_map(|(_, ts)| ts).collect(),
+        TypeDefinition::Alias(_) => Vec::new(),
+    };
+    let mut predicates = Vec::new();
+    while let Some(ty) = pending.pop() {
+        if ty.name.text == decl.name.text {
+            continue;
+        }
+        if matches!(ty.name.text.as_str(), "Option" | "Vec") {
+            pending.extend(&ty.arguments);
+            continue;
+        }
+        predicates.push(Predicate {
+            subject: ty.clone(),
+            bounds: vec![TraitBound {
+                name: Lexeme {
+                    text: provider.text.clone(),
+                    position: ty.name.position,
+                },
+                arguments: Vec::new(),
+                bindings: Vec::new(),
+            }],
+        });
+    }
+    predicates
 }
