@@ -19,7 +19,7 @@ pub(super) enum Term {
 pub(super) enum Constructor {
     Vector,
     Option,
-    Record(Position),
+    Record(std::rc::Rc<crate::hir::types::RecordType>),
     Tuple,
 }
 
@@ -43,7 +43,7 @@ impl Term {
                 definition,
                 arguments,
             } => Self::Composite(
-                Constructor::Record(definition.position),
+                Constructor::Record(definition.clone()),
                 arguments.iter().map(Self::argument).collect(),
             ),
             _ => Self::Atom(ty.clone()),
@@ -54,6 +54,7 @@ impl Term {
         let var = |i: usize| Self::Variable(parameters[i].name.position);
         let (inner, layers) = match pattern {
             Pattern::Concrete(ty) => return Self::concrete(ty),
+            Pattern::Projected { .. } => unreachable!("impl heads are parsed without projections"),
             Pattern::Parameter { index, layers } => (var(*index), layers),
             Pattern::Aggregate {
                 fields,
@@ -62,7 +63,7 @@ impl Term {
             } => {
                 let constructor = record
                     .as_ref()
-                    .map_or(Constructor::Tuple, |r| Constructor::Record(r.position));
+                    .map_or(Constructor::Tuple, |r| Constructor::Record(r.clone()));
                 let children = fields
                     .iter()
                     .map(|arg| match arg {

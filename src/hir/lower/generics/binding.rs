@@ -37,6 +37,9 @@ impl Pattern {
     pub(in crate::hir) fn substitute(&self, types: &[Option<GenericArgument>]) -> Option<Type> {
         match self {
             Self::Concrete(ty) => Some(ty.clone()),
+            Self::Projected { projection, layers } => {
+                Some(Layer::wrap_all(layers, projection.resolve(types)?))
+            }
             Self::Aggregate {
                 record,
                 fields,
@@ -79,7 +82,7 @@ impl Pattern {
         types: &mut [Option<GenericArgument>],
     ) -> bool {
         let layers = match self {
-            Self::Concrete(_) => return true,
+            Self::Concrete(_) | Self::Projected { .. } => return true,
             Self::Aggregate { layers, .. } | Self::Parameter { layers, .. } => layers,
         };
         for layer in layers {
@@ -121,7 +124,7 @@ impl Pattern {
                         .zip(items.iter())
                         .all(|(p, t)| p.infer(t, types))
             }
-            Self::Concrete(_) => unreachable!(),
+            Self::Concrete(_) | Self::Projected { .. } => unreachable!(),
         }
     }
 }

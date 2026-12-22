@@ -179,17 +179,31 @@ impl Signatures<'_> {
         }
         let id = FunctionId(instances.queue.len());
         let bindings: Vec<_> = key.types.iter().cloned().map(Some).collect();
+        let unresolved = || {
+            site.diagnostic(
+                sources,
+                format!(
+                    "cannot resolve associated type in '{}'",
+                    decl.function.name.text
+                ),
+            )
+        };
         let signature = Rc::new(Signature {
             id,
             parameters: order
                 .iter()
                 .map(|&i| &decl.parameters[i])
-                .map(|(p, r)| (p.substitute(&bindings).unwrap(), *r))
-                .collect(),
+                .map(|(p, r)| {
+                    p.substitute(&bindings)
+                        .map(|t| (t, *r))
+                        .ok_or_else(unresolved)
+                })
+                .collect::<Result<_, _>>()?,
             result: decl
                 .result
                 .as_ref()
-                .map(|p| p.substitute(&bindings).unwrap()),
+                .map(|p| p.substitute(&bindings).ok_or_else(unresolved))
+                .transpose()?,
         });
         let caller = instances.active_trace.clone();
         let trace = if decl.concrete() {

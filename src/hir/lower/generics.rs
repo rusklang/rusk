@@ -219,6 +219,10 @@ impl Layer {
 #[derive(Clone)]
 pub(in crate::hir) enum Pattern {
     Concrete(Type),
+    Projected {
+        projection: Rc<super::contracts::Projection>,
+        layers: Vec<Layer>,
+    },
     Parameter {
         index: usize,
         layers: Vec<Layer>,
@@ -242,18 +246,28 @@ impl Pattern {
     pub(super) fn optional(mut self) -> Self {
         match &mut self {
             Self::Concrete(ty) => return Self::Concrete(Type::option_of(ty.clone())),
-            Self::Parameter { layers, .. } | Self::Aggregate { layers, .. } => {
-                layers.insert(0, Layer::Option)
-            }
+            Self::Projected { layers, .. }
+            | Self::Parameter { layers, .. }
+            | Self::Aggregate { layers, .. } => layers.insert(0, Layer::Option),
         }
         self
     }
 
     pub(super) fn parse(
+        ty: &ast::TypeName,
+        params: &[ast::GenericParameter],
+        aliases: &TypeBindings<'_>,
+        sources: &SourceFiles,
+    ) -> Result<Self, String> {
+        Self::parse_with(ty, params, aliases, sources, None)
+    }
+
+    fn parse_with(
         mut ty: &ast::TypeName,
         params: &[ast::GenericParameter],
         aliases: &TypeBindings<'_>,
         sources: &SourceFiles,
+        projections: Option<&super::contracts::Projections>,
     ) -> Result<Self, String> {
         let mut layers = Vec::new();
         while matches!(ty.name.text.as_str(), "Vec" | "Option")
@@ -261,6 +275,35 @@ impl Pattern {
         {
             layers.push(unary_layer(ty, sources)?);
             ty = inner;
+        }
+        if let Some(projections) = projections
+            && ty.name.text.contains("::")
+        {
+            let projection = match projections.get(&ty.name.text) {
+                Some(Some(p)) => p.clone(),
+                Some(None) => {
+                    return Err(error(
+                        sources,
+                        &ty.name,
+                        format!("ambiguous associated type '{}'", ty.name.text),
+                    ));
+                }
+                None => {
+                    return Err(error(
+                        sources,
+                        &ty.name,
+                        format!("no bound declares associated type '{}'", ty.name.text),
+                    ));
+                }
+            };
+            if !ty.arguments.is_empty() {
+                return Err(error(
+                    sources,
+                    &ty.name,
+                    "associated type does not take type arguments",
+                ));
+            }
+            return Ok(Self::Projected { projection, layers });
         }
         if let Some(index) = params.iter().position(|p| p.name.text == ty.name.text) {
             if params[index].kind.is_some() {
@@ -331,7 +374,8 @@ impl Pattern {
                             },
                         ));
                     }
-                    Self::parse(t, params, aliases, sources).map(ArgumentPattern::Type)
+                    Self::parse_with(t, params, aliases, sources, projections)
+                        .map(ArgumentPattern::Type)
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             let aggregate = Self::Aggregate {

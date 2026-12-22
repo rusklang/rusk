@@ -14,6 +14,7 @@ pub(in crate::hir::lower) enum ArgumentShapeError {
 }
 
 pub(in crate::hir::lower) struct Declaration<'ast> {
+    pub(in crate::hir::lower) projections: super::super::contracts::Projections,
     pub(in crate::hir::lower) requirements: Vec<Requirement<'ast>>,
     pub(in crate::hir::lower) function: &'ast ast::Function,
     pub(in crate::hir::lower) index: usize,
@@ -60,8 +61,16 @@ impl<'ast> Declaration<'ast> {
                 ));
             }
         }
-        let parse =
-            |ty: &ast::TypeName| Pattern::parse(ty, &function.type_parameters, aliases, sources);
+        let projections = contracts.projections(&function.type_parameters, &requirements);
+        let parse = |ty: &ast::TypeName| {
+            Pattern::parse_with(
+                ty,
+                &function.type_parameters,
+                aliases,
+                sources,
+                Some(&projections),
+            )
+        };
         let parameters = function
             .parameters
             .iter()
@@ -74,6 +83,7 @@ impl<'ast> Declaration<'ast> {
             .count();
         Ok(Self {
             requirements,
+            projections,
             function,
             index,
             rank,
@@ -113,7 +123,11 @@ impl<'ast> Declaration<'ast> {
     pub(in crate::hir::lower) fn returns_option(&self) -> bool {
         match &self.result {
             Some(Pattern::Concrete(ty)) => ty.option_element().is_some(),
-            Some(Pattern::Parameter { layers, .. } | Pattern::Aggregate { layers, .. }) => {
+            Some(
+                Pattern::Projected { layers, .. }
+                | Pattern::Parameter { layers, .. }
+                | Pattern::Aggregate { layers, .. },
+            ) => {
                 matches!(layers.first(), Some(Layer::Option))
             }
             None => false,

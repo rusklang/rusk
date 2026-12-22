@@ -209,6 +209,15 @@ fn lower_named<'ast>(
                 )
             }),
     );
+    let projections = &signatures.declarations[key.declaration].projections;
+    if !projections.is_empty() {
+        let args: Vec<_> = key.types.iter().cloned().map(Some).collect();
+        for (path, projection) in projections {
+            if let Some(ty) = projection.as_ref().and_then(|p| p.resolve(&args)) {
+                types.insert(path.as_str(), TypeBinding::Parameter(ty));
+            }
+        }
+    }
     if let Some(m) = signatures.method_info.get(&key.declaration) {
         let target = super::generics::resolve_type(&m.target, &types, sources)?;
         types.insert("Self", TypeBinding::Parameter(target));

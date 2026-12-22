@@ -214,3 +214,33 @@ fn default_method_constraints_belong_to_the_specific_impl() {
         assert!(err.contains(bound), "{err}");
     }
 }
+
+#[test]
+fn projected_types_use_receiver_bindings_and_never_infer_them_backwards() {
+    let path = Path::new("projection.rusk");
+    let defs = "
+        trait Values { type Item; }
+        impl<T> Values for Vec<T> { type Item=T; }
+        fn pair<V:Values>(v:V, a:V::Item)->Vec<V::Item> {let x:V::Item=a;return [x,x];}
+        fn ambiguous<V:Values>(a:V::Item) {}
+    ";
+    transpile(
+        &format!("{defs} let x:Vec<Int>=pair([1],2);let y:Vec<Bool>=pair([true],false);"),
+        path,
+    )
+    .unwrap();
+    for code in ["pair([1],true);", "ambiguous(1);"] {
+        let e = transpile(&format!("{defs}{code}"), path).unwrap_err();
+        assert!(e.contains("no matching overload"), "{e}");
+    }
+    for (code, reason) in [
+        (
+            "trait A{type X;} trait B{type X;} fn f<T:A+B>(x:T)->T::X{}",
+            "ambiguous associated type",
+        ),
+        ("fn f<T>(x:T)->T::X{}", "no bound declares associated type"),
+    ] {
+        let e = transpile(code, path).unwrap_err();
+        assert!(e.contains(reason), "{e}");
+    }
+}

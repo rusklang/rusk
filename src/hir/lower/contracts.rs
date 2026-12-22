@@ -1,6 +1,8 @@
 //! Index trait declarations before checking any references. The source
 //! position identifies a declaration independently of its spelling.
 mod members;
+mod projection;
+pub(super) use projection::{Projection, Projections};
 mod methods;
 mod substitution;
 pub(super) use methods::{Method, methods};
@@ -24,9 +26,8 @@ pub(super) struct Contracts<'a> {
 
 struct Implementation<'a> {
     name: &'a Lexeme,
-    head: Vec<Term>,
+    rule: std::rc::Rc<projection::Rule>,
     conditions: Vec<solve::Requirement<'a>>,
-    associated: HashMap<String, Term>,
 }
 
 impl<'a> Contracts<'a> {
@@ -93,7 +94,10 @@ impl<'a> Contracts<'a> {
                 let (associated, required) =
                     index.obligations(decl, definition, &head, types, sources)?;
                 let family = index.implementations.entry(name.position).or_default();
-                if let Some(first) = family.iter().find(|old| terms::overlap(&old.head, &head)) {
+                if let Some(first) = family
+                    .iter()
+                    .find(|old| terms::overlap(&old.rule.head, &head))
+                {
                     return Err(format!(
                         "{}\n{}",
                         error(
@@ -106,9 +110,8 @@ impl<'a> Contracts<'a> {
                 }
                 obligations.push((name.position, family.len(), required));
                 family.push(Implementation {
-                    associated,
+                    rule: std::rc::Rc::new(projection::Rule { head, associated }),
                     name: &tr.name,
-                    head,
                     conditions,
                 });
             }

@@ -38,3 +38,8 @@ impl<T> Value for Vec<T> {
 }
 let a = [42, 1];
 wt a.value(), a.ready();
+fn get_value<T: Value>(x: T) -> T::Item {
+    let result: T::Item = x.value();
+    return result;
+}
+wt get_value(a);

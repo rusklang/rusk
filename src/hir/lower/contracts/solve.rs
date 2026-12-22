@@ -7,15 +7,15 @@ use std::cell::RefCell;
 type Bindings = HashMap<Position, Term>;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-struct Goal {
-    trait_id: Position,
-    arguments: Vec<Term>,
+pub(super) struct Goal {
+    pub(super) trait_id: Position,
+    pub(super) arguments: Vec<Term>,
     associated: Vec<(String, Term)>,
 }
 
 pub(in crate::hir::lower) struct Requirement<'a> {
-    at: &'a Lexeme,
-    goal: Goal,
+    pub(super) at: &'a Lexeme,
+    pub(super) goal: Goal,
 }
 
 #[derive(Default)]
@@ -35,7 +35,7 @@ impl Term {
         }
     }
 
-    fn substitute(&self, bindings: &Bindings) -> Self {
+    pub(super) fn substitute(&self, bindings: &Bindings) -> Self {
         match self {
             Self::Variable(id) => bindings.get(id).unwrap_or(self).clone(),
             Self::Composite(op, args) => Self::Composite(
@@ -46,7 +46,7 @@ impl Term {
         }
     }
 
-    fn matches(&self, value: &Self, bindings: &mut Bindings) -> bool {
+    pub(super) fn matches(&self, value: &Self, bindings: &mut Bindings) -> bool {
         match (self, value) {
             (Self::Variable(id), _) => match bindings.get(id) {
                 Some(known) => known == value,
@@ -205,26 +205,21 @@ impl<'a> Contracts<'a> {
                 .trait_id
                 .diagnostic(sources, "cyclic or excessively deep trait requirement"));
         }
-        let mut bindings = Bindings::new();
         let mut family = self
             .implementations
             .get(&goal.trait_id)
             .into_iter()
             .flatten();
-        let Some(implementation) = family.find(|candidate| {
-            bindings.clear();
-            candidate
-                .head
-                .iter()
-                .zip(&goal.arguments)
-                .all(|(pattern, value)| pattern.matches(value, &mut bindings))
-        }) else {
+        let Some((implementation, bindings)) =
+            family.find_map(|i| Some((i, i.rule.matches(&goal.arguments)?)))
+        else {
             return Err(goal
                 .trait_id
                 .diagnostic(sources, "no matching implementation of this trait"));
         };
         for (name, expected) in &goal.associated {
             if !implementation
+                .rule
                 .associated
                 .get(name)
                 .is_some_and(|value| value.substitute(&bindings) == *expected)
