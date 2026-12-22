@@ -250,3 +250,20 @@ fn checks_vector_push_and_pop() {
         assert!(diagnostic.contains(message), "{diagnostic}");
     }
 }
+
+#[test]
+fn iterator_constraints_reuse_parameter_indices_across_distinct_calls() {
+    let source = r#"
+        fn first<S,I,T>(s:S)->T {
+            let c:I=__iter__(s);
+            let t:T=__iter_next__(c);
+            return t;
+        }
+        let n:Int=first([1]);
+        let c:Char=first("abc");
+        let b:Bool=first([true]);
+        let m:Int=first(3..10);
+        wt n, c, b, m;
+    "#;
+    transpile(source, Path::new("cursor.rusk")).unwrap();
+}

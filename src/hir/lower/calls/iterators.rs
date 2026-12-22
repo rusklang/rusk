@@ -15,28 +15,38 @@ pub(super) fn infer(
     if matches!(decl.function.name.text.as_str(), hooks::ITER | hooks::NEXT) {
         return Ok(None);
     }
-    if !decl.function.type_parameters.is_empty() {
-        let constraints = iteration_constraints(decl.function);
-        if !constraints.is_empty() {
-            let mut types = vec![None; decl.function.type_parameters.len()];
-            for constraint in constraints {
-                let Some(index) = order.iter().position(|&i| i == constraint.source) else {
+    let constraints = decl.iteration_constraints();
+    if !constraints.is_empty() {
+        let mut types = vec![None; decl.function.type_parameters.len()];
+        for constraint in constraints {
+            let Some(index) = order.iter().position(|&i| i == constraint.source) else {
+                return Ok(None);
+            };
+            let Some((cursor, item)) = iteration_types(&values[index].ty, site, context)? else {
+                return Ok(None);
+            };
+            for (param, ty) in [(constraint.cursor, cursor), (constraint.item, item)] {
+                let actual = GenericArgument::Type(ty);
+                if !bind(&mut types[param], actual) {
                     return Ok(None);
-                };
-                let Some((cursor, item)) = iteration_types(&values[index].ty, site, context)?
-                else {
-                    return Ok(None);
-                };
-                for (param, ty) in [(constraint.cursor, cursor), (constraint.item, item)] {
-                    let actual = GenericArgument::Type(ty);
-                    if !bind(&mut types[param], actual) {
-                        return Ok(None);
-                    }
                 }
             }
-            return Ok(decl.infer_with_bindings(values, order, types, expected));
         }
+        return Ok(decl.infer_with_bindings(values, order, types, expected));
     }
+    infer_adapter(decl, values, order, expected, site, context)
+}
+
+// The standard adapters encode additional relationships with callback and
+// output types that cannot be extracted from cursor calls alone.
+fn infer_adapter(
+    decl: &Declaration<'_>,
+    values: &[ArgumentType],
+    order: &[usize],
+    expected: Option<Type>,
+    site: &ast::Lexeme,
+    context: &Lowering<'_, '_>,
+) -> Result<Option<Vec<GenericArgument>>, String> {
     enum Inference {
         Source,
         Compare,
@@ -116,78 +126,6 @@ pub(super) fn infer(
         .map(GenericArgument::Type)
         .collect::<Vec<_>>();
     Ok(decl.infer(values, order, &args, expected))
-}
-
-// Typed protocol calls establish the source -> cursor -> item relationship
-// even in user declarations. Do not guess from names of generic parameters.
-struct IterationConstraint {
-    source: usize,
-    cursor: usize,
-    item: usize,
-}
-
-fn iteration_constraints(f: &ast::Function) -> Vec<IterationConstraint> {
-    fn binding<'a>(
-        statement: &'a ast::Statement,
-        hook: &str,
-    ) -> Option<(&'a str, &'a str, &'a str)> {
-        let ast::Statement::Let {
-            pattern: ast::Pattern::Named(name, None),
-            ty: Some(ty),
-            value: ast::Expression::Call(call),
-            failure: None,
-        } = statement
-        else {
-            return None;
-        };
-        let [ast::Expression::Name(input)] = call.arguments.as_slice() else {
-            return None;
-        };
-        if call.name.text != hook
-            || call.callee.is_some()
-            || !call.type_arguments.is_empty()
-            || !ty.arguments.is_empty()
-        {
-            return None;
-        }
-        Some((&input.text, &name.text, &ty.name.text))
-    }
-    let parameter = |name: &str| {
-        f.type_parameters
-            .iter()
-            .position(|p| p.kind.is_none() && p.name.text == name)
-    };
-    let mut constraints = Vec::new();
-    let mut cursors = std::collections::HashMap::new();
-    for statement in &f.body {
-        if let Some((input, name, ty)) = binding(statement, hooks::ITER)
-            && let Some(source) = f.parameters.iter().position(|p| p.name.text == input)
-            && let Some(cursor) = parameter(ty)
-        {
-            cursors.insert(name, (source, cursor));
-            continue;
-        }
-        if cursors.is_empty() {
-            continue;
-        }
-        let steps = match statement {
-            ast::Statement::While { body, .. } => body.as_slice(),
-            other => std::slice::from_ref(other),
-        };
-        for step in steps {
-            if let Some((receiver, _, ty)) = binding(step, hooks::NEXT)
-                && let Some(&(source, cursor)) = cursors.get(receiver)
-                && let Some(item) = parameter(ty)
-            {
-                constraints.push(IterationConstraint {
-                    source,
-                    cursor,
-                    item,
-                });
-            }
-        }
-    }
-    constraints
 }
 
 fn iteration_types(

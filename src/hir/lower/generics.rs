@@ -2,6 +2,7 @@
 mod binding;
 mod declaration;
 mod inference;
+mod iteration;
 pub(super) use binding::bind;
 pub(super) use declaration::{ArgumentShapeError, Declaration};
 
