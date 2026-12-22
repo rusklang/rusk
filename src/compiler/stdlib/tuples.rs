@@ -15,6 +15,16 @@ pub(super) fn declarations(arity: usize) -> String {
             .collect::<Vec<_>>()
             .join(",")
     };
+    let defaults = (0..arity)
+        .map(|i| format!("T{i}::default()"))
+        .collect::<Vec<_>>()
+        .join(",");
+    writeln!(
+        code,
+        "impl<{}> Default for ({params}) {{ fn default() -> Self {{ return ({defaults},); }} }}",
+        bounded("Default")
+    )
+    .unwrap();
     writeln!(code, "impl<{}> Eq for ({params}) {{}}", bounded("Eq")).unwrap();
     writeln!(
         code,

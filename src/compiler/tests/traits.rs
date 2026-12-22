@@ -659,3 +659,29 @@ fn derived_order_checks_fields_and_manual_parent_contracts() {
         );
     }
 }
+
+#[test]
+fn derived_default_requires_only_stored_field_defaults() {
+    let path = Path::new("derive_default.rusk");
+    for (source, reason) in [
+        (
+            "#[derive(Default)] enum Side{Left,Right}",
+            "implement Default to choose a variant",
+        ),
+        (
+            "struct O{x:Int;} #[derive(Default)] struct W<T>{value:T;} let bad=W::<O>::default();",
+            "trait requirement 'Default' not satisfied",
+        ),
+        (
+            "struct O{x:Int;} #[derive(Default)] struct W{value:O;}",
+            "unsatisfied concrete requirement 'Default'",
+        ),
+    ] {
+        let message = transpile(source, path).unwrap_err();
+        assert!(
+            message.contains("derive_default.rusk:1:") && message.contains(reason),
+            "{message}"
+        );
+    }
+    transpile("struct O{x:Int;} #[derive(Default)] struct W<T>{a:Vec<T>;b:Option<T>;c:(Bool,Int);} let ok=W::<O>::default();",path).unwrap();
+}

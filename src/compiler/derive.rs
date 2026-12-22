@@ -125,20 +125,26 @@ impl Index<'_> {
                 arguments: vec![],
             };
             let predicates = match name {
-                "PartialEq" | "Eq" | "Hash" | "PartialOrd" | "Ord" => {
+                "PartialEq" | "Eq" | "Hash" | "PartialOrd" | "Ord" | "Default" => {
                     field_bounds(decl, &implemented.name)
                 }
                 _ => Vec::new(),
             };
             let mut items = Vec::new();
             let generated_method = match name {
+                "Default" => {
+                    if !matches!(decl.definition, TypeDefinition::Record { .. }) {
+                        return Err(position.diagnostic(sources, "cannot derive Default for an enum; implement Default to choose a variant"));
+                    }
+                    Some(("default", FunctionOrigin::DerivedDefault))
+                }
                 "Hash" => Some(("hash", FunctionOrigin::DerivedHash)),
                 "PartialOrd" => Some(("partial_cmp", FunctionOrigin::DerivedOrder)),
                 "Ord" => Some(("cmp", FunctionOrigin::DerivedOrder)),
                 _ => None,
             };
             if let Some((method, origin)) = generated_method {
-                if self.custom_equality.contains(decl.name.text.as_str()) {
+                if name != "Default" && self.custom_equality.contains(decl.name.text.as_str()) {
                     return Err(position.diagnostic(
                         sources,
                         format!(
@@ -204,7 +210,7 @@ fn field_bounds(decl: &TypeDeclaration, provider: &Lexeme) -> Vec<Predicate> {
         if ty.name.text == decl.name.text {
             continue;
         }
-        if matches!(ty.name.text.as_str(), "Option" | "Vec") {
+        if provider.text != "Default" && matches!(ty.name.text.as_str(), "Option" | "Vec") {
             pending.extend(&ty.arguments);
             continue;
         }

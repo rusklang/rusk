@@ -77,6 +77,16 @@ impl Pattern {
         }
     }
 
+    // For an associated call the owner is already known exactly. Inference
+    // alone does not check the concrete parts of the pattern.
+    pub(in crate::hir::lower) fn matches_owner(
+        &self,
+        owner: &Type,
+        types: &mut [Option<GenericArgument>],
+    ) -> bool {
+        self.infer(owner.clone(), types) && self.substitute(types).as_ref() == Some(owner)
+    }
+
     // This pass only gathers bindings. Concrete positions are checked against
     // the substituted type by the caller. Discard this candidate's bindings on failure.
     pub(in crate::hir::lower) fn infer(

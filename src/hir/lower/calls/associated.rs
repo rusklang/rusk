@@ -40,9 +40,7 @@ pub(in crate::hir::lower) fn qualified(
         else {
             continue;
         };
-        if !receiver.infer(ty.clone(), &mut initial)
-            || receiver.substitute(&initial).as_ref() != Some(&ty)
-        {
+        if !receiver.matches_owner(&ty, &mut initial) {
             continue;
         }
         found_owner = true;

@@ -42,11 +42,15 @@ pub(crate) enum FunctionOrigin {
     Derived,
     DerivedHash,
     DerivedOrder,
+    DerivedDefault,
 }
 
 impl FunctionOrigin {
     pub(crate) fn uses_user_types(self) -> bool {
-        matches!(self, Self::User | Self::DerivedHash | Self::DerivedOrder)
+        matches!(
+            self,
+            Self::User | Self::DerivedHash | Self::DerivedOrder | Self::DerivedDefault
+        )
     }
 }
 

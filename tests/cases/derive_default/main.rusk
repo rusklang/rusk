@@ -1,0 +1,60 @@
+struct Manual {
+    value: Int;
+}
+impl Default for Manual {
+    fn default() -> Self {
+        return Manual {
+            value: 7
+        };
+    }
+}
+impl Manual {
+    fn default() -> Self {
+        return Manual {
+            value: 42
+        };
+    }
+}
+struct Opaque {
+    value: Int;
+}
+#[derive(Default)]
+struct State<T> {
+    n: Int;
+    text: Str;
+    enabled: Bool;
+    data: Vec<T>;
+    slot: Option<T>;
+    extra: (Manual, Int);
+    manual: Manual;
+}
+fn initial<T: Default>() -> T {
+    return T::default();
+}
+let state = initial::<State<Opaque>>();
+wt state.n, state.text.len(), state.enabled, state.data.len(), state.slot.is_none(), state.extra[0].value, state.extra[
+    1
+], state.manual.value;
+#[derive(Default)]
+struct Node {
+    children: Vec<Node>;
+}
+wt Node::default().children.len();
+#[derive(Default)]
+struct Empty {}
+let empty = Empty::default();
+let first = initial::<State<Opaque>>();
+let second = first;
+first.data.push_back(
+    Opaque {
+        value: 3
+    }
+);
+wt first.data.len(), second.data.len(), Manual::default().value;
+#[derive(Default)]
+struct Wrapper<T> {
+    x: T;
+}
+wt initial::<Wrapper<Manual>>().x.value;
+let entries = Dict::<Int, State<Opaque>>();
+wt entries[2].manual.value, entries.len();

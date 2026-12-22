@@ -1,4 +1,5 @@
 mod defaults;
+mod derived;
 mod instances;
 
 use instances::{Instances, NamedInstance, Pending};
@@ -351,14 +352,19 @@ fn lower_named<'ast>(
     let mut bindings = HashMap::new();
     let initializers =
         defaults::bind_parameters(&key, function, &order, &context, &mut bindings, &mut locals)?;
-    let body = if function.origin == ast::FunctionOrigin::DerivedHash {
-        let receiver = crate::hir::Value::Local(crate::hir::LocalId(0), None);
-        super::calls::derive_hash(receiver, &function.name, &mut locals, &context)
-            .map(|value| vec![crate::hir::Statement::Return(Some(value))])
-    } else if function.origin == ast::FunctionOrigin::DerivedOrder {
-        super::comparison::derive_order(&function.name, &mut locals, &context)
-    } else {
-        lower_block(&function.body, &mut bindings, &mut locals, &context)
+    let body = match function.origin {
+        ast::FunctionOrigin::DerivedDefault => {
+            derived::default_body(&function.name, signature.result.as_ref(), &context)
+        }
+        ast::FunctionOrigin::DerivedHash => {
+            let receiver = crate::hir::Value::Local(crate::hir::LocalId(0), None);
+            super::calls::derive_hash(receiver, &function.name, &mut locals, &context)
+                .map(|value| vec![crate::hir::Statement::Return(Some(value))])
+        }
+        ast::FunctionOrigin::DerivedOrder => {
+            super::comparison::derive_order(&function.name, &mut locals, &context)
+        }
+        _ => lower_block(&function.body, &mut bindings, &mut locals, &context),
     }
     .and_then(|body| {
         let mut statements = initializers;
