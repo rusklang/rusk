@@ -17,7 +17,7 @@ python3 tools/candidate.py
 
 | `--suite` | 検査対象 |
 |---|---|
-| `checks` | Rust と Rusk の整形、Clippy |
+| `checks` | Rust と Rusk の整形、Clippy、公開 API の契約と文書の対応表 |
 | `tests` | Cargo テスト、Python テスト、CLI・API、全入出力例と短縮版 LLVM IR・C++20 |
 | `local` | `checks` と `tests` |
 | `sanitizers` | LLVM と C++ のメモリ・リーク検査、C++ の未定義動作検査 |

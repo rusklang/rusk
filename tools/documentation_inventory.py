@@ -63,7 +63,7 @@ COMPONENTS = {
     "compiler": "compiler modules extending", "compiler.rs": "compiler",
     "diagnostics": "errors", "diagnostics.rs": "errors", "format": "cli",
     "hir": "compiler semantics functions types patterns operators control-flow",
-    "lir": "compiler errors io",
+    "hooks.rs": "compiler extending operators", "lir": "compiler errors io",
     "main.rs": "cli compiler", "metadata.rs": "cli release-candidate",
     "source.rs": "modules errors", "syntax": "grammar compiler", "types.rs": "types compiler",
 }
@@ -165,8 +165,10 @@ def inventory(binary, history):
     fixture_names = {p.name for p in (ROOT / "tests/cases").iterdir() if p.is_dir()}
     require(set(cases) == fixture_names, sorted(set(cases) ^ fixture_names))
     require(all(t in docs for names in cases.values() for t in names), "unknown case destination")
-    src = {str(p.relative_to(ROOT)): COMPONENTS[p.relative_to(ROOT / "src").parts[0]].split()
-           for p in (ROOT / "src").rglob("*") if p.is_file()}
+    sources = sorted(p.relative_to(ROOT / "src") for p in (ROOT / "src").rglob("*") if p.is_file())
+    missing = [str(p) for p in sources if p.parts[0] not in COMPONENTS]
+    require(not missing, f"Add missing src/ entries to COMPONENTS: {', '.join(missing)}")
+    src = {f"src/{p}": COMPONENTS[p.parts[0]].split() for p in sources}
     require(all(t in docs for names in src.values() for t in names), "unknown compiler destination")
     library = {}
     for path in (ROOT / "lib").rglob("*.rusk*"):
