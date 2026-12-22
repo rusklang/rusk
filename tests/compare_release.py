@@ -51,8 +51,10 @@ INVALID = [
     'let d=Dict::<Int,Int>(); wt d.buckets;', 'let s=Set::<Int>(); wt s.entries;',
 ]
 # Keep the published primary diagnostic byte-for-byte. For these rejected user
-# calls only, check the extra candidate line including both source locations.
+# calls only, check the extra lines including both source locations.
 CANDIDATE_NOTES = {
+    'enum Item { A }\nfn take(x: Item) {}\n{ enum Item { A } take(Item::A); }':
+        "{path}:1:6: expected enum declared here\n{path}:3:8: argument enum declared here",
     'fn id<T>(a:T)->T{return a;} wt id::<Int>("s");':
         "{path}:1:42: candidate at {path}:1:4: parameter 'a' expects Int, got Str",
     'fn same<T>(a:T,b:T){} same(1,true);':

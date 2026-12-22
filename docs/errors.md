@@ -145,6 +145,22 @@ main.rusk:2:22: unreachable match arm
 
 `true` の腕を先に置きます。先頭の `_` はどんな値も処理します。
 
+### 同じ名前の異なる型
+
+```rusk
+enum Item { A }
+fn take(x: Item) {}
+{ enum Item { A } take(Item::A); }
+```
+
+```text
+main.rusk:3:24: argument 1 of 'take' expects Item, got Item
+main.rusk:1:6: expected enum declared here
+main.rusk:3:8: argument enum declared here
+```
+
+関数が受け取るのは 1 行目の `Item` です。3 行目のブロック内では同名の列挙型を新しく宣言したため、引数の `Item::A` は別の型です。両者に同じ型を使う場合はブロック内の宣言を取り除きます。
+
 ### 候補ごとに異なる束縛
 
 ```rusk

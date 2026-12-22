@@ -51,37 +51,9 @@ pub(in crate::hir::lower) fn bind_arguments<'a>(
         value.infer_vector_type(expected.clone());
         let actual = value.ty(locals);
         if &actual != expected {
-            let mut diagnostic = argument.position().diagnostic(
-                sources,
-                format!(
-                    "argument {} of '{}' expects {expected:?}, got {actual:?}",
-                    index + 1,
-                    name.text
-                ),
-            );
-            if let (
-                Type::Record {
-                    definition: expected,
-                    ..
-                },
-                Type::Record {
-                    definition: actual, ..
-                },
-            ) = (expected, &actual)
-                && expected.name == actual.name
-                && expected.id != actual.id
-            {
-                diagnostic.push_str(&format!(
-                    "\n{}\n{}",
-                    expected
-                        .position
-                        .diagnostic(sources, "expected struct declared here"),
-                    actual
-                        .position
-                        .diagnostic(sources, "argument struct declared here")
-                ));
-            }
-            return Err(diagnostic);
+            return Err(diagnostics::argument_mismatch(
+                argument, name, index, expected, &actual, sources,
+            ));
         }
         if *by_ref {
             // Bundled adapters may delegate their sole mutable receiver to a

@@ -1,6 +1,41 @@
 //! Render call-site errors after candidate selection.
 use super::*;
 
+#[cold]
+pub(super) fn argument_mismatch(
+    argument: &ast::Expression,
+    name: &ast::Lexeme,
+    index: usize,
+    expected: &Type,
+    actual: &Type,
+    sources: &SourceFiles,
+) -> String {
+    let mut diagnostic = argument.position().diagnostic(
+        sources,
+        format!(
+            "argument {} of '{}' expects {expected:?}, got {actual:?}",
+            index + 1,
+            name.text
+        ),
+    );
+    let (kind, first, second) = match (expected, actual) {
+        (Type::Record { definition: a, .. }, Type::Record { definition: b, .. })
+            if a.name == b.name && a.id != b.id =>
+        {
+            ("struct", a.position, b.position)
+        }
+        (Type::Enum(a), Type::Enum(b)) if a.name == b.name && a.declaration != b.declaration => {
+            ("enum", a.declaration, b.declaration)
+        }
+        _ => return diagnostic,
+    };
+    for (position, role) in [(first, "expected"), (second, "argument")] {
+        diagnostic.push('\n');
+        diagnostic.push_str(&position.diagnostic(sources, format!("{role} {kind} declared here")));
+    }
+    diagnostic
+}
+
 // Distinguish identically named nominal types from separate lexical scopes.
 pub(super) fn argument_type_names(
     types: impl Iterator<Item = Type>,
