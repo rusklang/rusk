@@ -1,4 +1,5 @@
 use super::*;
+use crate::hooks;
 
 pub(in crate::hir::lower) fn operator_hook<const N: usize>(
     (hook, position): (&str, crate::source::Position),
@@ -34,7 +35,7 @@ impl MutationHook {
         locals: &[Type],
         context: &Lowering<'_, '_>,
     ) -> Result<Option<Self>, String> {
-        if name.text == "__assign__"
+        if name.text == hooks::ASSIGN
             && !matches!(target, Type::Record { .. } | Type::Enum(_))
             && !matches!(source.ty(locals), Type::Record { .. } | Type::Enum(_))
         {
@@ -173,7 +174,7 @@ pub(in crate::hir::lower) fn compound_hook(
         message,
     )?;
     let name = ast::Lexeme {
-        text: "__assign__".into(),
+        text: hooks::ASSIGN.into(),
         position,
     };
     if let Some(hook) = MutationHook::resolve(name, &expected, &result, locals, context)? {

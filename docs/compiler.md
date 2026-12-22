@@ -123,6 +123,12 @@ C++20 出力の関数は内部リンケージを使います。GCC と Clang で
 2. 値渡し、参照渡し、キャプチャに影響する場合は `src/hir/borrowing.rs` の書き込み判定を更新します。組み込みライブラリの内部関数や非公開フィールドは `src/compiler/stdlib/modules.rs` に登録します。
 3. 実行時に残る型は `src/types.rs`、レコード配置は `src/codegen/layout.rs`、各生成器の `types.rs` を確認します。空の値、入れ子、コピー後の変更、正常終了と異常終了での解放を検証します。
 
+### 演算子・特殊関数
+
+1. 複数の変換段階で使う特殊関数名は `src/hooks.rs` で共有します。算術の二項演算は `src/hir/ir.rs` の `IntegerOp::hook`、複合代入は `src/hir/lower/calls/operators.rs` の対応も確認します。
+2. `src/compiler/stdlib/modules.rs` の `intrinsics` は標準の宣言のうち、組み込み処理で置き換えられるものを指定します。ユーザー定義の同名関数や、関数値として呼び出す場合の解決順もテストします。
+3. 戻り値の期待型を推論に使う特殊関数は `hooks::result_directed` を確認します。`Option` の判定と値の取り出しは `src/hir/lower/coalescing.rs` の `OptionOperation` を使い、引数の推論と組み込み呼び出しで同じ名前を認識します。短絡評価では右辺が必要なときだけ実行されることを確認します。
+
 ### LIR 命令
 
 1. `src/lir/ir.rs` に命令を定義し、`src/lir/lower/` の該当箇所で生成します。`src/lir/effects.rs` には読み取り、置換可能な入力、主結果と副結果、参照先の変更、所有権移動を登録します。失敗時に分岐する命令は結果が未使用でも失敗フラグを残します。

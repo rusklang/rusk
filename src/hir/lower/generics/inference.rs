@@ -47,13 +47,6 @@ impl Declaration<'_> {
         }
     }
 
-    fn result_directed(&self) -> bool {
-        matches!(
-            self.function.name.text.as_str(),
-            "__read__" | "__unwrap__" | "__coalesce_value__" | "__coalesce_test__"
-        )
-    }
-
     pub(in crate::hir::lower) fn argument_hints(
         &self,
         known: &[Option<Type>],
@@ -63,7 +56,7 @@ impl Declaration<'_> {
     ) -> Option<Vec<Option<Type>>> {
         let order = self.argument_order(known.len(), keywords).ok()?;
         let mut types = self.initial_types(explicit)?;
-        let result_directed = self.result_directed();
+        let result_directed = crate::hooks::result_directed(&self.function.name.text);
         if let Some(expected) = expected {
             if let Some(result) = &self.result {
                 if !result.infer(expected.clone(), &mut types) {
@@ -134,7 +127,8 @@ impl Declaration<'_> {
         // Result context fills missing parameters. Once the arguments determine
         // a specialization, its return type must not break an overload tie.
         if let (Some(pattern), Some(expected)) = (self.result.as_ref(), expected)
-            && (self.result_directed() || types.iter().any(Option::is_none))
+            && (crate::hooks::result_directed(&self.function.name.text)
+                || types.iter().any(Option::is_none))
             && !pattern.infer(expected, types)
         {
             return Err(InferenceFailure::Result);

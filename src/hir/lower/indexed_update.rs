@@ -1,4 +1,5 @@
 use super::{Lowering, calls, lower_expression};
+use crate::hooks;
 use crate::{
     hir::{Argument, Call, IntegerOp, LocalId, Statement, Type, Value},
     source::Position,
@@ -30,7 +31,7 @@ impl IndexedUpdate<'_> {
             position,
         } = self;
         let name = ast::Lexeme {
-            text: "__getitem__".into(),
+            text: hooks::GET_ITEM.into(),
             position: site.position,
         };
         let (mut getter, result) = calls::index_hook(

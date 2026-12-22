@@ -1,3 +1,4 @@
+use crate::hooks;
 mod arguments;
 mod builtins;
 mod callable;
@@ -9,6 +10,7 @@ mod iterators;
 mod operators;
 mod overload;
 
+use super::coalescing::OptionOperation;
 use super::functions::Signature;
 use super::generics::ArgumentType;
 use super::{Lowering, error, lower_expected, require_type, truth};
@@ -111,37 +113,27 @@ pub(super) fn lower_call(
         expected.clone(),
         context,
     );
-    let element_hint = explicit
-        .first()
-        .and_then(GenericArgument::ty)
+    let explicit_element = explicit.first().and_then(GenericArgument::ty);
+    let element_hint = explicit_element
         .cloned()
         .or_else(|| expected.as_ref().and_then(Type::option_element));
     if let [argument] = arguments.as_slice() {
         let hint = &mut hints[0];
-        match name.text.as_str() {
-            "Some" if hint.is_none() => *hint = element_hint.clone(),
-            "is_some" | "is_none" | "unwrap" | "__coalesce_test__" | "__coalesce_value__"
-            | "__unwrap__" => {
-                let element = match name.text.as_str() {
-                    "is_some" | "is_none" | "__coalesce_test__" => {
-                        explicit.first().and_then(GenericArgument::ty).cloned()
-                    }
-                    _ => explicit
-                        .first()
-                        .and_then(GenericArgument::ty)
-                        .cloned()
-                        .or_else(|| expected.clone()),
-                };
-                *hint = super::coalescing::operand_hint(
-                    argument,
-                    hint.take(),
-                    element,
-                    bindings,
-                    locals,
-                    context,
-                );
-            }
-            _ => {}
+        if name.text == "Some" && hint.is_none() {
+            *hint = element_hint.clone();
+        } else if let Some(operation) = OptionOperation::named(&name.text) {
+            let element = match operation {
+                OptionOperation::IsSome | OptionOperation::IsNone => explicit_element,
+                OptionOperation::Unwrap => explicit_element.or(expected.as_ref()),
+            };
+            *hint = super::coalescing::operand_hint(
+                argument,
+                hint.take(),
+                element.cloned(),
+                bindings,
+                locals,
+                context,
+            );
         }
     }
     let mut values = Vec::with_capacity(arguments.len());
@@ -267,7 +259,7 @@ pub(super) fn output_value(
         });
     }
     let name = ast::Lexeme {
-        text: "__write__".into(),
+        text: hooks::WRITE.into(),
         position: expression.position(),
     };
     let signature = resolve_overload(

@@ -2,6 +2,7 @@
 //! iterator APIs, using the same overloads as their Rusk bodies.
 use super::{ArgumentType, GenericArgument, Lowering, Type, ast, callable::Callee, resolve_at};
 use crate::hir::lower::generics::{Declaration, bind};
+use crate::hooks;
 
 pub(super) fn infer(
     decl: &Declaration<'_>,
@@ -11,10 +12,7 @@ pub(super) fn infer(
     site: &ast::Lexeme,
     context: &Lowering<'_, '_>,
 ) -> Result<Option<Vec<GenericArgument>>, String> {
-    if matches!(
-        decl.function.name.text.as_str(),
-        "__iter__" | "__iter_next__"
-    ) {
+    if matches!(decl.function.name.text.as_str(), hooks::ITER | hooks::NEXT) {
         return Ok(None);
     }
     if !decl.function.type_parameters.is_empty() {
@@ -162,7 +160,7 @@ fn iteration_constraints(f: &ast::Function) -> Vec<IterationConstraint> {
     let mut constraints = Vec::new();
     let mut cursors = std::collections::HashMap::new();
     for statement in &f.body {
-        if let Some((input, name, ty)) = binding(statement, "__iter__")
+        if let Some((input, name, ty)) = binding(statement, hooks::ITER)
             && let Some(source) = f.parameters.iter().position(|p| p.name.text == input)
             && let Some(cursor) = parameter(ty)
         {
@@ -177,7 +175,7 @@ fn iteration_constraints(f: &ast::Function) -> Vec<IterationConstraint> {
             other => std::slice::from_ref(other),
         };
         for step in steps {
-            if let Some((receiver, _, ty)) = binding(step, "__iter_next__")
+            if let Some((receiver, _, ty)) = binding(step, hooks::NEXT)
                 && let Some(&(source, cursor)) = cursors.get(receiver)
                 && let Some(item) = parameter(ty)
             {
@@ -213,10 +211,10 @@ fn iteration_types(
         )
         .map(|sig| sig.and_then(|sig| sig.result.clone()))
     };
-    let Some(cursor) = hook("__iter__", source.clone())? else {
+    let Some(cursor) = hook(hooks::ITER, source.clone())? else {
         return Ok(None);
     };
-    let Some(item) = hook("__iter_next__", cursor.clone())? else {
+    let Some(item) = hook(hooks::NEXT, cursor.clone())? else {
         return Ok(None);
     };
     Ok(Some((cursor, item)))

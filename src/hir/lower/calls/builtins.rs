@@ -1,5 +1,6 @@
 //! Built-in fallback after user overload and constructor lookup.
 use super::*;
+use crate::hooks;
 
 pub(super) struct CallTypes<'a> {
     pub(super) explicit: &'a [GenericArgument],
@@ -35,7 +36,7 @@ pub(super) fn resolve(
             message,
         )
     };
-    let option_constructor = matches!(name.text.as_str(), "Some" | "None" | "Option" | "try_read");
+    let option_constructor = super::super::coalescing::is_constructor(&name.text);
     if !expression.keywords.is_empty() {
         return Err(no_match(format!(
             "no matching overload of '{}' for named arguments",
@@ -67,7 +68,7 @@ pub(super) fn resolve(
     {
         return Ok(ResolvedCall::BuiltinValue(values.remove(0)));
     }
-    if name.text == "__read__"
+    if name.text == hooks::READ
         && values.is_empty()
         && explicit.is_empty()
         && let Some(ty) = expected.clone()
@@ -95,7 +96,7 @@ pub(super) fn resolve(
             fields: Vec::new(),
         }));
     }
-    if name.text == "__write__"
+    if name.text == hooks::WRITE
         && explicit.is_empty()
         && values.len() == 1
         && values[0].ty(locals).has_builtin_writer()
@@ -167,15 +168,8 @@ pub(super) fn resolve(
         };
         return Ok(ResolvedCall::BuiltinValue(result));
     }
-    if matches!(
-        name.text.as_str(),
-        "is_some"
-            | "is_none"
-            | "unwrap"
-            | "__unwrap__"
-            | "__coalesce_test__"
-            | "__coalesce_value__"
-    ) && values.len() == 1
+    if let Some(operation) = OptionOperation::named(&name.text)
+        && values.len() == 1
         && let Some(element) = values[0].ty(locals).option_element()
     {
         if !explicit.is_empty() && explicit.as_slice() != std::slice::from_ref(&element) {
@@ -185,8 +179,7 @@ pub(super) fn resolve(
                 format!("expected Option<{:?}>", explicit[0]),
             ));
         }
-        let result =
-            super::super::coalescing::option_operation(name, values.pop().unwrap(), element);
+        let result = operation.lower(name.position, values.pop().unwrap(), element);
         return Ok(ResolvedCall::BuiltinValue(result));
     }
     if !explicit.is_empty() {

@@ -1,6 +1,7 @@
 //! Match call shapes and infer candidates before ranking or instantiating any of them.
 use super::super::generics::{ArgumentShapeError, Declaration};
 use super::*;
+use crate::hooks;
 use diagnostics::KeywordError;
 
 struct Candidate<'a> {
@@ -15,7 +16,7 @@ impl Candidate<'_> {
             ("map", _) if self.decl.function.origin == ast::FunctionOrigin::Library => {
                 !matches!(self.types.last(), Some(GenericArgument::Type(Type::Unit)))
             }
-            ("__read__", Some(ty)) => {
+            (hooks::READ, Some(ty)) => {
                 let bindings: Vec<_> = self.types.iter().cloned().map(Some).collect();
                 self.decl
                     .result
@@ -47,7 +48,7 @@ fn select<'a>(
     sources: &SourceFiles,
 ) -> Result<Option<Candidate<'a>>, String> {
     candidates.retain(|candidate| candidate.eligible(&name.text, expected));
-    let reader = name.text == "__read__" && expected.is_some();
+    let reader = name.text == hooks::READ && expected.is_some();
     let Some(best) = candidates.iter().map(|c| c.priority(reader)).min() else {
         return Ok(None);
     };
@@ -96,7 +97,7 @@ pub(in crate::hir::lower) fn resolve_at(
     // Inline standard operations at operator sites. Direct calls and callbacks
     // to a truth hook can use its ordinary Rusk function body.
     let use_intrinsic_body =
-        call_site.is_some() && matches!(name.text.as_str(), "__bool__" | "__not__");
+        call_site.is_some() && matches!(name.text.as_str(), hooks::BOOL | hooks::NOT);
     if decl.function.origin == ast::FunctionOrigin::Intrinsic && !use_intrinsic_body {
         return Ok(None);
     }

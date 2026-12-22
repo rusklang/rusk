@@ -1,4 +1,5 @@
 use super::*;
+use crate::hooks;
 
 pub(super) fn lower_integer_op(op: ast::IntegerOp) -> IntegerOp {
     match op {
@@ -329,7 +330,7 @@ pub(super) fn lower_expected(
             let Some(element) = operand.ty(locals).sequence_element() else {
                 let (call, result) = calls::index_hook(
                     ast::Lexeme {
-                        text: "__getitem__".into(),
+                        text: hooks::GET_ITEM.into(),
                         position: *position,
                     },
                     [vector.as_ref(), index.as_ref()],
@@ -427,7 +428,7 @@ pub(super) fn lower_expected(
                 return Ok(diverging_bool(value));
             }
             let name = ast::Lexeme {
-                text: "__not__".into(),
+                text: hooks::NOT.into(),
                 position: operator.position,
             };
             let types = [generics::ArgumentType::from_value(&value, locals)];

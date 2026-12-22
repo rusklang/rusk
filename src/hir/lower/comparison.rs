@@ -1,3 +1,4 @@
+use crate::hooks;
 mod aggregate;
 use super::calls::{reference_argument, resolve_overload};
 use super::generics::ArgumentType;
@@ -74,7 +75,7 @@ fn resolve(
 ) -> Result<Relation, String> {
     use ComparisonOp::*;
     let direct = match op {
-        Equal => "__eq__",
+        Equal => hooks::EQUAL,
         NotEqual => "__ne__",
         Less => "__lt__",
         LessEqual => "__le__",
@@ -103,14 +104,14 @@ fn resolve(
         && matches!(left, Type::Unit | Type::Record { .. })
         && left == right
         && let Some(signature) = resolve_overload(
-            &name("__eq__"),
+            &name(hooks::EQUAL),
             &argument_types,
             &[],
             Some(Type::Bool),
             context,
         )?
     {
-        (signature, "__eq__", ComparisonResult::NegatedPredicate)
+        (signature, hooks::EQUAL, ComparisonResult::NegatedPredicate)
     } else if equality && left == right && aggregate::derived(&left) {
         return Ok(Relation::Hook {
             position: operator.position,
@@ -131,14 +132,14 @@ fn resolve(
         return Ok(Relation::Native(op));
     } else if !equality
         && let Some(signature) = resolve_overload(
-            &name("__cmp__"),
+            &name(hooks::COMPARE),
             &argument_types,
             &[],
             Some(context.ordering.clone()),
             context,
         )?
     {
-        (signature, "__cmp__", ComparisonResult::Ordering(op))
+        (signature, hooks::COMPARE, ComparisonResult::Ordering(op))
     } else {
         let message = if left != right {
             format!("'{}' requires operands of the same type", operator.text)

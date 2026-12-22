@@ -1,4 +1,5 @@
 use super::*;
+use crate::hooks;
 
 impl Lowering<'_, '_> {
     pub(super) fn lower_logical(
@@ -178,7 +179,7 @@ impl Lowering<'_, '_> {
             keywords: Vec::new(),
             method: false,
             name: Lexeme {
-                text: "__cmp__".into(),
+                text: hooks::COMPARE.into(),
                 position: self.position(&tail.spaceship.spaceship),
             },
             type_arguments: Vec::new(),

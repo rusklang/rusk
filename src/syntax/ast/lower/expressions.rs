@@ -1,4 +1,5 @@
 use super::*;
+use crate::hooks;
 
 impl Lowering<'_, '_> {
     pub(super) fn lower_expression(&self, expression: &CstExpression<'_>) -> Expression {
@@ -78,7 +79,7 @@ impl Lowering<'_, '_> {
                 keywords: Vec::new(),
                 method: false,
                 name: Lexeme {
-                    text: "__unwrap__".into(),
+                    text: hooks::UNWRAP.into(),
                     position: self.position(&part.unwrap.unwrap),
                 },
                 type_arguments: Vec::new(),
