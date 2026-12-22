@@ -11,6 +11,10 @@ HEADER = """fn change<T, F>(ref live: Vec<T>, copy: Vec<T>, i: Int, f: F) -> Vec
     live[i] = f(copy[i]);
     return copy;
 }
+fn grow(ref rows: Vec<Vec<Int>>, row: Int, value: Int) -> Int {
+    rows[row].push(value);
+    return value;
+}
 in x, y, z: Int;
 let a = [x, y, z];
 """
@@ -55,6 +59,19 @@ def generate(seed):
         if rng.randrange(2):
             lines.append(f"a = old{n};")
             state = old
+    # Resolve a negative index before the RHS grows the same row. A fresh
+    # normalization would overwrite the appended value instead of the old slot.
+    lines.append("let rows = [a, a];")
+    rows = [state.copy(), state.copy()]
+    for _ in range(4):
+        row = rng.randrange(2)
+        index = -rng.randint(1, len(rows[row]))
+        delta = rng.randint(1, 10)
+        lines.append(f"rows[{row}][{index}] += grow(rows, {row}, {delta});")
+        rows[row][index] += delta
+        rows[row].append(delta)
+    lines.append("wt rows[0], rows[1], a;")
+    output.append(" ".join(map(str, rows[0] + rows[1] + state)))
     error = ""
     if seed % 4 == 0:
         lines.append("wt a[3];")

@@ -8,6 +8,7 @@ mod input;
 mod integer;
 mod option;
 mod output;
+mod paths;
 mod patterns;
 mod statements;
 mod storage;
