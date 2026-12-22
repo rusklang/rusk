@@ -1,6 +1,6 @@
-# Rusk 0.2.3 の検証と配布
+# Rusk 0.2.4 の検証と配布
 
-Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `release/0.2.3` ブランチを使用します。
+Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `release/0.2.4` ブランチを使用します。
 
 ## 候補を検証する
 
@@ -48,9 +48,22 @@ python3 tools/test.py --suite tests --jobs 4 --resume
 
 ### 公開版との比較
 
-0.2.3 では標準ライブラリに 52 件の公開宣言を追加しました。旧版と新版で `rusk doc --json` を実行し、旧版の各宣言 ID に対応する署名を比較します。演算子と型の組み合わせは[検証手順](coverage.md)に従って両版で計測し、判定と診断を比較します。
+比較基準は [v0.2.3](https://github.com/rusklang/rusk/releases/tag/v0.2.3) の Linux x86-64 版と、同じタグのソースです。リポジトリ直下で次の手順を実行します。
 
-`tests/compare_release.py` は 0.2.1 と 0.2.2 の比較専用です。当時の測定を再現するには、v0.2.2 のチェックアウトでその版の手順を使用します。
+```sh
+mkdir -p target/published-0.2.3
+(
+  cd target/published-0.2.3
+  archive=rusk-0.2.3-x86_64-unknown-linux-gnu.tar.gz
+  curl -fLO "https://github.com/rusklang/rusk/releases/download/v0.2.3/$archive"
+  echo "a189b55448f7452cba1e2674c3cb828b6e6418bdd8fbca5b88210e75cca0bbb8  $archive" | sha256sum -c - && tar xzf "$archive" rusk
+)
+cargo build --locked --release
+python3 tests/compare_release.py --jobs 4 --report target/release-comparison.json
+python3 tests/benchmark_compiler.py
+```
+
+比較スクリプトはタグのコミットと実行ファイルの SHA-256 を検証します。公開宣言、エラーと位置、通常版・短縮版の LLVM IR と C++20 の生成結果を照合します。コンパイラ自身の版情報を出力するテストは両版で実行して確認します。演算子と型の組み合わせは[検証手順](coverage.md)に従って両版で測定します。
 
 ## ベンチマークの読み方
 
@@ -62,7 +75,7 @@ python3 tools/test.py --suite tests --jobs 4 --resume
 
 - LLVM は `-O0` と `-O2`、提出用 C++20 は `-O2` で測ります。
 - 実行順の先頭をずらしながら各条件を 6 回試し、全回の出力を検査します。初回を除く 5 回の実行時間と最大常駐メモリの中央値を表示します。実行時間には最小値と最大値を併記します。コンパイル時間は実行時間に含めず、外部コンパイラを含むビルド時間（各条件 1 回）と実行ファイルのバイト数を別に表示します。
-- `python3 tests/verify.py benchmark --baseline /path/to/v0.2.1/rusk` とすると、同じソースを指定した比較用コンパイラでも LLVM と C++20 の `-O2` で実行します。
+- `python3 tests/verify.py benchmark --baseline target/published-0.2.3/rusk` とすると、同じソースを指定した比較用コンパイラでも LLVM と C++20 の `-O2` で実行します。
 - 記録には入力規模、リビジョン、CPU、Clang と C++ コンパイラの版も添えます。異なるマシンの数値を直接比べず、同じ環境で再測定してください。
 
 `python3 tests/benchmark_affine.py --check --repeats 5` は Library Checker の `range_affine_range_sum` の最大ランダム入力（N = Q = 500,000、seed 0〜2）を生成し、公式解と全出力を照合します。LLVM と C++20 の各 `-O2` について、入力ごとに実時間の中央値が 3 秒以内、全試行のピーク RSS が 80 MiB 以内かを調べます。確保回数は seed 0 の初期化のみと先頭 1,000 クエリを追加した場合を別プロセスで比較し、差が 0 か確認します。キャッシュの場所は `--problems`、比較する処理系は `--rusk` で変更できます。
@@ -83,7 +96,7 @@ python3 tests/native_api.py target/release/rusk
 `tools/build_versioned_docs.py` は各タグのコードとビルドフックを実行するため、`--history` には信頼できる公式の履歴を指定してください。各版の API はその版の処理系から生成します。リリース前は次のように作業ツリーを開発版と次の正式版候補の両方に使えます。正式タグの作成もリモートへの書き込みも行いません。
 
 ```sh
-RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.2.3
+RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.2.4
 python3 tools/check_docs_links.py target/docs-preview
 python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 ```
@@ -97,7 +110,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 作業ツリーの変更をコミットし、検証した HEAD と `candidate.json` のリビジョンが一致することを確認します。配布候補はコミットから新規にビルドされます。`archive` には今回生成されたファイルのベース名を指定します。
 
 ```sh
-archive=rusk-0.2.3-x86_64-unknown-linux-gnu.tar.gz
+archive=rusk-0.2.4-x86_64-unknown-linux-gnu.tar.gz
 (cd target/candidates && sha256sum --check "$archive.sha256")
 file="$PWD/target/candidates/$archive"
 dest=$(mktemp -d)
@@ -109,7 +122,7 @@ tar -xzf "$file" -C "$dest"
 
 ## 公開時の手順
 
-1. `release/0.2.3` の Actions で配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
-2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.2.3` を付けます。[リリースノート](../releases/0.2.3.md) をタグの注釈に使います。
+1. `release/0.2.4` の Actions で配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
+2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.2.4` を付けます。[リリースノート](../releases/0.2.4.md) をタグの注釈に使います。
 3. タグを push すると Release ワークフローが版を照合し、再ビルドと展開検査を通過したアーカイブと SHA-256 を GitHub Releases へ公開します。
 4. 版別ドキュメントの再生成後、`latest` と導入例が配布版に一致し、旧版の URL も開けることを確認します。問題があれば旧版を案内し、公開タグを変更せず修正版を別の版として検証します。

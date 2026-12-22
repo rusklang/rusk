@@ -1,4 +1,4 @@
-"""Deterministic, one-based partitions of the Rusk 0.2.3 verification suites."""
+"""Deterministic, one-based partitions of the Rusk 0.2.4 verification suites."""
 import argparse
 from pathlib import Path
 import re

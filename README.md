@@ -1,4 +1,4 @@
-# Rusk 0.2.3
+# Rusk 0.2.4
 
 Rusk は競技プログラミング向けの言語です。LLVM IR と Clang で実行ファイルを作成し、提出用に単一の C++20 ファイルも生成できます。通常の引数は配列も含めてコピーします。呼び出し元を更新する関数は、定義側で仮引数に `ref` を付けます。
 
@@ -69,7 +69,7 @@ python3 -m http.server --directory target/docs-site --bind 127.0.0.1
 
 ### 公開問題
 
-[Library Checker の解答](verification/library_checker/) は 0.2.3 の実行ファイルを公式チェッカーで検証します。引数で解答を指定しない場合は、検証対象の全 20 解答が揃っていることも検査します。CI と同じジェネレーターのリビジョンは `5994acc0f088a2fe84e8cc854a671053a9bfbaf6` です。生成済みの入力・正解・チェッカーを含むチェックアウトを `--problems` に渡します。
+[Library Checker の解答](verification/library_checker/) は 0.2.4 の実行ファイルを公式チェッカーで検証します。引数で解答を指定しない場合は、検証対象の全 20 解答が揃っていることも検査します。CI と同じジェネレーターのリビジョンは `5994acc0f088a2fe84e8cc854a671053a9bfbaf6` です。生成済みの入力・正解・チェッカーを含むチェックアウトを `--problems` に渡します。
 
 ```sh
 cargo build --release --locked

@@ -1,6 +1,6 @@
 [package]
 name = "rusk"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2024"
 description = "Rusk compiler with LLVM IR and standalone C++20 output"
 repository = "https://github.com/rusklang/rusk"

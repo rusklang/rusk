@@ -34,7 +34,7 @@ def measure(binary, source, executable, count):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--baseline", type=Path, default=ROOT / "target/published-0.2.1/rusk")
+    parser.add_argument("--baseline", type=Path, default=ROOT / "target/published-0.2.3/rusk")
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--functions", type=int, nargs="+", default=[100, 1000, 3000])
