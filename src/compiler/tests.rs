@@ -12,6 +12,7 @@ mod operators;
 mod optimization;
 mod pipeline;
 mod scope;
+mod stages;
 mod types;
 
 fn transpile(source: &str, path: &Path) -> Result<String, String> {
