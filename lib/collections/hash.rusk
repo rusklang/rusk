@@ -217,17 +217,27 @@ fn is_empty<K, V>(d: Dict<K, V>) -> Bool {
 fn is_empty<K>(s: Set<K>) -> Bool {
     return s.entries.is_empty();
 }
-fn __bool__<K, V>(d: Dict<K, V>) -> Bool {
-    return !d.is_empty();
+impl<K, V> Truth for Dict<K, V> {
+    fn truth(self) -> Bool {
+        return !self.is_empty();
+    }
 }
-fn __bool__<K>(s: Set<K>) -> Bool {
-    return !s.is_empty();
+impl<K> Truth for Set<K> {
+    fn truth(self) -> Bool {
+        return !self.is_empty();
+    }
 }
-fn __not__<K, V>(d: Dict<K, V>) -> Bool {
-    return d.is_empty();
+impl<K, V> Not for Dict<K, V> {
+    type Output = Bool;
+    fn not(self) -> Bool {
+        return self.is_empty();
+    }
 }
-fn __not__<K>(s: Set<K>) -> Bool {
-    return s.is_empty();
+impl<K> Not for Set<K> {
+    type Output = Bool;
+    fn not(self) -> Bool {
+        return self.is_empty();
+    }
 }
 /// すべての要素を削除します。
 fn clear<K: Eq + Hash, V>(ref d: Dict<K, V>) {

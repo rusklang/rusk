@@ -439,42 +439,7 @@ pub(super) fn lower_expected(
         }
         ast::Expression::LogicalNot { operator, operand } => {
             let value = lower_expression(operand, bindings, locals, context)?;
-            if !crate::hir::value_flow(&value).next {
-                return Ok(diverging_bool(value));
-            }
-            let name = ast::Lexeme {
-                text: hooks::NOT.into(),
-                position: operator.position,
-            };
-            let types = [generics::ArgumentType::from_value(&value, locals)];
-            if let Some(signature) = calls::resolve_overload(&name, &types, &[], expected, context)?
-            {
-                return calls::bind_operator(
-                    &name,
-                    &signature,
-                    [operand.as_ref()],
-                    [value],
-                    locals,
-                    context,
-                );
-            }
-            // A standard negation does not call an overloaded truth conversion.
-            let condition = match value.ty(locals) {
-                Type::Bool
-                | Type::Int
-                | Type::Int128
-                | Type::Char
-                | Type::Str
-                | Type::Vector(_)
-                | Type::Option(_) => builtin_truth(value, locals, operand.position(), sources)?,
-                _ => truth(value, locals, operand, context)?,
-            };
-            Ok(Value::If {
-                condition: Box::new(condition),
-                then_value: Box::new(Value::Bool(false)),
-                else_value: Box::new(Value::Bool(true)),
-                result: Type::Bool,
-            })
+            conditions::negate(value, locals, operand, operator, context)
         }
         ast::Expression::Positive { operator, operand }
         | ast::Expression::BitNot { operator, operand }

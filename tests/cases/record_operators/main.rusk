@@ -102,11 +102,16 @@ let n = Number {
 };
 wt +n, -n, ~n;
 wt n + 2, n - 2, n * 2, n / 2, n % 2, n ** 2, n & 2, n | 2, n ^ 2, n << 2, n >> 2, n <? 2, n >? 2;
-fn __bool__(x: Number) -> Bool {
-    return x.n > 0;
+impl Truth for Number {
+    fn truth(self) -> Bool {
+        return self.n > 0;
+    }
 }
-fn __not__(x: Number) -> Bool {
-    return x.n == 7;
+impl Not for Number {
+    type Output = Bool;
+    fn not(self) -> Bool {
+        return self.n == 7;
+    }
 }
 wt if n {
     1

@@ -106,7 +106,8 @@ impl Body<'_> {
                 self.guard(pattern, ty, &mut scope)?;
             }
             ast::Condition::Expression(e) => {
-                self.expr(e, &scope)?;
+                let ty = self.expr(e, &scope)?;
+                self.condition_type(e, ty.as_ref())?;
             }
         }
         Ok(scope)
@@ -379,6 +380,8 @@ impl Body<'_> {
                 let then_ty = self.expr(then_value, &inner)?;
                 let else_ty = self.expr(else_value, scope)?;
                 if matches!(origin, ast::IfOrigin::Logical(_)) {
+                    self.condition_type(then_value, then_ty.as_ref())?;
+                    self.condition_type(else_value, else_ty.as_ref())?;
                     return Ok(Some(Term::Atom(Type::Bool)));
                 }
                 self.check_result(else_value, then_ty.as_ref(), else_ty.as_ref())?;
@@ -411,9 +414,14 @@ impl Body<'_> {
             }
             E::Field {
                 receiver: operand, ..
-            }
-            | E::LogicalNot { operand, .. } => {
+            } => {
                 self.expr(operand, scope)?;
+            }
+            E::LogicalNot { operand, operator } => {
+                let Some(ty) = self.expr(operand, scope)? else {
+                    return Ok(None);
+                };
+                return self.logical_not(ty, operator);
             }
             E::Negate { operand, operator }
             | E::Positive { operand, operator }

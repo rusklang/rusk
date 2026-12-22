@@ -41,6 +41,47 @@ impl Body<'_> {
             .map(|_| ())
     }
 
+    pub(super) fn condition_type(
+        &self,
+        expr: &ast::Expression,
+        ty: Option<&Term>,
+    ) -> Result<(), String> {
+        if let Some(ty) = ty
+            && !ty.bound_by(&HashMap::new())
+        {
+            let site = Lexeme {
+                text: "condition".into(),
+                position: expr.position(),
+            };
+            self.check_operator(ty, &site, "Truth")?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn logical_not(
+        &mut self,
+        ty: Term,
+        operator: &Lexeme,
+    ) -> Result<Option<Term>, String> {
+        if ty.bound_by(&HashMap::new()) {
+            return Ok(None);
+        }
+        let contracts = &self.signatures.contracts;
+        if let Err(primary) = self.check_operator(&ty, operator, "Not") {
+            self.check_operator(&ty, operator, "Truth")
+                .map_err(|why| format!("{primary}\n{why}"))?;
+            if let Some(id) = contracts.trait_id("Truth") {
+                self.dispatch
+                    .fixed
+                    .insert(operator.position, Target::Trait(id));
+            }
+            return Ok(Some(Term::Atom(crate::hir::Type::Bool)));
+        }
+        Ok(contracts
+            .trait_id("Not")
+            .map(|id| Term::Composite(Constructor::Associated(id, "Output".into()), vec![ty])))
+    }
+
     pub(super) fn binary(
         &mut self,
         op: IntegerOp,

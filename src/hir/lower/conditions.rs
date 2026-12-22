@@ -1,5 +1,4 @@
 use super::*;
-use crate::hooks;
 
 pub(super) fn lower_condition(
     condition: &ast::Expression,
@@ -17,7 +16,7 @@ pub(super) fn lower_condition(
 
 // A diverging operand still performs its effects, but supplies no value
 // from which to select a conversion overload.
-pub(super) fn diverging_bool(value: Value) -> Value {
+fn diverging_bool(value: Value) -> Value {
     Value::Block {
         statements: vec![Statement::Discard(value)],
         tail: Box::new(Value::Unreachable(Type::Bool)),
@@ -33,63 +32,116 @@ pub(super) fn truth(
     if !crate::hir::value_flow(&value).next {
         return Ok(diverging_bool(value));
     }
-    let position = expression.position();
-    let sources = context.sources;
-    let hook = ast::Lexeme {
-        text: hooks::BOOL.into(),
-        position,
-    };
-    let types = [generics::ArgumentType::from_value(&value, locals)];
-    if let Some(signature) = calls::resolve_overload(&hook, &types, &[], Some(Type::Bool), context)?
-    {
-        if signature.result != Some(Type::Bool) {
-            return Err(position.diagnostic(sources, "'__bool__' must return Bool"));
+    let ty = value.ty(locals);
+    let zero = match ty {
+        Type::Bool => return Ok(value),
+        Type::Int => Value::Int(0),
+        Type::Char => Value::Char(0),
+        Type::Int128 => Value::Int128(0),
+        Type::Vector(_) | Type::Option(_) | Type::Str => {
+            return Ok(nonzero(Value::Length(Box::new(value)), Value::Int(0)));
         }
-        return calls::bind_operator(&hook, &signature, [expression], [value], locals, context);
-    }
-    builtin_truth(value, locals, position, sources)
+        _ => return custom_truth(value, &ty, expression, locals, context),
+    };
+    Ok(match value {
+        Value::Int(n) => Value::Bool(n != 0),
+        Value::Char(c) => Value::Bool(c != 0),
+        _ => nonzero(value, zero),
+    })
 }
 
-pub(super) fn builtin_truth(
+fn custom_truth(
+    value: Value,
+    ty: &Type,
+    expression: &ast::Expression,
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) -> Result<Value, String> {
+    let position = expression.position();
+    let sources = context.sources;
+    let site = ast::Lexeme {
+        text: "condition".into(),
+        position,
+    };
+    context
+        .signatures
+        .contracts
+        .require("Truth", ty, &site, sources)
+        .map_err(|why| {
+            format!(
+                "{why}\n{}",
+                position.diagnostic(sources, format!("no truth conversion for {ty:?}"))
+            )
+        })?;
+    calls::trait_operator(
+        ("Truth", "truth"),
+        &site,
+        [expression],
+        [value],
+        locals,
+        context,
+    )
+}
+
+fn builtin(ty: &Type) -> bool {
+    matches!(
+        ty,
+        Type::Bool
+            | Type::Char
+            | Type::Int
+            | Type::Int128
+            | Type::Str
+            | Type::Vector(_)
+            | Type::Option(_)
+    )
+}
+
+pub(super) fn negate(
     value: Value,
     locals: &[Type],
-    position: Position,
-    sources: &SourceFiles,
+    operand: &ast::Expression,
+    operator: &ast::Lexeme,
+    context: &Lowering<'_, '_>,
 ) -> Result<Value, String> {
-    let zero = match value {
-        Value::Int(value) => return Ok(Value::Bool(value != 0)),
-        Value::Char(value) => return Ok(Value::Bool(value != 0)),
-        _ => match value.ty(locals) {
-            Type::Function(_) => {
-                return Err(position.diagnostic(sources, "no truth conversion for function"));
+    if !crate::hir::value_flow(&value).next {
+        return Ok(diverging_bool(value));
+    }
+    let ty = value.ty(locals);
+    let contracts = &context.signatures.contracts;
+    let via_truth = matches!(context.dispatch.get(&operator.position),
+        Some(contracts::Target::Trait(id)) if Some(*id) == contracts.trait_id("Truth"));
+    let condition = if builtin(&ty) || via_truth {
+        truth(value, locals, operand, context)?
+    } else {
+        match contracts.require("Not", &ty, operator, context.sources) {
+            Ok(()) => {
+                return calls::trait_operator(
+                    ("Not", "not"),
+                    operator,
+                    [operand],
+                    [value],
+                    locals,
+                    context,
+                );
             }
-            Type::Tuple(_) => {
-                return Err(position.diagnostic(sources, "no truth conversion for tuple"));
+            Err(primary) => {
+                truth(value, locals, operand, context).map_err(|why| format!("{primary}\n{why}"))?
             }
-            ty @ (Type::Record { .. } | Type::Enum(_) | Type::Unit) => {
-                return Err(position.diagnostic(sources, format!("no truth conversion for {ty:?}")));
-            }
-            Type::Bool => return Ok(value),
-            Type::Int => Value::Int(0),
-            Type::Int128 => Value::Int128(0),
-            Type::Float => {
-                return Err(position.diagnostic(sources, "no truth conversion for Float"));
-            }
-            Type::Char => Value::Char(0),
-            Type::Vector(_) | Type::Option(_) | Type::Str => {
-                return Ok(Value::Compare {
-                    op: crate::hir::Relation::Native(ComparisonOp::NotEqual),
-                    rest: Vec::new(),
-                    left: Box::new(Value::Length(Box::new(value))),
-                    right: Box::new(Value::Int(0)),
-                });
-            }
-        },
+        }
     };
-    Ok(Value::Compare {
+    Ok(Value::If {
+        condition: Box::new(condition),
+        then_value: Box::new(Value::Bool(false)),
+        else_value: Box::new(Value::Bool(true)),
+        result: Type::Bool,
+    })
+}
+
+fn nonzero(value: Value, zero: Value) -> Value {
+    Value::Compare {
         op: crate::hir::Relation::Native(ComparisonOp::NotEqual),
         rest: Vec::new(),
         left: Box::new(value),
         right: Box::new(zero),
-    })
+    }
 }

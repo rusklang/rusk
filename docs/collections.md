@@ -36,7 +36,9 @@
 
 `PersistentSegTree(values, identity, operation)` は各版を保持できるセグメント木です。`let next = base.updated(i, value);` は根から更新位置までのノードだけを新しく作り、残りを元の版と共有します。各版を `get(i)` や `prod(l, r)` で読み取れます。要素と演算が定数時間なら、初期構築は O(n)、一点更新・区間クエリは O(log n) です。
 
-独自の型では、たとえば `impl Mul<Int> for Box` の中に `type Output = Box;` と `fn mul(self, rhs: Int) -> Box` を定義すると、`Box` と `Int` の乗算ができます。単項の符号、ビット演算、シフトについても [独自型の演算](operators.md#独自型の演算) を参照してください。`if x` は `__bool__(x)`、`!x` は定義されていれば `__not__(x)` を呼びます。標準の真偽変換・否定関数も、`[0, 3].map(__bool__)` のようにコールバックとして渡せます。`Vec` は空のとき偽で、`__bool__` だけを定義した型に対する `!x` はその結果を反転します。
+独自の型では、たとえば `impl Mul<Int> for Box` の中に `type Output = Box;` と `fn mul(self, rhs: Int) -> Box` を定義すると、`Box` と `Int` の乗算ができます。単項の符号、ビット演算、シフトについても [独自型の演算](operators.md#独自型の演算) を参照してください。
+
+`Vec` は空のとき偽です。要素ごとの真偽値は `[0, 3].map((x: Int) => x.truth()).to_vec()` で取得できます。独自型の条件判定は `Truth`、否定演算は `Not` で定義できます。
 
 二次元では `PrefixSum2D(grid).prod(top, left, bottom, right)` で半開区間の長方形の和を求めます。`Imos2D(height, width)` に `add(top, left, bottom, right, value)` で長方形への加算を登録し、`build()` でその時点の盤面を独立した二次元配列として取得できます。整数以外の型では、どちらのコンストラクターにも最後の引数に加算の単位元を渡します。
 

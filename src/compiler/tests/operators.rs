@@ -1,33 +1,47 @@
 use super::*;
 
 #[test]
-fn checks_truth_hooks_and_indexed_updates() {
+fn checks_truth_contracts_and_indexed_updates() {
     let path = Path::new("example.rusk");
     for (source, message) in [
         (
-            "fn __bool__(n:Int)->Bool{return false;} if 1 {}",
-            "ambiguous call to '__bool__'",
+            "impl Truth for Int {fn truth(self)->Bool{return false;}}",
+            "cannot implement a standard trait for a foreign type",
         ),
         (
-            "fn __not__(n:Int)->Int{return 7;} wt !1;",
-            "ambiguous call to '__not__'",
+            "impl Not for Int {type Output=Int; fn not(self)->Int{return 7;}}",
+            "cannot implement a standard trait for a foreign type",
         ),
         (
             "wt if 0.5 { 1 } else { 2 };",
             "no truth conversion for Float",
         ),
         (
-            "fn __bool__(p:(Int,Int))->Int{return 1;} if (1,2) {}",
-            "must return Bool",
+            "struct K{x:Int;} fn __bool__(x:K)->Bool{return true;} if K{x:1} {}",
+            "trait requirement 'Truth' not satisfied for K",
         ),
         (
-            "struct K{x:Int;} fn __bool__(x:K)->Int{return x.x;} if K{x:1} {}",
-            "'__bool__' must return Bool",
+            "struct K{x:Int;} impl Truth for K{fn truth(self)->Int{return self.x;}}",
+            "trait 'Truth' expects Bool, got Int",
         ),
         (
-            "struct K{x:Int;} fn __bool__(ref x:K)->Bool{return true;} if K{x:1} {}",
-            "must be a variable for a 'ref' parameter",
+            "struct K{x:Int;} impl Truth for K{fn truth(ref self)->Bool{return true;}}",
+            "incompatible declaration of 'truth' for trait 'Truth'",
         ),
+        (
+            "fn bad<T: Not>(x:T)->Bool{return !x;}",
+            "Require T: Not<Output = Bool>",
+        ),
+        (
+            "fn bad<T: Not>(x:T){if !x {}}",
+            "requires 'T::Output: Truth'",
+        ),
+        ("fn bad<T>(x:T){if x {}}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){while x {}}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){wt true && x;}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){wt x || false;}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){wt !x;}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){wt !x;}", "requires 'T: Not'"),
         (
             "let d=Dict::<Int,Str>(); d[0]*=2;",
             "trait requirement 'MulAssign<Int>' not satisfied for Str at '*='",

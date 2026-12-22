@@ -1,0 +1,47 @@
+struct Flag {
+    n: Int;
+}
+impl Truth for Flag {
+    fn truth(self) -> Bool {
+        return self.n != 0;
+    }
+}
+impl Not for Flag {
+    type Output = Int;
+    fn not(self) -> Int {
+        return -self.n;
+    }
+}
+impl Flag {
+    fn truth(self) -> Bool {
+        return false;
+    }
+    fn not(self) -> Int {
+        return 77;
+    }
+}
+fn __bool__(x: Flag) -> Bool {
+    return false;
+}
+fn __not__(x: Flag) -> Int {
+    return 88;
+}
+fn invert<T: Truth>(x: T) -> Bool {
+    return !x;
+}
+fn negate<T: Not>(x: T) -> T::Output {
+    return !x;
+}
+fn tick(ref count: Int) -> Flag {
+    count += 1;
+    return Flag {
+        n: count
+    };
+}
+let flag = Flag {
+    n: 3
+};
+wt flag.truth(), flag.not(), !flag, invert(flag), negate(flag);
+let count = 0;
+wt flag || tick(count), false && tick(count), count;
+wt flag && tick(count), !tick(count), count;

@@ -1,6 +1,85 @@
 [
   {
     "signatures": [
+      "trait Not",
+      "Not::type Output",
+      "Not::fn not(self) -> Self::Output",
+      "impl Not for Int",
+      "Int::impl Not for Int { type Output = Bool }",
+      "Int::impl Not for Int { fn not(self) -> Bool }",
+      "impl Not for Int128",
+      "Int128::impl Not for Int128 { type Output = Bool }",
+      "Int128::impl Not for Int128 { fn not(self) -> Bool }",
+      "impl Not for Char",
+      "Char::impl Not for Char { type Output = Bool }",
+      "Char::impl Not for Char { fn not(self) -> Bool }",
+      "impl Not for Bool",
+      "Bool::impl Not for Bool { type Output = Bool }",
+      "Bool::impl Not for Bool { fn not(self) -> Bool }",
+      "impl Not for Str",
+      "Str::impl Not for Str { type Output = Bool }",
+      "Str::impl Not for Str { fn not(self) -> Bool }",
+      "impl<T> Not for Vec<T>",
+      "Vec<T>::impl<T> Not for Vec<T> { type Output = Bool }",
+      "Vec<T>::impl<T> Not for Vec<T> { fn not(self) -> Bool }",
+      "impl<T> Not for Option<T>",
+      "Option<T>::impl<T> Not for Option<T> { type Output = Bool }",
+      "Option<T>::impl<T> Not for Option<T> { fn not(self) -> Bool }",
+      "impl Not for BigInt",
+      "BigInt::impl Not for BigInt { type Output = Bool }",
+      "BigInt::impl Not for BigInt { fn not(self) -> Bool }",
+      "impl<K, V> Not for Dict<K, V>",
+      "Dict<K, V>::impl<K, V> Not for Dict<K, V> { type Output = Bool }",
+      "Dict<K, V>::impl<K, V> Not for Dict<K, V> { fn not(self) -> Bool }",
+      "impl<K> Not for Set<K>",
+      "Set<K>::impl<K> Not for Set<K> { type Output = Bool }",
+      "Set<K>::impl<K> Not for Set<K> { fn not(self) -> Bool }"
+    ],
+    "requires": "論理否定の結果は関連型 Output。Not を実装していない型では Truth の結果を反転する。",
+    "cost": "標準実装は O(1)。独自の実装は処理に依存。",
+    "example": [
+      "wt !0, !true;"
+    ],
+    "output": [
+      "Yes No"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Truth",
+      "Truth::fn truth(self) -> Bool",
+      "impl Truth for Int",
+      "Int::impl Truth for Int { fn truth(self) -> Bool }",
+      "impl Truth for Int128",
+      "Int128::impl Truth for Int128 { fn truth(self) -> Bool }",
+      "impl Truth for Char",
+      "Char::impl Truth for Char { fn truth(self) -> Bool }",
+      "impl Truth for Bool",
+      "Bool::impl Truth for Bool { fn truth(self) -> Bool }",
+      "impl Truth for Str",
+      "Str::impl Truth for Str { fn truth(self) -> Bool }",
+      "impl<T> Truth for Vec<T>",
+      "Vec<T>::impl<T> Truth for Vec<T> { fn truth(self) -> Bool }",
+      "impl<T> Truth for Option<T>",
+      "Option<T>::impl<T> Truth for Option<T> { fn truth(self) -> Bool }",
+      "impl Truth for BigInt",
+      "BigInt::impl Truth for BigInt { fn truth(self) -> Bool }",
+      "impl<K, V> Truth for Dict<K, V>",
+      "Dict<K, V>::impl<K, V> Truth for Dict<K, V> { fn truth(self) -> Bool }",
+      "impl<K> Truth for Set<K>",
+      "Set<K>::impl<K> Truth for Set<K> { fn truth(self) -> Bool }"
+    ],
+    "requires": "条件式に使える型。整数は 0、列は空、Option は None のとき偽。",
+    "cost": "標準実装は O(1)。独自の実装は処理に依存。",
+    "example": [
+      "wt [0].truth(), None::<Int>().truth();"
+    ],
+    "output": [
+      "Yes No"
+    ]
+  },
+  {
+    "signatures": [
       "trait MaxAssign<Rhs>",
       "MaxAssign::fn max_assign(ref self, rhs: Rhs) -> Unit"
     ],

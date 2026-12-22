@@ -20,7 +20,7 @@ mod statements;
 mod type_declarations;
 
 use calls::{ResolvedCall, lower_call};
-use conditions::{builtin_truth, diverging_bool, lower_condition, truth};
+use conditions::{lower_condition, truth};
 use expressions::{lower_expected, lower_expression, lower_int, lower_integer_op, tuple_index};
 use patterns::{lower_pattern, lower_test};
 pub(super) use records::RecordFields;
@@ -31,7 +31,7 @@ use self::functions::{Signatures, collect_signatures, lower_functions};
 use self::generics::{TypeBindings, resolve_type};
 use super::{ComparisonOp, IntegerOp, LocalId, Program, Statement, Type, Value};
 use crate::{
-    source::{Position, SourceFiles},
+    source::SourceFiles,
     syntax::{
         ast,
         literal::{decode_char, decode_str},

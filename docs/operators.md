@@ -164,7 +164,7 @@ wt a == b, a != b;
 
 | 操作 | 対応する関数名（左から順に対応） |
 |---|---|
-| 単項 `+`、`-`、`~`、`!` | `Pos::pos`、`Neg::neg`、`BitNot::bitnot`、`__not__` |
+| 単項 `+`、`-`、`~`、`!` | `Pos::pos`、`Neg::neg`、`BitNot::bitnot`、`Not::not` |
 | `+`、`-`、`*`、`/`、`%`、`**` | `Add::add`、`Sub::sub`、`Mul::mul`、`Div::div`、`Rem::rem`、`Pow::pow` |
 | `+=`、`-=`、`*=`、`/=`、`%=`、`**=` | `AddAssign::add_assign`、`SubAssign::sub_assign`、`MulAssign::mul_assign`、`DivAssign::div_assign`、`RemAssign::rem_assign`、`PowAssign::pow_assign` |
 | `&`、`\|`、`^`、`<<`、`>>` | `BitAnd::bitand`、`BitOr::bitor`、`BitXor::bitxor`、`Shl::shl`、`Shr::shr` |
@@ -173,9 +173,11 @@ wt a == b, a != b;
 | `<?=`、`>?=` | `MinAssign::min_assign`、`MaxAssign::max_assign` |
 | `==`、`!=` | `PartialEq` の `eq` とその否定 |
 | `<`、`<=`、`>`、`>=` | `PartialOrd` の `lt`、`le`、`gt`、`ge` |
-| `<=>`、条件への変換 | `Ord` の `cmp`、`__bool__` |
+| `<=>`、条件への変換 | `Ord` の `cmp`、`Truth::truth` |
 | 代入、添字の読み書き | `Assign` の `assign`、`__getitem__`、`__setitem__` |
 | `??` の有無の判定と値の取得、`?!` | `__coalesce_test__`、`__coalesce_value__`、`__unwrap__` |
+
+`if`、`while`、`&&`、`||` の条件には `Truth` が必要です。`!x` は `Not` があればその関連型 `Output` の値を返し、`Truth` のみなら真偽を反転した `Bool` を返します。[否定の例](../tests/cases/trait_truth/main.rusk) では、同じ `Flag` を渡しても `invert<T: Truth>` の結果は `Bool`、`negate<T: Not>` の結果は `Int` です。演算子は同名の固有メソッドや自由関数の影響を受けません。
 
 四則演算、剰余、累乗、ビット演算、シフトでは、右辺の型をトレイト引数で指定します。たとえば `impl Shl<Int> for Word` は `Word << Int` に対応し、結果は関連型 `Output` で決まります。`Word <<= Int` を使うには `ShlAssign<Int>` を実装します。`shl_assign(ref self, rhs: Int)` は左辺を更新し、複合代入式の値は更新後の左辺です。[シフトの例](../tests/cases/trait_bits/main.rusk) では同じ型に対して右辺が `Int` と `Bool` の実装を使い分けています。
 

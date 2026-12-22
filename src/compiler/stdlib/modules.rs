@@ -22,10 +22,7 @@ pub(super) const MODULES: &[Module] = &[
     module!("core/default.rusk"),
     module!("core/arithmetic.rusk"),
     module!("core/overflow.rusk"),
-    Module {
-        intrinsics: &[hooks::BOOL, hooks::NOT],
-        ..module!("core/logic.rusk")
-    },
+    module!("core/logic.rusk"),
     module!("core/int128.rusk"),
     module!(
         "core/float.rusk",

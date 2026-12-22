@@ -122,11 +122,7 @@ pub(in crate::hir::lower) fn resolve_call(
     else {
         return Ok(None);
     };
-    // Inline standard operations at operator sites. Direct calls and callbacks
-    // to a truth hook can use its ordinary Rusk function body.
-    let use_intrinsic_body =
-        call_site.is_some() && matches!(name.text.as_str(), hooks::BOOL | hooks::NOT);
-    if decl.function.origin == ast::FunctionOrigin::Intrinsic && !use_intrinsic_body {
+    if decl.function.origin == ast::FunctionOrigin::Intrinsic {
         return Ok(None);
     }
     context
