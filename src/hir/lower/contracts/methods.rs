@@ -5,7 +5,8 @@ use ast::{AssociatedItem, Function};
 
 pub(in crate::hir::lower) struct Method {
     pub(in crate::hir::lower) function: Function,
-    pub(in crate::hir::lower) inherent: bool,
+    pub(in crate::hir::lower) trait_id: Option<Position>,
+    pub(in crate::hir::lower) default_body: bool,
     pub(in crate::hir::lower) target: TypeName,
 }
 
@@ -62,7 +63,8 @@ pub(in crate::hir::lower) fn methods(
             f.predicates.extend(imp.predicates.iter().cloned());
             methods.push(Method {
                 function: f,
-                inherent: implemented.is_none(),
+                trait_id: definition.map(|d| trait_name(d).position),
+                default_body: default,
                 target: target.clone(),
             });
         }

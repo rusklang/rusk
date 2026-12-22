@@ -1,5 +1,7 @@
 //! Index trait declarations before checking any references. The source
 //! position identifies a declaration independently of its spelling.
+mod body;
+pub(super) use body::Dispatch;
 mod constants;
 mod members;
 mod projection;

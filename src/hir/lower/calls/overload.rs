@@ -153,6 +153,13 @@ fn candidates<'a>(
         .into_iter()
         .flatten();
     for decl in methods.chain(context.signatures.named(name)) {
+        if method
+            && !context
+                .signatures
+                .accepts(context.dispatch, name, decl.index)
+        {
+            continue;
+        }
         match decl.argument_order(values.len(), keywords) {
             Ok(order) => {
                 if let Some(types) = decl.infer(values, &order, explicit, expected.cloned()) {

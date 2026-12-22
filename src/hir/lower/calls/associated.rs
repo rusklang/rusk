@@ -30,6 +30,12 @@ pub(in crate::hir::lower) fn qualified(
     let mut choices = Vec::new();
     let mut found_owner = false;
     for (decl, receiver) in family {
+        if !context
+            .signatures
+            .accepts(context.dispatch, name, decl.index)
+        {
+            continue;
+        }
         let mut initial = vec![None; decl.function.type_parameters.len()];
         if !receiver.infer(ty.clone(), &mut initial)
             || receiver.substitute(&initial).as_ref() != Some(&ty)

@@ -28,6 +28,7 @@ pub(super) struct Signatures<'ast> {
     by_name: HashMap<&'ast str, Vec<usize>>,
     private: HashMap<SourceId, HashMap<&'ast str, Vec<usize>>>,
     declarations: Vec<Declaration<'ast>>,
+    dispatch: Vec<super::contracts::Dispatch>,
     instances: RefCell<Instances>,
 }
 
@@ -61,9 +62,25 @@ impl Signatures<'_> {
             .map(|&i| &self.declarations[i])
     }
 
+    pub(super) fn accepts(
+        &self,
+        dispatch: &super::contracts::Dispatch,
+        name: &ast::Lexeme,
+        index: usize,
+    ) -> bool {
+        match dispatch.get(&name.position) {
+            Some(Some(id)) => self
+                .method_info
+                .get(&index)
+                .is_some_and(|m| m.trait_id == Some(*id)),
+            Some(None) => !self.method_info.contains_key(&index),
+            None => true,
+        }
+    }
+
     pub(super) fn method_priority(&self, index: usize) -> u8 {
         match self.method_info.get(&index) {
-            Some(m) if m.inherent => 0,
+            Some(m) if m.trait_id.is_none() => 0,
             Some(_) => 1,
             None => 2,
         }
@@ -139,6 +156,14 @@ pub(super) fn collect_signatures<'ast>(
             &signatures.contracts,
             sources,
         )?);
+    }
+    for decl in &signatures.declarations {
+        let method = signatures.method_info.get(&decl.index).copied();
+        let dispatch =
+            signatures
+                .contracts
+                .check_body(decl.function, method, &signatures, sources)?;
+        signatures.dispatch.push(dispatch);
     }
     for decl in &signatures.declarations {
         if decl.concrete() && decl.function.origin == ast::FunctionOrigin::User {
@@ -248,6 +273,7 @@ fn lower_named<'ast>(
         types.insert("Self", TypeBinding::Parameter(target));
     }
     let context = Lowering {
+        dispatch: &signatures.dispatch[key.declaration],
         captures: None,
         diverging_bindings: &Default::default(),
         records: root.records,

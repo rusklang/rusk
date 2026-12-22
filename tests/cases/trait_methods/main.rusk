@@ -4,6 +4,9 @@ struct Point {
 trait Value {
     type Item;
     fn value(self) -> Self::Item;
+    fn via_default(self) -> Self::Item {
+        return self.value();
+    }
     fn ready(self) -> Bool {
         return true;
     }
@@ -42,7 +45,7 @@ fn get_value<T: Value>(x: T) -> T::Item {
     let result: T::Item = x.value();
     return result;
 }
-wt get_value(a);
+wt get_value(a), get_value(p), p.via_default();
 trait Monoid {
     type Value;
     fn identity() -> Self::Value;
@@ -56,6 +59,11 @@ impl Monoid for Sum {
     }
     fn op(a: Int, b: Int) -> Int {
         return a + b;
+    }
+}
+impl Sum {
+    fn identity() -> Int {
+        return 100;
     }
 }
 fn aggregate<M: Monoid>(values: Vec<M::Value>) -> M::Value {

@@ -69,6 +69,7 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
     )?;
     let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Hir);
     let context = Lowering {
+        dispatch: &Default::default(),
         captures: None,
         diverging_bindings: &Default::default(),
         sources,
@@ -94,6 +95,7 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
 
 #[derive(Clone)]
 struct Lowering<'context, 'ast> {
+    dispatch: &'context contracts::Dispatch,
     captures: Option<&'context lambdas::Captures>,
     // LIR has no reads for unreachable closures. Keep track of initializers
     // that can never produce a value while collecting their captures in HIR.

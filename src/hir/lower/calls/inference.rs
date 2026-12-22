@@ -102,6 +102,15 @@ pub(super) fn parameter_hints(
     let mut candidates = context
         .signatures
         .named(name)
+        .chain(
+            context
+                .dispatch
+                .contains_key(&name.position)
+                .then(|| context.signatures.methods(name))
+                .into_iter()
+                .flatten(),
+        )
+        .filter(|d| context.signatures.accepts(context.dispatch, name, d.index))
         // Option supplies its own contextual payload hint after user candidates.
         .filter(|d| d.function.origin != ast::FunctionOrigin::Intrinsic)
         .filter_map(|d| d.argument_hints(known, keywords, explicit, expected.clone()))

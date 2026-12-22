@@ -320,3 +320,34 @@ fn associated_constants_check_value_kind_and_project_into_lengths() {
         assert!(e.contains(reason), "{e}");
     }
 }
+
+#[test]
+fn abstract_receivers_are_checked_before_instantiation() {
+    let path = Path::new("abstract.rusk");
+    let defs = "trait A { fn fetch(self) -> Int; fn make() -> Int; }
+                trait B { fn fetch(self) -> Int; }";
+    for (body, reason) in [
+        (
+            "fn bad<T>(x:T) { let alias=x; wt alias.fetch(); }",
+            "missing trait bound",
+        ),
+        ("fn bad<T>() { wt T::make(); }", "require T: A"),
+        (
+            "fn bad<T:A+B>(x:T) { if true { wt x.fetch(); } }",
+            "ambiguous method 'fetch'",
+        ),
+    ] {
+        let e = transpile(&format!("{defs} {body}"), path).unwrap_err();
+        assert!(e.contains(reason), "{e}");
+    }
+    transpile(
+        &format!(
+            "{defs}
+        trait Left: A {{}} trait Right: A {{}}
+        fn good<T>(x:T) where T: Left + Right {{ wt x.fetch(); }}
+    "
+        ),
+        path,
+    )
+    .unwrap();
+}
