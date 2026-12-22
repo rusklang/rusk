@@ -141,7 +141,7 @@ pub(super) fn no_match(
     let sources = context.sources;
     let mut diagnostic = error(sources, &call.name, message);
     let mut notes = 0;
-    for decl in context.signatures.named(&call.name) {
+    for decl in context.signatures.named(&call.name, context.sources) {
         let function = decl.function;
         if function.origin != ast::FunctionOrigin::User {
             continue;

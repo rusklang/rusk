@@ -148,7 +148,10 @@ pub(super) fn operand_hint(
     let is_option = match operand {
         Expression::Name(name) => name.text == "None" && !bindings.contains_key("None"),
         Expression::Call(call) => {
-            let mut declarations = context.signatures.named(&call.name).peekable();
+            let mut declarations = context
+                .signatures
+                .named(&call.name, context.sources)
+                .peekable();
             if declarations.peek().is_some() {
                 declarations.all(|d| d.returns_option())
             } else {

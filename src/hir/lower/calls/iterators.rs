@@ -66,10 +66,13 @@ pub(super) fn callback_parameters(
     if previous.len() + 1 != call.arguments.len() {
         return None;
     }
-    let candidates = context.signatures.named(&call.name).filter(|decl| {
-        decl.argument_order(call.arguments.len(), &call.keywords)
-            .is_ok()
-    });
+    let candidates = context
+        .signatures
+        .named(&call.name, context.sources)
+        .filter(|decl| {
+            decl.argument_order(call.arguments.len(), &call.keywords)
+                .is_ok()
+        });
     let mut standard = false;
     for decl in candidates {
         if decl.function.origin != ast::FunctionOrigin::Library {

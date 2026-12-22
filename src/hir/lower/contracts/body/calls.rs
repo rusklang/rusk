@@ -118,7 +118,9 @@ impl Body<'_> {
             &call.keywords,
             &call.type_arguments,
             args,
-            self.signatures.named(&call.name).map(|d| (d, None)),
+            self.signatures
+                .named(&call.name, self.sources)
+                .map(|d| (d, None)),
         )?;
         if !viable && !call.method && call.name.text == "try_read" && args.is_empty() {
             if let [argument] = call.type_arguments.as_slice()

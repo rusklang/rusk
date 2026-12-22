@@ -333,7 +333,7 @@ pub(super) fn resolve(
         }
         _ => {}
     }
-    let mut declarations = context.signatures.named(name);
+    let mut declarations = context.signatures.named(name, context.sources);
     let first = declarations
         .next()
         .ok_or_else(|| error(sources, name, format!("undefined function '{}'", name.text)))?;

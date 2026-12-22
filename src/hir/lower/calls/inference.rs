@@ -114,7 +114,7 @@ pub(super) fn parameter_hints(
 ) -> Vec<Option<Type>> {
     let mut candidates = context
         .signatures
-        .named(name)
+        .named(name, context.sources)
         .chain(
             context
                 .dispatch

@@ -190,7 +190,7 @@ fn candidates<'a>(
         .then(|| context.signatures.methods(name))
         .into_iter()
         .flatten();
-    for decl in methods.chain(context.signatures.named(name)) {
+    for decl in methods.chain(context.signatures.named(name, context.sources)) {
         if lookup == Lookup::Library && decl.function.origin != ast::FunctionOrigin::Library {
             continue;
         }

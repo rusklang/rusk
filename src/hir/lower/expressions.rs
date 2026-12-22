@@ -269,7 +269,7 @@ pub(super) fn lower_expected(
                 .collect::<Result<Vec<_>, _>>()?;
             let declaration = context
                 .signatures
-                .named(name)
+                .named(name, context.sources)
                 .find(|decl| decl.accepts_explicit(&arguments))
                 .ok_or_else(|| {
                     error(
@@ -296,7 +296,7 @@ pub(super) fn lower_expected(
                 });
             }
             if !bindings.contains_key(name.text.as_str())
-                && let Some(declaration) = context.signatures.named(name).next()
+                && let Some(declaration) = context.signatures.named(name, context.sources).next()
             {
                 return Ok(Value::Function(std::rc::Rc::new(
                     crate::hir::types::FunctionFamily {

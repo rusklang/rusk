@@ -256,7 +256,7 @@ impl<'a> Body<'a> {
             return self.check_method_arguments(owner, &call, f, order);
         }
         if dot
-            && self.signatures.named(name).any(|decl| {
+            && self.signatures.named(name, self.sources).any(|decl| {
                 self.infer_call(decl, call.keywords, call.type_arguments, call.args)
                     .is_some()
             })

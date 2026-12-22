@@ -397,6 +397,19 @@ fn readers_and_qualified_calls_locate_the_invalid_keyword() {
 }
 
 #[test]
+fn library_option_constructors_do_not_resolve_user_overloads() {
+    let path = Path::new("option.rusk");
+    let overload = "fn Some(x:Int)->Int{return x;}";
+    transpile(
+        &format!("{overload} wt Some(1), [3, 1].argmin() ?? -1;"),
+        path,
+    )
+    .unwrap();
+    let err = transpile(&format!("{overload}{overload}\nwt Some(1);"), path).unwrap_err();
+    assert_eq!(err, "option.rusk:2:4: ambiguous call to 'Some'");
+}
+
+#[test]
 fn library_intrinsics_do_not_override_user_declarations() {
     let path = Path::new("intrinsics.rusk");
     for (name, arguments) in [
@@ -421,12 +434,8 @@ fn library_intrinsics_do_not_override_user_declarations() {
     "#;
     transpile(source, path).unwrap();
     transpile("wt popcount(7);", path).unwrap();
-    // In 0.2.3 the user overload also participates inside the library wrapper.
-    let collision = format!("{source} wt popcount(7);");
-    assert_eq!(
-        transpile(&collision, path).unwrap_err().trim_end(),
-        "<stdlib/algorithms/scalar.rusk>:19:12: return expects Int, got Str"
-    );
+    let collision = format!("{source} let count: Int = popcount(7); wt count;");
+    transpile(&collision, path).unwrap();
 }
 
 #[test]

@@ -34,7 +34,14 @@ pub(super) struct Signatures<'ast> {
 }
 
 impl Signatures<'_> {
-    pub(super) fn named(&self, name: &ast::Lexeme) -> impl Iterator<Item = &Declaration<'_>> {
+    pub(super) fn named(
+        &self,
+        name: &ast::Lexeme,
+        sources: &SourceFiles,
+    ) -> impl Iterator<Item = &Declaration<'_>> {
+        // Standard-library calls only see their own free functions. User
+        // implementations still participate through method and trait lookup.
+        let standard = sources.is_standard_definition(name.position.file);
         self.private
             .get(&name.position.file)
             .and_then(|helpers| helpers.get(name.text.as_str()))
@@ -42,6 +49,7 @@ impl Signatures<'_> {
             .into_iter()
             .flatten()
             .map(|&i| &self.declarations[i])
+            .filter(move |decl| !standard || decl.function.origin != ast::FunctionOrigin::User)
     }
 
     pub(super) fn associated(
