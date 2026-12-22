@@ -17,6 +17,36 @@ pub(crate) struct LayoutHints {
     pub directives: BTreeSet<usize>,
 }
 
+pub(crate) type TokenRoles = [bool; 8];
+
+impl LayoutHints {
+    // Keep the destructuring exhaustive: a new parser hint must participate
+    // in the format round-trip check or be deliberately excluded.
+    pub(crate) fn roles(&self, offset: usize) -> TokenRoles {
+        let Self {
+            angles,
+            unary,
+            joint_operators,
+            blocks,
+            declaration_ends,
+            do_while_conditions,
+            indexes,
+            directives,
+        } = self;
+        [
+            angles,
+            unary,
+            joint_operators,
+            blocks,
+            declaration_ends,
+            do_while_conditions,
+            indexes,
+            directives,
+        ]
+        .map(|set| set.contains(&offset))
+    }
+}
+
 pub(crate) fn parse_layout(text: &str, file: &str) -> Result<LayoutHints, String> {
     let mut grammar = RuskGrammar::default();
     grammar.layout = Some(LayoutHints::default());
