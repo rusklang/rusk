@@ -13,16 +13,13 @@ struct Goal {
     associated: Vec<(String, Term)>,
 }
 
-pub(super) struct Requirement<'a> {
+pub(in crate::hir::lower) struct Requirement<'a> {
     at: &'a Lexeme,
     goal: Goal,
 }
 
 #[derive(Default)]
-pub(super) struct Requirements<'a> {
-    functions: HashMap<Position, Vec<Requirement<'a>>>,
-    proven: RefCell<HashSet<Goal>>,
-}
+pub(super) struct Proven(RefCell<HashSet<Goal>>);
 
 impl Term {
     fn within_budget(&self, remaining: &mut usize, depth: usize) -> bool {
@@ -87,22 +84,7 @@ impl Requirement<'_> {
 }
 
 impl<'a> Contracts<'a> {
-    pub(super) fn require_function(
-        &mut self,
-        f: &'a ast::Function,
-        types: &TypeBindings<'_>,
-        sources: &SourceFiles,
-    ) -> Result<(), String> {
-        let required = self.requirements(&f.type_parameters, &f.predicates, types, sources)?;
-        if !required.is_empty() {
-            self.requirements
-                .functions
-                .insert(f.name.position, required);
-        }
-        Ok(())
-    }
-
-    pub(super) fn requirements(
+    pub(in crate::hir::lower) fn requirements(
         &self,
         params: &'a [ast::GenericParameter],
         predicates: &'a [ast::Predicate],
@@ -111,6 +93,7 @@ impl<'a> Contracts<'a> {
     ) -> Result<Vec<Requirement<'a>>, String> {
         let mut requirements = Vec::new();
         let mut append = |subject: Term, bounds: &'a [TraitBound]| -> Result<(), String> {
+            self.check_bounds(bounds, sources)?;
             for bound in bounds {
                 let definition = self.lookup(&bound.name, &bound.arguments, sources)?;
                 let mut arguments = vec![subject.clone()];
@@ -154,21 +137,22 @@ impl<'a> Contracts<'a> {
 
     pub(in crate::hir::lower) fn check_call(
         &self,
-        f: &ast::Function,
+        decl: &generics::Declaration<'_>,
         args: &[GenericArgument],
         site: Position,
         sources: &SourceFiles,
     ) -> Result<(), String> {
-        let Some(requirements) = self.requirements.functions.get(&f.name.position) else {
+        if decl.requirements.is_empty() {
             return Ok(());
-        };
+        }
+        let f = decl.function;
         let bindings: Bindings = f
             .type_parameters
             .iter()
             .zip(args)
             .map(|(p, arg)| (p.name.position, Term::argument(arg)))
             .collect();
-        for req in requirements {
+        for req in &decl.requirements {
             self.prove(req.apply(&bindings), &mut Vec::new(), &[], sources)
                 .map_err(|reason| {
                     format!(
@@ -212,7 +196,7 @@ impl<'a> Contracts<'a> {
                     .associated
                     .iter()
                     .all(|p| a.goal.associated.contains(p))
-        }) || self.requirements.proven.borrow().contains(&goal)
+        }) || self.proven.0.borrow().contains(&goal)
         {
             return Ok(());
         }
@@ -268,7 +252,7 @@ impl<'a> Contracts<'a> {
         }
         let proven = path.pop().unwrap();
         if assumptions.is_empty() {
-            self.requirements.proven.borrow_mut().insert(proven);
+            self.proven.0.borrow_mut().insert(proven);
         }
         Ok(())
     }

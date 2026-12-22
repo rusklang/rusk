@@ -191,3 +191,26 @@ fn impl_obligations_and_associated_bindings() {
     }
     transpile("trait A {} trait B:A {type X:A;} impl<T:A> B for Vec<T>{type X=T;} impl<T:A> A for Vec<T>{} impl A for Int {} fn use_it<T:B<X=Int>>(x:T){} use_it([1]);",path).unwrap();
 }
+
+#[test]
+fn default_method_constraints_belong_to_the_specific_impl() {
+    let path = Path::new("defaults.rusk");
+    let defs = "
+        trait Numeric {}
+        impl Numeric for Int {}
+        trait Logical {}
+        impl Logical for Bool {}
+        trait Ready { fn ready(self)->Bool {return true;} }
+        impl<T:Numeric> Ready for Vec<T> {}
+        impl<U:Logical> Ready for Option<U> {}
+    ";
+    transpile(
+        &format!("{defs} let xs=[1]; let b=Some(true); wt xs.ready(), b.ready();"),
+        path,
+    )
+    .unwrap();
+    for (expr, bound) in [("[true]", "Numeric"), ("Some(1)", "Logical")] {
+        let err = transpile(&format!("{defs} let x={expr}; wt x.ready();"), path).unwrap_err();
+        assert!(err.contains(bound), "{err}");
+    }
+}

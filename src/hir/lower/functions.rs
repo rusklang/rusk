@@ -89,9 +89,13 @@ pub(super) fn collect_signatures<'ast>(
             &mut signatures.by_name
         };
         names.entry(&function.name.text).or_default().push(index);
-        signatures
-            .declarations
-            .push(Declaration::parse(function, index, aliases, sources)?);
+        signatures.declarations.push(Declaration::parse(
+            function,
+            index,
+            aliases,
+            &signatures.contracts,
+            sources,
+        )?);
     }
     for method in methods {
         let f = &method.function;
@@ -109,9 +113,13 @@ pub(super) fn collect_signatures<'ast>(
                 .push(index);
         }
         signatures.method_info.insert(index, method);
-        signatures
-            .declarations
-            .push(Declaration::parse(f, index, aliases, sources)?);
+        signatures.declarations.push(Declaration::parse(
+            f,
+            index,
+            aliases,
+            &signatures.contracts,
+            sources,
+        )?);
     }
     for decl in &signatures.declarations {
         if decl.concrete() && decl.function.origin == ast::FunctionOrigin::User {

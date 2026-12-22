@@ -171,7 +171,7 @@ fn candidates<'a>(
         }
     }
     let mut viable = |c: &Candidate<'_>| match context.signatures.contracts.check_call(
-        c.decl.function,
+        c.decl,
         &c.types,
         site.position,
         context.sources,

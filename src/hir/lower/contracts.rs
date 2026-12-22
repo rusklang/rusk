@@ -5,6 +5,7 @@ mod methods;
 mod substitution;
 pub(super) use methods::{Method, methods};
 mod solve;
+pub(super) use solve::Requirement;
 mod terms;
 use generics::TypeBindings;
 use terms::Term;
@@ -16,7 +17,7 @@ use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub(super) struct Contracts<'a> {
-    requirements: solve::Requirements<'a>,
+    proven: solve::Proven,
     traits: HashMap<&'a str, &'a Contract>,
     implementations: HashMap<Position, Vec<Implementation<'a>>>,
 }
@@ -31,7 +32,6 @@ struct Implementation<'a> {
 impl<'a> Contracts<'a> {
     pub(super) fn collect(
         program: &'a ast::Program,
-        methods: &'a [Method],
         user_types: &TypeBindings<'_>,
         library_types: &TypeBindings<'_>,
         sources: &SourceFiles,
@@ -115,21 +115,6 @@ impl<'a> Contracts<'a> {
         }
         for (id, i, required) in obligations {
             index.check_obligations(&index.implementations[&id][i], required, sources)?;
-        }
-        for f in program
-            .functions
-            .iter()
-            .chain(methods.iter().map(|m| &m.function))
-        {
-            if !f.predicates.is_empty() || f.type_parameters.iter().any(|p| !p.bounds.is_empty()) {
-                index.check_parameters(&f.type_parameters, &f.predicates, sources)?;
-                let types = if sources.is_library(f.name.position.file) {
-                    library_types
-                } else {
-                    user_types
-                };
-                index.require_function(f, types, sources)?;
-            }
         }
         for ty in program
             .type_declarations

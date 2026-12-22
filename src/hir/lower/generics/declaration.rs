@@ -1,4 +1,5 @@
 //! Generic function declarations and call argument ordering.
+use super::super::contracts::{Contracts, Requirement};
 use super::iteration::IterationConstraint;
 use super::{
     ConstantKind, GenericArgument, Layer, Pattern, SourceFiles, TypeBindings, ast, error,
@@ -13,6 +14,7 @@ pub(in crate::hir::lower) enum ArgumentShapeError {
 }
 
 pub(in crate::hir::lower) struct Declaration<'ast> {
+    pub(in crate::hir::lower) requirements: Vec<Requirement<'ast>>,
     pub(in crate::hir::lower) function: &'ast ast::Function,
     pub(in crate::hir::lower) index: usize,
     pub(in crate::hir::lower) parameters: Vec<(Pattern, bool)>,
@@ -27,9 +29,16 @@ impl<'ast> Declaration<'ast> {
         function: &'ast ast::Function,
         index: usize,
         aliases: &TypeBindings<'_>,
+        contracts: &Contracts<'ast>,
         sources: &SourceFiles,
     ) -> Result<Self, String> {
         let kinds = parameter_kinds(&function.type_parameters, sources)?;
+        let requirements = contracts.requirements(
+            &function.type_parameters,
+            &function.predicates,
+            aliases,
+            sources,
+        )?;
         let mut names = HashSet::new();
         for param in &function.parameters {
             if function
@@ -64,6 +73,7 @@ impl<'ast> Declaration<'ast> {
             .filter(|(p, _)| !matches!(p, Pattern::Concrete(_)))
             .count();
         Ok(Self {
+            requirements,
             function,
             index,
             rank,
