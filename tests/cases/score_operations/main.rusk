@@ -6,5 +6,9 @@ impl Add<Score> for Score {
         return Score { value: self.value + rhs.value };
     }
 }
-fn __write__(x: Score) { wr x.value; }
+impl Writable for Score {
+    fn write(self) {
+        wr self.value;
+    }
+}
 wt score(2) + score(3);

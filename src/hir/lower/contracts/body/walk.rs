@@ -163,7 +163,9 @@ impl Body<'_> {
                 }
                 S::Write(xs, _) => {
                     for e in xs {
-                        self.expr(e, &scope)?;
+                        if let Some(ty) = self.expr(e, &scope)? {
+                            self.check_writer(e, &ty)?;
+                        }
                     }
                 }
                 S::Read(inputs) => {

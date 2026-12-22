@@ -25,12 +25,3 @@ impl<T> Copy for Option<T> {}
 fn copy<T: Copy>(value: T) -> T {
     return value.copy();
 }
-
-fn __write__<T>(items: Vec<T>) {
-    rep i, items.len() {
-        if i > 0 {
-            wr ' ';
-        }
-        wr items[i];
-    }
-}

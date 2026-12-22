@@ -13,9 +13,11 @@ enum Mark {
     Clear,
     Seen
 }
-fn __write__(ref mark: Mark) {
-    wr "seen";
-    mark = Mark::Seen;
+impl WritableMut for Mark {
+    fn write_mut(ref self) {
+        wr "seen";
+        self = Mark::Seen;
+    }
 }
 let mark = Mark::Clear;
 wt mark, mark == Mark::Seen;

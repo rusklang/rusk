@@ -6,15 +6,19 @@ fn score(x: Int) -> Score {
         n: x
     };
 }
-fn __write__(x: Score) {
-    __write__(x.n + 100);
+impl Writable for Score {
+    fn write(self) {
+        wr (self.n + 100);
+    }
 }
 wt ((1, score(2)), 3);
 struct Row {
     ch: Char;
 }
-fn __write__(row: Row) {
-    __write__(row.ch);
+impl Writable for Row {
+    fn write(self) {
+        wr (self.ch);
+    }
 }
 fn show(values: Vec<(Row, Row)>) {
     wt values;

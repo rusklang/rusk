@@ -9,4 +9,4 @@ a.push_back((a=[8])[0]);
 wt old,a;
 let value=1;
 wt value.add(2), value;
-let empty = [0;0]; empty.len().__write__(); wt;
+let empty = [0;0]; empty.len().write(); wt;

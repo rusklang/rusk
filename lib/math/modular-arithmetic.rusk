@@ -74,8 +74,10 @@ fn value<M: Int>(x: ModInt<M>) -> Int {
 fn __unwrap__<M: Int>(x: ModInt<M>) -> Int {
     return x.residue;
 }
-fn __write__<M: Int>(x: ModInt<M>) {
-    __write__(x.residue);
+impl<M: Int> Writable for ModInt<M> {
+    fn write(self) {
+        wr (self.residue);
+    }
 }
 impl<M: Int> Add<ModInt<M>> for ModInt<M> {
     type Output = ModInt<M>;

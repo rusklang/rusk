@@ -23,8 +23,10 @@ fn Str(x: Int128) -> Str {
     }
     return result;
 }
-fn __write__(x: Int128) {
-    __write__(Str(x));
+impl Writable for Int128 {
+    fn write(self) {
+        wr (Str(self));
+    }
 }
 
 /// 絶対値を返します。

@@ -109,8 +109,10 @@ fn Str(x: BigInt) -> Str {
     }
     return text;
 }
-fn __write__(x: BigInt) {
-    __write__(Str(x));
+impl Writable for BigInt {
+    fn write(self) {
+        wr (Str(self));
+    }
 }
 fn __read__() -> BigInt {
     in text: Str;

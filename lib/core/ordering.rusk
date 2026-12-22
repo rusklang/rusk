@@ -223,8 +223,10 @@ fn Str(order: Ordering) -> Str {
         Greater => "Greater",
     };
 }
-fn __write__(order: Ordering) {
-    __write__(Str(order));
+impl Writable for Ordering {
+    fn write(self) {
+        wr (Str(self));
+    }
 }
 
 fn ordering_rank(order: Ordering) -> Int {

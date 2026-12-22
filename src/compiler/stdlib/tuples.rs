@@ -2,7 +2,7 @@ use std::fmt::Write;
 
 // The fields of a tuple can have unrelated types. Generate ordinary generic
 // Rusk declarations for the arities in the program and use normal overload
-// resolution for each field, including nested tuples and user-defined hooks.
+// resolution for each field, including nested tuples and user-defined writers.
 pub(super) fn declarations(arity: usize) -> String {
     let params = (0..arity)
         .map(|i| format!("T{i}"))
@@ -75,12 +75,13 @@ pub(super) fn declarations(arity: usize) -> String {
     }
     code.push_str("return state; } }\n");
     let fields = (0..arity)
-        .map(|i| format!("a[{i}]"))
+        .map(|i| format!("self[{i}]"))
         .collect::<Vec<_>>()
         .join(",");
     writeln!(
         code,
-        "fn __write__<{params}>(a: ({params})) {{ wr {fields}; }}"
+        "impl<{}> Writable for ({params}) {{ fn write(self) {{ wr {fields}; }} }}",
+        bounded("Writable")
     )
     .unwrap();
     code

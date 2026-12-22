@@ -42,7 +42,7 @@ wt n * 2;
 
 ## 独自の型を読み書きする
 
-座標の組を EOF まで読む例です。`__read__` の戻り値の型で読み方を選びます。`__write__` は 1 項分を出力するので、末尾の改行は外の `wt` に任せます。
+座標の組を EOF まで読む例です。`__read__` の戻り値の型で読み方を選びます。`Writable` の `write` は 1 項分を出力するので、末尾の改行は外の `wt` に任せます。
 
 ```rusk
 struct Point { x: Int; y: Int; }
@@ -50,13 +50,21 @@ fn __read__() -> Point {
     in x, y: Int;
     return Point { x: x, y: y };
 }
-fn __write__(p: Point) { wr p.x, p.y; }
+impl Writable for Point {
+    fn write(self) { wr self.x, self.y; }
+}
 while let Some(p) = try_read::<Point>() {
     wt p;
 }
 ```
 
 入力が `1 2 3 4` なら、`1 2` と `3 4` の 2 行になります。最後に空白だけが残った場合、`try_read` は `__read__` を呼びません。1 回の読み取りで入力位置を進めない関数を EOF まで繰り返すと、同じ入力を見続けるので注意してください。
+
+### 出力とコピー
+
+`wt` と `wr` は各項目に `Writable` の `write(self)` を使います。`self` は値のコピーです。ベクターとタプルは各要素が `Writable` を実装していればそのまま出力できます。タプル全体に独自の書式を付ける場合は、[構造体で包む例](../tests/cases/tuple_writers/main.rusk) を参照してください。
+
+出力時に呼び出し元の変数を更新する必要がある型は `WritableMut` の `write_mut(ref self)` を実装します。この場合、出力する項目は変数に限ります。両方を実装した型の通常の出力では `Writable` を優先します。ジェネリック関数では宣言した制約に従います。[出力の例](../tests/cases/trait_output/main.rusk) の `advance<T: WritableMut>` は同じ変数を 2 回出力し、1 回目の更新が 2 回目の値に反映されます。
 
 ## 文字と文字列
 

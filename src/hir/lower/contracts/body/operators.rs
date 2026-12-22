@@ -41,6 +41,27 @@ impl Body<'_> {
             .map(|_| ())
     }
 
+    pub(super) fn check_writer(&mut self, expr: &ast::Expression, ty: &Term) -> Result<(), String> {
+        if ty.bound_by(&HashMap::new()) {
+            return Ok(());
+        }
+        let site = Lexeme {
+            text: "write".into(),
+            position: expr.position(),
+        };
+        if let Err(primary) = self.check_operator(ty, &site, "Writable") {
+            if !matches!(expr, ast::Expression::Name(_)) {
+                return Err(primary);
+            }
+            self.check_operator(ty, &site, "WritableMut")
+                .map_err(|why| format!("{primary}\n{why}"))?;
+            if let Some(id) = self.signatures.contracts.trait_id("WritableMut") {
+                self.dispatch.fixed.insert(site.position, Target::Trait(id));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn condition_type(
         &self,
         expr: &ast::Expression,

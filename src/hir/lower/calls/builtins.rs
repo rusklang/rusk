@@ -74,20 +74,6 @@ pub(super) fn resolve(
             fields: Vec::new(),
         }));
     }
-    if name.text == hooks::WRITE
-        && explicit.is_empty()
-        && values.len() == 1
-        && values[0].ty(locals).has_builtin_writer()
-    {
-        let output = crate::hir::OutputValue {
-            value: values.pop().unwrap(),
-            writer: None,
-        };
-        return Ok(ResolvedCall::Statement(Box::new(
-            super::super::Statement::Write(vec![output], ast::OutputMode::Raw),
-        )));
-    }
-
     // Built-in type constructors and sequence methods take only type arguments.
     let explicit = explicit
         .iter()

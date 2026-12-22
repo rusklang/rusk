@@ -1,0 +1,47 @@
+//! wr と wt の各項目の出力方法を指定します。
+/// コピーを受け取り、区切りや末尾の改行を付けずに値を書きます。
+trait Writable {
+    /// 1 項目を出力します。
+    fn write(self);
+}
+
+/// 出力に伴って元の変数を更新します。
+trait WritableMut {
+    /// 変数から 1 項目を出力し、必要に応じて更新します。
+    fn write_mut(ref self);
+}
+
+impl Writable for Int {
+    fn write(self) {
+        wr self;
+    }
+}
+
+impl Writable for Str {
+    fn write(self) {
+        wr self;
+    }
+}
+
+impl Writable for Bool {
+    fn write(self) {
+        wr self;
+    }
+}
+
+impl Writable for Char {
+    fn write(self) {
+        wr self;
+    }
+}
+
+impl<T: Writable> Writable for Vec<T> {
+    fn write(self) {
+        rep i, self.len() {
+            if i > 0 {
+                wr ' ';
+            }
+            wr self[i];
+        }
+    }
+}

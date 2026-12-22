@@ -1,0 +1,39 @@
+struct Count {
+    n: Int;
+}
+impl Writable for Count {
+    fn write(self) {
+        wr self.n;
+        self.n = 0;
+    }
+}
+impl WritableMut for Count {
+    fn write_mut(ref self) {
+        wr self.n;
+        self.n += 1;
+    }
+}
+impl Count {
+    fn write(self) {
+        wr "inherent";
+    }
+}
+fn __write__(x: Count) {
+    wr "old";
+}
+fn print<T: Writable>(x: T) {
+    wt x;
+}
+fn advance<T: WritableMut>(ref x: T) {
+    wt x, x;
+}
+let c = Count {
+    n: 4
+};
+wt c, c.n;
+c.write();
+wt;
+advance(c);
+print([c, c]);
+print((c, true, 1i128));
+wt c.n;

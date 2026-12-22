@@ -2,7 +2,6 @@
 //! A name alone does not imply a builtin: user overloads still participate.
 
 pub(crate) const READ: &str = "__read__";
-pub(crate) const WRITE: &str = "__write__";
 pub(crate) const ITER: &str = "__iter__";
 pub(crate) const HAS_NEXT: &str = "__iter_has_next__";
 pub(crate) const NEXT: &str = "__iter_next__";

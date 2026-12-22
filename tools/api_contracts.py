@@ -29,6 +29,7 @@ FAMILIES = {
     "core/equality": "要素の PartialEq と Eq に応じて列の等値比較を提供。",
     "core/indexing": "読み取りの副作用と書き込みの有無に応じて Index・IndexMut・IndexSet を指定。",
     "core/logic": "空かどうかによる真偽判定は要素の Truth を要求しない。",
+    "core/output": "要素を順に出力するには各要素の Writable が必要。",
     "core/objects": "明示的な copy は Copy を要求。通常の引数渡しは値のコピー。",
     "core/ordering": "要素順序を列の比較に利用。",
     "data_structures/array": "長さ N は型の一部。要素列または反復する値を指定。",
@@ -57,7 +58,7 @@ FAMILIES = {
 }
 
 PROTOCOLS = {
-    "入出力": "read write",
+    "入力": "read",
     "反復・範囲": "iter iter_has_next iter_next enumerate range",
     "値の取り出し": "coalesce_test coalesce_value unwrap",
     "処理系内部": ("compiler_version compiler_source_url compiler_revision compiler_modified "
@@ -67,6 +68,7 @@ PROTOCOLS = {
 
 
 TRAITS = {
+    "出力": "Writable WritableMut",
     "既定値・コピー・代入": "Default Copy Assign",
     "比較・ハッシュ": "PartialEq Eq PartialOrd Ord Hash",
     "条件・否定": "Truth Not",

@@ -1,6 +1,62 @@
 [
   {
     "signatures": [
+      "trait Writable",
+      "Writable::fn write(self) -> Unit",
+      "impl Writable for Int",
+      "Int::impl Writable for Int { fn write(self) -> Unit }",
+      "impl Writable for Str",
+      "Str::impl Writable for Str { fn write(self) -> Unit }",
+      "impl Writable for Bool",
+      "Bool::impl Writable for Bool { fn write(self) -> Unit }",
+      "impl Writable for Char",
+      "Char::impl Writable for Char { fn write(self) -> Unit }",
+      "impl<T: Writable> Writable for Vec<T>",
+      "Vec<T>::impl<T: Writable> Writable for Vec<T> { fn write(self) -> Unit }",
+      "impl Writable for Ordering",
+      "Ordering::impl Writable for Ordering { fn write(self) -> Unit }",
+      "impl Writable for Int128",
+      "Int128::impl Writable for Int128 { fn write(self) -> Unit }",
+      "impl Writable for Float",
+      "Float::impl Writable for Float { fn write(self) -> Unit }",
+      "impl Writable for BigInt",
+      "BigInt::impl Writable for BigInt { fn write(self) -> Unit }",
+      "impl<M: Int> Writable for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Writable for ModInt<M> { fn write(self) -> Unit }",
+      "impl Writable for BitVec",
+      "BitVec::impl Writable for BitVec { fn write(self) -> Unit }",
+      "impl<N: Int> Writable for Bits<N>",
+      "Bits<N>::impl<N: Int> Writable for Bits<N> { fn write(self) -> Unit }"
+    ],
+    "requires": "1 項目を出力する。Vec とタプルには各要素の Writable が必要。",
+    "cost": "標準型は出力する文字数と要素数に比例。独自型では実装に依存。",
+    "example": [
+      "fn show<T: Writable>(x: T) { wt x; }",
+      "show([1, 2, 3]);"
+    ],
+    "output": [
+      "1 2 3"
+    ]
+  },
+  {
+    "signatures": [
+      "trait WritableMut",
+      "WritableMut::fn write_mut(ref self) -> Unit"
+    ],
+    "requires": "出力に変数を渡す。Writable も実装している型の通常の出力では Writable を優先する。",
+    "cost": "実装に依存。",
+    "example": [
+      "struct Count { n: Int; }",
+      "impl WritableMut for Count { fn write_mut(ref self) { wr self.n; self.n += 1; } }",
+      "let c = Count { n: 3 };",
+      "wt c, c;"
+    ],
+    "output": [
+      "3 4"
+    ]
+  },
+  {
+    "signatures": [
       "trait Index<K, V>",
       "Index::fn index(self, key: K) -> V",
       "impl<T> Index<Int, T> for Vec<T>",

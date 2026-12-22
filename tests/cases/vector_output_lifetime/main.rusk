@@ -1,8 +1,10 @@
 struct Row {
     ch: Char;
 }
-fn __write__(row: Row) {
-    __write__(row.ch);
+impl Writable for Row {
+    fn write(self) {
+        wr (self.ch);
+    }
 }
 fn show(rows: Vec<Row>) {
     wt rows;

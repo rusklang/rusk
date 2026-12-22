@@ -134,8 +134,10 @@ fn Str(a: BitVec) -> Str {
     }
     return text;
 }
-fn __write__(a: BitVec) {
-    __write__(Str(a));
+impl Writable for BitVec {
+    fn write(self) {
+        wr (Str(self));
+    }
 }
 impl PartialEq for BitVec {
     fn eq(self, b: Self) -> Bool {
@@ -344,8 +346,10 @@ impl<N: Int> Hash for Bits<N> {
         return hash(self.data);
     }
 }
-fn __write__<N: Int>(a: Bits<N>) {
-    __write__(a.data);
+impl<N: Int> Writable for Bits<N> {
+    fn write(self) {
+        wr (self.data);
+    }
 }
 /// 指定した位置の要素を返します。
 fn get<N: Int>(a: Bits<N>, i: Int) -> Bool {

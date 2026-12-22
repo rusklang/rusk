@@ -4,7 +4,11 @@ fn observe(b: Box, n: Int) -> (Int, Int) { return (b.xs[0], n); }
 fn keep<T>(x: T) -> T { return x; }
 fn mutate_other(a: Box, ref b: Box) -> Int { b.xs[0] += 1; return a.xs[0]; }
 fn update_copy(b: Box) -> Int { change(b); return b.xs[0]; }
-fn __write__(ref b: Box) { b.xs[0] += 2; wr b.xs[0]; }
+impl WritableMut for Box {
+    fn write_mut(ref self) {
+        self.xs[0] += 2; wr self.xs[0];
+    }
+}
 fn print_copy(b: Box) { wt b; }
 fn before(ref b: Box) -> (Int, Int) { return observe(b, change(b)); }
 let box = Box {xs: [3]};

@@ -466,6 +466,8 @@ fn Str(x: Float) -> Str {
     }
     return sign + plain;
 }
-fn __write__(x: Float) {
-    __write__(Str(x));
+impl Writable for Float {
+    fn write(self) {
+        wr (Str(self));
+    }
 }

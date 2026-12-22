@@ -54,8 +54,10 @@ impl PartialOrd for Digit {
         return Some(self.value % 10 <=> b.value % 10);
     }
 }
-fn __write__(a: Digit) {
-    wr a.value % 10;
+impl Writable for Digit {
+    fn write(self) {
+        wr self.value % 10;
+    }
 }
 let a = Digit {
     value: 13

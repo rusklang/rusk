@@ -153,11 +153,11 @@ fn checks_total_order_and_output_hooks() {
         ),
         ("wt 1 <=> true;", "requires operands of the same type"),
         (
-            "enum E { A } fn __write__(a:E)->Int {return 0;} wt E::A;",
-            "must return Unit",
+            "enum E { A } impl Writable for E {fn write(self)->Int{return 0;}} wt E::A;",
+            "trait 'Writable' expects Unit, got Int",
         ),
         (
-            "enum E { A } fn __write__(ref a:E) {} wt E::A;",
+            "enum E { A } impl WritableMut for E {fn write_mut(ref self){}} wt E::A;",
             "requires a variable",
         ),
         (
@@ -185,5 +185,36 @@ fn overflow_functions_require_matching_integers() {
             error.contains("no matching overload") || error.contains("undefined function"),
             "{source}: {error}"
         );
+    }
+}
+
+#[test]
+fn output_requires_explicit_implementations_and_checks_nested_values() {
+    for (source, why) in [
+        (
+            "struct Row{} wt (1,[(true,Row())]);",
+            "no output writer for Row at item[1][][1]",
+        ),
+        ("fn bad<T>(x:T){wt x;}", "requires 'T: Writable'"),
+        (
+            "fn bad<T:WritableMut>(x:T){wt [x];}",
+            "requires 'Vec<T>: Writable'",
+        ),
+        ("fn bad<T>(x:T){wr (x,1);}", "requires '(T, Int): Writable'"),
+        (
+            "struct Row{} fn __write__(x:Row){wr 1;} wt Row();",
+            "no output writer for Row",
+        ),
+        (
+            "struct Row{} impl Writable for Row{fn write(ref self){}}",
+            "incompatible declaration of 'write'",
+        ),
+        (
+            "struct Row{} impl Writable for Row{fn write(self){}} wt [Row(),Row()]; wt Some(Row());",
+            "no output writer for Option<Row>",
+        ),
+    ] {
+        let message = transpile(source, Path::new("output.rusk")).unwrap_err();
+        assert!(message.contains(why), "{source}: {message}");
     }
 }

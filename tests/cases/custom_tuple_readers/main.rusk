@@ -7,7 +7,11 @@ fn __read__() -> (Step, Step) {
     in first: Step;
     return (first, Step {value: 9});
 }
-fn __write__(item: Step) { wr item.value; }
+impl Writable for Step {
+    fn write(self) {
+        wr self.value;
+    }
+}
 in nested: ((Step, Step), Step, (Step, Step));
 wt nested;
 in rows(2): Vec<(Step, Step)>;

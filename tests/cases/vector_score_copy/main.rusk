@@ -7,8 +7,10 @@ impl Copy for Score {
         return self;
     }
 }
-fn __write__(x: Score) {
-    __write__(x.value);
+impl Writable for Score {
+    fn write(self) {
+        wr (self.value);
+    }
 }
 fn duplicate(rows: Vec<Score>) -> Vec<Score> {
     return rows.map((x: Score) => copy(x)).to_vec();

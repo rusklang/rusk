@@ -17,8 +17,10 @@ fn __read__() -> (Step, Step) {
         }
     );
 }
-fn __write__(x: Step) {
-    wr x.value;
+impl Writable for Step {
+    fn write(self) {
+        wr self.value;
+    }
 }
 in nested: ((Step, Step), Step, (Step, Step));
 wt nested;

@@ -34,14 +34,16 @@ impl Ord for Shade {
         return Ordering::Greater;
     }
 }
-fn __write__(shade: Shade) {
-    __write__(
-        if shade == Shade::Light {
-            "light"
-        } else {
-            "dark"
-        }
-    );
+impl Writable for Shade {
+    fn write(self) {
+        wr (
+            if self == Shade::Light {
+                "light"
+            } else {
+                "dark"
+            }
+        );
+    }
 }
 wt Shade::Dark <=> Shade::Light, [Shade::Light] <=> [Shade::Dark];
 wt Shade::Light, [Shade::Dark, Shade::Light];

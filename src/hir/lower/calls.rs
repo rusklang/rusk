@@ -1,4 +1,3 @@
-use crate::hooks;
 mod arguments;
 mod associated;
 pub(super) use associated::qualified;
@@ -11,7 +10,9 @@ mod indexing;
 mod inference;
 mod iterators;
 mod operators;
+mod output;
 mod overload;
+pub(super) use output::output_value;
 
 use super::coalescing::OptionOperation;
 use super::functions::Signature;
@@ -269,62 +270,4 @@ pub(super) fn lower_call(
         locals,
         context,
     )
-}
-
-pub(super) fn output_value(
-    expression: &ast::Expression,
-    value: Value,
-    locals: &[Type],
-    context: &Lowering<'_, '_>,
-) -> Result<crate::hir::OutputValue, String> {
-    use crate::hir::OutputValue;
-    let ty = value.ty(locals);
-    if ty.has_builtin_writer() {
-        return Ok(OutputValue {
-            value,
-            writer: None,
-        });
-    }
-    let name = ast::Lexeme {
-        text: hooks::WRITE.into(),
-        position: expression.position(),
-    };
-    let signature = resolve_overload(
-        &name,
-        &[ArgumentType::known(ty.clone())],
-        &[],
-        None,
-        context,
-    )?
-    .ok_or_else(|| {
-        error(
-            context.sources,
-            &name,
-            format!("no output writer for {ty:?}"),
-        )
-    })?;
-    if !matches!(signature.result, None | Some(Type::Unit)) {
-        return Err(error(
-            context.sources,
-            &name,
-            "'__write__' must return Unit",
-        ));
-    }
-    let by_ref = signature.parameters[0].1;
-    if by_ref
-        && !matches!(
-            (expression, &value),
-            (ast::Expression::Name(_), Value::Local(_, _))
-        )
-    {
-        return Err(error(
-            context.sources,
-            &name,
-            "ref output writer requires a variable",
-        ));
-    }
-    Ok(OutputValue {
-        value,
-        writer: Some((signature.id, by_ref, expression.position())),
-    })
 }
