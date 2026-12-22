@@ -971,3 +971,12 @@ fn implementation_methods_cannot_strengthen_generic_requirements() {
     let err = transpile(src, Path::new("kind.rusk")).unwrap_err();
     assert!(err.contains("incompatible declaration"), "{err}");
 }
+
+#[test]
+fn writing_a_method_result_through_two_projections_needs_a_bound() {
+    let code = "trait Value { type Item; fn value(self) -> Self::Item; }
+        trait Container { type Element: Value; fn element(self) -> Self::Element; }
+        fn inspect<C:Container>(c:C) { wt c.element().value(); }";
+    let err = transpile(code, Path::new("nested_write.rusk")).unwrap_err();
+    assert!(err.contains("C::Element::Item: Writable"), "{err}");
+}

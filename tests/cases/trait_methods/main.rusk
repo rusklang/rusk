@@ -147,7 +147,7 @@ impl Container for Vec<Point> {
 fn check_element<T: Value>(x: T) -> Bool {
     return x.ready();
 }
-fn inspect<C: Container>(c: C) {
+fn inspect<C: Container, V: Writable>(c: C) where C::Element: Value<Item = V> {
     let e = c.element();
     wt check_element(e), e.value();
 }
