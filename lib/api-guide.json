@@ -220,14 +220,14 @@
   },
   {
     "signatures": [
-      "fn argmin<T>(values: Vec<T>) -> Option<Int>",
-      "fn min<T>(values: Vec<T>) -> Option<T>",
-      "fn argmax<T>(values: Vec<T>) -> Option<Int>",
-      "fn max<T>(values: Vec<T>) -> Option<T>",
-      "fn min<S, I, T>(source: S) -> Option<T>",
-      "fn max<S, I, T>(source: S) -> Option<T>",
-      "fn argmin<S, I, T>(source: S) -> Option<Int>",
-      "fn argmax<S, I, T>(source: S) -> Option<Int>"
+      "fn argmin<T: Ord>(values: Vec<T>) -> Option<Int>",
+      "fn min<T: Ord>(values: Vec<T>) -> Option<T>",
+      "fn argmax<T: Ord>(values: Vec<T>) -> Option<Int>",
+      "fn max<T: Ord>(values: Vec<T>) -> Option<T>",
+      "fn min<S, I, T: Ord>(source: S) -> Option<T>",
+      "fn max<S, I, T: Ord>(source: S) -> Option<T>",
+      "fn argmin<S, I, T: Ord>(source: S) -> Option<Int>",
+      "fn argmax<S, I, T: Ord>(source: S) -> Option<Int>"
     ],
     "requires": "順序を持つ要素の有限列を渡す。空列の結果は None。同値なら最初の位置を選ぶ。",
     "cost": "n 要素なら比較は最大 n − 1 回（空なら 0 回）。",
@@ -287,7 +287,7 @@
   {
     "signatures": [
       "fn sort_by_comp<T, F>(ref values: Vec<T>, before: F) -> Unit",
-      "fn sort<T>(ref values: Vec<T>) -> Unit",
+      "fn sort<T: Ord>(ref values: Vec<T>) -> Unit",
       "fn sort_by_key<T, F>(ref values: Vec<T>, key: F) -> Unit"
     ],
     "requires": "変更可能な配列を渡す。比較は狭義弱順序とし、キーを使う場合はキー同士を比較できること。",
@@ -310,9 +310,9 @@
   },
   {
     "signatures": [
-      "fn sorted<T>(values: Vec<T>) -> Vec<T>",
-      "fn inversion_number<T>(values: Vec<T>) -> Int128",
-      "fn argsort<T>(values: Vec<T>) -> Vec<Int>"
+      "fn sorted<T: Ord>(values: Vec<T>) -> Vec<T>",
+      "fn inversion_number<T: Ord>(values: Vec<T>) -> Int128",
+      "fn argsort<T: Ord>(values: Vec<T>) -> Vec<Int>"
     ],
     "requires": "要素が順序比較できること。同値の要素は入力順を保ち、転倒には数えない。",
     "cost": "要素数 n に対して O(n log n)。",
@@ -330,8 +330,8 @@
   },
   {
     "signatures": [
-      "fn bisect_left<T>(ref values: Vec<T>, target: T) -> Int",
-      "fn bisect_right<T>(ref values: Vec<T>, target: T) -> Int"
+      "fn bisect_left<T: PartialOrd>(ref values: Vec<T>, target: T) -> Int",
+      "fn bisect_right<T: PartialOrd>(ref values: Vec<T>, target: T) -> Int"
     ],
     "requires": "昇順に整列した配列を渡す。該当位置が末尾なら長さを返す。",
     "cost": "長さ n に対して O(log(n + 1))。",
@@ -391,8 +391,8 @@
   },
   {
     "signatures": [
-      "fn next_permutation<T>(ref values: Vec<T>) -> Bool",
-      "fn prev_permutation<T>(ref values: Vec<T>) -> Bool",
+      "fn next_permutation<T: Ord>(ref values: Vec<T>) -> Bool",
+      "fn prev_permutation<T: Ord>(ref values: Vec<T>) -> Bool",
       "fn next_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool",
       "fn prev_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool"
     ],
@@ -417,8 +417,8 @@
       "Permutations::values: Vec<T>",
       "Permutations::available: Bool",
       "Permutations::busy: Bool",
-      "fn permutations<T>(values: Vec<T>) -> Permutations<T>",
-      "fn to_vec<T>(it: Permutations<T>) -> Vec<Vec<T>>"
+      "fn permutations<T: Ord>(values: Vec<T>) -> Permutations<T>",
+      "fn to_vec<T: Ord>(it: Permutations<T>) -> Vec<Vec<T>>"
     ],
     "requires": "順序比較できる配列から生成する。走査中に状態を書き換えない。全件の保存には順列数に応じたメモリが必要。",
     "cost": "長さ n で初期整列 O(n log n)、フィールド参照 O(1)、異なる順列 p 件の配列化 O((n + 1)p)。",
@@ -493,8 +493,8 @@
   },
   {
     "signatures": [
-      "fn partial_sort<T>(ref values: Vec<T>, n: Int) -> Unit",
-      "fn nth_element<T>(ref values: Vec<T>, n: Int) -> Unit"
+      "fn partial_sort<T: Ord>(ref values: Vec<T>, n: Int) -> Unit",
+      "fn nth_element<T: Ord>(ref values: Vec<T>, n: Int) -> Unit"
     ],
     "requires": "長さ m に対し 0 ≤ n ≤ m。nth_element の n は 0 始まりで、m なら何もしない。",
     "cost": "partial_sort は O(m log(n + 1))（n = 0 なら定数時間）、nth_element は最悪 O(m log m)。",
@@ -512,11 +512,11 @@
   },
   {
     "signatures": [
-      "fn merge_sorted<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
-      "fn set_union<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
-      "fn set_intersection<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
-      "fn set_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
-      "fn set_symmetric_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>"
+      "fn merge_sorted<T: Ord>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
+      "fn set_union<T: Ord>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
+      "fn set_intersection<T: Ord>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
+      "fn set_difference<T: Ord>(left: Vec<T>, right: Vec<T>) -> Vec<T>",
+      "fn set_symmetric_difference<T: Ord>(left: Vec<T>, right: Vec<T>) -> Vec<T>"
     ],
     "requires": "左右とも同じ順序で昇順に整列しておく。重複は多重集合として扱う。",
     "cost": "左右の長さ n, m に対して O(n + m)。",
@@ -1312,7 +1312,7 @@
   },
   {
     "signatures": [
-      "fn sequence_element_less<T>(a: T, b: T) -> Bool"
+      "fn sequence_element_less<T: PartialOrd>(a: T, b: T) -> Bool"
     ],
     "requires": "同じ型の 2 要素に対して小なり比較が定義されていること。",
     "cost": "比較 1 回。Int なら O(1)。",
@@ -1452,13 +1452,13 @@
   {
     "signatures": [
       "struct Compress<T>",
-      "fn Compress<T>(values: Vec<T>) -> Compress<T>",
+      "fn Compress<T: Ord>(values: Vec<T>) -> Compress<T>",
       "fn len<T>(table: Compress<T>) -> Int",
       "fn is_empty<T>(table: Compress<T>) -> Bool",
-      "fn bisect_left<T>(table: Compress<T>, key: T) -> Int",
-      "fn bisect_right<T>(table: Compress<T>, key: T) -> Int",
-      "fn id<T>(table: Compress<T>, key: T) -> Int",
-      "fn ids<T>(table: Compress<T>, values: Vec<T>) -> Vec<Int>"
+      "fn bisect_left<T: Ord>(table: Compress<T>, key: T) -> Int",
+      "fn bisect_right<T: Ord>(table: Compress<T>, key: T) -> Int",
+      "fn id<T: Ord>(table: Compress<T>, key: T) -> Int",
+      "fn ids<T: Ord>(table: Compress<T>, values: Vec<T>) -> Vec<Int>"
     ],
     "requires": "比較できる値を渡す。id・ids は登録済みの値だけを受け付ける。未登録の値の挿入位置は bisect 系で調べる。",
     "cost": "入力 n 個の構築は O(n log n)。長さと空判定は O(1)、異なる値 k 個からの検索は 1 件 O(log(k + 1))。",
@@ -1481,12 +1481,12 @@
       "Counter::frequency: OrderedSet<(Int, K)>",
       "Counter::total_count: Int",
       "fn Counter<K>() -> Counter<K>",
-      "fn Counter<K>(values: Vec<K>) -> Counter<K>",
+      "fn Counter<K: Ord>(values: Vec<K>) -> Counter<K>",
       "fn len<K>(counter: Counter<K>) -> Int",
       "fn is_empty<K>(counter: Counter<K>) -> Bool",
-      "fn get<K>(counter: Counter<K>, key: K) -> Int",
-      "fn lower_bound<K>(counter: Counter<K>, key: K) -> Option<K>",
-      "fn upper_bound<K>(counter: Counter<K>, key: K) -> Option<K>",
+      "fn get<K: Ord>(counter: Counter<K>, key: K) -> Int",
+      "fn lower_bound<K: Ord>(counter: Counter<K>, key: K) -> Option<K>",
+      "fn upper_bound<K: Ord>(counter: Counter<K>, key: K) -> Option<K>",
       "fn total<K>(counter: Counter<K>) -> Int"
     ],
     "requires": "順序を持つキーを使う。個数、頻度順の索引、総数は更新関数で同期させる。",
@@ -1505,11 +1505,11 @@
   },
   {
     "signatures": [
-      "fn set<K>(ref counter: Counter<K>, key: K, amount: Int) -> Unit",
-      "fn inc<K>(ref counter: Counter<K>, key: K, amount: Int) -> Unit",
-      "fn inc<K>(ref counter: Counter<K>, key: K) -> Unit",
-      "fn dec<K>(ref counter: Counter<K>, key: K, amount: Int) -> Unit",
-      "fn dec<K>(ref counter: Counter<K>, key: K) -> Unit"
+      "fn set<K: Ord>(ref counter: Counter<K>, key: K, amount: Int) -> Unit",
+      "fn inc<K: Ord>(ref counter: Counter<K>, key: K, amount: Int) -> Unit",
+      "fn inc<K: Ord>(ref counter: Counter<K>, key: K) -> Unit",
+      "fn dec<K: Ord>(ref counter: Counter<K>, key: K, amount: Int) -> Unit",
+      "fn dec<K: Ord>(ref counter: Counter<K>, key: K) -> Unit"
     ],
     "requires": "指定量も更新後の個数も非負とし、総数は Int に収める。0 個のキーは削除される。",
     "cost": "異なるキー k 個に対し O(log(k + 2))。",
@@ -1687,12 +1687,12 @@
       "fn MultiSet<K>() -> MultiSet<K>",
       "fn len<K>(s: MultiSet<K>) -> Int",
       "fn is_empty<K>(s: MultiSet<K>) -> Bool",
-      "fn contains<K>(s: MultiSet<K>, key: K) -> Bool",
-      "fn count<K>(s: MultiSet<K>, key: K) -> Int",
+      "fn contains<K: Ord>(s: MultiSet<K>, key: K) -> Bool",
+      "fn count<K: Ord>(s: MultiSet<K>, key: K) -> Int",
       "fn clear<K>(ref s: MultiSet<K>) -> Unit",
-      "fn insert<K>(ref s: MultiSet<K>, key: K) -> Unit",
-      "fn erase_one<K>(ref s: MultiSet<K>, key: K) -> Bool",
-      "fn erase_all<K>(ref s: MultiSet<K>, key: K) -> Int"
+      "fn insert<K: Ord>(ref s: MultiSet<K>, key: K) -> Unit",
+      "fn erase_one<K: Ord>(ref s: MultiSet<K>, key: K) -> Bool",
+      "fn erase_all<K: Ord>(ref s: MultiSet<K>, key: K) -> Int"
     ],
     "requires": "同値なキーを同じグループにまとめられる順序が必要。バケットや格納位置は内部で管理する。",
     "cost": "空の構築・要素数は O(1)。異なるキー k 個の検索・挿入・1 件削除は償却 O(log(k + 2))。一括削除は削除数に比例する処理も必要。",
@@ -1714,10 +1714,10 @@
   },
   {
     "signatures": [
-      "fn lower_bound<K>(s: MultiSet<K>, key: K) -> Option<K>",
-      "fn upper_bound<K>(s: MultiSet<K>, key: K) -> Option<K>",
-      "fn first<K>(s: MultiSet<K>) -> Option<K>",
-      "fn last<K>(s: MultiSet<K>) -> Option<K>",
+      "fn lower_bound<K: Ord>(s: MultiSet<K>, key: K) -> Option<K>",
+      "fn upper_bound<K: Ord>(s: MultiSet<K>, key: K) -> Option<K>",
+      "fn first<K: Ord>(s: MultiSet<K>) -> Option<K>",
+      "fn last<K: Ord>(s: MultiSet<K>) -> Option<K>",
       "fn keys<K>(s: MultiSet<K>) -> Vec<K>",
       "fn to_vec<K>(s: MultiSet<K>) -> Vec<K>",
       "struct MultiSetIter<K>"
@@ -1751,11 +1751,11 @@
       "fn len<K, V>(tree: OrderedDict<K, V>) -> Int",
       "fn is_empty<K, V>(tree: OrderedDict<K, V>) -> Bool",
       "fn clear<K, V>(ref tree: OrderedDict<K, V>) -> Unit",
-      "fn set<K, V>(ref tree: OrderedDict<K, V>, key: K, value: V) -> Unit",
-      "fn erase<K, V>(ref tree: OrderedDict<K, V>, key: K) -> Bool",
-      "fn contains<K, V>(tree: OrderedDict<K, V>, key: K) -> Bool",
-      "fn count<K, V>(tree: OrderedDict<K, V>, key: K) -> Int",
-      "fn get<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<V>"
+      "fn set<K: Ord, V>(ref tree: OrderedDict<K, V>, key: K, value: V) -> Unit",
+      "fn erase<K: Ord, V>(ref tree: OrderedDict<K, V>, key: K) -> Bool",
+      "fn contains<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Bool",
+      "fn count<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Int",
+      "fn get<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Option<V>"
     ],
     "requires": "順序を持つキーを使う。AVL 木の節は辞書が管理する。同じキーへの set は上書きになる。",
     "cost": "空の構築・長さと空判定は O(1)。n 件の検索・削除は O(log(n + 2))、挿入も償却で同じ。全消去の破棄費用は確保済みの節数に比例し得る。",
@@ -1776,8 +1776,8 @@
   },
   {
     "signatures": [
-      "fn lower_bound<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<K>",
-      "fn upper_bound<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<K>",
+      "fn lower_bound<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Option<K>",
+      "fn upper_bound<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Option<K>",
       "fn first<K, V>(tree: OrderedDict<K, V>) -> Option<K>",
       "fn last<K, V>(tree: OrderedDict<K, V>) -> Option<K>",
       "struct OrderedDictIter<K, V>",
@@ -1811,10 +1811,10 @@
       "fn len<K>(s: OrderedSet<K>) -> Int",
       "fn is_empty<K>(s: OrderedSet<K>) -> Bool",
       "fn clear<K>(ref s: OrderedSet<K>) -> Unit",
-      "fn contains<K>(s: OrderedSet<K>, key: K) -> Bool",
-      "fn count<K>(s: OrderedSet<K>, key: K) -> Int",
-      "fn insert<K>(ref s: OrderedSet<K>, key: K) -> Bool",
-      "fn erase<K>(ref s: OrderedSet<K>, key: K) -> Bool"
+      "fn contains<K: Ord>(s: OrderedSet<K>, key: K) -> Bool",
+      "fn count<K: Ord>(s: OrderedSet<K>, key: K) -> Int",
+      "fn insert<K: Ord>(ref s: OrderedSet<K>, key: K) -> Bool",
+      "fn erase<K: Ord>(ref s: OrderedSet<K>, key: K) -> Bool"
     ],
     "requires": "キーに順序が必要。重複は保持しない。走査には for を使う。",
     "cost": "空の構築・長さ・空判定は O(1)。検索と変更は償却 O(log(n + 2))、全走査は O(n)。全消去時は確保した節の破棄費用がかかる。",
@@ -1840,8 +1840,8 @@
     "signatures": [
       "fn first<K>(s: OrderedSet<K>) -> Option<K>",
       "fn last<K>(s: OrderedSet<K>) -> Option<K>",
-      "fn lower_bound<K>(s: OrderedSet<K>, key: K) -> Option<K>",
-      "fn upper_bound<K>(s: OrderedSet<K>, key: K) -> Option<K>",
+      "fn lower_bound<K: Ord>(s: OrderedSet<K>, key: K) -> Option<K>",
+      "fn upper_bound<K: Ord>(s: OrderedSet<K>, key: K) -> Option<K>",
       "fn keys<K>(s: OrderedSet<K>) -> Vec<K>"
     ],
     "requires": "昇順の境界を求める。該当するキーがなければ None。",
@@ -1902,7 +1902,7 @@
       "fn size<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, vertex: Int) -> Int",
       "fn diff<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int) -> Option<T>",
       "fn unite<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> Bool",
-      "fn constrain<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> PotentialMerge"
+      "fn constrain<T: PartialEq, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> PotentialMerge"
     ],
     "requires": "非負の頂点数 n と群の単位元・積・逆元を指定し、頂点番号は 0 以上 n 未満にする。内部表は直接変更しない。制約の矛盾を検出するには constrain を使う。",
     "cost": "初期化は O(n)、フィールド参照は O(1)、群演算が定数時間なら頂点の問い合わせと併合は償却 O(α(n))。",
@@ -2114,12 +2114,12 @@
   },
   {
     "signatures": [
-      "fn longest_increasing_subsequence<T: PartialEq>(values: Vec<T>, *, strict: Bool = true) -> Int",
-      "fn longest_increasing_subsequence<T: PartialEq>(values: Vec<T>, strict: Bool) -> Int",
-      "fn longest_increasing_subsequence_lengths<T: PartialEq>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
-      "fn longest_increasing_subsequence_lengths<T: PartialEq>(values: Vec<T>, strict: Bool) -> Vec<Int>",
-      "fn longest_increasing_subsequence_restore<T: PartialEq>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
-      "fn longest_increasing_subsequence_restore<T: PartialEq>(values: Vec<T>, strict: Bool) -> Vec<Int>"
+      "fn longest_increasing_subsequence<T: PartialOrd>(values: Vec<T>, *, strict: Bool = true) -> Int",
+      "fn longest_increasing_subsequence<T: PartialOrd>(values: Vec<T>, strict: Bool) -> Int",
+      "fn longest_increasing_subsequence_lengths<T: PartialOrd>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
+      "fn longest_increasing_subsequence_lengths<T: PartialOrd>(values: Vec<T>, strict: Bool) -> Vec<Int>",
+      "fn longest_increasing_subsequence_restore<T: PartialOrd>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
+      "fn longest_increasing_subsequence_restore<T: PartialOrd>(values: Vec<T>, strict: Bool) -> Vec<Int>"
     ],
     "requires": "全順序で比較できる要素を使う。strict が真なら狭義増加、偽なら同値も許す。",
     "cost": "要素数 n に対して O(n log n)。補助領域 O(n)。",

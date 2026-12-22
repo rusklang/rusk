@@ -205,7 +205,7 @@ fn ordering_rank(order: Ordering) -> Int {
         Greater => 1,
     };
 }
-fn compare_values<T>(a: T, b: T) -> Ordering {
+fn compare_values<T: PartialOrd>(a: T, b: T) -> Ordering {
     if a < b {
         return Ordering::Less;
     }
@@ -215,35 +215,35 @@ fn compare_values<T>(a: T, b: T) -> Ordering {
     return Ordering::Equal;
 }
 
-fn __total_less__<T>(a: T, b: T) -> Bool {
+fn __total_less__<T: Ord>(a: T, b: T) -> Bool {
     return is_less(a <=> b);
 }
 
 /// 要素の順序で a が b より前に来るかを調べます。
-fn sequence_element_less<T>(a: T, b: T) -> Bool {
+fn sequence_element_less<T: PartialOrd>(a: T, b: T) -> Bool {
     return a < b;
 }
 
-fn __min__<T>(a: T, b: T) -> T {
+fn __min__<T: PartialOrd>(a: T, b: T) -> T {
     return if b < a {
         b
     } else {
         a
     };
 }
-fn __max__<T>(a: T, b: T) -> T {
+fn __max__<T: PartialOrd>(a: T, b: T) -> T {
     return if a < b {
         b
     } else {
         a
     };
 }
-fn __imin__<T>(ref a: T, b: T) {
+fn __imin__<T: PartialOrd>(ref a: T, b: T) {
     if b < a {
         a = b;
     }
 }
-fn __imax__<T>(ref a: T, b: T) {
+fn __imax__<T: PartialOrd>(ref a: T, b: T) {
     if a < b {
         a = b;
     }

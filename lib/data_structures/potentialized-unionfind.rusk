@@ -105,7 +105,7 @@ fn unite<T, Combine, Inverse>(
 }
 
 /// diff(u,v)=deltaを追加し、併合・既存の制約と一致・矛盾を区別します。
-fn constrain<T, Combine, Inverse>(
+fn constrain<T: PartialEq, Combine, Inverse>(
     ref uf: PotentializedUnionFind<T, Combine, Inverse>,
     u: Int,
     v: Int,

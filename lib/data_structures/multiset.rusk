@@ -36,11 +36,11 @@ fn is_empty<K>(s: MultiSet<K>) -> Bool {
     return s.size == 0;
 }
 /// 指定したキーが登録されていれば真を返します。
-fn contains<K>(s: MultiSet<K>, key: K) -> Bool {
+fn contains<K: Ord>(s: MultiSet<K>, key: K) -> Bool {
     return s.groups.contains(key);
 }
 /// 指定キーの出現回数を返します。
-fn count<K>(s: MultiSet<K>, key: K) -> Int {
+fn count<K: Ord>(s: MultiSet<K>, key: K) -> Int {
     if let Some(group) = s.groups.get(key) {
         return group.count;
     }
@@ -52,7 +52,7 @@ fn clear<K>(ref s: MultiSet<K>) {
 }
 
 /// 指定したキーの出現回数を 1 増やします。
-fn insert<K>(ref s: MultiSet<K>, key: K) {
+fn insert<K: Ord>(ref s: MultiSet<K>, key: K) {
     let slot = MultiSetSlot::<K> {
         key: Some(key),
         next: -1
@@ -93,7 +93,7 @@ fn multiset_release<K>(ref s: MultiSet<K>, index: Int) -> Int {
     return next;
 }
 /// 一致するキーを一つ削除し、削除できたかを返します。
-fn erase_one<K>(ref s: MultiSet<K>, key: K) -> Bool {
+fn erase_one<K: Ord>(ref s: MultiSet<K>, key: K) -> Bool {
     if let Some(group) = s.groups.get(key) {
         group.head = multiset_release(s, group.head);
         group.count -= 1;
@@ -108,7 +108,7 @@ fn erase_one<K>(ref s: MultiSet<K>, key: K) -> Bool {
     return false;
 }
 /// 一致するキーをすべて削除し、削除した個数を返します。
-fn erase_all<K>(ref s: MultiSet<K>, key: K) -> Int {
+fn erase_all<K: Ord>(ref s: MultiSet<K>, key: K) -> Int {
     if let Some(group) = s.groups.get(key) {
         let i = group.head;
         while i >= 0 {
@@ -121,7 +121,7 @@ fn erase_all<K>(ref s: MultiSet<K>, key: K) -> Int {
     return 0;
 }
 
-fn multiset_bound_value<K>(s: MultiSet<K>, bound: Option<K>, last: Bool) -> Option<K> {
+fn multiset_bound_value<K: Ord>(s: MultiSet<K>, bound: Option<K>, last: Bool) -> Option<K> {
     if let Some(key) = bound {
         let group = s.groups.get(key)?!;
         return s.slots[
@@ -135,19 +135,19 @@ fn multiset_bound_value<K>(s: MultiSet<K>, bound: Option<K>, last: Bool) -> Opti
     return None::<K>();
 }
 /// 指定キー以上の最小のキーを返します。存在しなければ None です。
-fn lower_bound<K>(s: MultiSet<K>, key: K) -> Option<K> {
+fn lower_bound<K: Ord>(s: MultiSet<K>, key: K) -> Option<K> {
     return multiset_bound_value(s, s.groups.lower_bound(key), false);
 }
 /// 指定キーより大きい最小のキーを返します。存在しなければ None です。
-fn upper_bound<K>(s: MultiSet<K>, key: K) -> Option<K> {
+fn upper_bound<K: Ord>(s: MultiSet<K>, key: K) -> Option<K> {
     return multiset_bound_value(s, s.groups.upper_bound(key), false);
 }
 /// 最小のキーを返します。空なら None です。
-fn first<K>(s: MultiSet<K>) -> Option<K> {
+fn first<K: Ord>(s: MultiSet<K>) -> Option<K> {
     return multiset_bound_value(s, s.groups.first(), false);
 }
 /// 最大のキーを返します。空なら None です。
-fn last<K>(s: MultiSet<K>) -> Option<K> {
+fn last<K: Ord>(s: MultiSet<K>) -> Option<K> {
     return multiset_bound_value(s, s.groups.last(), true);
 }
 

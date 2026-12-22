@@ -57,7 +57,7 @@ fn sort_by_comp<T, F>(ref values: Vec<T>, before: F) {
 }
 
 /// 配列を昇順に並べ替えます。
-fn sort<T>(ref values: Vec<T>) {
+fn sort<T: Ord>(ref values: Vec<T>) {
     sort_by_comp(values, __total_less__);
 }
 
@@ -78,19 +78,19 @@ fn sort_by_key<T, F>(ref values: Vec<T>, key: F) {
 }
 
 /// 要素を昇順に並べた新しい配列を返します。
-fn sorted<T>(values: Vec<T>) -> Vec<T> {
+fn sorted<T: Ord>(values: Vec<T>) -> Vec<T> {
     sort(values);
     return values;
 }
 
 /// i < j で values[i] が values[j] より大きい組の数を返します。
-fn inversion_number<T>(values: Vec<T>) -> Int128 {
+fn inversion_number<T: Ord>(values: Vec<T>) -> Int128 {
     let n = values.len();
     let scratch = values;
     return int_merge_sort(values, scratch, 0, n, true, __total_less__);
 }
 
-fn int_bisect<T>(ref values: Vec<T>, target: T, after_equal: Bool) -> Int {
+fn int_bisect<T: PartialOrd>(ref values: Vec<T>, target: T, after_equal: Bool) -> Int {
     let lo = 0;
     let hi = values.len();
     while lo < hi {
@@ -111,12 +111,12 @@ fn int_bisect<T>(ref values: Vec<T>, target: T, after_equal: Bool) -> Int {
 }
 
 /// 昇順の列で指定値以上になる最初の位置を返します。該当しなければ列の長さを返します。
-fn bisect_left<T>(ref values: Vec<T>, target: T) -> Int {
+fn bisect_left<T: PartialOrd>(ref values: Vec<T>, target: T) -> Int {
     return int_bisect(values, target, false);
 }
 
 /// 昇順の列で指定値より大きくなる最初の位置を返します。該当しなければ列の長さを返します。
-fn bisect_right<T>(ref values: Vec<T>, target: T) -> Int {
+fn bisect_right<T: PartialOrd>(ref values: Vec<T>, target: T) -> Int {
     return int_bisect(values, target, true);
 }
 

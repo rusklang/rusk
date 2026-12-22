@@ -1,5 +1,5 @@
 // Break ties by the original index so argsort is stable.
-fn permutation_before<T>(ref values: Vec<T>, i: Int, j: Int) -> Bool {
+fn permutation_before<T: Ord>(ref values: Vec<T>, i: Int, j: Int) -> Bool {
     let order = values[i] <=> values[j];
     if is_equal(order) {
         return i < j;
@@ -7,7 +7,7 @@ fn permutation_before<T>(ref values: Vec<T>, i: Int, j: Int) -> Bool {
     return is_less(order);
 }
 
-fn permutation_sift<T>(ref values: Vec<T>, ref order: Vec<Int>, root: Int, end: Int) {
+fn permutation_sift<T: Ord>(ref values: Vec<T>, ref order: Vec<Int>, root: Int, end: Int) {
     let index = order[root];
     while root < end / 2 {
         let child = 2 * root + 1;
@@ -24,7 +24,7 @@ fn permutation_sift<T>(ref values: Vec<T>, ref order: Vec<Int>, root: Int, end: 
 }
 
 /// 値を昇順に並べるための添字列を返します。
-fn argsort<T>(values: Vec<T>) -> Vec<Int> {
+fn argsort<T: Ord>(values: Vec<T>) -> Vec<Int> {
     let n = values.len();
     let order = [0; n];
     for i in 0 .. n {
@@ -106,11 +106,11 @@ fn advance_permutation<T, F>(ref values: Vec<T>, backward: Bool, before: F) -> B
 }
 
 /// 辞書順で次の順列に並べ替えます。次の順列がなければ偽を返します。
-fn next_permutation<T>(ref values: Vec<T>) -> Bool {
+fn next_permutation<T: Ord>(ref values: Vec<T>) -> Bool {
     return advance_permutation(values, false, __total_less__);
 }
 /// 辞書順で前の順列に並べ替えます。前の順列がなければ偽を返します。
-fn prev_permutation<T>(ref values: Vec<T>) -> Bool {
+fn prev_permutation<T: Ord>(ref values: Vec<T>) -> Bool {
     return advance_permutation(values, true, __total_less__);
 }
 
@@ -134,7 +134,7 @@ struct Permutations<T> {
 }
 
 /// 要素を小さい順に並べた状態から辞書順に順列を列挙します。
-fn permutations<T>(values: Vec<T>) -> Permutations<T> {
+fn permutations<T: Ord>(values: Vec<T>) -> Permutations<T> {
     let initial = values;
     initial.sort();
     return Permutations::<T> {
@@ -153,7 +153,7 @@ fn __iter_has_next__<T>(it: Permutations<T>) -> Bool {
     return it.available;
 }
 
-fn __iter_next__<T>(ref it: Permutations<T>) -> Vec<T> {
+fn __iter_next__<T: Ord>(ref it: Permutations<T>) -> Vec<T> {
     assert(!it.busy && it.available);
     it.busy = true;
     let result = it.values;
@@ -170,7 +170,7 @@ fn __copy__<T>(it: Permutations<T>) -> Permutations<T> {
 }
 
 /// 走査順に要素をコピーした配列を返します。
-fn to_vec<T>(it: Permutations<T>) -> Vec<Vec<T>> {
+fn to_vec<T: Ord>(it: Permutations<T>) -> Vec<Vec<T>> {
     let values: Vec<Vec<T>> = [];
     for item in it {
         values.push_back(item);

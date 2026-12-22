@@ -5,7 +5,7 @@ struct Compress<T> {
 }
 
 /// 重複を除いて昇順に並べた座標圧縮表を作ります。
-fn Compress<T>(values: Vec<T>) -> Compress<T> {
+fn Compress<T: Ord>(values: Vec<T>) -> Compress<T> {
     sort(values);
     let keys: Vec<T> = [];
     for i in 0 .. values.len() {
@@ -34,7 +34,7 @@ fn is_empty<T>(table: Compress<T>) -> Bool {
     return table.len() == 0;
 }
 
-fn compress_boundary<T>(table: Compress<T>, key: T, upper: Bool) -> Int {
+fn compress_boundary<T: Ord>(table: Compress<T>, key: T, upper: Bool) -> Int {
     let lo = 0;
     let hi = table.keys.len();
     while lo < hi {
@@ -53,16 +53,16 @@ fn compress_boundary<T>(table: Compress<T>, key: T, upper: Bool) -> Int {
     return lo;
 }
 /// 昇順の列で指定値以上になる最初の位置を返します。該当しなければ列の長さを返します。
-fn bisect_left<T>(table: Compress<T>, key: T) -> Int {
+fn bisect_left<T: Ord>(table: Compress<T>, key: T) -> Int {
     return compress_boundary(table, key, false);
 }
 /// 昇順の列で指定値より大きくなる最初の位置を返します。該当しなければ列の長さを返します。
-fn bisect_right<T>(table: Compress<T>, key: T) -> Int {
+fn bisect_right<T: Ord>(table: Compress<T>, key: T) -> Int {
     return compress_boundary(table, key, true);
 }
 
 /// 登録済みのキーに対応する 0 始まりの圧縮後の番号を返します。未登録なら実行時エラーです。
-fn id<T>(table: Compress<T>, key: T) -> Int {
+fn id<T: Ord>(table: Compress<T>, key: T) -> Int {
     let i = compress_boundary(table, key, false);
     __require__(
         i < table.keys.len() && !__total_less__(key, table.keys[i]),
@@ -72,7 +72,7 @@ fn id<T>(table: Compress<T>, key: T) -> Int {
 }
 
 /// 配列の各値を登録済みの圧縮後の番号に変換します。
-fn ids<T>(table: Compress<T>, values: Vec<T>) -> Vec<Int> {
+fn ids<T: Ord>(table: Compress<T>, values: Vec<T>) -> Vec<Int> {
     let result: Vec<Int> = [];
     for key in values {
         result.push_back(table.id(key));

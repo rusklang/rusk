@@ -51,11 +51,11 @@ fn extreme_index<T, F>(ref values: Vec<T>, largest: Bool, before: F) -> Option<I
 }
 
 /// 最小値を取る最初の位置を返します。空なら None です。
-fn argmin<T>(values: Vec<T>) -> Option<Int> {
+fn argmin<T: Ord>(values: Vec<T>) -> Option<Int> {
     return extreme_index(values, false, __total_less__);
 }
 /// 最小値を返します。空なら None です。
-fn min<T>(values: Vec<T>) -> Option<T> {
+fn min<T: Ord>(values: Vec<T>) -> Option<T> {
     if let Some(i) = extreme_index(values, false, __total_less__) {
         return Some(values[i]);
     }
@@ -63,11 +63,11 @@ fn min<T>(values: Vec<T>) -> Option<T> {
 }
 
 /// 最大値を取る最初の位置を返します。空なら None です。
-fn argmax<T>(values: Vec<T>) -> Option<Int> {
+fn argmax<T: Ord>(values: Vec<T>) -> Option<Int> {
     return extreme_index(values, true, __total_less__);
 }
 /// 最大値を返します。空なら None です。
-fn max<T>(values: Vec<T>) -> Option<T> {
+fn max<T: Ord>(values: Vec<T>) -> Option<T> {
     if let Some(i) = extreme_index(values, true, __total_less__) {
         return Some(values[i]);
     }
@@ -142,7 +142,7 @@ fn min_by_comp<S, I, T, F>(source: S, before: F) -> Option<T> {
     return None;
 }
 /// 最小値を返します。空なら None です。
-fn min<S, I, T>(source: S) -> Option<T> {
+fn min<S, I, T: Ord>(source: S) -> Option<T> {
     return min_by_comp(source, __total_less__);
 }
 
@@ -155,7 +155,7 @@ fn max_by_comp<S, I, T, F>(source: S, before: F) -> Option<T> {
     return None;
 }
 /// 最大値を返します。空なら None です。
-fn max<S, I, T>(source: S) -> Option<T> {
+fn max<S, I, T: Ord>(source: S) -> Option<T> {
     return max_by_comp(source, __total_less__);
 }
 
@@ -168,7 +168,7 @@ fn argmin_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int> {
     return None;
 }
 /// 最小値を取る最初の位置を返します。空なら None です。
-fn argmin<S, I, T>(source: S) -> Option<Int> {
+fn argmin<S, I, T: Ord>(source: S) -> Option<Int> {
     return argmin_by_comp(source, __total_less__);
 }
 
@@ -181,6 +181,6 @@ fn argmax_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int> {
     return None;
 }
 /// 最大値を取る最初の位置を返します。空なら None です。
-fn argmax<S, I, T>(source: S) -> Option<Int> {
+fn argmax<S, I, T: Ord>(source: S) -> Option<Int> {
     return argmax_by_comp(source, __total_less__);
 }

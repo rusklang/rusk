@@ -165,18 +165,18 @@ impl Body<'_> {
     pub(super) fn check_comparison(
         &self,
         left: Option<&Term>,
-        part: &ast::Comparison,
+        operator: &Lexeme,
         right: Option<&Term>,
+        provider: &str,
     ) -> Result<(), String> {
-        let (Some(ty), Some(other)) = (left, right) else {
+        // A comparison always requires the trait on the operand type, even
+        // when the other expression has no symbolic type (e.g. a literal).
+        let Some(ty) = [left, right]
+            .into_iter()
+            .flatten()
+            .find(|ty| !ty.bound_by(&HashMap::new()))
+        else {
             return Ok(());
-        };
-        if ty != other || ty.bound_by(&HashMap::new()) {
-            return Ok(());
-        }
-        let provider = match part.op {
-            ast::ComparisonOp::Equal | ast::ComparisonOp::NotEqual => "PartialEq",
-            _ => return Ok(()),
         };
         let owner = self.owner_name(ty);
         if owner
@@ -202,12 +202,9 @@ impl Body<'_> {
                     owner.map_or(provider.to_owned(), |name| format!("{name}: {provider}"));
                 let description = format!(
                     "operator '{}' requires '{}' in generic function '{}'",
-                    part.operator.text, required, self.decl.function.name.text
+                    operator.text, required, self.decl.function.name.text
                 );
-                format!(
-                    "{}\n{reason}",
-                    error(self.sources, &part.operator, description)
-                )
+                format!("{}\n{reason}", error(self.sources, operator, description))
             })
     }
 }

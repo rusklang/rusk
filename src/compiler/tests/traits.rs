@@ -595,3 +595,38 @@ fn concrete_equality_checks_explicit_implementations() {
         wt Token()==Token(), Token()!=Token();";
     transpile(source, path).unwrap();
 }
+
+#[test]
+fn ordering_requires_declared_bounds_in_unused_bodies() {
+    let path = Path::new("order.rusk");
+    for (bad, required) in [
+        ("fn bad<T>(a:T,b:T)->Bool{return a<b;}", "T: PartialOrd"),
+        ("fn bad<T>(a:T)->Bool{return 0<=a;}", "T: PartialOrd"),
+        ("fn bad<T>(a:T)->Bool{return a==0;}", "T: PartialEq"),
+        (
+            "fn bad<T>(a:Vec<T>)->Bool{return a[0]>=a[1];}",
+            "T: PartialOrd",
+        ),
+        (
+            "fn bad<T:PartialOrd>(a:T,b:T)->Ordering{return a<=>b;}",
+            "T: Ord",
+        ),
+        ("fn bad<T>(a:Vec<T>){sort(a);}", "T: Ord"),
+        ("fn bad<T>(a:Vec<T>){a.sort();}", "T: Ord"),
+        ("fn bad<T>(a:Vec<T>){argsort(a);}", "T: Ord"),
+    ] {
+        let e = transpile(bad, path).unwrap_err();
+        assert!(
+            e.contains("order.rusk:1:") && e.contains(required) && e.contains("bad"),
+            "{bad}: {e}"
+        );
+    }
+    transpile(
+        "fn ordered<T:Ord>(a:T,b:T)->Bool {return a<=b && (a<=>b)!=Ordering::Greater;}
+         fn partial<T:PartialOrd>(a:T,b:T)->Bool{return [a]<[b];}
+         fn sort_values<T:Ord>(xs:Vec<T>)->Vec<T>{xs.sort();return xs;}
+         wt ordered(1,2),partial(1.0,2.0),sort_values([2,1]);",
+        path,
+    )
+    .unwrap();
+}

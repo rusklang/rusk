@@ -93,7 +93,7 @@ fn ordered_balance<K, V>(ref tree: OrderedDict<K, V>, i: Int) -> Int {
     return i;
 }
 
-fn ordered_put<K, V>(ref tree: OrderedDict<K, V>, i: Int, key: K, value: V) -> Int {
+fn ordered_put<K: Ord, V>(ref tree: OrderedDict<K, V>, i: Int, key: K, value: V) -> Int {
     if i < 0 {
         let node = OrderedDictNode::<K, V> {
             key: Some(key),
@@ -127,7 +127,7 @@ fn ordered_put<K, V>(ref tree: OrderedDict<K, V>, i: Int, key: K, value: V) -> I
 }
 
 /// キーに対応する値を更新します。未登録なら新たに追加します。
-fn set<K, V>(ref tree: OrderedDict<K, V>, key: K, value: V) {
+fn set<K: Ord, V>(ref tree: OrderedDict<K, V>, key: K, value: V) {
     let root = ordered_put(tree, tree.root, key, value);
     tree.root = root;
 }
@@ -148,7 +148,7 @@ fn ordered_extreme<K, V>(tree: OrderedDict<K, V>, i: Int, last: Bool) -> Int {
     return current;
 }
 
-fn ordered_remove<K, V>(ref tree: OrderedDict<K, V>, i: Int, key: K) -> Int {
+fn ordered_remove<K: Ord, V>(ref tree: OrderedDict<K, V>, i: Int, key: K) -> Int {
     if i < 0 {
         return i;
     }
@@ -178,14 +178,14 @@ fn ordered_remove<K, V>(ref tree: OrderedDict<K, V>, i: Int, key: K) -> Int {
     return ordered_balance(tree, i);
 }
 /// 指定キーを削除し、削除できたかを返します。
-fn erase<K, V>(ref tree: OrderedDict<K, V>, key: K) -> Bool {
+fn erase<K: Ord, V>(ref tree: OrderedDict<K, V>, key: K) -> Bool {
     let before = tree.len();
     let root = ordered_remove(tree, tree.root, key);
     tree.root = root;
     return tree.len() < before;
 }
 
-fn ordered_find<K, V>(tree: OrderedDict<K, V>, key: K) -> Int {
+fn ordered_find<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Int {
     let i = tree.root;
     while i >= 0 {
         let order = key <=> tree.nodes[i].key?!;
@@ -201,11 +201,11 @@ fn ordered_find<K, V>(tree: OrderedDict<K, V>, key: K) -> Int {
     return -1;
 }
 /// 指定したキーが登録されていれば真を返します。
-fn contains<K, V>(tree: OrderedDict<K, V>, key: K) -> Bool {
+fn contains<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Bool {
     return ordered_find(tree, key) >= 0;
 }
 /// 指定キーの出現回数を返します。
-fn count<K, V>(tree: OrderedDict<K, V>, key: K) -> Int {
+fn count<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Int {
     return if tree.contains(key) {
         1
     } else {
@@ -213,14 +213,14 @@ fn count<K, V>(tree: OrderedDict<K, V>, key: K) -> Int {
     };
 }
 /// キーに対応する値を返します。未登録なら None です。
-fn get<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<V> {
+fn get<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Option<V> {
     let i = ordered_find(tree, key);
     if i < 0 {
         return None::<V>();
     }
     return tree.nodes[i].value;
 }
-fn __getitem__<K, V: Default>(ref tree: OrderedDict<K, V>, key: K) -> V {
+fn __getitem__<K: Ord, V: Default>(ref tree: OrderedDict<K, V>, key: K) -> V {
     if let Some(value) = tree.get(key) {
         return value;
     }
@@ -228,12 +228,12 @@ fn __getitem__<K, V: Default>(ref tree: OrderedDict<K, V>, key: K) -> V {
     tree.set(key, value);
     return value;
 }
-fn __setitem__<K, V>(ref tree: OrderedDict<K, V>, key: K, value: V) -> V {
+fn __setitem__<K: Ord, V>(ref tree: OrderedDict<K, V>, key: K, value: V) -> V {
     tree.set(key, value);
     return value;
 }
 
-fn ordered_bound<K, V>(tree: OrderedDict<K, V>, key: K, upper: Bool) -> Option<K> {
+fn ordered_bound<K: Ord, V>(tree: OrderedDict<K, V>, key: K, upper: Bool) -> Option<K> {
     let i = tree.root;
     let candidate = -1;
     while i >= 0 {
@@ -251,11 +251,11 @@ fn ordered_bound<K, V>(tree: OrderedDict<K, V>, key: K, upper: Bool) -> Option<K
     return tree.nodes[candidate].key;
 }
 /// 指定キー以上の最小のキーを返します。存在しなければ None です。
-fn lower_bound<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<K> {
+fn lower_bound<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Option<K> {
     return ordered_bound(tree, key, false);
 }
 /// 指定キーより大きい最小のキーを返します。存在しなければ None です。
-fn upper_bound<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<K> {
+fn upper_bound<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Option<K> {
     return ordered_bound(tree, key, true);
 }
 /// 最小のキーを返します。空なら None です。

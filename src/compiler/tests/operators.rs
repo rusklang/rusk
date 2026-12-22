@@ -105,7 +105,7 @@ fn checks_total_order_and_output_hooks() {
         ("wt (1.0,2) <=> (2.0,1);", "trait requirement 'Ord'"),
         (
             "let xs:Vec<Float>=[];sort(xs);",
-            "order.rusk:1:22: while instantiating 'sort'",
+            "order.rusk:1:22: trait requirement 'Ord' not satisfied for 'sort'",
         ),
         ("wt 1 <=> 2 <=> 3;", "syntax error"),
         ("wt Some(1.0) <=> Some(2.0);", "trait requirement 'Ord'"),

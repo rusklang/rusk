@@ -29,15 +29,15 @@ fn clear<K>(ref s: OrderedSet<K>) {
     s = OrderedSet::<K>();
 }
 /// 指定したキーが登録されていれば真を返します。
-fn contains<K>(s: OrderedSet<K>, key: K) -> Bool {
+fn contains<K: Ord>(s: OrderedSet<K>, key: K) -> Bool {
     return s.tree.contains(key);
 }
 /// 指定キーの出現回数を返します。
-fn count<K>(s: OrderedSet<K>, key: K) -> Int {
+fn count<K: Ord>(s: OrderedSet<K>, key: K) -> Int {
     return s.tree.count(key);
 }
 /// キーを追加します。新規に登録したときだけ真を返します。
-fn insert<K>(ref s: OrderedSet<K>, key: K) -> Bool {
+fn insert<K: Ord>(ref s: OrderedSet<K>, key: K) -> Bool {
     let before = s.tree.len();
     s.tree.set(key, true);
     if s.tree.len() == before {
@@ -47,7 +47,7 @@ fn insert<K>(ref s: OrderedSet<K>, key: K) -> Bool {
     return true;
 }
 /// 指定キーを削除し、削除できたかを返します。
-fn erase<K>(ref s: OrderedSet<K>, key: K) -> Bool {
+fn erase<K: Ord>(ref s: OrderedSet<K>, key: K) -> Bool {
     if !s.tree.erase(key) {
         return false;
     }
@@ -63,11 +63,11 @@ fn last<K>(s: OrderedSet<K>) -> Option<K> {
     return s.tree.last();
 }
 /// 指定キー以上の最小のキーを返します。存在しなければ None です。
-fn lower_bound<K>(s: OrderedSet<K>, key: K) -> Option<K> {
+fn lower_bound<K: Ord>(s: OrderedSet<K>, key: K) -> Option<K> {
     return s.tree.lower_bound(key);
 }
 /// 指定キーより大きい最小のキーを返します。存在しなければ None です。
-fn upper_bound<K>(s: OrderedSet<K>, key: K) -> Option<K> {
+fn upper_bound<K: Ord>(s: OrderedSet<K>, key: K) -> Option<K> {
     return s.tree.upper_bound(key);
 }
 /// キーを配列にして返します。

@@ -259,12 +259,19 @@ impl Body<'_> {
             )));
         }
         if c.method {
-            let Some(owner) = args
-                .first()
-                .and_then(Option::as_ref)
-                .and_then(|t| self.owner_name(t))
-            else {
+            let Some(receiver) = args.first().and_then(Option::as_ref) else {
                 return Ok(None);
+            };
+            let Some(owner) = self.owner_name(receiver) else {
+                // A composite receiver such as Vec<T> still supplies bindings
+                // for a free function called with dot syntax. A local callable
+                // or a possible higher-priority method needs concrete lookup.
+                if scope.contains_key(&c.name.text)
+                    || self.signatures.methods(&c.name).next().is_some()
+                {
+                    return Ok(None);
+                }
+                return self.free_call(c, &args);
             };
             let result = self.resolve(&owner, &c.name, true)?;
             if !matches!(
@@ -291,7 +298,12 @@ impl Body<'_> {
     fn infer_expr(&mut self, e: &E, scope: &Scope) -> ResultType {
         match e {
             E::Name(n) => return Ok(scope.get(&n.text).cloned().flatten()),
-            E::Call(c) | E::ThreeWay(c) => return self.call(c, scope),
+            E::Call(c) => return self.call(c, scope),
+            E::ThreeWay(c) => {
+                let left = self.expr(&c.arguments[0], scope)?;
+                let right = self.expr(&c.arguments[1], scope)?;
+                self.check_comparison(left.as_ref(), &c.name, right.as_ref(), "Ord")?;
+            }
             E::Variant {
                 owner,
                 variant,
@@ -396,7 +408,11 @@ impl Body<'_> {
                 let mut prev = self.expr(left, scope)?;
                 for part in std::iter::once(first.as_ref()).chain(rest) {
                     let next = self.expr(&part.right, scope)?;
-                    self.check_comparison(prev.as_ref(), part, next.as_ref())?;
+                    let provider = match part.op {
+                        ast::ComparisonOp::Equal | ast::ComparisonOp::NotEqual => "PartialEq",
+                        _ => "PartialOrd",
+                    };
+                    self.check_comparison(prev.as_ref(), &part.operator, next.as_ref(), provider)?;
                     prev = next;
                 }
                 return Ok(Some(Term::Atom(crate::hir::Type::Bool)));

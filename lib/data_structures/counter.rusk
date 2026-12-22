@@ -20,7 +20,7 @@ fn Counter<K>() -> Counter<K> {
 }
 
 /// 配列の要素を数えます。キーはコピーして格納します。
-fn Counter<K>(values: Vec<K>) -> Counter<K> {
+fn Counter<K: Ord>(values: Vec<K>) -> Counter<K> {
     let result = Counter::<K>();
     for value in values {
         result.inc(value);
@@ -39,17 +39,17 @@ fn is_empty<K>(counter: Counter<K>) -> Bool {
 }
 
 /// キーの個数を返します。不在なら0です。
-fn get<K>(counter: Counter<K>, key: K) -> Int {
+fn get<K: Ord>(counter: Counter<K>, key: K) -> Int {
     return copy(counter.counts.get(key) ?? 0);
 }
 
 /// key以上の出現キーのうち最小のものを返します。該当なしはNoneです。
-fn lower_bound<K>(counter: Counter<K>, key: K) -> Option<K> {
+fn lower_bound<K: Ord>(counter: Counter<K>, key: K) -> Option<K> {
     return counter.counts.lower_bound(key);
 }
 
 /// keyより大きい出現キーのうち最小のものを返します。該当なしはNoneです。
-fn upper_bound<K>(counter: Counter<K>, key: K) -> Option<K> {
+fn upper_bound<K: Ord>(counter: Counter<K>, key: K) -> Option<K> {
     return counter.counts.upper_bound(key);
 }
 
@@ -59,7 +59,7 @@ fn total<K>(counter: Counter<K>) -> Int {
 }
 
 /// キーの個数をO(log(D+1))で変更します。0は削除、負の個数は実行時エラーです。
-fn set<K>(ref counter: Counter<K>, key: K, amount: Int) {
+fn set<K: Ord>(ref counter: Counter<K>, key: K, amount: Int) {
     assert(amount >= 0);
     let previous = counter.get(key);
     if amount == previous {
@@ -79,24 +79,24 @@ fn set<K>(ref counter: Counter<K>, key: K, amount: Int) {
 }
 
 /// 個数を非負のamountだけ増やします。
-fn inc<K>(ref counter: Counter<K>, key: K, amount: Int) {
+fn inc<K: Ord>(ref counter: Counter<K>, key: K, amount: Int) {
     assert(amount >= 0);
     counter.set(key, counter.get(key) + amount);
 }
 
 /// 個数を1増やします。
-fn inc<K>(ref counter: Counter<K>, key: K) {
+fn inc<K: Ord>(ref counter: Counter<K>, key: K) {
     counter.inc(key, 1);
 }
 
 /// 個数を非負のamountだけ減らします。結果が負なら実行時エラーです。
-fn dec<K>(ref counter: Counter<K>, key: K, amount: Int) {
+fn dec<K: Ord>(ref counter: Counter<K>, key: K, amount: Int) {
     assert(amount >= 0);
     counter.set(key, counter.get(key) - amount);
 }
 
 /// 個数を1減らします。
-fn dec<K>(ref counter: Counter<K>, key: K) {
+fn dec<K: Ord>(ref counter: Counter<K>, key: K) {
     counter.dec(key, 1);
 }
 
