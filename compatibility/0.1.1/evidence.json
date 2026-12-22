@@ -2274,9 +2274,9 @@
     },
     "api-stdlib-0c3797f6d5c7f9cc": {
       "status": "migration",
-      "note": "SumSegTree.size の型と構築後の値を空の場合・17要素で照合。0.2.0 の配列と構造体は値コピー。",
+      "note": "SumSegTree.size の参照を移行。RSumQ では内部容量への依存を廃止し、len() で要素数を確認。空列と17要素で検証。",
       "tests": [
-        "lib/data_structures/sum-segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/range_sum_queries/main.rusk",
         "tests/cases/range_sum_trees/main.rusk"
       ]
@@ -2285,7 +2285,7 @@
       "status": "migration",
       "note": "prod は値引数で、構築式にも呼び出せる。読み取り専用の木は内部で借用する。整数とユーザー定義演算、200回の更新・照会、境界違反を照合。範囲違反は呼び出し位置で報告する。",
       "tests": [
-        "lib/data_structures/sum-segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/range_sum_trees/main.rusk",
         "tests/cases/range_sum_queries/main.rusk",
         "tests/cases/range_sum_tree_errors/main.rusk",
@@ -2294,18 +2294,18 @@
     },
     "api-stdlib-1d09797f7d1baef4": {
       "status": "migration",
-      "note": "SumSegTree.zero の型と構築後の値を空の場合・17要素で照合。0.2.0 の配列と構造体は値コピー。",
+      "note": "SumSegTree.zero の参照を移行。RSumQ ではprod(0, 0) で単位元を確認。空列と17要素で検証。",
       "tests": [
-        "lib/data_structures/sum-segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/range_sum_queries/main.rusk",
         "tests/cases/range_sum_trees/main.rusk"
       ]
     },
     "api-stdlib-4ad6351ccdcbf286": {
       "status": "migration",
-      "note": "SumSegTree<T> の定義と構築を標準搭載。明示・推論された型と、配列・ゼロ元・構築後の木のコピーを照合。",
+      "note": "SumSegTree<T> を RSumQ で構築する FoldableArray に移行。明示・推論された型と、配列・ゼロ元・構築後の木のコピーを照合。",
       "tests": [
-        "lib/data_structures/sum-segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/range_sum_trees/main.rusk",
         "tests/cases/range_sum_queries/main.rusk",
         "verification/library_checker/point_add_range_sum_segment_tree.test.rusk"
@@ -2313,18 +2313,18 @@
     },
     "api-stdlib-5cc3fb9ac3a726cd": {
       "status": "migration",
-      "note": "SumSegTree.length の型と構築後の値を空の場合・17要素で照合。0.2.0 の配列と構造体は値コピー。",
+      "note": "SumSegTree.length の参照を移行。RSumQ ではlen() で要素数を確認。空列と17要素で検証。",
       "tests": [
-        "lib/data_structures/sum-segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/range_sum_queries/main.rusk",
         "tests/cases/range_sum_trees/main.rusk"
       ]
     },
     "api-stdlib-82b3ee1202cf0192": {
       "status": "migration",
-      "note": "SumSegTree<T> の定義と構築を標準搭載。明示・推論された型と、配列・ゼロ元・構築後の木のコピーを照合。",
+      "note": "SumSegTree<T> を RSumQ で構築する FoldableArray に移行。明示・推論された型と、配列・ゼロ元・構築後の木のコピーを照合。",
       "tests": [
-        "lib/data_structures/sum-segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/range_sum_trees/main.rusk",
         "tests/cases/range_sum_queries/main.rusk",
         "verification/library_checker/point_add_range_sum_segment_tree.test.rusk"
@@ -2334,7 +2334,7 @@
       "status": "migration",
       "note": "set を変数の ref 受け手で実装。整数とユーザー定義演算、200回の更新・照会、境界違反を照合。範囲違反は呼び出し位置で報告する。",
       "tests": [
-        "lib/data_structures/sum-segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/range_sum_trees/main.rusk",
         "tests/cases/range_sum_queries/main.rusk",
         "tests/cases/range_sum_tree_errors/main.rusk",
@@ -2343,9 +2343,9 @@
     },
     "api-stdlib-cc1164f569c39ace": {
       "status": "migration",
-      "note": "SumSegTree.tree の型と構築後の値を空の場合・17要素で照合。0.2.0 の配列と構造体は値コピー。",
+      "note": "SumSegTree.tree の参照を移行。RSumQ では内部配列への依存を廃止し、to_vec() で入力列と all_prod() で集約結果を確認。空列と17要素で検証。",
       "tests": [
-        "lib/data_structures/sum-segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/range_sum_queries/main.rusk",
         "tests/cases/range_sum_trees/main.rusk"
       ]
@@ -3010,7 +3010,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3040,7 +3040,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3060,7 +3060,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3090,7 +3090,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3100,7 +3100,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3143,7 +3143,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3153,7 +3153,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3183,7 +3183,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3242,7 +3242,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3252,7 +3252,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3262,7 +3262,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -3272,7 +3272,7 @@
       "status": "migration",
       "note": "構築、取得、更新、半開区間集計と両方向の境界探索を移植。コピーは独立し、set は ref で更新する。文字列連結と更新後の探索を検証。",
       "tests": [
-        "lib/data_structures/segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/callback_structures/main.rusk",
         "tests/cases/callback_boundaries/main.rusk",
         "tests/cases/callback_errors/main.rusk"
@@ -10920,13 +10920,13 @@
     },
     "verification/library_checker/point_add_range_sum_segment_tree.test.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式 checker と全配布ケースで LLVM・提出用 C++20 を照合。",
+      "note": "束縛の := を = に置換し、SumSegTree を RSumQ に移行し、添字の複合代入で点更新。公式 checker と全配布ケースで LLVM・提出用 C++20 を照合。",
       "tests": [
         "verification/library_checker/point_add_range_sum_segment_tree.test.rusk",
         "tests/library_checker.py",
-        "lib/data_structures/sum-segtree.rusk"
+        "lib/data_structures/foldable-array.rusk"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "verification/library_checker/zalgorithm.test.rusk": {
       "status": "equivalent",
@@ -10948,12 +10948,12 @@
     },
     "verification/library_checker/staticrmq.test.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式 checker と全配布ケースで LLVM・提出用 C++20 を照合。",
+      "note": "束縛の := を = に置換し、SegTree を RMinQ に変更。公式 checker と全配布ケースで LLVM・提出用 C++20 を照合。",
       "tests": [
         "verification/library_checker/staticrmq.test.rusk",
         "tests/library_checker.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "verification/library_checker/unionfind_with_potential.test.rusk": {
       "status": "migration",
@@ -12815,12 +12815,12 @@
     },
     "examples/atcoder/awc/awc0209/awc0209_b.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "束縛の := を = に置換し、入れ子のラムダ引数型を推論。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/awc/awc0209/awc0209_b.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "tests/fixtures/runtime/option_operations.rusk": {
       "status": "migration",
@@ -13190,12 +13190,12 @@
     },
     "examples/atcoder/abc/abc213/abc213_c.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "束縛の := を = に置換し、タプルのラムダ引数型を推論。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc213/abc213_c.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc231/abc231_f.rusk": {
       "status": "migration",
@@ -13280,12 +13280,12 @@
     },
     "examples/atcoder/abc/abc185/abc185_f.rusk": {
       "status": "migration",
-      "note": "束縛と再代入の := を = に置換。その他は 0.1.1 の解答ソースと同一。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
+      "note": "束縛の := を = に置換し、SegTree を RXorQ に変更。公式サンプルを LLVM・提出用 C++20 の双方で照合。",
       "tests": [
         "examples/atcoder/abc/abc185/abc185_f.rusk",
         "tests/judge_samples.py"
       ],
-      "source_form": "copy-syntax"
+      "source_form": "adapted"
     },
     "examples/atcoder/abc/abc217/abc217_e.rusk": {
       "status": "migration",
@@ -15989,9 +15989,9 @@
     },
     "docs/library/data-structures.md:68": {
       "status": "migration",
-      "note": "SumSegTree<T> の構築・更新と半開区間の照会、空区間、入力からの独立性、失敗位置を検証。更新は ref、照会は値引数で一時値にも対応。",
+      "note": "RSumQ に移行して構築・更新と半開区間の照会、空区間、入力からの独立性、失敗位置を検証。更新は ref、照会は値引数で一時値にも対応。",
       "tests": [
-        "lib/data_structures/sum-segtree.rusk",
+        "lib/data_structures/foldable-array.rusk",
         "tests/cases/range_sum_trees/main.rusk",
         "tests/cases/range_sum_queries/main.rusk",
         "tests/cases/range_sum_tree_errors/main.rusk",
@@ -17779,7 +17779,7 @@
     },
     "docs/reference/records.md:173": {
       "status": "migration",
-      "note": "UnionFind、FenwickTree と SumSegTree の更新・区間集計、独自型、文字列とコピーを確認。",
+      "note": "UnionFind、FenwickTree と RSumQ の更新・区間集計、独自型、文字列とコピーを確認。",
       "tests": [
         "tests/cases/example_records_08/main.rusk",
         "tests/cases/union_find/main.rusk",

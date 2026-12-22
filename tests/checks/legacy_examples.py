@@ -391,24 +391,29 @@ def check_grammar_boundaries(rusk, old, work):
 
 
 def check_type_operations(rusk, reference_root, work):
-    # Unit acquired standard equality in 0.3.0. Retain the old rejection
-    # and execute both forms with the current compiler.
-    for value in ("{}", "Some({})"):
-        source = work / "unit-equality.rusk"
-        source.write_text(f"wt {value}=={value};")
-        old = reference_root / "target/release/rusk"
-        result = subprocess.run([old, "compile", source, "-o", work / "unit-equality.cpp"],
+    # Keep the pinned rejections and execute the newly valid programs.
+    old = reference_root / "target/release/rusk"
+    for name, code, reason, expected in [
+        ("unit-equality", "wt {}=={};", "__eq__", b"Yes\n"),
+        ("option-unit-equality", "wt Some({})==Some({});", "__eq__", b"Yes\n"),
+        ("vec-slice", "let x:=[1];wt x[0..1];", "__getitem__", b"1\n"),
+    ]:
+        source = work / f"{name}.rusk"
+        source.write_text(code)
+        artifact = source.with_suffix(".cpp")
+        result = subprocess.run([old, "compile", source, "-o", artifact],
                                 text=True, capture_output=True, timeout=30)
-        if result.returncode != 1 or f"{source}:1:" not in result.stderr or "__eq__" not in result.stderr:
-            raise RuntimeError(f"expected old Unit equality diagnostic: {result.stderr}")
-        program = work / "unit-equality"
+        if (result.returncode != 1 or f"{source}:1:" not in result.stderr
+                or reason not in result.stderr or artifact.exists()):
+            raise RuntimeError(f"expected old {reason} diagnostic for {code}: {result.stderr}")
+        source.write_text(code.replace(":=", "="))
+        program = work / name
         command(rusk, "compile", source, "-o", program)
-        compare_result(str(source), execute(program, b""), (0, b"Yes\n", b""))
+        compare_result(str(source), execute(program, b""), (0, expected, b""))
     for code, old_message, message in [
         ('wt "あ";', "ASCII", "ASCII"),
         ("wt 1+2.0;", "__add__", "trait requirement 'Add<Float>' not satisfied for Int"),
         ("let x:=None;", "None", "cannot infer"),
-        ("let x:=[1];wt x[0..1];", "__getitem__", "expected Int"),
         ("wt 1<=>2<=>3;", "cannot be chained", "syntax error"),
         ("wt 1..2..3;", "cannot be chained", "syntax error"),
         ("in x:Vec<Int>;", "array input requires", "array input requires"),
