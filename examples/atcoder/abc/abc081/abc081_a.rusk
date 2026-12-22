@@ -1,4 +1,4 @@
 // A - Placing Marbles
 // https://atcoder.jp/contests/abc081/tasks/abc081_a
 in s: Str;
-wt s.map((c: Char) => Int(c == '1')).sum();
+wt s.map(c => Int(c == '1')).sum();

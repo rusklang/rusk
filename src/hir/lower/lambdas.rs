@@ -11,9 +11,15 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 mod captures;
 pub(super) use captures::{Captures, local};
 
+#[derive(Clone, Copy)]
+pub(super) enum Parameters<'a> {
+    Typed(&'a [ast::TypedBinding]),
+    Inferred(&'a [ast::Lexeme], &'a [Type]),
+}
+
 pub(super) fn lower(
     position: Position,
-    parameters: &[ast::TypedBinding],
+    parameters: Parameters<'_>,
     body: &ast::Expression,
     outer: &HashMap<&str, LocalId>,
     outer_locals: &[Type],
@@ -83,7 +89,7 @@ fn reserve(function: &ast::Function, context: &Lowering<'_, '_>) -> Result<Reser
 }
 
 enum Body<'a> {
-    Expression(Position, &'a [ast::TypedBinding], &'a ast::Expression),
+    Expression(Position, Parameters<'a>, &'a ast::Expression),
     Function(
         &'a ast::Function,
         &'a Reserved,
@@ -99,7 +105,7 @@ fn lower_callable(
 ) -> Result<Lowered, String> {
     let (position, parameters) = match source {
         Body::Expression(position, parameters, _) => (position, parameters),
-        Body::Function(f, ..) => (f.name.position, f.parameters.as_slice()),
+        Body::Function(f, ..) => (f.name.position, Parameters::Typed(&f.parameters)),
     };
     let (id, ty) = match source {
         Body::Expression(..) => environment(position, context),
@@ -111,11 +117,39 @@ fn lower_callable(
         bindings.insert(f.name.text.as_str(), LocalId(0));
     }
     let mut formals = Vec::new();
-    for binding in parameters {
-        check_new_binding(&binding.name, &bindings, context.sources)?;
-        let ty = resolve_type(&binding.ty, context.types, context.sources)?;
-        bindings.insert(binding.name.text.as_str(), LocalId(locals.len()));
-        formals.push((ty.clone(), binding.by_ref));
+    let parameters = match parameters {
+        Parameters::Typed(params) => params
+            .iter()
+            .map(|p| {
+                Ok((
+                    &p.name,
+                    resolve_type(&p.ty, context.types, context.sources)?,
+                    p.by_ref,
+                ))
+            })
+            .collect::<Result<Vec<_>, String>>()?,
+        Parameters::Inferred(names, types) => {
+            if names.len() != types.len() {
+                return Err(position.diagnostic(
+                    context.sources,
+                    format!(
+                        "expected {} lambda parameter(s), got {}",
+                        types.len(),
+                        names.len()
+                    ),
+                ));
+            }
+            names
+                .iter()
+                .zip(types)
+                .map(|(n, t)| (n, t.clone(), false))
+                .collect()
+        }
+    };
+    for (name, ty, by_ref) in parameters {
+        check_new_binding(name, &bindings, context.sources)?;
+        bindings.insert(name.text.as_str(), LocalId(locals.len()));
+        formals.push((ty.clone(), by_ref));
         locals.push(ty);
     }
     let group = match source {

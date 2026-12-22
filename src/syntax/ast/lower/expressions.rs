@@ -289,7 +289,29 @@ impl Lowering<'_, '_> {
         for item in iter::once(items.call_item.as_ref())
             .chain(items.call_items_list.iter().map(|p| p.call_item.as_ref()))
         {
-            let value = self.lower_expression(&item.expression);
+            let mut value = self.lower_expression(&item.expression);
+            if let Some(tail) = &item.call_item_opt0 {
+                let position = value.position();
+                let parameters = match value {
+                    Expression::Tuple { elements, .. } => elements,
+                    single => vec![single],
+                };
+                let names = parameters
+                    .into_iter()
+                    .filter_map(|e| match e {
+                        Expression::Name(name) => Some(name),
+                        _ => {
+                            self.syntax_error(e.position(), "expected a lambda parameter name");
+                            None
+                        }
+                    })
+                    .collect();
+                value = Expression::Lambda {
+                    position,
+                    parameters: ast::LambdaParameters::Inferred(names),
+                    body: Box::new(self.lower_expression(&tail.inferred_body.expression)),
+                };
+            }
             if let Some(label) = &item.call_item_opt {
                 let key = self.lexeme(&label.argument_label.identifier.identifier);
                 if keywords.iter().any(|k| k.text == key.text) {

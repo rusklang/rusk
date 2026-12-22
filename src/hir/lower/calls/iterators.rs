@@ -54,3 +54,49 @@ pub(super) fn infer(
     bindings[4] = Some(GenericArgument::Type(result));
     Ok(bindings.into_iter().collect())
 }
+
+// Only a matching library declaration may supply the callback shape.
+// Previous arguments have been lowered exactly once, including the receiver.
+pub(super) fn callback_parameters(
+    call: &ast::Call,
+    previous: &[crate::hir::Value],
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) -> Option<Vec<Type>> {
+    if previous.len() + 1 != call.arguments.len() {
+        return None;
+    }
+    let candidates = context.signatures.named(&call.name).filter(|decl| {
+        decl.argument_order(call.arguments.len(), &call.keywords)
+            .is_ok()
+    });
+    let mut standard = false;
+    for decl in candidates {
+        if decl.function.origin != ast::FunctionOrigin::Library {
+            return None;
+        }
+        standard = true;
+    }
+    if !standard {
+        return None;
+    }
+    let source = previous.first()?.ty(locals);
+    let item = || {
+        context
+            .signatures
+            .contracts
+            .iterator_item(&source, context.sources)
+    };
+    match (call.name.text.as_str(), previous) {
+        ("map" | "filter" | "all" | "any" | "sort_by_key" | "partition", [_]) => {
+            Some(vec![item()?])
+        }
+        ("fold" | "scan", [_, seed]) => Some(vec![seed.ty(locals), item()?]),
+        (
+            "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp" | "sort_by_comp",
+            [_],
+        ) => Some(vec![item()?; 2]),
+        ("first_true", [_, _]) => Some(vec![Type::Int]),
+        _ => None,
+    }
+}

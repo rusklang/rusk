@@ -144,7 +144,33 @@ pub(super) fn lower_call(
     }
     let mut values = Vec::with_capacity(arguments.len());
     for (i, (argument, hint)) in arguments.iter().zip(hints).enumerate() {
-        let value = lower_expected(argument, bindings, locals, context, hint)?;
+        let value = if let ast::Expression::Lambda {
+            position,
+            parameters: ast::LambdaParameters::Inferred(names),
+            body,
+        } = argument
+        {
+            let types = iterators::callback_parameters(expression, &values, locals, context)
+                .ok_or_else(|| {
+                    position.diagnostic(
+                        sources,
+                        format!(
+                            "cannot infer lambda parameters for '{}'; add type annotations",
+                            name.text
+                        ),
+                    )
+                })?;
+            super::lambdas::lower(
+                *position,
+                super::lambdas::Parameters::Inferred(names, &types),
+                body,
+                bindings,
+                locals,
+                context,
+            )?
+        } else {
+            lower_expected(argument, bindings, locals, context, hint)?
+        };
         if expression.method
             && i == 0
             && let Ok((index, ty)) = super::records::field(&value.ty(locals), name, context)

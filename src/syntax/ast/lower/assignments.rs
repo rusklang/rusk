@@ -177,10 +177,12 @@ impl Lowering<'_, '_> {
                 let lambda = &part.lambda;
                 return Expression::Lambda {
                     position: self.position(&lambda.l_paren),
-                    parameters: lambda
-                        .lambda_opt
-                        .as_ref()
-                        .map_or_else(Vec::new, |part| self.lower_bindings(&part.bindings)),
+                    parameters: ast::LambdaParameters::Typed(
+                        lambda
+                            .lambda_opt
+                            .as_ref()
+                            .map_or_else(Vec::new, |part| self.lower_bindings(&part.bindings)),
+                    ),
                     body: Box::new(self.lower_expression(&lambda.expression)),
                 };
             }

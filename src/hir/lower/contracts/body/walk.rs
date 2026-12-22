@@ -374,7 +374,14 @@ impl Body<'_> {
                 parameters, body, ..
             } => {
                 let mut inner = scope.clone();
-                self.parameters(parameters, &mut inner)?;
+                match parameters {
+                    ast::LambdaParameters::Typed(params) => self.parameters(params, &mut inner)?,
+                    ast::LambdaParameters::Inferred(names) => {
+                        for name in names {
+                            bind(&mut inner, name, None);
+                        }
+                    }
+                }
                 let outer_result = self.result.take();
                 self.expr(body, &inner)?;
                 self.result = outer_result;

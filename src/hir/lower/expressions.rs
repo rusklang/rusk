@@ -139,7 +139,22 @@ pub(super) fn lower_expected(
             position,
             parameters,
             body,
-        } => lambdas::lower(*position, parameters, body, bindings, locals, context),
+        } => {
+            let ast::LambdaParameters::Typed(params) = parameters else {
+                return Err(position.diagnostic(
+                    context.sources,
+                    "cannot infer lambda parameters here; add type annotations",
+                ));
+            };
+            lambdas::lower(
+                *position,
+                lambdas::Parameters::Typed(params),
+                body,
+                bindings,
+                locals,
+                context,
+            )
+        }
         ast::Expression::Tuple { elements, .. } => {
             let expected_fields = match &expected {
                 Some(Type::Tuple(items)) => Some(items),

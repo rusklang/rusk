@@ -430,3 +430,30 @@ fn lambda_captures_only_used_bindings_in_first_read_order() {
         [hir::Type::Bool, hir::Type::Int]
     );
 }
+
+#[test]
+fn checks_contextual_lambda_parameter_lists() {
+    let path = Path::new("lambda.rusk");
+    for (source, expected) in [
+        (
+            "wt [1].map((a,b)=>a).to_vec();",
+            "expected 1 lambda parameter(s), got 2",
+        ),
+        ("wt [1].fold(0,(x,x)=>x);", "duplicate variable 'x'"),
+        (
+            "wt [1].map(1=>1).to_vec();",
+            "expected a lambda parameter name",
+        ),
+        (
+            "fn unknown<F>(f:F){} unknown(x=>x);",
+            "cannot infer lambda parameters",
+        ),
+        (
+            "let n=1; wt [1].map(x=>{n+=x;n}).to_vec();",
+            "captured variable 'n' is read-only",
+        ),
+    ] {
+        let diagnostic = transpile(source, path).unwrap_err();
+        assert!(diagnostic.contains(expected), "{source}: {diagnostic}");
+    }
+}

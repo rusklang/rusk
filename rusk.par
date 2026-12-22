@@ -295,7 +295,8 @@ ValueBody: RecordValue | VariantConstructor;
 CallArguments: [ TypeArguments ] CallBody;
 CallBody: '(' [ CallItems ] ')';
 CallItems: CallItem { ListComma CallItem };
-CallItem: [ ArgumentLabel ] Expression;
+CallItem: [ ArgumentLabel ] Expression [ InferredBody ];
+InferredBody: ArmArrow Expression;
 ArgumentLabel: Identifier TypeColon;
 Arguments: Expression { ',' Expression };
 

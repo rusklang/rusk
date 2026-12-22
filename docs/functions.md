@@ -61,6 +61,18 @@ wt any([1, 4], accepts);                         // Yes
 wt fold([1, 2, 3], 0, (a: Int, b: Int) => a + b); // 6
 ```
 
+### ラムダの引数型を省略する
+
+標準の `map`、`filter`、`all`、`any` にラムダを直接渡すとき、引数は走査する要素と同じ型になります。`fold` と `scan` では、最初の引数に初期値の型、次の引数に要素型を使います。戻り値の型は本体の式から決まります。
+
+```rusk
+let values = [1, 2, 3, 4];
+let squares = values.filter(x => x % 2 == 0).map(x => x * x);
+wt squares.fold(0, (sum, x) => sum + x); // 20
+```
+
+`sort_by_key` と `partition` では要素型を一つ、`sort_by_comp`、`min_by_comp`、`max_by_comp`、`argmin_by_comp`、`argmax_by_comp` では二つ受け取ります。`first_true` の判定関数は `Int` を受け取ります。単独で変数に保存するラムダや、ユーザー定義の関数に渡すラムダは `(x: Int) => x + 1` のように型を書きます。
+
 ## ブロック式と戻り値
 
 ブロック式は `let x = { let n = 3; n * 2 };` のように書けます。末尾式にセミコロンを付けると値を破棄し、ブロックは `Unit` になります。ブロックの外に返した値も通常どおりコピーされます。引数や配列の要素を評価中に `return` や `break` を実行すると、後続の式は評価されません。

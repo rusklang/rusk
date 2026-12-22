@@ -289,6 +289,13 @@ pub(crate) struct Call {
 
 #[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
+pub(crate) enum LambdaParameters {
+    Typed(Vec<TypedBinding>),
+    Inferred(Vec<Lexeme>),
+}
+
+#[derive(Clone)]
+#[cfg_attr(test, derive(Debug))]
 pub(crate) enum Expression {
     Unit(Position),
     Assignment {
@@ -302,7 +309,7 @@ pub(crate) enum Expression {
     },
     Lambda {
         position: Position,
-        parameters: Vec<TypedBinding>,
+        parameters: LambdaParameters,
         body: Box<Expression>,
     },
     Match(Match<Expression>),

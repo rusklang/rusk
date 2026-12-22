@@ -70,13 +70,9 @@ impl Body<'_> {
             "IntoIterator"
         };
         let contracts = &self.signatures.contracts;
-        let mut item = ty;
-        for (trait_name, member) in [(provider, "IntoIter"), ("Iterator", "Item")] {
-            let Some(id) = contracts.trait_id(trait_name) else {
-                return Ok(None);
-            };
-            item = Term::Composite(Constructor::Associated(id, member.into()), vec![item]);
-        }
+        let Some(mut item) = contracts.item_projection(ty, provider) else {
+            return Ok(None);
+        };
         contracts.normalize_term(&mut item, &self.decl.requirements, self.sources)?;
         Ok(Some(item))
     }
