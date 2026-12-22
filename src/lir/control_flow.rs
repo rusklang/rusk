@@ -157,6 +157,7 @@ mod tests {
             track_caller: false,
             locals: vec![],
             ref_parameters: vec![],
+            borrowed_parameters: vec![],
             return_type: None,
             blocks: vec![
                 block(Terminator::Branch {
@@ -202,6 +203,7 @@ mod tests {
             track_caller: false,
             locals: vec![],
             ref_parameters: vec![],
+            borrowed_parameters: vec![],
             return_type: None,
             blocks: vec![
                 branch(1, 2),

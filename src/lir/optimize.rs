@@ -28,6 +28,7 @@ mod tests {
         Function {
             track_caller: false,
             ref_parameters: vec![],
+            borrowed_parameters: vec![],
             return_type: Some(result.ty(&locals)),
             locals,
             blocks: vec![BasicBlock {

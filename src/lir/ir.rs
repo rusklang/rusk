@@ -292,6 +292,9 @@ pub(crate) struct Function {
     // Every other slot must be assigned before it is read.
     pub(crate) locals: Vec<Type>,
     pub(crate) ref_parameters: Vec<bool>,
+    // Value arguments passed by reference after proving the callee cannot
+    // mutate them. Explicit ref parameters still require mutable storage.
+    pub(crate) borrowed_parameters: Vec<bool>,
     pub(crate) return_type: Option<Type>,
     pub(crate) blocks: Vec<BasicBlock>,
 }

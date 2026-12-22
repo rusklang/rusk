@@ -62,6 +62,7 @@ pub(crate) fn lower(
         .map_err(|(p, msg)| p.diagnostic(sources, msg))?;
         needs_integer_output |= writes_integer;
         lowered.track_caller = function.track_caller;
+        lowered.borrowed_parameters.clone_from(borrowed);
         functions.push(lowered);
     }
     if needs_integer_output {
@@ -108,6 +109,7 @@ fn lower_body(
         track_caller: false,
         locals: body.locals,
         ref_parameters: ref_parameters.to_vec(),
+        borrowed_parameters: vec![],
         return_type,
         blocks: body
             .blocks

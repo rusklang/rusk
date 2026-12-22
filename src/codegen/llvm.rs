@@ -107,6 +107,7 @@ mod tests {
                 track_caller: false,
                 locals: vec![Type::Int, Type::Int],
                 ref_parameters: vec![],
+                borrowed_parameters: vec![],
                 return_type: None,
                 blocks: vec![BasicBlock {
                     operations: vec![

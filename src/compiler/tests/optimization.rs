@@ -189,3 +189,13 @@ fn resolves_bundled_declarations_without_emitting_unused_functions() {
         assert!(transpile(source, path).unwrap_err().contains(error));
     }
 }
+
+#[test]
+fn cpp_distinguishes_borrowed_values_and_mutable_references() {
+    let source = "fn size(s: Str) -> Int { return s.len(); } fn replace(ref s: Str) { s = \"x\"; } let s = \"abc\"; wt size(s); replace(s); wt s;";
+    let unit = load(source, Path::new("borrow.rusk")).unwrap();
+    let lir = unit.optimized_lir().unwrap();
+    let cpp = crate::codegen::cpp::generate(&lir, &unit.0.sources, false);
+    assert!(cpp.contains("(str const& v0"));
+    assert!(cpp.contains("(str& v0"));
+}

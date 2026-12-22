@@ -119,6 +119,13 @@ impl Function {
             self.ref_parameters.len() <= self.locals.len(),
             "LIR invariant violated: {name} has more parameters than locals"
         );
+        assert!(
+            self.borrowed_parameters
+                .iter()
+                .enumerate()
+                .all(|(i, borrowed)| !borrowed || self.is_ref_parameter(i)),
+            "LIR invariant violated: {name} borrows a non-reference parameter"
+        );
         for (block, body) in self.blocks.iter().enumerate() {
             let target = |id: BlockId| {
                 assert!(
@@ -164,6 +171,7 @@ mod tests {
             track_caller: false,
             locals,
             ref_parameters,
+            borrowed_parameters: vec![],
             return_type,
             blocks: vec![BasicBlock {
                 operations: vec![],
@@ -229,6 +237,7 @@ mod tests {
                 track_caller: false,
                 locals: vec![],
                 ref_parameters: vec![],
+                borrowed_parameters: vec![],
                 return_type: None,
                 blocks: vec![BasicBlock {
                     operations: vec![],
