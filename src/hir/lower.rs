@@ -64,6 +64,7 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
         contracts,
         &methods,
         &ast.functions,
+        &records.borrow(),
         &types,
         &library,
         sources,

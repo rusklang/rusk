@@ -12,52 +12,53 @@ fn bind(scope: &mut Scope, name: &Lexeme, ty: Option<Term>) {
     scope.insert(name.text.clone(), ty);
 }
 
-fn pattern(scope: &mut Scope, p: &P, ty: Option<Term>) {
-    match p {
-        P::Named(n, None) => bind(scope, n, ty),
-        P::Tuple(xs) => {
-            let mut types = match ty {
-                Some(Term::Composite(terms::Constructor::Tuple, fields)) => fields.into_iter(),
-                _ => Vec::new().into_iter(),
-            };
-            for x in xs {
-                pattern(scope, x, types.next());
-            }
-        }
-        P::Named(n, Some(xs))
-        | P::Variant {
-            variant: n,
-            payload: xs,
-            ..
-        } if n.text == "Some" && xs.len() == 1 => {
-            let item = match ty {
-                Some(Term::Composite(terms::Constructor::Option, mut fields)) => fields.pop(),
-                _ => None,
-            };
-            pattern(scope, &xs[0], item);
-        }
-        P::Named(_, Some(xs)) | P::Variant { payload: xs, .. } => {
-            for x in xs {
-                pattern(scope, x, None);
-            }
-        }
-        P::Or(xs) => {
-            for x in xs {
-                pattern(scope, x, ty.clone());
-            }
-        }
-        P::Record { fields, .. } => {
-            for field in fields {
-                if let ast::PatternField::Field(_, p) = field {
-                    pattern(scope, p, None);
+impl Body<'_> {
+    fn pattern(&self, scope: &mut Scope, p: &P, ty: Option<Term>) -> Result<(), String> {
+        match p {
+            P::Named(n, None) => bind(scope, n, ty),
+            P::Tuple(xs) => {
+                let mut types = match ty {
+                    Some(Term::Composite(terms::Constructor::Tuple, fields)) => fields.into_iter(),
+                    _ => Vec::new().into_iter(),
+                };
+                for x in xs {
+                    self.pattern(scope, x, types.next())?;
                 }
             }
+            P::Named(n, Some(xs))
+            | P::Variant {
+                variant: n,
+                payload: xs,
+                ..
+            } if n.text == "Some" && xs.len() == 1 => {
+                let item = match ty {
+                    Some(Term::Composite(terms::Constructor::Option, mut fields)) => fields.pop(),
+                    _ => None,
+                };
+                self.pattern(scope, &xs[0], item)?;
+            }
+            P::Named(_, Some(xs)) | P::Variant { payload: xs, .. } => {
+                for x in xs {
+                    self.pattern(scope, x, None)?;
+                }
+            }
+            P::Or(xs) => {
+                for x in xs {
+                    self.pattern(scope, x, ty.clone())?;
+                }
+            }
+            P::Record { fields, .. } => {
+                for field in fields {
+                    if let ast::PatternField::Field(name, p) = field {
+                        self.pattern(scope, p, self.field_type(ty.as_ref(), name)?)?;
+                    }
+                }
+            }
+            P::Literal(_) => {}
         }
-        P::Literal(_) => {}
+        Ok(())
     }
-}
 
-impl Body<'_> {
     fn parameters(
         &mut self,
         params: &[ast::TypedBinding],
@@ -106,7 +107,7 @@ impl Body<'_> {
         ty: Option<Term>,
         scope: &mut Scope,
     ) -> Result<(), String> {
-        pattern(scope, &p.pattern, ty);
+        self.pattern(scope, &p.pattern, ty)?;
         if let Some(e) = &p.guard {
             self.expr(e, scope)?;
         }
@@ -134,11 +135,11 @@ impl Body<'_> {
                 S::Uninitialized {
                     pattern: p,
                     annotation,
-                } => pattern(
+                } => self.pattern(
                     &mut scope,
                     p,
                     annotation.as_ref().and_then(|t| self.annotation(t)),
-                ),
+                )?,
                 S::Let {
                     pattern: p,
                     failure,
@@ -156,7 +157,7 @@ impl Body<'_> {
                     } else {
                         inferred
                     };
-                    pattern(&mut scope, p, binding);
+                    self.pattern(&mut scope, p, binding)?;
                 }
                 S::Match(m) => {
                     let ty = self.expr(&m.subject, &scope)?;
@@ -283,6 +284,8 @@ impl Body<'_> {
                     }
                 }
                 item
+            } else if let ast::Projection::Field(name) = i {
+                self.field_type(target.as_ref(), name)?
             } else {
                 None
             };
@@ -465,15 +468,25 @@ impl Body<'_> {
                     element.map(|t| Term::Composite(terms::Constructor::Vector, vec![t]))
                 });
             }
-            E::Record { fields, .. } => {
-                for (_, x) in fields {
-                    self.expr(x, scope)?;
-                }
-            }
-            E::Field {
-                receiver: operand, ..
+            E::Record {
+                name,
+                type_arguments,
+                fields,
             } => {
-                self.expr(operand, scope)?;
+                let record = self.annotation(&TypeName {
+                    name: name.clone(),
+                    arguments: type_arguments.clone(),
+                });
+                for (field, x) in fields {
+                    let expected = self.field_type(record.as_ref(), field)?;
+                    let actual = self.expr(x, scope)?;
+                    self.check_result(x, expected.as_ref(), actual.as_ref())?;
+                }
+                return Ok(record);
+            }
+            E::Field { receiver, name } => {
+                let owner = self.expr(receiver, scope)?;
+                return self.field_type(owner.as_ref(), name);
             }
             E::LogicalNot { operand, operator } => {
                 let Some(ty) = self.expr(operand, scope)? else {

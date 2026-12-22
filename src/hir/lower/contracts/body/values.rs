@@ -89,6 +89,27 @@ impl Body<'_> {
         }
     }
 
+    pub(super) fn field_type(
+        &self,
+        receiver: Option<&Term>,
+        field: &Lexeme,
+    ) -> Result<Option<Term>, String> {
+        let Some(Term::Composite(Constructor::Record(def), args)) = receiver else {
+            return Ok(None);
+        };
+        let fields = &self.records[def.id];
+        let Some((_, pattern)) = fields.iter().find(|(name, _)| *name == field.text) else {
+            return Err(error(
+                self.sources,
+                field,
+                format!("unknown field '{}' of {}", field.text, def.name),
+            ));
+        };
+        Ok(Some(Term::instantiate_pattern(pattern, &|i| {
+            args[i].clone()
+        })))
+    }
+
     pub(super) fn check_result(
         &self,
         expr: &E,

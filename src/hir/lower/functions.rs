@@ -172,6 +172,7 @@ pub(super) fn collect_signatures<'ast>(
     contracts: super::contracts::Contracts<'ast>,
     methods: &'ast [super::contracts::Method],
     functions: &'ast [ast::Function],
+    records: &[super::records::RecordFields],
     user_types: &TypeBindings<'ast>,
     library_types: &TypeBindings<'ast>,
     sources: &SourceFiles,
@@ -250,7 +251,7 @@ pub(super) fn collect_signatures<'ast>(
         };
         match signatures
             .contracts
-            .check_body(decl, method, &signatures, aliases, sources)
+            .check_body(decl, method, &signatures, aliases, records, sources)
         {
             Ok(dispatch) => signatures.dispatch.push(dispatch),
             Err(e) => {

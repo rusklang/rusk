@@ -52,7 +52,10 @@ impl Term {
     }
 
     pub(super) fn pattern(pattern: &Pattern, parameters: &[ast::GenericParameter]) -> Self {
-        let var = |i: usize| Self::Variable(parameters[i].name.position);
+        Self::instantiate_pattern(pattern, &|i| Self::Variable(parameters[i].name.position))
+    }
+
+    pub(super) fn instantiate_pattern(pattern: &Pattern, var: &impl Fn(usize) -> Self) -> Self {
         let (inner, layers) = match pattern {
             Pattern::Concrete(ty) => return Self::concrete(ty),
             Pattern::Projected { projection, layers } => (projection.symbolic(), layers),
@@ -70,7 +73,7 @@ impl Term {
                     .map(|arg| match arg {
                         ArgumentPattern::Parameter(i) => var(*i),
                         ArgumentPattern::Projected(p) => p.symbolic(),
-                        ArgumentPattern::Type(ty) => Self::pattern(ty, parameters),
+                        ArgumentPattern::Type(ty) => Self::instantiate_pattern(ty, var),
                         ArgumentPattern::Constant(c) => Self::Constant(*c),
                     })
                     .collect();

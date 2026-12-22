@@ -999,6 +999,43 @@ fn known_types_in_unused_functions_must_match() {
 }
 
 #[test]
+fn generic_record_fields_keep_their_argument_types_before_specialization() {
+    let path = Path::new("field.rusk");
+    let defs = "struct Slot<T>{value:T;} struct Boxed<U>{inner:Slot<U>;}";
+    for (body, reason) in [
+        (
+            "fn get<T>(x:Boxed<T>)->Bool{return x.inner.value;}",
+            "expects Bool, got T",
+        ),
+        (
+            "fn put<T>(ref x:Boxed<T>){x.inner.value=1;}",
+            "expects T, got Int",
+        ),
+        (
+            "fn new<T>()->Slot<T>{return Slot::<T>{value:true};}",
+            "expects T, got Bool",
+        ),
+        (
+            "fn unpack<T>(x:Slot<T>){if let Slot::<T>{value}=x {wt value;}}",
+            "Writable",
+        ),
+        ("fn show<T>(x:Slot<T>){wt x.value;}", "Writable"),
+        (
+            "fn bad<T>(x:Slot<T>){wt x.missing;}",
+            "unknown field 'missing'",
+        ),
+    ] {
+        let error = transpile(&format!("{defs} {body}"), path).unwrap_err();
+        assert!(error.contains(reason), "{body}: {error}");
+    }
+    transpile(
+        &format!("{defs} fn get<T>(x:Boxed<T>)->T{{return x.inner.value;}}"),
+        path,
+    )
+    .unwrap();
+}
+
+#[test]
 fn generic_result_must_hold_for_abstract_arguments() {
     let src = "fn choose<T,U>(x:T,y:U)->Int { return 9; }
         fn choose<T>(x:T,y:Int)->Str { return \"chosen\"; }

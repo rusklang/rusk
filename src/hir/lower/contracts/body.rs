@@ -101,6 +101,7 @@ struct Body<'a> {
     signatures: &'a Signatures<'a>,
     sources: &'a SourceFiles,
     aliases: &'a TypeBindings<'a>,
+    records: &'a [super::super::records::RecordFields],
     bounds: HashMap<String, Vec<&'a Contract>>,
     inferred_reads: std::collections::HashSet<Position>,
     dispatch: DispatchPlan,
@@ -116,6 +117,7 @@ impl Contracts<'_> {
         method: Option<&Method>,
         signatures: &Signatures<'_>,
         aliases: &TypeBindings<'_>,
+        records: &[super::super::records::RecordFields],
         sources: &SourceFiles,
     ) -> Result<DispatchPlan, String> {
         let function = decl.function;
@@ -123,6 +125,7 @@ impl Contracts<'_> {
             signatures,
             sources,
             aliases,
+            records,
             bounds: HashMap::new(),
             inferred_reads: Default::default(),
             dispatch: DispatchPlan::default(),
