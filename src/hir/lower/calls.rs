@@ -76,12 +76,14 @@ pub(super) fn lower_call(
                 explicit: &explicit,
                 expected,
             },
-            bindings,
+            callable::Inputs::Source(bindings),
             locals,
             context,
         );
     }
-    if !expression.method
+    // A local function value can use dot syntax as a free function.
+    // Preserve receiver-method priority when both forms are in scope.
+    if (!expression.method || context.signatures.methods(name).next().is_none())
         && let Some(&id) = bindings.get(name.text.as_str())
         && let Some(callee) = callable::Callee::resolve(&locals[id.0], context)
     {
@@ -94,7 +96,7 @@ pub(super) fn lower_call(
                 explicit: &explicit,
                 expected,
             },
-            bindings,
+            callable::Inputs::Source(bindings),
             locals,
             context,
         );
@@ -160,7 +162,7 @@ pub(super) fn lower_call(
                     explicit: &explicit,
                     expected,
                 },
-                bindings,
+                callable::Inputs::Source(bindings),
                 locals,
                 context,
             );
@@ -199,6 +201,27 @@ pub(super) fn lower_call(
         context,
     )? {
         return bind_call(expression, &signature, values, locals, context);
+    }
+
+    // A same-named method on another type must not hide a local callback.
+    // Reuse already lowered arguments, including mutations and captures.
+    if expression.method
+        && let Some(&id) = bindings.get(name.text.as_str())
+        && let Some(callee) = callable::Callee::resolve(&locals[id.0], context)
+    {
+        return callee.invoke(
+            super::lambdas::local(id, name.position, context),
+            callable::Site {
+                keywords: &expression.keywords,
+                name,
+                arguments,
+                explicit: &explicit,
+                expected,
+            },
+            callable::Inputs::Lowered(values),
+            locals,
+            context,
+        );
     }
 
     // Resolve a generic V() against user constructors using the concrete type name.

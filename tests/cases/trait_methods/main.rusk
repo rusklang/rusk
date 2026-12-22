@@ -188,3 +188,19 @@ wt is_available(
         data: 10
     }
 ), is_available(Mode::Off);
+impl Point {
+    fn plus(self, delta: Int) -> Int {
+        return self.x + delta;
+    }
+}
+let plus = (a: Int, b: Int) => a - b;
+let pt = Point {
+    x: 7
+};
+fn take(ref counter: Int) -> Int {
+    let before = counter;
+    counter += 1;
+    return before;
+}
+let counter = 3;
+wt pt.plus(3), 7.plus(3), take(counter).plus(take(counter)), counter;
