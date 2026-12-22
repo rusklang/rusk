@@ -66,7 +66,7 @@ if mode == 0 {
     let values = [0; n];
     for i in 0 .. n { values[i] = i * 2 + 1; }
     for value in values { total += value; }
-} else {
+} else if mode == 8 {
     let zero = ModInt998244353(0);
     let values = [Pair { a: zero, b: zero }; n];
     for i in 0 .. n {
@@ -76,6 +76,15 @@ if mode == 0 {
         let pair = read_pair(values, i);
         total += pair.a.value() + pair.b.value();
     }
+} else {
+    let keys = Set::<Int>();
+    for i in 0 .. n { keys.insert(i); }
+    if mode == 10 {
+        for i in 0 .. n {
+            assert(keys.contains(i) && keys.erase(i) && keys.insert(i) && !keys.insert(i));
+        }
+    }
+    total = keys.len();
 }
 wt total;
 """
@@ -101,16 +110,20 @@ def check(rusk, work):
             run(*compiler, opt, "-c", source, "-o", "main.o")
             run(cxx, "main.o", "count.o", *wrap, "-lm", "-o", "probe")
             counts = []
-            for mode, n in enumerate((10000, 1000, 1000, 1000, 1000, 10000, 10000, 10000, 10000)):
+            for mode, n in enumerate((10000, 1000, 1000, 1000, 1000, 10000, 10000, 10000, 10000, 4096, 4096)):
                 out = subprocess.run([work / "probe"], input=f"{mode} {n}\n", cwd=work,
                                      capture_output=True, text=True, timeout=10, check=True)
                 expected = n * n if mode in (0, 5, 6, 7, 8) else n
                 if out.stdout != f"{expected}\n":
                     raise RuntimeError(f"{backend} {opt} {mode}: wrong sum {out.stdout!r}")
                 counts.append(int(out.stderr))
-            if any(counts[:-2]) or counts[-2] < 1 or counts[-1] != counts[-2]:
+            scalars, vectors, sets = counts[:7], counts[7:9], counts[9:]
+            if any(scalars) or vectors[0] < 1 or vectors[0] != vectors[1]:
                 raise RuntimeError(f"{backend} {opt}: unexpected scalar/vector counts {counts}")
-            print(f"{backend} {opt}: {counts[:-2]} scalar/aggregate allocations, {counts[-2:]} vector allocations")
+            if sets[0] < 1 or sets[0] != sets[1]:
+                raise RuntimeError(f"{backend} {opt}: Set allocated during lookups and updates: {sets}")
+            print(f"{backend} {opt}: {scalars} scalar/aggregate allocations, {vectors} vector allocations, "
+                  f"{sets} Set allocations before/after updates")
 
 
 if __name__ == "__main__":

@@ -92,8 +92,7 @@ struct Dict<K, V> {
 /// ハッシュ値と等値比較で重複を取り除く集合です。
 #[derive(Copy)]
 struct Set<K> {
-    buckets: Vec<Int>;
-    entries: Vec<HashEntry<K, Bool>>;
+    table: Dict<K, Bool>;
 }
 /// 空の Dict を作ります。
 fn Dict<K: Eq + Hash, V>() -> Dict<K, V> {
@@ -105,8 +104,7 @@ fn Dict<K: Eq + Hash, V>() -> Dict<K, V> {
 /// 空の Set を作ります。
 fn Set<K: Eq + Hash>() -> Set<K> {
     return Set::<K> {
-        buckets: [],
-        entries: []
+        table: Dict::<K, Bool>()
     };
 }
 
@@ -123,7 +121,7 @@ fn hash_default_value<V: Default>() -> V {
 fn hash_bucket(hash: Int, size: Int) -> Int {
     return (hash ^ (hash >> 32) ^ (hash >> 16)) & (size - 1);
 }
-fn hash_find<D, K: Eq + Hash>(table: D, key: K, hash: Int) -> Int {
+fn hash_find<K: Eq + Hash, V>(table: Dict<K, V>, key: K, hash: Int) -> Int {
     if table.entries.is_empty() {
         return -1;
     }
@@ -136,7 +134,7 @@ fn hash_find<D, K: Eq + Hash>(table: D, key: K, hash: Int) -> Int {
     }
     return -1;
 }
-fn hash_grow<D>(ref table: D) {
+fn hash_grow<K, V>(ref table: Dict<K, V>) {
     let size = max(8, 2 * table.buckets.len());
     let buckets = [-1; size];
     for i in 0 .. table.entries.len() {
@@ -146,7 +144,7 @@ fn hash_grow<D>(ref table: D) {
     }
     table.buckets = buckets;
 }
-fn hash_put<D, K: Eq + Hash, V>(ref table: D, key: K, value: V) -> Bool {
+fn hash_put<K: Eq + Hash, V>(ref table: Dict<K, V>, key: K, value: V) -> Bool {
     let hash = key.hash();
     let i = hash_find(table, key, hash);
     if i >= 0 {
@@ -171,7 +169,7 @@ fn hash_put<D, K: Eq + Hash, V>(ref table: D, key: K, value: V) -> Bool {
 }
 
 // バケットまたは直前の要素が持つリンクを更新します。
-fn hash_relink<D>(ref table: D, b: Int, old: Int, replacement: Int) {
+fn hash_relink<K, V>(ref table: Dict<K, V>, b: Int, old: Int, replacement: Int) {
     let i = table.buckets[b];
     if i == old {
         table.buckets[b] = replacement;
@@ -182,7 +180,7 @@ fn hash_relink<D>(ref table: D, b: Int, old: Int, replacement: Int) {
     }
     table.entries[i].next = replacement;
 }
-fn hash_erase<D, K: Eq + Hash>(ref table: D, key: K) -> Bool {
+fn hash_erase<K: Eq + Hash, V>(ref table: Dict<K, V>, key: K) -> Bool {
     let hash = key.hash();
     let i = hash_find(table, key, hash);
     if i < 0 {
@@ -207,7 +205,7 @@ fn len<K, V>(d: Dict<K, V>) -> Int {
 }
 /// 要素数を返します。
 fn len<K>(s: Set<K>) -> Int {
-    return s.entries.len();
+    return s.table.entries.len();
 }
 /// 要素数が 0 なら真を返します。
 fn is_empty<K, V>(d: Dict<K, V>) -> Bool {
@@ -215,7 +213,7 @@ fn is_empty<K, V>(d: Dict<K, V>) -> Bool {
 }
 /// 要素数が 0 なら真を返します。
 fn is_empty<K>(s: Set<K>) -> Bool {
-    return s.entries.is_empty();
+    return s.table.entries.is_empty();
 }
 impl<K, V> Truth for Dict<K, V> {
     fn truth(self) -> Bool {
@@ -253,7 +251,7 @@ fn contains<K: Eq + Hash, V>(d: Dict<K, V>, key: K) -> Bool {
 }
 /// 指定したキーが登録されていれば真を返します。
 fn contains<K: Eq + Hash>(s: Set<K>, key: K) -> Bool {
-    return hash_find(s, key, key.hash()) >= 0;
+    return hash_find(s.table, key, key.hash()) >= 0;
 }
 /// 指定キーを削除し、削除できたかを返します。
 fn erase<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K) -> Bool {
@@ -261,7 +259,7 @@ fn erase<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K) -> Bool {
 }
 /// 指定キーを削除し、削除できたかを返します。
 fn erase<K: Eq + Hash>(ref s: Set<K>, key: K) -> Bool {
-    return hash_erase(s, key);
+    return hash_erase(s.table, key);
 }
 /// キーに対応する値を更新します。未登録なら新たに追加します。
 fn set<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K, value: V) {
@@ -269,7 +267,7 @@ fn set<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K, value: V) {
 }
 /// キーを追加します。新規に登録したときだけ真を返します。
 fn insert<K: Eq + Hash>(ref s: Set<K>, key: K) -> Bool {
-    return hash_put(s, key, true);
+    return hash_put(s.table, key, true);
 }
 /// キーに対応する値を返します。未登録なら None です。
 fn get<K: Eq + Hash, V>(d: Dict<K, V>, key: K) -> Option<V> {
@@ -281,11 +279,11 @@ fn get<K: Eq + Hash, V>(d: Dict<K, V>, key: K) -> Option<V> {
 }
 /// キーに対応する値を返します。未登録なら None です。
 fn get<K: Eq + Hash>(s: Set<K>, key: K) -> Option<K> {
-    let i = hash_find(s, key, key.hash());
+    let i = hash_find(s.table, key, key.hash());
     if i < 0 {
         return None::<K>();
     }
-    return Some(s.entries[i].key);
+    return Some(s.table.entries[i].key);
 }
 impl<K: Eq + Hash, V> IndexSet<K, V> for Dict<K, V> {
     fn index_set(ref self, key: K, value: V) {
@@ -323,7 +321,7 @@ fn values<K, V>(d: Dict<K, V>) -> Vec<V> {
 fn keys<K>(s: Set<K>) -> Vec<K> {
     let result: Vec<K> = [];
     for i in 0 .. s.len() {
-        result.push_back(s.entries[i].key);
+        result.push_back(s.table.entries[i].key);
     }
     return result;
 }
@@ -336,7 +334,7 @@ fn __iter_item__<K, V>(ref d: Dict<K, V>, i: Int) -> (K, V) {
     return (d.entries[i].key, d.entries[i].value);
 }
 fn __iter_item__<K>(ref s: Set<K>, i: Int) -> K {
-    return s.entries[i].key;
+    return s.table.entries[i].key;
 }
 
 /// ハッシュ表から取り出した要素を順に走査します。

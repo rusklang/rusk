@@ -19,16 +19,16 @@ struct ReverseStrIter {
     pos: Int;
 }
 
-fn __next_index__<C>(ref it: C) -> Int {
+fn __next_index__<S>(ref it: Iter<S>) -> Int {
     __require__(it.pos < it.end, "iterator exhausted");
     let index = it.pos;
     it.pos += 1;
     return index;
 }
-fn __prev_index__<C>(ref it: C) -> Int {
-    __require__(it.pos > 0, "iterator exhausted");
-    it.pos -= 1;
-    return it.pos;
+fn __prev_index__(ref pos: Int) -> Int {
+    __require__(pos > 0, "iterator exhausted");
+    pos -= 1;
+    return pos;
 }
 
 impl<T> IntoIterator for Vec<T> {
@@ -168,7 +168,7 @@ impl<T> Iterator for ReverseVecIter<T> {
         return self.pos > 0;
     }
     fn next(ref self) -> Self::Item {
-        let i = __prev_index__(self);
+        let i = __prev_index__(self.pos);
         return self.source[i];
     }
 }
@@ -178,7 +178,7 @@ impl Iterator for ReverseStrIter {
         return self.pos > 0;
     }
     fn next(ref self) -> Self::Item {
-        let i = __prev_index__(self);
+        let i = __prev_index__(self.pos);
         return self.source[i];
     }
 }
