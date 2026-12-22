@@ -113,7 +113,14 @@ pub(super) fn parameter_hints(
         .filter(|d| context.signatures.accepts(context.dispatch, name, d.index))
         // Option supplies its own contextual payload hint after user candidates.
         .filter(|d| d.function.origin != ast::FunctionOrigin::Intrinsic)
-        .filter_map(|d| d.argument_hints(known, keywords, explicit, expected.clone()))
+        .filter_map(|d| {
+            d.argument_hints(
+                known,
+                keywords,
+                d.call_bindings(explicit, context.dispatch.get(&name.position))?,
+                expected.clone(),
+            )
+        })
         .filter(|hints| hints.iter().enumerate().all(|(i, h)| accepts(i, h)));
     let mut hints = candidates.next().unwrap_or_else(|| vec![None; known.len()]);
     for other in candidates {

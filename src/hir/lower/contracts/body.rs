@@ -6,11 +6,13 @@ use super::*;
 
 use crate::hir::types::GenericArgument;
 
-#[derive(Clone, Copy)]
+use std::rc::Rc;
+
+#[derive(Clone)]
 pub(in crate::hir::lower) enum Target {
     Free,
     Trait(Position),
-    Implementation(Position),
+    Implementation(Position, Rc<HashMap<Position, GenericArgument>>),
 }
 
 pub(in crate::hir::lower) type Dispatch = HashMap<Position, Target>;
@@ -30,6 +32,18 @@ impl DispatchPlan {
         sources: &SourceFiles,
     ) -> Result<Dispatch, String> {
         let mut dispatch = self.fixed.clone();
+        for target in dispatch.values_mut() {
+            if let Target::Implementation(_, bindings) = target {
+                *bindings = Rc::new(
+                    decl.function
+                        .type_parameters
+                        .iter()
+                        .zip(args)
+                        .map(|(p, a)| (p.name.position, a.clone()))
+                        .collect(),
+                );
+            }
+        }
         if self.requirements.is_empty() {
             return Ok(dispatch);
         }
@@ -40,25 +54,34 @@ impl DispatchPlan {
             .zip(args)
             .map(|(p, a)| (p.name.position, Term::argument(a)))
             .collect();
-        let mut selected = HashMap::new();
+        let mut selected: HashMap<usize, Target> = HashMap::new();
         for (&site, &index) in &self.requirements {
             let target = if let Some(id) = selected.get(&index) {
-                *id
+                id.clone()
             } else {
                 let goal = decl.requirements[index].apply(&values);
-                let implementation = contracts
+                let (implementation, bindings) = contracts
                     .implementations
                     .get(&goal.trait_id)
                     .into_iter()
                     .flatten()
-                    .find(|i| i.rule.matches(&goal.arguments).is_some())
+                    .find_map(|i| Some((i, i.rule.matches(&goal.arguments)?)))
                     .ok_or_else(|| {
                         site.diagnostic(sources, "cannot select implementation for bound method")
                     })?;
-                selected.insert(index, implementation.name.position);
-                implementation.name.position
+                let arguments = bindings
+                    .into_iter()
+                    .map(|(id, t)| Some((id, t.as_argument()?)))
+                    .collect::<Option<_>>()
+                    .ok_or_else(|| {
+                        site.diagnostic(sources, "unresolved implementation argument")
+                    })?;
+                let target =
+                    Target::Implementation(implementation.name.position, Rc::new(arguments));
+                selected.insert(index, target.clone());
+                target
             };
-            dispatch.insert(site, Target::Implementation(target));
+            dispatch.insert(site, target);
         }
         Ok(dispatch)
     }
@@ -181,7 +204,7 @@ impl<'a> Body<'a> {
             && m.trait_id == Some(provider)
             && let Some(id) = m.implementation
         {
-            target = Target::Implementation(id);
+            target = Target::Implementation(id, Default::default());
         }
         self.dispatch.fixed.insert(name.position, target);
         Ok(())

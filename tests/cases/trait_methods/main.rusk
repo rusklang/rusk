@@ -115,3 +115,22 @@ fn select_tag<T: Tag<N>, N: Int>(x: T) -> Int {
     return x.number();
 }
 wt select_tag::<Int, 1>(0), select_tag::<Int, 2>(0);
+trait Scale<N: Int> {
+    fn scale(self) -> Int;
+    fn factor() -> Int;
+    fn twice(self) -> Int {
+        return self.scale() * 2;
+    }
+}
+impl<N: Int> Scale<N> for Int {
+    fn scale(self) -> Int {
+        return self * N;
+    }
+    fn factor() -> Int {
+        return N;
+    }
+}
+fn scaled<T: Scale<N>, N: Int>(x: T) -> Int {
+    return x.twice() + T::factor();
+}
+wt scaled::<Int, 3>(4), scaled::<Int, 5>(2);

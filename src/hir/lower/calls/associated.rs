@@ -36,7 +36,10 @@ pub(in crate::hir::lower) fn qualified(
         {
             continue;
         }
-        let mut initial = vec![None; decl.function.type_parameters.len()];
+        let Some(mut initial) = decl.call_bindings(&[], context.dispatch.get(&name.position))
+        else {
+            continue;
+        };
         if !receiver.infer(ty.clone(), &mut initial)
             || receiver.substitute(&initial).as_ref() != Some(&ty)
         {

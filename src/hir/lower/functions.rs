@@ -73,7 +73,7 @@ impl Signatures<'_> {
                 .method_info
                 .get(&index)
                 .is_some_and(|m| m.trait_id == Some(*id)),
-            Some(super::contracts::Target::Implementation(id)) => self
+            Some(super::contracts::Target::Implementation(id, _)) => self
                 .method_info
                 .get(&index)
                 .is_some_and(|m| m.implementation == Some(*id)),

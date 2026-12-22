@@ -162,7 +162,14 @@ fn candidates<'a>(
         }
         match decl.argument_order(values.len(), keywords) {
             Ok(order) => {
-                if let Some(types) = decl.infer(values, &order, explicit, expected.cloned()) {
+                let Some(initial) =
+                    decl.call_bindings(explicit, context.dispatch.get(&name.position))
+                else {
+                    continue;
+                };
+                if let Some(types) =
+                    decl.infer_with_bindings(values, &order, initial, expected.cloned())
+                {
                     matches.push(Candidate { decl, types, order });
                 } else {
                     fallback.push((decl, order));

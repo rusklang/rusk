@@ -47,15 +47,33 @@ impl Declaration<'_> {
         }
     }
 
+    pub(in crate::hir::lower) fn call_bindings(
+        &self,
+        explicit: &[GenericArgument],
+        target: Option<&super::super::contracts::Target>,
+    ) -> Option<Vec<Option<GenericArgument>>> {
+        let mut types = self.initial_types(explicit)?;
+        if let Some(super::super::contracts::Target::Implementation(_, bindings)) = target {
+            for (p, slot) in self.function.type_parameters.iter().zip(&mut types) {
+                if let Some(arg) = bindings.get(&p.name.position) {
+                    if slot.as_ref().is_some_and(|old| old != arg) {
+                        return None;
+                    }
+                    *slot = Some(arg.clone());
+                }
+            }
+        }
+        Some(types)
+    }
+
     pub(in crate::hir::lower) fn argument_hints(
         &self,
         known: &[Option<Type>],
         keywords: &[ast::Lexeme],
-        explicit: &[GenericArgument],
+        mut types: Vec<Option<GenericArgument>>,
         expected: Option<Type>,
     ) -> Option<Vec<Option<Type>>> {
         let order = self.argument_order(known.len(), keywords).ok()?;
-        let mut types = self.initial_types(explicit)?;
         let result_directed = crate::hooks::result_directed(&self.function.name.text);
         if let Some(expected) = expected {
             if let Some(result) = &self.result {

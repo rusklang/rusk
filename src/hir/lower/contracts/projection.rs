@@ -35,7 +35,7 @@ impl Rule {
 }
 
 impl Term {
-    fn as_argument(&self) -> Option<GenericArgument> {
+    pub(super) fn as_argument(&self) -> Option<GenericArgument> {
         let ty = match self {
             Self::Variable(_) => return None,
             Self::Constant(value) => return Some(GenericArgument::Constant(*value)),
