@@ -44,7 +44,7 @@ ret i32 0
 
 | 実装 | 主な責務 |
 |---|---|
-| `src/hir/lower/functions`、`generics.rs` | 宣言と仮引数、型引数の束縛、必要な具体化 |
+| `src/hir/lower/functions.rs`、`generics.rs`、`generics/` | 宣言と仮引数、型引数の束縛、必要な具体化 |
 | `src/hir/lower/calls.rs` と `calls/` | オーバーロード、既定値、特殊な組み込み操作、引数の検査 |
 | `src/hir/lower/lambdas.rs` と `lambdas/` | 関数値と捕捉した値の処理 |
 | `src/hir/lower/records.rs`、`enums.rs`、`patterns.rs`、`matches/` | フィールドの型とアクセス、バリアント、分岐で導入する名前 |
@@ -52,6 +52,14 @@ ret i32 0
 | `src/hir/flow.rs`、`src/hir/borrowing.rs` | 後続の文への到達、ループ脱出、引数に対する書き込みの調査 |
 
 通常の引数は [値渡し](semantics.md) です。実装では、書き込みのない一部の引数を読み取り用に借りて渡せます。`borrowed_parameters` は明示的な `ref` を含む関数ではこの最適化を避けます。同じ変数が値引数と `ref` 引数の両方に渡った場合にも、値引数には変更前の値を残すためです。利用者が書く `ref` と最適化による引数の受け渡しを区別してください。
+
+### ジェネリック関数の呼び出しを追う
+
+1. `generics.rs` は型名を解決し、仮引数と戻り値の型を `Pattern` で表します。`generics/declaration.rs` は宣言ごとに型・定数パラメーターの種類を記録し、呼び出し時に位置引数と名前付き引数を仮引数の番号に対応付けます。
+2. `calls/inference.rs` は引数を二重に評価しないよう、式の形から分かる型を使って引数ごとの期待型を探します。例えば、整数リテラルの値を読み取る前に仮引数が `Int128` と分かる場合があります。
+3. `generics/inference.rs` は候補ごとに新しい束縛を用意します。`generics/binding.rs` で型と定数を照合し、同じパラメーターの値が食い違った候補は束縛ごと破棄します。空配列は必要な入れ子の深さをまとめてから既定の型を補います。最後に具体的な型を代入し、各実引数と照合します。
+4. `calls/overload.rs` は通常の推論で候補が残らず型引数も省略されていた場合に、`calls/iterators.rs` でイテレーター固有の推論を試みます。通常の関数では実引数だけで型引数が決まった候補同士の曖昧さを、戻り値の期待型で解消しません。入力の `__read__` には戻り値から選ぶ専用の規則があります。
+5. `functions.rs` の `Signatures::instantiate` は宣言番号、型・定数引数、引数順が同じなら既存のシグネチャを再利用します。引数順が違う場合は別の関数番号を使いますが、同じ宣言と型・定数引数の組を具体化数の上限判定で重複して数えません。関数本体の処理をキューに積み、再帰呼び出しからも同じ番号を参照できるようにします。
 
 ## LIR の基本ブロックと記憶領域
 
@@ -110,7 +118,7 @@ C++20 出力の関数は内部リンケージを使います。GCC と Clang で
 
 ### 型
 
-1. `src/hir/types.rs` と `src/hir/lower/generics.rs` で型の表現と名前解決を確認します。宣言からの推論は `generics/declaration.rs`、候補選択と引数の束縛は `calls/` にあります。
+1. `src/hir/types.rs` と `src/hir/lower/generics.rs` で型の表現と名前解決を確認します。宣言の登録は `generics/declaration.rs`、候補ごとの推論は `generics/inference.rs`、候補選択と引数の束縛は `calls/` にあります。
 2. 値渡し、参照渡し、キャプチャに影響する場合は `src/hir/borrowing.rs` の書き込み判定を更新します。組み込みライブラリの内部関数や非公開フィールドは `src/compiler/stdlib/modules.rs` に登録します。
 3. 実行時に残る型は `src/types.rs`、レコード配置は `src/codegen/layout.rs`、各生成器の `types.rs` を確認します。空の値、入れ子、コピー後の変更、正常終了と異常終了での解放を検証します。
 

@@ -1,7 +1,7 @@
 //! Complete the implicit cursor, item and callback result type parameters in
 //! iterator APIs, using the same overloads as their Rusk bodies.
 use super::{ArgumentType, GenericArgument, Lowering, Type, ast, callable::Callee, resolve_at};
-use crate::hir::lower::generics::Declaration;
+use crate::hir::lower::generics::{Declaration, bind};
 
 pub(super) fn infer(
     decl: &Declaration<'_>,
@@ -31,7 +31,7 @@ pub(super) fn infer(
                 };
                 for (param, ty) in [(constraint.cursor, cursor), (constraint.item, item)] {
                     let actual = GenericArgument::Type(ty);
-                    if types[param].get_or_insert_with(|| actual.clone()) != &actual {
+                    if !bind(&mut types[param], actual) {
                         return Ok(None);
                     }
                 }

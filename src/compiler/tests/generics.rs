@@ -274,3 +274,16 @@ fn validates_generic_record_fields_arguments_and_identity() {
         );
     }
 }
+
+#[test]
+fn empty_literal_bounds_are_merged_before_defaulting_generic_arguments() {
+    let path = Path::new("depth.rusk");
+    let pair = "fn pair<T>(x:T,y:T)->T{return x;}";
+    for arguments in ["[], [[]]", "[[]], []"] {
+        let call = format!("pair({arguments})");
+        transpile(&format!("{pair} wt {call}.len();"), path).unwrap();
+        transpile(&format!("{pair} let m: Vec<Vec<Bool>> = {call};"), path).unwrap();
+        let error = transpile(&format!("{pair} let m: Vec<Int> = {call};"), path).unwrap_err();
+        assert!(error.contains("no matching overload of 'pair'"), "{error}");
+    }
+}

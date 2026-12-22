@@ -1,7 +1,11 @@
 //! Resolve source type names into patterns. Binding and substitution operate on patterns only.
 mod binding;
 mod declaration;
-pub(super) use declaration::{ArgumentShapeError, ArgumentType, Declaration};
+mod inference;
+pub(super) use binding::bind;
+pub(super) use declaration::{ArgumentShapeError, Declaration};
+
+pub(super) use inference::ArgumentType;
 
 use super::error;
 use crate::hir::types::{Constant, ConstantKind, GenericArgument};

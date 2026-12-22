@@ -1,7 +1,10 @@
 //! Match type and constant parameters and substitute known arguments.
 use super::{ArgumentPattern, GenericArgument, Layer, Pattern, Type};
 
-fn bind(slot: &mut Option<GenericArgument>, value: GenericArgument) -> bool {
+pub(in crate::hir::lower) fn bind(
+    slot: &mut Option<GenericArgument>,
+    value: GenericArgument,
+) -> bool {
     if let Some(known) = slot {
         return *known == value;
     }
