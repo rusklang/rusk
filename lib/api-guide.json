@@ -1,6 +1,103 @@
 [
   {
     "signatures": [
+      "trait PersistentLazyFoldable<T, F>: Foldable<T> + PersistentSequence<T>",
+      "PersistentLazyFoldable::fn apply(self, l: Int, r: Int, f: F) -> Self",
+      "#[derive(Copy)] struct LazyArrayNode<T, F>",
+      "#[derive(Copy)] struct PersistentLazyFoldableArray<T, F, M>",
+      "fn PersistentLazyFoldableArray<T, F, M: ActedMonoid<T, Action = F>>(values: Vec<T>, m: M) -> PersistentLazyFoldableArray<T, F, M>",
+      "fn PersistentLazyFoldableArray<T, F, M: ActedMonoid<T, Action = F>>(n: Int, value: T, m: M) -> PersistentLazyFoldableArray<T, F, M>",
+      "impl<T, F, M> HasLen for PersistentLazyFoldableArray<T, F, M>",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M> HasLen for PersistentLazyFoldableArray<T, F, M> { fn len(self) -> Int }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for PersistentLazyFoldableArray<T, F, M>",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for PersistentLazyFoldableArray<T, F, M> { type Item = T }",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for PersistentLazyFoldableArray<T, F, M> { fn get(self, i: Int) -> T }",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for PersistentLazyFoldableArray<T, F, M> { fn to_vec(self) -> Vec<T> }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> Index<Int, T> for PersistentLazyFoldableArray<T, F, M>",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Index<Int, T> for PersistentLazyFoldableArray<T, F, M> { fn index(self, key: Int) -> T }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for PersistentLazyFoldableArray<T, F, M>",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for PersistentLazyFoldableArray<T, F, M> { fn prod(self, l: Int, r: Int) -> T }",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for PersistentLazyFoldableArray<T, F, M> { fn all_prod(self) -> T }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> PersistentSequence<T> for PersistentLazyFoldableArray<T, F, M>",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> PersistentSequence<T> for PersistentLazyFoldableArray<T, F, M> { fn set(self, i: Int, value: T) -> Self }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> PersistentLazyFoldable<T, F> for PersistentLazyFoldableArray<T, F, M>",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> PersistentLazyFoldable<T, F> for PersistentLazyFoldableArray<T, F, M> { fn apply(self, l: Int, r: Int, f: F) -> Self }",
+      "fn copy<T, F, M: ActedMonoid<T, Action = F>>(a: PersistentLazyFoldableArray<T, F, M>, other: PersistentLazyFoldableArray<T, F, M>, l: Int, r: Int) -> PersistentLazyFoldableArray<T, F, M>"
+    ],
+    "requires": "作用素付きモノイドを指定。区間コピーには長さと演算の等しい版を使う。半開区間は 0 ≤ l ≤ r ≤ n。",
+    "cost": "モノイドの各操作と値コピーが定数時間なら、要素列からの構築・全列化は O(n)、同値初期化・点取得・点更新・区間集約・区間作用・区間コピーは O(log(n+1))。全体集約と版の複製は O(1)。",
+    "example": [
+      "struct AddSum {}",
+      "impl Monoid for AddSum {",
+      "    type Value = Int;",
+      "    fn op(self, a: Int, b: Int) -> Int { return a + b; }",
+      "    fn e(self) -> Int { return 0; }",
+      "}",
+      "impl ActedMonoid<Int> for AddSum {",
+      "    type Action = Int;",
+      "    fn mapping(self, f: Int, x: Int, len: Int) -> Int { return x + f * len; }",
+      "    fn composition(self, f: Int, g: Int) -> Int { return f + g; }",
+      "    fn id(self) -> Int { return 0; }",
+      "}",
+      "let a = PersistentLazyFoldableArray(5, 1, AddSum());",
+      "let b = a.apply(0, 5, 3);",
+      "let c = a.copy(b, 1, 4);",
+      "wt a.all_prod(), b.all_prod(), c.all_prod();"
+    ],
+    "output": [
+      "5 20 14"
+    ]
+  },
+  {
+    "signatures": [
+      "#[derive(Copy)] struct SparseLazyFoldableArray<T, F, M>",
+      "fn SparseLazyFoldableArray<T, F, M: ActedMonoid<T, Action = F>>(n: Int, value: T, m: M) -> SparseLazyFoldableArray<T, F, M>",
+      "impl<T, F, M> Assign for SparseLazyFoldableArray<T, F, M>",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M> Assign for SparseLazyFoldableArray<T, F, M> { fn assign(ref self, other: Self) -> Unit }",
+      "impl<T, F, M> HasLen for SparseLazyFoldableArray<T, F, M>",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M> HasLen for SparseLazyFoldableArray<T, F, M> { fn len(self) -> Int }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for SparseLazyFoldableArray<T, F, M>",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for SparseLazyFoldableArray<T, F, M> { type Item = T }",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for SparseLazyFoldableArray<T, F, M> { fn get(self, i: Int) -> T }",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for SparseLazyFoldableArray<T, F, M> { fn to_vec(self) -> Vec<T> }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> SequenceMut<T> for SparseLazyFoldableArray<T, F, M>",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> SequenceMut<T> for SparseLazyFoldableArray<T, F, M> { fn set(ref self, i: Int, value: T) -> Unit }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> Index<Int, T> for SparseLazyFoldableArray<T, F, M>",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Index<Int, T> for SparseLazyFoldableArray<T, F, M> { fn index(self, key: Int) -> T }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> IndexSet<Int, T> for SparseLazyFoldableArray<T, F, M>",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> IndexSet<Int, T> for SparseLazyFoldableArray<T, F, M> { fn index_set(ref self, key: Int, value: T) -> Unit }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for SparseLazyFoldableArray<T, F, M>",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for SparseLazyFoldableArray<T, F, M> { fn prod(self, l: Int, r: Int) -> T }",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for SparseLazyFoldableArray<T, F, M> { fn all_prod(self) -> T }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> LazyFoldable<T, F> for SparseLazyFoldableArray<T, F, M>",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> LazyFoldable<T, F> for SparseLazyFoldableArray<T, F, M> { fn apply(ref self, l: Int, r: Int, f: F) -> Unit }"
+    ],
+    "requires": "長さは非負。初期値と作用素付きモノイドを指定。代入は同じ長さに限る。",
+    "cost": "モノイドの各操作と値コピーが定数時間なら、構築・点参照・点更新・区間集約・区間作用は O(log(n+1))。全体集約は O(1)、全列化は O(n)。",
+    "example": [
+      "struct AddSum {}",
+      "impl Monoid for AddSum {",
+      "    type Value = Int;",
+      "    fn op(self, a: Int, b: Int) -> Int { return a + b; }",
+      "    fn e(self) -> Int { return 0; }",
+      "}",
+      "impl ActedMonoid<Int> for AddSum {",
+      "    type Action = Int;",
+      "    fn mapping(self, f: Int, x: Int, len: Int) -> Int { return x + f * len; }",
+      "    fn composition(self, f: Int, g: Int) -> Int { return f + g; }",
+      "    fn id(self) -> Int { return 0; }",
+      "}",
+      "let a = SparseLazyFoldableArray(1000000000, 1, AddSum());",
+      "a.apply(0, 1000000000, 2);",
+      "a[-1] = 7;",
+      "wt a.all_prod(), a.prod(0, 3);"
+    ],
+    "output": [
+      "3000000004 9"
+    ]
+  },
+  {
+    "signatures": [
       "trait LazyFoldable<T, F>: Foldable<T> + SequenceMut<T>",
       "LazyFoldable::fn apply(ref self, l: Int, r: Int, f: F) -> Unit",
       "#[derive(Copy)] struct LazyFoldableArray<S, F, M>",

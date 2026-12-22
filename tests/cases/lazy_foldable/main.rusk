@@ -41,6 +41,10 @@ let seed = 20261223;
 for n in [0, 1, 2, 7, 8, 9, 15, 16, 17, 57] {
     let xs = [3; n];
     let tree = LazyFoldableArray(xs, AffineSum());
+    let sparse = SparseLazyFoldableArray(n, 3, AffineSum());
+    let version = PersistentLazyFoldableArray(xs, AffineSum());
+    let versions = [PersistentLazyFoldableArray(n, 3, AffineSum())];
+    let history = [xs];
     rep step, 128 {
         let l = random(seed, n + 1);
         let r = l + random(seed, n - l + 1);
@@ -51,23 +55,67 @@ for n in [0, 1, 2, 7, 8, 9, 15, 16, 17, 57] {
         let old = tree;
         let before = xs;
         change(tree, l, r, f);
+        change(sparse, l, r, f);
+        version = version.apply(l, r, f);
         for i in l .. r {
             xs[i] = f.a * xs[i] + f.b;
         }
         if n > 0 && step % 7 == 0 {
             let i = random(seed, n);
             tree[i - n] = step;
+            sparse[i - n] = step;
+            version = version.set(i - n, step);
             xs[i] = step;
         }
         assert(old.to_vec() == before);
         assert(tree.all_prod() == sum(xs));
         assert(tree.to_vec() == xs);
+        assert(sparse.to_vec() == xs && sparse.all_prod() == sum(xs));
+        assert(version.to_vec() == xs && version.all_prod() == sum(xs));
+        let j = step / 2;
+        let branch = versions[j].copy(version, l, r);
+        let copy = history[j];
+        for i in l .. r {
+            copy[i] = xs[i];
+        }
+        versions.push_back(branch);
+        history.push_back(copy);
+        assert(branch.to_vec() == copy && branch.all_prod() == sum(copy));
         assert(tree.prod(l, r) == sum(xs[l..r]));
         rep k, 4 {
             let a = random(seed, n + 1);
             let b = a + random(seed, n - a + 1);
-            assert(tree.prod(a, b) == sum(xs[a..b]));
+            let expected = sum(xs[a..b]);
+            assert(tree.prod(a, b) == expected);
+            assert(sparse.prod(a, b) == expected);
+            assert(version.prod(a, b) == expected);
+            assert(branch.prod(a, b) == sum(copy[a..b]));
         }
     }
+    rep i, versions.len() {
+        assert(versions[i].to_vec() == history[i]);
+    }
 }
+let n = 1000000000000;
+let huge = PersistentLazyFoldableArray(n, 3, AffineSum());
+let all = huge.apply(
+    0,
+    n,
+    Change {
+        a: 2,
+        b: 1
+    }
+);
+let neg = huge.apply(
+    0,
+    n,
+    Change {
+        a: -1,
+        b: 1
+    }
+);
+let middle = all.copy(neg, 1, n - 1);
+assert(middle[0] == 7 && middle[-1] == 7 && middle[1] == -2);
+assert(middle.all_prod() == 18 - 2 * n && middle.prod(1, n - 1) == 4 - 2 * n);
+assert(huge.all_prod() == 3 * n && all.all_prod() == 7 * n && neg.all_prod() == -2 * n);
 wt "ok";

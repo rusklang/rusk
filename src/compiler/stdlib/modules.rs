@@ -89,6 +89,28 @@ pub(super) const MODULES: &[Module] = &[
     },
     module!("core/ordering.rusk", "ordering_rank", "compare_values"),
     Module {
+        immutable: &["LazyArrayNode"],
+        opaque: &["PersistentLazyFoldableArray"],
+        ..module!(
+            "data_structures/persistent-lazy-foldable-array.rusk",
+            "pl_leaf",
+            "pl_join",
+            "pl_build",
+            "pl_cover",
+            "pl_child",
+            "pl_set",
+            "pl_apply",
+            "pl_copy",
+            "pl_prod",
+            "pl_append",
+            "pl_index"
+        )
+    },
+    Module {
+        opaque: &["SparseLazyFoldableArray"],
+        ..module!("data_structures/sparse-lazy-foldable-array.rusk")
+    },
+    Module {
         immutable: &["PersistentFoldableArrayNode"],
         opaque: &["PersistentFoldableArray"],
         ..module!(

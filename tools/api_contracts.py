@@ -46,6 +46,8 @@ FAMILIES = {
     "data_structures/ordered-set": "キーの全順序。",
     "data_structures/sparse-array": "長さと初期値を指定。未更新の区間を共有。",
     "data_structures/persistent-array": "要素列または長さと初期値を指定。set と区間コピーは旧版を保持。",
+    "data_structures/persistent-lazy-foldable-array": "作用素付きモノイド。apply、set、区間コピーは旧版を保持。",
+    "data_structures/sparse-lazy-foldable-array": "作用素付きモノイドと長さ、初期値を指定。",
     "data_structures/persistent-foldable-array": "集約モノイド。set と区間コピーは元の版を保持。",
     "data_structures/sparse-foldable-array": "集約モノイドと未更新位置の初期値を指定。",
     "data_structures/potentialized-unionfind": "群の積・単位元・逆元。制約の整合判定には等値。",
@@ -73,7 +75,7 @@ PROTOCOLS = {
 
 TRAITS = {
     "入力": "Readable",
-    "区間集約": "Monoid ActedMonoid Foldable LazyFoldable",
+    "区間集約": "Monoid ActedMonoid Foldable LazyFoldable PersistentLazyFoldable",
     "列": "HasLen Sequence SequenceMut PersistentSequence",
     "反復": "Iterator IntoIterator IntoIteratorMut",
     "出力": "Writable WritableMut",

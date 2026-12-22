@@ -19,6 +19,9 @@ library_checker	verification/library_checker/unionfind.test.rusk	https://judge.y
 library_checker	verification/library_checker/unionfind_with_potential.test.rusk	https://judge.yosupo.jp/problem/unionfind_with_potential	-
 library_checker	verification/library_checker/unionfind_with_potential_non_commutative_group.test.rusk	https://judge.yosupo.jp/problem/unionfind_with_potential_non_commutative_group	-
 library_checker	verification/library_checker/zalgorithm.test.rusk	https://judge.yosupo.jp/problem/zalgorithm	-
+library_checker	verification/library_checker/range_affine_range_sum.test.rusk	https://judge.yosupo.jp/problem/range_affine_range_sum	-
+library_checker	verification/library_checker/range_affine_range_sum_large_array.test.rusk	https://judge.yosupo.jp/problem/range_affine_range_sum_large_array	-
+library_checker	verification/library_checker/persistent_range_affine_range_sum.test.rusk	https://judge.yosupo.jp/problem/persistent_range_affine_range_sum	-
 aoj	verification/aoj/0029.test.rusk	https://onlinejudge.u-aizu.ac.jp/problems/0029	-
 aoj	verification/aoj/1595.test.rusk	https://onlinejudge.u-aizu.ac.jp/problems/1595	-
 aoj	verification/aoj/2971.test.rusk	https://onlinejudge.u-aizu.ac.jp/problems/2971	-

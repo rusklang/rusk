@@ -128,6 +128,18 @@ wt b.prod(0, 0), b.prod(0, 2); // 0 6
 
 二次元では `PrefixSum2D(grid).prod(top, left, bottom, right)` で半開区間の長方形の和を求めます。`Imos2D(height, width)` に `add(top, left, bottom, right, value)` で長方形への加算を登録し、`build()` でその時点の盤面を独立した二次元配列として取得できます。整数以外の型では、どちらのコンストラクターにも最後の引数に加算の単位元を渡します。
 
+### 疎な区間更新と永続版
+
+同じ `ActedMonoid` が次の3種類で使えます。値のコピー、集約、作用の適用と合成が定数時間なら、点取得・点更新・区間集約・区間更新は O(log(n+1))、全体集約は O(1) です。疎な構築では、初期値を繰り返す部分木を共有します。
+
+| 型 | 構築方法 | 更新結果 |
+|---|---|---|
+| `LazyFoldableArray` | 要素列から O(n) | 元の列を更新 |
+| `SparseLazyFoldableArray` | 長さと初期値から O(log(n+1)) | 元の列を更新 |
+| `PersistentLazyFoldableArray` | 上記の両方 | 新しい版を返す |
+
+`let b = a.apply(l, r, f);` は永続版の使い方です。別の版に同じ区間を移すには `let c = a.copy(b, l, r);` と書きます。両方の版は同じ長さ・集約演算・作用を使ってください。まだ子に伝播していない作用もコピーに反映されます。空区間のコピーは元の版をそのまま返します。区間コピーに必要な時間と追加の節点数は O(log(n+1)) です。
+
 ## 連結性と履歴
 
 標準の `UnionFind` と `RollbackUnionFind` は `uf.unite(a, b)` で集合を併合します。`let checkpoint = uf.snapshot();` と `uf.rollback(checkpoint);` で後者の状態を復元できます。0.2.4 は併合時の頂点番号を履歴にコピーします。

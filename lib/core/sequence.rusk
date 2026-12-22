@@ -70,3 +70,9 @@ trait LazyFoldable<T, F>: Foldable<T> + SequenceMut<T> {
     /// 半開区間 [l, r) に作用 f を適用します。
     fn apply(ref self, l: Int, r: Int, f: F);
 }
+
+/// 区間作用を適用して新しい版を作る列です。
+trait PersistentLazyFoldable<T, F>: Foldable<T> + PersistentSequence<T> {
+    /// 半開区間 [l, r) に作用 f を適用した版を返します。
+    fn apply(self, l: Int, r: Int, f: F) -> Self;
+}
