@@ -121,8 +121,10 @@ fn __bool__(x: BigInt) -> Bool {
 fn __not__(x: BigInt) -> Bool {
     return x.words.is_empty();
 }
-fn __hash__(x: BigInt) -> Int {
-    return __hash__(x.words) ^ Int(x.negative);
+impl Hash for BigInt {
+    fn hash(self) -> Int {
+        return hash(self.words) ^ Int(self.negative);
+    }
 }
 fn big_compare(a: BigInt, b: BigInt) -> Int {
     if a.words.len() != b.words.len() {

@@ -58,18 +58,23 @@ pub(super) fn declarations(arity: usize) -> String {
         .unwrap();
     }
     code.push_str("return Ordering::Equal; }\n");
-    writeln!(code, "fn __hash__<{params}>(a: ({params})) -> Int {{").unwrap();
-    // Include the field order and hash each value through its own overload.
+    writeln!(
+        code,
+        "impl<{}> Hash for ({params}) {{ fn hash(self) -> Int {{",
+        bounded("Hash")
+    )
+    .unwrap();
+    // Include the field order and hash each value through its Hash implementation.
     code.push_str("let state = 0;\n");
     for i in 0..arity {
-        writeln!(code, "let x{i} = a[{i}];").unwrap();
+        writeln!(code, "let x{i}: T{i} = self[{i}];").unwrap();
         writeln!(
             code,
-            "state = ((state << 9) | ((state >> 55) & 511)) ^ __hash__(x{i});"
+            "state = ((state << 9) | ((state >> 55) & 511)) ^ x{i}.hash();"
         )
         .unwrap();
     }
-    code.push_str("return state; }\n");
+    code.push_str("return state; } }\n");
     let fields = (0..arity)
         .map(|i| format!("a[{i}]"))
         .collect::<Vec<_>>()

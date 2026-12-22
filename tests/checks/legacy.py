@@ -48,8 +48,8 @@ def compare_regressions(rusk, work, reference_root, groups=None, shard=None):
     if "hash_token" in selected:
         compare_migrated_diagnostic(
             rusk, reference_root, work / "unit-key.rusk",
-            "let unused:Dict<Unit,Int>;", "let unused=Dict::<Unit,Int>();",
-            "__hash__", "__hash__")
+            "let unused:Dict<Unit,Int>;", "#[derive(Eq)] struct Key{} let unused=Dict::<Key,Int>();",
+            "__hash__", "'Hash'")
     if "tuple_writers" in selected:
         source = "struct NoWriter{value:Int;}wt (1,NoWriter{value:2});"
         compare_migrated_diagnostic(rusk, reference_root, work / "tuple-write.rusk",

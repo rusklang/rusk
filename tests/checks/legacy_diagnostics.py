@@ -234,8 +234,8 @@ def compare_hash_key_diagnostics(rusk, work, reference_root):
     if source not in suite:
         raise RuntimeError("unexpected pinned hash key diagnostic")
     compare_migrated_diagnostic(rusk, reference_root, work / "invalid-key.rusk",
-                                source, "struct Key{x:Int;}impl PartialEq for Key{fn eq(self,b:Self)->Bool{return true;}}let values=Set::<Key>();",
-                                "__hash__", "requires __hash__")
+                                source, "struct Key{x:Int;}impl PartialEq for Key{fn eq(self,b:Self)->Bool{return true;}}impl Eq for Key{}let values=Set::<Key>();",
+                                "__hash__", "'Hash'")
     print("structural hashing: missing custom hash rejected at container construction", flush=True)
 
 

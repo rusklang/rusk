@@ -16,7 +16,7 @@ pub(super) fn resolve(
     expression: &ast::Call,
     types: CallTypes<'_>,
     mut values: Vec<Value>,
-    locals: &mut Vec<Type>,
+    locals: &[Type],
     context: &Lowering<'_, '_>,
 ) -> Result<ResolvedCall, String> {
     let ast::Call {
@@ -45,22 +45,6 @@ pub(super) fn resolve(
             "no matching overload of '{}' for named arguments",
             name.text
         )));
-    }
-    if context.standard_library
-        && name.text == "__check_hash_key__"
-        && let [GenericArgument::Type(key)] = explicit
-        && values.is_empty()
-    {
-        hashing::field_function(key, name, context)?;
-        return Ok(ResolvedCall::BuiltinValue(Value::Unit));
-    }
-    if name.text == "__hash__"
-        && explicit.is_empty()
-        && values.len() == 1
-        && matches!(values[0].ty(locals), Type::Record { .. } | Type::Enum(_))
-    {
-        return hashing::derive(values.remove(0), name, locals, context)
-            .map(ResolvedCall::BuiltinValue);
     }
     // The argument to the library's copy<T> already has value semantics.
     // Fall back only after trying concrete and generic __copy__ overloads.

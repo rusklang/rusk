@@ -112,6 +112,11 @@ impl<M: Int> PartialEq for ModInt<M> {
     }
 }
 impl<M: Int> Eq for ModInt<M> {}
+impl<M: Int> Hash for ModInt<M> {
+    fn hash(self) -> Int {
+        return self.residue;
+    }
+}
 /// x の exponent 乗を M を法として計算します。
 fn pow<M: Int>(x: ModInt<M>, exponent: Int) -> ModInt<M> {
     return ModInt::<M> {

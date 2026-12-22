@@ -40,6 +40,13 @@ pub(crate) enum FunctionOrigin {
     LibraryPrivate,
     Intrinsic,
     Derived,
+    DerivedHash,
+}
+
+impl FunctionOrigin {
+    pub(crate) fn uses_user_types(self) -> bool {
+        matches!(self, Self::User | Self::DerivedHash)
+    }
 }
 
 #[derive(Clone)]

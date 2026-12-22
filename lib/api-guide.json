@@ -14,7 +14,15 @@
       "impl PartialEq for Float",
       "impl<T: PartialEq> PartialEq for Vec<T>",
       "Vec<T>::impl<T: PartialEq> PartialEq for Vec<T> { fn eq(self, other: Self) -> Bool }",
-      "impl<T: PartialEq> PartialEq for Option<T>"
+      "impl<T: PartialEq> PartialEq for Option<T>",
+      "impl PartialEq for BigInt",
+      "BigInt::impl PartialEq for BigInt { fn eq(self, b: Self) -> Bool }",
+      "impl PartialEq for BitVec",
+      "BitVec::impl PartialEq for BitVec { fn eq(self, b: Self) -> Bool }",
+      "impl<N: Int> PartialEq for Bits<N>",
+      "Bits<N>::impl<N: Int> PartialEq for Bits<N> { fn eq(self, b: Self) -> Bool }",
+      "impl<M: Int> PartialEq for ModInt<M>",
+      "ModInt<M>::impl<M: Int> PartialEq for ModInt<M> { fn eq(self, b: Self) -> Bool }"
     ],
     "requires": "等値を定義する型に実装する。Float の NaN は自分自身とも等しくない。Vec と Option は要素に PartialEq を要求する。",
     "cost": "整数と文字の比較は O(1)。文字列と配列は最初の相違まで走査し、配列では最大で要素数分の比較を行う。",
@@ -39,7 +47,11 @@
       "impl Eq for Str",
       "impl Eq for Ordering",
       "impl<T: Eq> Eq for Vec<T>",
-      "impl<T: Eq> Eq for Option<T>"
+      "impl<T: Eq> Eq for Option<T>",
+      "impl Eq for BigInt",
+      "impl Eq for BitVec",
+      "impl<N: Int> Eq for Bits<N>",
+      "impl<M: Int> Eq for ModInt<M>"
     ],
     "requires": "比較が反射律、対称律、推移律を満たす型に実装する。Float は対象外。Vec と Option は要素に Eq を要求する。",
     "cost": "整数と文字の比較は O(1)。文字列と配列は最初の相違まで走査し、配列では最大で要素数分の比較を行う。",
@@ -445,8 +457,8 @@
       "struct HashEntry<K, V>",
       "struct Dict<K, V>",
       "struct Set<K>",
-      "fn Dict<K, V>() -> Dict<K, V>",
-      "fn Set<K>() -> Set<K>"
+      "fn Dict<K: Eq + Hash, V>() -> Dict<K, V>",
+      "fn Set<K: Eq + Hash>() -> Set<K>"
     ],
     "requires": "キーに等値比較と整合するハッシュが必要。HashEntry は表が管理する不透明な要素で、追加には set や insert を使う。",
     "cost": "空の表は O(1)。要素の追加は良好な分散の下で償却 O(1)、最悪 O(n)。",
@@ -463,9 +475,37 @@
   },
   {
     "signatures": [
-      "fn hash<T>(value: T) -> Int"
+      "fn hash<T: Hash>(value: T) -> Int",
+      "trait Hash",
+      "Hash::fn hash(self) -> Int",
+      "impl Hash for Unit",
+      "Unit::impl Hash for Unit { fn hash(self) -> Int }",
+      "impl Hash for Bool",
+      "Bool::impl Hash for Bool { fn hash(self) -> Int }",
+      "impl Hash for Char",
+      "Char::impl Hash for Char { fn hash(self) -> Int }",
+      "impl Hash for Int",
+      "Int::impl Hash for Int { fn hash(self) -> Int }",
+      "impl Hash for Int128",
+      "Int128::impl Hash for Int128 { fn hash(self) -> Int }",
+      "impl Hash for Str",
+      "Str::impl Hash for Str { fn hash(self) -> Int }",
+      "impl Hash for Ordering",
+      "Ordering::impl Hash for Ordering { fn hash(self) -> Int }",
+      "impl<T: Hash> Hash for Vec<T>",
+      "Vec<T>::impl<T: Hash> Hash for Vec<T> { fn hash(self) -> Int }",
+      "impl<T: Hash> Hash for Option<T>",
+      "Option<T>::impl<T: Hash> Hash for Option<T> { fn hash(self) -> Int }",
+      "impl Hash for BigInt",
+      "BigInt::impl Hash for BigInt { fn hash(self) -> Int }",
+      "impl Hash for BitVec",
+      "BitVec::impl Hash for BitVec { fn hash(self) -> Int }",
+      "impl<N: Int> Hash for Bits<N>",
+      "Bits<N>::impl<N: Int> Hash for Bits<N> { fn hash(self) -> Int }",
+      "impl<M: Int> Hash for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Hash for ModInt<M> { fn hash(self) -> Int }"
     ],
-    "requires": "ハッシュ可能な値を渡す。版をまたいで同じ値になる保証はない。",
+    "requires": "等しい値から同じハッシュ値を返す。辞書・集合のキーには Eq も必要。版をまたいで同じ値になる保証はない。",
     "cost": "Int は O(1)。文字列や配列は各要素のハッシュ計算の合計に比例する。",
     "example": [
       "wt hash([1, 2]) == hash([1, 2]);"
@@ -493,8 +533,8 @@
       "fn len<K>(s: Set<K>) -> Int",
       "fn is_empty<K, V>(d: Dict<K, V>) -> Bool",
       "fn is_empty<K>(s: Set<K>) -> Bool",
-      "fn clear<K, V>(ref d: Dict<K, V>) -> Unit",
-      "fn clear<K>(ref s: Set<K>) -> Unit"
+      "fn clear<K: Eq + Hash, V>(ref d: Dict<K, V>) -> Unit",
+      "fn clear<K: Eq + Hash>(ref s: Set<K>) -> Unit"
     ],
     "requires": "初期化済みの表を渡す。clear の対象は変更できる変数にする。",
     "cost": "長さと空判定、新しい空の表への置換は O(1)。古い要素 n 個の破棄は最大 O(n)。",
@@ -515,14 +555,14 @@
   },
   {
     "signatures": [
-      "fn contains<K, V>(d: Dict<K, V>, key: K) -> Bool",
-      "fn contains<K>(s: Set<K>, key: K) -> Bool",
-      "fn erase<K, V>(ref d: Dict<K, V>, key: K) -> Bool",
-      "fn erase<K>(ref s: Set<K>, key: K) -> Bool",
-      "fn set<K, V>(ref d: Dict<K, V>, key: K, value: V) -> Unit",
-      "fn insert<K>(ref s: Set<K>, key: K) -> Bool",
-      "fn get<K, V>(d: Dict<K, V>, key: K) -> Option<V>",
-      "fn get<K>(s: Set<K>, key: K) -> Option<K>"
+      "fn contains<K: Eq + Hash, V>(d: Dict<K, V>, key: K) -> Bool",
+      "fn contains<K: Eq + Hash>(s: Set<K>, key: K) -> Bool",
+      "fn erase<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K) -> Bool",
+      "fn erase<K: Eq + Hash>(ref s: Set<K>, key: K) -> Bool",
+      "fn set<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K, value: V) -> Unit",
+      "fn insert<K: Eq + Hash>(ref s: Set<K>, key: K) -> Bool",
+      "fn get<K: Eq + Hash, V>(d: Dict<K, V>, key: K) -> Option<V>",
+      "fn get<K: Eq + Hash>(s: Set<K>, key: K) -> Option<K>"
     ],
     "requires": "登録中にキーの等値性やハッシュを変えない。get は未登録なら None を返す。",
     "cost": "ハッシュと等値比較を定数時間とすると、良好な分散の下で平均 O(1)（追加は償却）、最悪 O(n)。",

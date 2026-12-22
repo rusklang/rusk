@@ -138,8 +138,10 @@ impl PartialEq for BitVec {
     }
 }
 impl Eq for BitVec {}
-fn __hash__(a: BitVec) -> Int {
-    return __hash__(a.words) ^ a.size;
+impl Hash for BitVec {
+    fn hash(self) -> Int {
+        return hash(self.words) ^ self.size;
+    }
 }
 fn bit_combine(a: BitVec, b: BitVec, op: Char) -> BitVec {
     __require__(a.size == b.size, "bit length mismatch");
@@ -288,8 +290,10 @@ fn Str<N: Int>(a: Bits<N>) -> Str {
 fn to_vec<N: Int>(a: Bits<N>) -> Vec<Bool> {
     return a.data.to_vec();
 }
-fn __hash__<N: Int>(a: Bits<N>) -> Int {
-    return __hash__(a.data);
+impl<N: Int> Hash for Bits<N> {
+    fn hash(self) -> Int {
+        return hash(self.data);
+    }
 }
 fn __write__<N: Int>(a: Bits<N>) {
     __write__(a.data);

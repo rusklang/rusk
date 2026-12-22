@@ -1,4 +1,4 @@
-fn check<T: Eq>(left: T, right: T, other: T) {
+fn check<T: Eq + Hash>(left: T, right: T, other: T) {
     assert(left == right);
     assert(left != other);
     assert(hash(left) == hash(right));

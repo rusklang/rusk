@@ -140,7 +140,7 @@ pub(super) fn collect_signatures<'ast>(
         ..Default::default()
     };
     for (index, function) in functions.iter().enumerate() {
-        let aliases = if function.origin == ast::FunctionOrigin::User {
+        let aliases = if function.origin.uses_user_types() {
             user_types
         } else {
             library_types
@@ -165,7 +165,7 @@ pub(super) fn collect_signatures<'ast>(
     for method in methods {
         let f = &method.function;
         let index = signatures.declarations.len();
-        let aliases = if f.origin == ast::FunctionOrigin::User {
+        let aliases = if f.origin.uses_user_types() {
             user_types
         } else {
             library_types
@@ -196,7 +196,7 @@ pub(super) fn collect_signatures<'ast>(
     let mut errors = Vec::new();
     for decl in &signatures.declarations {
         let method = signatures.method_info.get(&decl.index).copied();
-        let aliases = if decl.function.origin == ast::FunctionOrigin::User {
+        let aliases = if decl.function.origin.uses_user_types() {
             user_types
         } else {
             library_types
@@ -218,7 +218,7 @@ pub(super) fn collect_signatures<'ast>(
         return Err(errors.join("\n"));
     }
     for decl in &signatures.declarations {
-        if decl.concrete() && decl.function.origin == ast::FunctionOrigin::User {
+        if decl.concrete() && decl.function.origin.uses_user_types() {
             signatures.instantiate(
                 decl,
                 vec![],
@@ -284,7 +284,7 @@ fn lower_named<'ast>(
     let sources = root.sources;
     let function = signatures.declarations[key.declaration].function;
     check_local_names(function, sources)?;
-    let mut types = if function.origin == ast::FunctionOrigin::User {
+    let mut types = if function.origin.uses_user_types() {
         root.types
     } else {
         library_types
@@ -338,7 +338,7 @@ fn lower_named<'ast>(
         signatures,
         types: &types,
         ordering: root.ordering,
-        standard_library: function.origin != ast::FunctionOrigin::User,
+        standard_library: !function.origin.uses_user_types(),
         result: ReturnContext::Function(signature.result.clone()),
         loop_labels: &[],
     };
@@ -350,7 +350,14 @@ fn lower_named<'ast>(
     let mut bindings = HashMap::new();
     let initializers =
         defaults::bind_parameters(&key, function, &order, &context, &mut bindings, &mut locals)?;
-    let body = lower_block(&function.body, &mut bindings, &mut locals, &context).and_then(|body| {
+    let body = if function.origin == ast::FunctionOrigin::DerivedHash {
+        let receiver = crate::hir::Value::Local(crate::hir::LocalId(0), None);
+        super::calls::derive_hash(receiver, &function.name, &mut locals, &context)
+            .map(|value| vec![crate::hir::Statement::Return(Some(value))])
+    } else {
+        lower_block(&function.body, &mut bindings, &mut locals, &context)
+    }
+    .and_then(|body| {
         let mut statements = initializers;
         statements.extend(body);
         if signature.result.is_some() && flow(&statements).next {

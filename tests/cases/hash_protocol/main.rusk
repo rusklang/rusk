@@ -1,8 +1,8 @@
 struct Key { value: Int; }
-fn __hash__(k: Key) -> Int { return k.value % 3; }
+impl Hash for Key { fn hash(self) -> Int { return self.value % 3; } }
 fn __lt__(a: Key, b: Key) -> Bool { return a.value > b.value; }
 fn Key() -> Key { return Key {value: 12}; }
-wt hash(Key {value: 4}), hash(Key {value: 7});
+wt hash(Key {value: 4}), Key {value: 7}.hash();
 wt hash([Some(2), Some(3)]) == hash([Some(2), Some(3)]);
 wt hash("same") == hash("same"), hash(false) == hash(false);
 wt hash_default_value::<Key>().value, hash_default_value::<Vec<Int>>().len();

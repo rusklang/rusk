@@ -6,6 +6,7 @@ mod builtins;
 mod callable;
 mod diagnostics;
 mod hashing;
+pub(super) use hashing::derive as derive_hash;
 mod indexing;
 mod inference;
 mod iterators;

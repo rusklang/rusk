@@ -1,5 +1,6 @@
 struct Key { id: Int; tag: Str; }
-fn __hash__(key: Key) -> Int { return -1; }
+impl Eq for Key {}
+impl Hash for Key { fn hash(self) -> Int { return -1; } }
 impl PartialEq for Key {
     fn eq(self, b: Self) -> Bool {
         return self.id == b.id;

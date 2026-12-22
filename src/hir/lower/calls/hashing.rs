@@ -5,24 +5,18 @@ use crate::{
     types::RecordAccess,
 };
 
-// Specializing this helper checks the key even for containers that stay empty.
 // Recursive fields go through a named specialization rather than expanding
 // their entire layout into a single expression.
-pub(super) fn field_function(
+fn field_function(
     ty: &Type,
     site: &Lexeme,
     context: &Lowering<'_, '_>,
 ) -> Result<FunctionId, String> {
-    let hash = Lexeme {
-        text: "hash".into(),
-        position: site.position,
-    };
     let position = context
         .signatures
-        .named(&hash)
-        .map(|d| d.function.name.position)
-        .find(|p| context.sources.is_library(p.file))
-        .ok_or_else(|| error(context.sources, site, "missing standard hash function"))?;
+        .contracts
+        .trait_id("Hash")
+        .ok_or_else(|| error(context.sources, site, "missing Hash trait"))?;
     let helper = Lexeme {
         text: "hash_field".into(),
         position,
@@ -36,7 +30,7 @@ pub(super) fn field_function(
     Ok(signature.id)
 }
 
-pub(super) fn derive(
+pub(in crate::hir::lower) fn derive(
     value: Value,
     site: &Lexeme,
     locals: &mut Vec<Type>,
@@ -60,7 +54,7 @@ pub(super) fn derive(
         return Err(error(
             context.sources,
             site,
-            format!("custom PartialEq for {ty:?} requires __hash__"),
+            format!("custom PartialEq for {ty:?} requires a handwritten Hash implementation"),
         ));
     }
     if let Type::Enum(kind) = &ty {
@@ -93,7 +87,7 @@ pub(super) fn derive(
         return Err(error(
             context.sources,
             site,
-            format!("no __hash__ for {ty:?}"),
+            format!("cannot derive Hash for {ty:?}"),
         ));
     }
     let bindings: Vec<_> = arguments.iter().cloned().map(Some).collect();

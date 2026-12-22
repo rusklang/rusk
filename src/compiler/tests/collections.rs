@@ -127,13 +127,32 @@ fn reports_invalid_aggregations_and_captured_sequence_writes() {
 #[test]
 fn empty_hash_containers_validate_custom_key_equality() {
     let path = Path::new("key.rusk");
-    let declaration =
-        "struct Key{x:Int;} impl PartialEq for Key {fn eq(self,b:Self)->Bool{return true;}}";
+    let declaration = "struct Key{x:Int;} impl PartialEq for Key {fn eq(self,b:Self)->Bool{return true;}} impl Eq for Key {}";
     for constructor in ["Set::<Key>()", "Dict::<Key, Int>()", "Set::<(Key, Int)>()"] {
         let source = format!("{declaration} let values={constructor};");
         let message = transpile(&source, path).unwrap_err();
         assert!(message.contains("key.rusk:1:"), "{message}");
-        assert!(message.contains("requires __hash__"), "{message}");
+        assert!(message.contains("'Hash'"), "{message}");
+    }
+}
+#[test]
+fn hash_contracts_are_checked_before_instantiation() {
+    for (source, expected) in [
+        ("fn key<T>(x:T)->Int{return hash(x);}", "'T: Hash'"),
+        (
+            "#[derive(Hash)] struct Key<T>{x:T;} impl<T> PartialEq for Key<T>{fn eq(self,b:Self)->Bool{return true;}}",
+            "requires a handwritten Hash",
+        ),
+        (
+            "struct Key{} fn __hash__(x:Key)->Int{return 1;} wt hash(Key());",
+            "'Hash'",
+        ),
+    ] {
+        let message = transpile(source, Path::new("hash.rusk")).unwrap_err();
+        assert!(
+            message.contains("hash.rusk:1:") && message.contains(expected),
+            "{message}"
+        );
     }
 }
 #[test]

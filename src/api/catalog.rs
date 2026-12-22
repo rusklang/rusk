@@ -180,10 +180,10 @@ impl Catalog {
                 && (!entry.scope.is_empty()
                     || entry.name.starts_with("__")
                     || private.contains(&entry.name.as_str())
-                    || entry
-                        .owner
-                        .as_deref()
-                        .is_some_and(|o| opaque.contains(&o) || o.starts_with("__")));
+                    || entry.owner.as_deref().is_some_and(|o| {
+                        o.starts_with("__")
+                            || (matches!(entry.kind, "field" | "variant") && opaque.contains(&o))
+                    }));
             self.entries.push(entry);
         };
         walk::Declarations::new(origin, path, &mut add).items(&unit.items);

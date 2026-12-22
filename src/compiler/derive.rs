@@ -4,8 +4,8 @@
 use crate::{
     source::SourceFiles,
     syntax::ast::{
-        Contract, ContractHead, Lexeme, Predicate, Program, TraitBound, TypeDeclaration,
-        TypeDefinition, TypeName,
+        AssociatedItem, Contract, ContractHead, FunctionOrigin, Lexeme, Predicate, Program,
+        TraitBound, TypeDeclaration, TypeDefinition, TypeName,
     },
 };
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 #[derive(Default)]
 struct Index<'a> {
     traits: HashMap<&'a str, &'a Contract>,
+    custom_equality: HashSet<&'a str>,
     handwritten: HashSet<(&'a str, &'a str)>,
 }
 
@@ -36,6 +37,11 @@ pub(super) fn expand(program: &mut Program, sources: &SourceFiles) -> Result<(),
                 implemented: Some(tr),
                 target,
             } => {
+                if tr.name.text == "PartialEq" && def.items.iter().any(|item| {
+                    matches!(item, AssociatedItem::Function { declaration, .. } if declaration.name.text == "eq")
+                }) {
+                    index.custom_equality.insert(&target.name.text);
+                }
                 index.handwritten.insert((&target.name.text, &tr.name.text));
             }
             _ => {}
@@ -119,9 +125,36 @@ impl Index<'_> {
                 arguments: vec![],
             };
             let predicates = match name {
-                "PartialEq" | "Eq" => field_bounds(decl, &implemented.name),
+                "PartialEq" | "Eq" | "Hash" => field_bounds(decl, &implemented.name),
                 _ => Vec::new(),
             };
+            let mut items = Vec::new();
+            if name == "Hash" {
+                if self.custom_equality.contains(decl.name.text.as_str()) {
+                    return Err(position.diagnostic(
+                        sources,
+                        format!(
+                            "custom PartialEq for {} requires a handwritten Hash implementation",
+                            decl.name.text
+                        ),
+                    ));
+                }
+                // Carry the compiler-provided body by declaration identity.
+                // No user-callable helper or reserved spelling is necessary.
+                for item in &def.items {
+                    if let AssociatedItem::Function { declaration, .. } = item
+                        && declaration.name.text == "hash"
+                    {
+                        let mut declaration = declaration.clone();
+                        declaration.origin = FunctionOrigin::DerivedHash;
+                        declaration.name.position = position;
+                        items.push(AssociatedItem::Function {
+                            declaration,
+                            has_body: true,
+                        });
+                    }
+                }
+            }
             generated.push(Contract {
                 position,
                 head: ContractHead::Impl {
@@ -130,7 +163,7 @@ impl Index<'_> {
                 },
                 parameters: parameters.clone(),
                 predicates,
-                items: Vec::new(),
+                items,
             });
         }
         Ok(())
