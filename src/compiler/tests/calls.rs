@@ -271,6 +271,10 @@ fn checks_named_parameter_defaults_and_refs() {
             "fn f(x:Int=1) {}",
             "only named parameters can have a default",
         ),
+        (
+            include_str!("../../../tests/compile_errors/positional_method_default.rusk"),
+            "only named parameters can have a default",
+        ),
         ("fn f(*) {}", "expected a named parameter after '*'"),
         (
             "fn f(*, a:Int, *, b:Int) {}",

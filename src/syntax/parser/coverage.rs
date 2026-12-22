@@ -114,4 +114,8 @@ fn grammar_coverage() {
         serde_json::to_vec_pretty(&rules).unwrap(),
     )
     .unwrap();
+    assert!(
+        usage.iter().all(|files| !files.is_empty()),
+        "add a source example for every unseen grammar production listed above"
+    );
 }

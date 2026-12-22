@@ -47,3 +47,35 @@ fn select_pair<T: Pick, U: PartialEq>(t: T, x: U, y: U) -> U {
     return t.pick(x, second: y);
 }
 wt select_pair(false, "A", "B"), select_pair(true, 2, 3);
+#[derive(Eq)]
+#[derive(Default)]
+struct Pair {
+    a: Int;
+    b: Int;
+}
+
+trait Build<T> where T: Copy {
+    fn build(*, first: T, second: T) -> Self;
+    fn same<U>(self, x: U, y: U) -> Bool where U: PartialEq;
+}
+impl Build<Int> for Pair {
+    fn build(*, first: Int, second: Int) -> Self {
+        return Pair {
+            a: first,
+            b: second
+        };
+    }
+    fn same<U>(self, x: U, y: U) -> Bool where U: PartialEq {
+        return x == y;
+    }
+}
+impl<T> PairOps for T where T: Eq, T: Default, {
+    fn is_default(self) -> Bool {
+        return self == T::default();
+    }
+}
+trait PairOps {
+    fn is_default(self) -> Bool;
+}
+let pair = Pair::build(second: 2, first: 1);
+wt pair.a, pair.b, pair.same(1, 1), pair.is_default(), Pair::default().is_default();
