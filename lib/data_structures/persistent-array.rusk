@@ -135,7 +135,9 @@ fn set<T>(a: PersistentArray<T>, index: Int, value: T) -> PersistentArray<T> {
     return pa_update(a, pa_index(a.length, index), value);
 }
 
-fn pa_copy<T>(a: PersistentArray<T>, other: PersistentArray<T>, l: Int, r: Int) -> PersistentArray<T> {
+fn pa_copy<T>(a: PersistentArray<T>, other: PersistentArray<T>, l: Int, r: Int) -> PersistentArray<
+    T
+> {
     if r <= 0 || a.length <= l {
         return a;
     }

@@ -84,7 +84,9 @@ fn suffix_array(text: Str) -> Vec<Int> {
     return suffix_order(codes);
 }
 
-fn suffix_lcp<T: HasLen + Index<Int, V>, V: PartialOrd>(ref values: T, ref suffixes: Vec<Int>) -> Vec<Int> {
+fn suffix_lcp<T: HasLen + Index<Int, V>, V: PartialOrd>(ref values: T, ref suffixes: Vec<Int>) -> Vec<
+    Int
+> {
     let n = values.len();
     __require__(n == suffixes.len(), "invalid suffix array length");
     let inverse = [-1; n];

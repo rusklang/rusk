@@ -32,7 +32,12 @@ struct Zipped<I, J, A, B> {
 }
 
 /// 要素を取り出すたびに callback で変換するイテレーターを返します。
-fn map<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T, R>(source: S, callback: F) -> Mapped<I, F, T, R> {
+fn map<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T, R>(source: S, callback: F) -> Mapped<
+    I,
+    F,
+    T,
+    R
+> {
     return Mapped::<I, F, T, R> {
         source: source.into_iter(),
         callback: callback,
@@ -62,7 +67,11 @@ impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R> {
 }
 
 /// callback が真を返す要素だけを取り出すイテレーターを返します。
-fn filter<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T>(source: S, callback: F) -> Filtered<I, F, T> {
+fn filter<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T>(source: S, callback: F) -> Filtered<
+    I,
+    F,
+    T
+> {
     return Filtered::<I, F, T> {
         source: source.into_iter(),
         callback: callback,
@@ -104,7 +113,10 @@ impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T> {
 }
 
 /// start から始まる連番と各要素の組を順に返します。
-fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, start: Int) -> Enumerated<I, T> {
+fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, start: Int) -> Enumerated<
+    I,
+    T
+> {
     return Enumerated::<I, T> {
         source: source.into_iter(),
         index: start,
@@ -114,7 +126,10 @@ fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S,
     };
 }
 /// start から始まる連番と各要素の組を順に返します。
-fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, *, start: Int = 0) -> Enumerated<I, T> {
+fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, *, start: Int = 0) -> Enumerated<
+    I,
+    T
+> {
     return enumerate::<S, I, T>(source, start);
 }
 impl<I: Iterator<Item = T>, T> IntoIterator for Enumerated<I, T> {
@@ -147,7 +162,14 @@ impl<I: Iterator<Item = T>, T> Iterator for Enumerated<I, T> {
 }
 
 /// 二つの列の要素を先頭から組にします。走査中に片方だけが尽きると実行時エラーになります。
-fn zip<S: IntoIterator<IntoIter = I>, U: IntoIterator<IntoIter = J>, I: Iterator<Item = A>, J: Iterator<Item = B>, A, B>(left: S, right: U) -> Zipped<I, J, A, B> {
+fn zip<
+    S: IntoIterator<IntoIter = I>,
+    U: IntoIterator<IntoIter = J>,
+    I: Iterator<Item = A>,
+    J: Iterator<Item = B>,
+    A,
+    B
+>(left: S, right: U) -> Zipped<I, J, A, B> {
     return Zipped::<I, J, A, B> {
         left: left.into_iter(),
         right: right.into_iter(),

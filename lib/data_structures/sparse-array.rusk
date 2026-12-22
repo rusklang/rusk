@@ -7,7 +7,9 @@ struct SparseArray<T> {
 
 /// 長さ n の疎配列を value で初期化します。
 fn SparseArray<T>(n: Int, value: T) -> SparseArray<T> {
-    return SparseArray::<T> { root: PersistentArray(n, value) };
+    return SparseArray::<T> {
+        root: PersistentArray(n, value)
+    };
 }
 impl<T> Assign for SparseArray<T> {
     fn assign(ref self, other: Self) {

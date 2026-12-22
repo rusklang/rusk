@@ -90,7 +90,14 @@ fn Imos2D(height: Int, width: Int) -> Imos2D<Int> {
 }
 
 /// [top,bottom)×[left,right)にvalueをO(1)で加えます。空の長方形には何もしません。
-fn add<T: Add<T, Output = T> + Sub<T, Output = T>>(ref table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, value: T) {
+fn add<T: Add<T, Output = T> + Sub<T, Output = T>>(
+    ref table: Imos2D<T>,
+    top: Int,
+    left: Int,
+    bottom: Int,
+    right: Int,
+    value: T
+) {
     let height = table.deltas.len();
     let width = table.width;
     __check_rectangle__(height, width, top, left, bottom, right);

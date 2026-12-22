@@ -92,7 +92,9 @@ struct Array<T> {
 
 /// 要素列をコピーして同じ長さの配列を作ります。
 fn Array<T>(values: Vec<T>) -> Array<T> {
-    return Array::<T> { values: values };
+    return Array::<T> {
+        values: values
+    };
 }
 /// 長さ n の配列を value のコピーで初期化します。
 fn Array<T>(n: Int, value: T) -> Array<T> {

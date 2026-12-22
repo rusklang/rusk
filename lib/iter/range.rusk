@@ -161,10 +161,15 @@ struct RangeFrom {
 }
 
 fn __range_inclusive__(start: Int, end: Int) -> RangeInclusive {
-    return RangeInclusive { start: start, end: end };
+    return RangeInclusive {
+        start: start,
+        end: end
+    };
 }
 fn __range_from__(start: Int) -> RangeFrom {
-    return RangeFrom { start: start };
+    return RangeFrom {
+        start: start
+    };
 }
 
 /// 閉区間の先頭から正の step ごとに進みます。
