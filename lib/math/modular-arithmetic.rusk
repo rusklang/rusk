@@ -104,8 +104,11 @@ fn __mul__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
         }
     };
 }
-fn __neg__<M: Int>(x: ModInt<M>) -> ModInt<M> {
-    return ModInt::<M>(-x.residue);
+impl<M: Int> Neg for ModInt<M> {
+    type Output = ModInt<M>;
+    fn neg(self) -> ModInt<M> {
+        return ModInt::<M>(-self.residue);
+    }
 }
 impl<M: Int> PartialEq for ModInt<M> {
     fn eq(self, b: Self) -> Bool {

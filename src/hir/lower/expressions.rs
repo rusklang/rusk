@@ -477,68 +477,55 @@ pub(super) fn lower_expected(
             })
         }
         ast::Expression::Positive { operator, operand }
-        | ast::Expression::BitNot { operator, operand } => {
-            let value = lower_expected(operand, bindings, locals, context, expected.clone())?;
+        | ast::Expression::BitNot { operator, operand }
+        | ast::Expression::Negate { operator, operand } => {
+            let negative = matches!(expression, ast::Expression::Negate { .. });
+            if negative && let ast::Expression::Number(token) = operand.as_ref() {
+                // Parse the sign together with the digits so Int::MIN is representable.
+                return numeric_literal(token, Some(operator), expected.as_ref(), sources);
+            }
+            let value = if negative {
+                lower_expression(operand, bindings, locals, context)?
+            } else {
+                lower_expected(operand, bindings, locals, context, expected)?
+            };
             let ty = value.ty(locals);
+            let (provider, method) = unary_trait(operator);
+            context
+                .signatures
+                .contracts
+                .require(provider, &ty, operator, sources)?;
             if !matches!(ty, Type::Int | Type::Int128) {
-                let hook = if matches!(expression, ast::Expression::Positive { .. }) {
-                    "__pos__"
-                } else {
-                    "__bitnot__"
-                };
-                return calls::operator_hook(
-                    (hook, operator.position),
+                return calls::trait_operator(
+                    (provider, method),
+                    operator,
                     [operand.as_ref()],
                     [value],
                     locals,
                     context,
-                    expected,
-                    format!("unary '{}' requires an Int operand", operator.text),
                 );
             }
             if matches!(expression, ast::Expression::Positive { .. }) {
                 return Ok(value);
             }
-            Ok(Value::Binary {
-                result: ty.clone(),
-                op: IntegerOp::BitXor,
-                position: operator.position,
-                left: Box::new(value),
-                right: Box::new(if ty == Type::Int128 {
-                    Value::Int128(-1)
+            let literal = |n: i64| {
+                if ty == Type::Int128 {
+                    Value::Int128(n.into())
                 } else {
-                    Value::Int(-1)
-                }),
-            })
-        }
-        ast::Expression::Negate { operator, operand } => {
-            if let ast::Expression::Number(token) = operand.as_ref() {
-                // Parse the sign together with the digits so Int::MIN is representable.
-                return numeric_literal(token, Some(operator), expected.as_ref(), sources);
-            }
-            let value = lower_expression(operand, bindings, locals, context)?;
-            let ty = value.ty(locals);
-            if !matches!(ty, Type::Int | Type::Int128) {
-                return calls::operator_hook(
-                    ("__neg__", operator.position),
-                    [operand.as_ref()],
-                    [value],
-                    locals,
-                    context,
-                    expected,
-                    "unary '-' requires an Int operand".into(),
-                );
-            }
+                    Value::Int(n)
+                }
+            };
+            let (op, left, right) = if negative {
+                (IntegerOp::Subtract, literal(0), value)
+            } else {
+                (IntegerOp::BitXor, value, literal(-1))
+            };
             Ok(Value::Binary {
-                result: ty.clone(),
-                op: IntegerOp::Subtract,
+                result: ty,
+                op,
                 position: operator.position,
-                left: Box::new(if ty == Type::Int128 {
-                    Value::Int128(0)
-                } else {
-                    Value::Int(0)
-                }),
-                right: Box::new(value),
+                left: Box::new(left),
+                right: Box::new(right),
             })
         }
         ast::Expression::Compare { left, first, rest } => {
@@ -608,4 +595,13 @@ pub(super) fn lower_int(
         context.sources,
         "expected Int",
     )
+}
+
+pub(super) fn unary_trait(operator: &ast::Lexeme) -> (&'static str, &'static str) {
+    match operator.text.as_str() {
+        "+" => ("Pos", "pos"),
+        "-" => ("Neg", "neg"),
+        "~" => ("BitNot", "bitnot"),
+        _ => unreachable!("invalid unary arithmetic operator"),
+    }
 }

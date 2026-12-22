@@ -1,6 +1,96 @@
 [
   {
     "signatures": [
+      "trait BitNot",
+      "BitNot::type Output",
+      "BitNot::fn bitnot(self) -> Self::Output",
+      "impl BitNot for Int",
+      "Int::impl BitNot for Int { type Output = Int }",
+      "Int::impl BitNot for Int { fn bitnot(self) -> Int }",
+      "impl BitNot for Int128",
+      "Int128::impl BitNot for Int128 { type Output = Int128 }",
+      "Int128::impl BitNot for Int128 { fn bitnot(self) -> Int128 }",
+      "impl BitNot for BigInt",
+      "BigInt::impl BitNot for BigInt { type Output = BigInt }",
+      "BigInt::impl BitNot for BigInt { fn bitnot(self) -> BigInt }",
+      "impl BitNot for BitVec",
+      "BitVec::impl BitNot for BitVec { type Output = BitVec }",
+      "BitVec::impl BitNot for BitVec { fn bitnot(self) -> BitVec }",
+      "impl<N: Int> BitNot for Bits<N>",
+      "Bits<N>::impl<N: Int> BitNot for Bits<N> { type Output = Bits<N> }",
+      "Bits<N>::impl<N: Int> BitNot for Bits<N> { fn bitnot(self) -> Bits<N> }"
+    ],
+    "requires": "単項 ~ のオペランドに BitNot の実装が必要。結果の型は Output。",
+    "cost": "固定幅整数は O(1)。その他は実装に依存。",
+    "example": [
+      "let x = 7;",
+      "wt ~x;"
+    ],
+    "output": [
+      "-8"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Neg",
+      "Neg::type Output",
+      "Neg::fn neg(self) -> Self::Output",
+      "impl Neg for Int",
+      "Int::impl Neg for Int { type Output = Int }",
+      "Int::impl Neg for Int { fn neg(self) -> Int }",
+      "impl Neg for Int128",
+      "Int128::impl Neg for Int128 { type Output = Int128 }",
+      "Int128::impl Neg for Int128 { fn neg(self) -> Int128 }",
+      "impl Neg for BigInt",
+      "BigInt::impl Neg for BigInt { type Output = BigInt }",
+      "BigInt::impl Neg for BigInt { fn neg(self) -> BigInt }",
+      "impl Neg for Float",
+      "Float::impl Neg for Float { type Output = Float }",
+      "Float::impl Neg for Float { fn neg(self) -> Float }",
+      "impl<M: Int> Neg for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Neg for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Neg for ModInt<M> { fn neg(self) -> ModInt<M> }"
+    ],
+    "requires": "単項 - のオペランドに Neg の実装が必要。結果の型は Output。",
+    "cost": "固定幅整数は O(1)。その他は実装に依存。",
+    "example": [
+      "let x = 7;",
+      "wt -x;"
+    ],
+    "output": [
+      "-7"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Pos",
+      "Pos::type Output",
+      "Pos::fn pos(self) -> Self::Output",
+      "impl Pos for Int",
+      "Int::impl Pos for Int { type Output = Int }",
+      "Int::impl Pos for Int { fn pos(self) -> Int }",
+      "impl Pos for Int128",
+      "Int128::impl Pos for Int128 { type Output = Int128 }",
+      "Int128::impl Pos for Int128 { fn pos(self) -> Int128 }",
+      "impl Pos for BigInt",
+      "BigInt::impl Pos for BigInt { type Output = BigInt }",
+      "BigInt::impl Pos for BigInt { fn pos(self) -> BigInt }",
+      "impl Pos for Float",
+      "Float::impl Pos for Float { type Output = Float }",
+      "Float::impl Pos for Float { fn pos(self) -> Float }"
+    ],
+    "requires": "単項 + のオペランドに Pos の実装が必要。結果の型は Output。",
+    "cost": "固定幅整数は O(1)。その他は実装に依存。",
+    "example": [
+      "let x = 7;",
+      "wt +x;"
+    ],
+    "output": [
+      "7"
+    ]
+  },
+  {
+    "signatures": [
       "trait Assign",
       "Assign::fn assign(ref self, other: Self) -> Unit",
       "impl<T> Assign for Deque<T>",

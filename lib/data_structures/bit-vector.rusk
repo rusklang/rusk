@@ -169,12 +169,15 @@ fn __bitor__(a: BitVec, b: BitVec) -> BitVec {
 fn __bitxor__(a: BitVec, b: BitVec) -> BitVec {
     return bit_combine(a, b, '^');
 }
-fn __bitnot__(a: BitVec) -> BitVec {
-    for i in 0 .. a.words.len() {
-        a.words[i] = ~a.words[i];
+impl BitNot for BitVec {
+    type Output = BitVec;
+    fn bitnot(self) -> BitVec {
+        for i in 0 .. self.words.len() {
+            self.words[i] = ~self.words[i];
+        }
+        bit_trim(self);
+        return self;
     }
-    bit_trim(a);
-    return a;
 }
 fn bit_unsigned_right(word: Int, part: Int) -> Int {
     return if part == 0 {
@@ -351,10 +354,13 @@ fn __shr__<N: Int>(a: Bits<N>, amount: Int) -> Bits<N> {
         data: a.data >> amount
     };
 }
-fn __bitnot__<N: Int>(a: Bits<N>) -> Bits<N> {
-    return Bits::<N> {
-        data: ~a.data
-    };
+impl<N: Int> BitNot for Bits<N> {
+    type Output = Bits<N>;
+    fn bitnot(self) -> Bits<N> {
+        return Bits::<N> {
+            data: ~self.data
+        };
+    }
 }
 /// ビット列から真偽値を順に取り出します。
 #[derive(Copy)]

@@ -1,9 +1,15 @@
 //! IEEE 754 binary64 の十進変換には BigInt を使い、最も近い値へ丸めます。ちょうど中間なら偶数側を選びます。
-fn __pos__(a: Float) -> Float {
-    return a;
+impl Pos for Float {
+    type Output = Float;
+    fn pos(self) -> Float {
+        return self;
+    }
 }
-fn __neg__(a: Float) -> Float {
-    return __float_from_bits__(__float_bits__(a) ^ -9223372036854775808);
+impl Neg for Float {
+    type Output = Float;
+    fn neg(self) -> Float {
+        return __float_from_bits__(__float_bits__(self) ^ -9223372036854775808);
+    }
 }
 /// 絶対値を返します。
 fn abs(a: Float) -> Float {

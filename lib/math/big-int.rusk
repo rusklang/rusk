@@ -177,14 +177,20 @@ impl Ord for BigInt {
         return big_order(self, other);
     }
 }
-fn __pos__(a: BigInt) -> BigInt {
-    return a;
-}
-fn __neg__(a: BigInt) -> BigInt {
-    if !a.words.is_empty() {
-        a.negative = !a.negative;
+impl Pos for BigInt {
+    type Output = BigInt;
+    fn pos(self) -> BigInt {
+        return self;
     }
-    return a;
+}
+impl Neg for BigInt {
+    type Output = BigInt;
+    fn neg(self) -> BigInt {
+        if !self.words.is_empty() {
+            self.negative = !self.negative;
+        }
+        return self;
+    }
 }
 /// 絶対値を返します。
 fn abs(a: BigInt) -> BigInt {
@@ -428,8 +434,11 @@ fn __bitor__(a: BigInt, b: BigInt) -> BigInt {
 fn __bitxor__(a: BigInt, b: BigInt) -> BigInt {
     return big_bitwise(a, b, '^');
 }
-fn __bitnot__(a: BigInt) -> BigInt {
-    return -a - BigInt(1);
+impl BitNot for BigInt {
+    type Output = BigInt;
+    fn bitnot(self) -> BigInt {
+        return -self - BigInt(1);
+    }
 }
 fn big_shift(a: BigInt, amount: Int, left: Bool) -> BigInt {
     if a.words.is_empty() || amount == 0 {

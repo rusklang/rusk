@@ -12,10 +12,6 @@ fn diagnoses_bad_arithmetic_operands_and_negative_literals() {
         ("wt 1 / 'x';", "example.rusk:1:6: '/' requires Int operands"),
         ("wt 1 % 'x';", "example.rusk:1:6: '%' requires Int operands"),
         (
-            "wt -'x';",
-            "example.rusk:1:4: unary '-' requires an Int operand",
-        ),
-        (
             "wt -9223372036854775809;",
             "example.rusk:1:4: integer literal out of range for Int",
         ),
@@ -27,8 +23,30 @@ fn diagnoses_bad_arithmetic_operands_and_negative_literals() {
 fn checks_integer_operator_types_and_precedence() {
     let path = Path::new("example.rusk");
     for (source, message) in [
-        ("wt +false;", "unary '+' requires an Int operand"),
-        ("wt ~'a';", "unary '~' requires an Int operand"),
+        (
+            "wt -'x';",
+            "example.rusk:1:4: trait requirement 'Neg' not satisfied for Char at '-'",
+        ),
+        (
+            "wt +false;",
+            "example.rusk:1:4: trait requirement 'Pos' not satisfied for Bool at '+'",
+        ),
+        (
+            "wt ~'a';",
+            "example.rusk:1:4: trait requirement 'BitNot' not satisfied for Char at '~'",
+        ),
+        (
+            "fn unused<T>(x:T)->T{return -x;}",
+            "operator '-' requires 'T: Neg' in generic function 'unused'",
+        ),
+        (
+            "fn unused<T>(x:T)->T{return +x;}",
+            "operator '+' requires 'T: Pos' in generic function 'unused'",
+        ),
+        (
+            "fn unused<T>(x:T)->T{return ~x;}",
+            "operator '~' requires 'T: BitNot' in generic function 'unused'",
+        ),
         (
             "let a = false; a += 1;",
             "invalid operand types for compound assignment",

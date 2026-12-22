@@ -178,6 +178,15 @@ impl Body<'_> {
         else {
             return Ok(());
         };
+        self.check_operator(ty, operator, provider)
+    }
+
+    pub(super) fn check_operator(
+        &self,
+        ty: &Term,
+        operator: &Lexeme,
+        provider: &str,
+    ) -> Result<(), String> {
         let owner = self.owner_name(ty);
         if owner
             .as_ref()

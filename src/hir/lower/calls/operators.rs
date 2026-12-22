@@ -1,5 +1,33 @@
 use super::*;
 
+pub(in crate::hir::lower) fn trait_operator<const N: usize>(
+    (provider, method): (&str, &str),
+    operator: &ast::Lexeme,
+    operands: [&ast::Expression; N],
+    values: [Value; N],
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) -> Result<Value, String> {
+    let name = ast::Lexeme {
+        text: method.into(),
+        position: operator.position,
+    };
+    let types = values
+        .each_ref()
+        .map(|v| ArgumentType::from_value(v, locals));
+    let signature = context
+        .signatures
+        .trait_method(provider, true, &name, &types, context.sources)?
+        .ok_or_else(|| {
+            error(
+                context.sources,
+                operator,
+                format!("missing {provider}::{method}"),
+            )
+        })?;
+    bind_operator(&name, &signature, operands, values, locals, context)
+}
+
 pub(in crate::hir::lower) fn operator_hook<const N: usize>(
     (hook, position): (&str, crate::source::Position),
     operands: [&ast::Expression; N],

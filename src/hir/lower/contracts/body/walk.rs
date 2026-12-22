@@ -377,11 +377,25 @@ impl Body<'_> {
             E::Field {
                 receiver: operand, ..
             }
-            | E::LogicalNot { operand, .. }
-            | E::Negate { operand, .. }
-            | E::Positive { operand, .. }
-            | E::BitNot { operand, .. } => {
+            | E::LogicalNot { operand, .. } => {
                 self.expr(operand, scope)?;
+            }
+            E::Negate { operand, operator }
+            | E::Positive { operand, operator }
+            | E::BitNot { operand, operator } => {
+                let Some(ty) = self.expr(operand, scope)? else {
+                    return Ok(None);
+                };
+                if !ty.bound_by(&HashMap::new()) {
+                    let (provider, _) = crate::hir::lower::expressions::unary_trait(operator);
+                    self.check_operator(&ty, operator, provider)?;
+                    return Ok(self.signatures.contracts.trait_id(provider).map(|id| {
+                        Term::Composite(
+                            terms::Constructor::Associated(id, "Output".into()),
+                            vec![ty],
+                        )
+                    }));
+                }
             }
             E::RepeatVector { value, length, .. } => {
                 let t = self.expr(value, scope)?;

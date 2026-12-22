@@ -1,3 +1,27 @@
+/// 単項の正号を定義します。
+trait Pos {
+    /// 演算結果の型です。
+    type Output;
+    /// 単項演算子 `+` の結果を返します。
+    fn pos(self) -> Self::Output;
+}
+
+/// 符号反転を定義します。
+trait Neg {
+    /// 演算結果の型です。
+    type Output;
+    /// 単項演算子 `-` の結果を返します。
+    fn neg(self) -> Self::Output;
+}
+
+/// ビット反転を定義します。
+trait BitNot {
+    /// 演算結果の型です。
+    type Output;
+    /// 単項演算子 `~` の結果を返します。
+    fn bitnot(self) -> Self::Output;
+}
+
 //! 演算子を関数名で呼び出す場合と、関数値として渡す場合に使います。
 
 fn __bitand__(a: Int, b: Int) -> Int {
@@ -24,11 +48,17 @@ fn __div__(a: Int, b: Int) -> Int {
 fn __mod__(a: Int, b: Int) -> Int {
     return a % b;
 }
-fn __neg__(x: Int) -> Int {
-    return -x;
+impl Neg for Int {
+    type Output = Int;
+    fn neg(self) -> Int {
+        return -self;
+    }
 }
-fn __pos__(x: Int) -> Int {
-    return +x;
+impl Pos for Int {
+    type Output = Int;
+    fn pos(self) -> Int {
+        return +self;
+    }
 }
 fn __pow__(x: Int, amount: Int) -> Int {
     return x ** amount;
@@ -39,8 +69,11 @@ fn __shl__(x: Int, amount: Int) -> Int {
 fn __shr__(x: Int, amount: Int) -> Int {
     return x >> amount;
 }
-fn __bitnot__(x: Int) -> Int {
-    return ~x;
+impl BitNot for Int {
+    type Output = Int;
+    fn bitnot(self) -> Int {
+        return ~self;
+    }
 }
 
 fn __add__(a: Int128, b: Int128) -> Int128 {
@@ -58,11 +91,17 @@ fn __div__(a: Int128, b: Int128) -> Int128 {
 fn __mod__(a: Int128, b: Int128) -> Int128 {
     return a % b;
 }
-fn __neg__(x: Int128) -> Int128 {
-    return -x;
+impl Neg for Int128 {
+    type Output = Int128;
+    fn neg(self) -> Int128 {
+        return -self;
+    }
 }
-fn __pos__(x: Int128) -> Int128 {
-    return +x;
+impl Pos for Int128 {
+    type Output = Int128;
+    fn pos(self) -> Int128 {
+        return +self;
+    }
 }
 fn __bitand__(a: Int128, b: Int128) -> Int128 {
     return a & b;
@@ -82,8 +121,11 @@ fn __shl__(x: Int128, amount: Int) -> Int128 {
 fn __shr__(x: Int128, amount: Int) -> Int128 {
     return x >> amount;
 }
-fn __bitnot__(x: Int128) -> Int128 {
-    return ~x;
+impl BitNot for Int128 {
+    type Output = Int128;
+    fn bitnot(self) -> Int128 {
+        return ~self;
+    }
 }
 
 fn __add__(a: Float, b: Float) -> Float {
