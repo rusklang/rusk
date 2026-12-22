@@ -1,19 +1,40 @@
 (() => {
+  let navigation;
+  function anchorTarget(hash) {
+    try {
+      return document.getElementById(decodeURIComponent(hash.slice(1)));
+    } catch {
+      return null;
+    }
+  }
+
   function initialize() {
     const form = document.querySelector("[data-api-search]");
-    if (!form || form.dataset.ready) return;
+    if (form?.dataset.ready) return;
+    navigation?.abort();
+    if (!form) return;
+    navigation = new AbortController();
+    const {signal} = navigation;
     form.dataset.ready = "true";
 
     const input = form.querySelector("input");
     const status = document.getElementById("rusk-api-status");
     const entries = Array.from(document.querySelectorAll(".rusk-api-entry"));
-    const files = Array.from(document.querySelectorAll(".rusk-api-file"));
+    const files = Array.from(document.querySelectorAll(".rusk-api-file"), element => ({
+      element,
+      entries: Array.from(element.querySelectorAll(".rusk-api-entry")),
+    }));
     const normalize = (text) => text.normalize("NFKC").toLowerCase();
     const index = entries.map((element) => ({
       element,
       text: normalize(element.textContent),
     }));
-    const tocLinks = Array.from(document.querySelectorAll(".md-nav--secondary a[href^='#']"));
+    const toc = [];
+    for (const link of document.querySelectorAll(".md-nav--secondary a[href^='#']")) {
+      const section = anchorTarget(link.hash)?.closest(".rusk-api-entry, .rusk-api-file");
+      const item = link.closest("li");
+      if (item && section) toc.push({item, section});
+    }
 
     function filter() {
       const terms = normalize(input.value).trim().split(/\s+/).filter(Boolean);
@@ -23,15 +44,9 @@
         if (!entry.element.hidden) count += 1;
       }
       for (const file of files) {
-        file.hidden = terms.length > 0 && !Array.from(file.querySelectorAll(".rusk-api-entry"))
-          .some((entry) => !entry.hidden);
+        file.element.hidden = terms.length > 0 && file.entries.every(entry => entry.hidden);
       }
-      for (const link of tocLinks) {
-        const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
-        const section = target?.closest(".rusk-api-entry, .rusk-api-file");
-        const item = link.closest("li");
-        if (item && section) item.hidden = section.hidden;
-      }
+      for (const {item, section} of toc) item.hidden = section.hidden;
       status.textContent = count === 0
         ? "一致するAPIがありません。検索語を変えてください。"
         : `${count} / ${entries.length} 件`;
@@ -46,13 +61,7 @@
     }
 
     function revealAnchor() {
-      let id;
-      try {
-        id = decodeURIComponent(window.location.hash.slice(1));
-      } catch {
-        return;
-      }
-      const target = document.getElementById(id);
+      const target = anchorTarget(window.location.hash);
       const section = target?.closest(".rusk-api-entry, .rusk-api-file");
       if (section?.hidden) {
         input.value = "";
@@ -75,12 +84,12 @@
       saveQuery(true);
       input.focus();
     });
-    window.addEventListener("hashchange", revealAnchor);
+    window.addEventListener("hashchange", revealAnchor, {signal});
     window.addEventListener("popstate", () => {
       input.value = new URL(window.location.href).searchParams.get("api") || "";
       filter();
       revealAnchor();
-    });
+    }, {signal});
     form.hidden = false;
     filter();
     revealAnchor();

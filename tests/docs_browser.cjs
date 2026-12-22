@@ -77,6 +77,15 @@ async function check(browser) {
   await page.reload();
   await page.waitForSelector("[data-api-search][data-ready]");
   assert.equal(await shown(), filtered);
+  // A link to a declaration hidden by the query must reveal its enclosing file.
+  const hiddenId = await page.$eval(".rusk-api-file[hidden] .rusk-api-entry h3", el => el.id);
+  await page.evaluate(id => { location.hash = id; }, hiddenId);
+  await page.waitForFunction(() => !new URL(location.href).searchParams.has("api"));
+  assert.equal(await shown(), all);
+  assert.equal(await page.$eval("#rusk-api-query", el => el.value), "");
+  await page.evaluate(() => { location.hash = "%ff"; });
+  await page.type("#rusk-api-query", "FenwickTree");
+  assert.equal(await shown(), filtered);
   await page.setViewport({width: 390, height: 844, isMobile: true});
   await page.waitForSelector("[data-api-search][data-ready]");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
