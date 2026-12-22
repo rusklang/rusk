@@ -164,3 +164,30 @@ fn associated_signatures_are_checked_before_use() {
     }
     transpile("trait A {type X;type Y;fn f(self)->Self::X;} impl A for Int{type X=Self::Y;type Y=Int;fn f(self)->Int{return self;}} wt 1.f();",path).unwrap();
 }
+
+#[test]
+fn impl_obligations_and_associated_bindings() {
+    let path = Path::new("requires.rusk");
+    for (code, reason) in [
+        (
+            "trait A {} trait B:A {} impl B for Int {}",
+            "implementation of 'B' requires 'A'",
+        ),
+        (
+            "trait A {} trait B {type X:A;} impl B for Int {type X=Bool;}",
+            "requires 'A'",
+        ),
+        (
+            "trait A { type X; } impl A for Int {type X=Bool;} fn f<T:A<X=Int>>(x:T){} f(1);",
+            "associated type 'X' does not match",
+        ),
+        (
+            "trait A {} fn f<T:A<X=Int>>(x:T){}",
+            "unknown associated type 'X'",
+        ),
+    ] {
+        let e = transpile(code, path).unwrap_err();
+        assert!(e.contains(reason), "{e}");
+    }
+    transpile("trait A {} trait B:A {type X:A;} impl<T:A> B for Vec<T>{type X=T;} impl<T:A> A for Vec<T>{} impl A for Int {} fn use_it<T:B<X=Int>>(x:T){} use_it([1]);",path).unwrap();
+}

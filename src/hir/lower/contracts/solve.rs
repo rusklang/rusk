@@ -10,6 +10,7 @@ type Bindings = HashMap<Position, Term>;
 struct Goal {
     trait_id: Position,
     arguments: Vec<Term>,
+    associated: Vec<(String, Term)>,
 }
 
 pub(super) struct Requirement<'a> {
@@ -69,6 +70,12 @@ impl Requirement<'_> {
     fn apply(&self, bindings: &Bindings) -> Goal {
         Goal {
             trait_id: self.goal.trait_id,
+            associated: self
+                .goal
+                .associated
+                .iter()
+                .map(|(n, t)| (n.clone(), t.substitute(bindings)))
+                .collect(),
             arguments: self
                 .goal
                 .arguments
@@ -114,11 +121,22 @@ impl<'a> Contracts<'a> {
                     types,
                     sources,
                 )?);
+                let mut associated = Vec::new();
+                for (member, ty) in &bound.bindings {
+                    if !definition.items.iter().any(|i|matches!(i,ast::AssociatedItem::Type{name,..} if name.text==member.text)){
+                        return Err(error(sources,member,format!("unknown associated type '{}' on '{}'",member.text,bound.name.text)));
+                    }
+                    associated.push((
+                        member.text.clone(),
+                        Term::parse(ty, params, types, sources)?,
+                    ));
+                }
                 requirements.push(Requirement {
                     at: &bound.name,
                     goal: Goal {
                         trait_id: trait_name(definition).position,
                         arguments,
+                        associated,
                     },
                 });
             }
@@ -151,7 +169,7 @@ impl<'a> Contracts<'a> {
             .map(|(p, arg)| (p.name.position, Term::argument(arg)))
             .collect();
         for req in requirements {
-            self.prove(req.apply(&bindings), &mut Vec::new(), sources)
+            self.prove(req.apply(&bindings), &mut Vec::new(), &[], sources)
                 .map_err(|reason| {
                     format!(
                         "{}\n{}\n{}",
@@ -170,7 +188,13 @@ impl<'a> Contracts<'a> {
         Ok(())
     }
 
-    fn prove(&self, goal: Goal, path: &mut Vec<Goal>, sources: &SourceFiles) -> Result<(), String> {
+    fn prove(
+        &self,
+        goal: Goal,
+        path: &mut Vec<Goal>,
+        assumptions: &[Requirement<'_>],
+        sources: &SourceFiles,
+    ) -> Result<(), String> {
         let mut budget = 16384;
         if !goal
             .arguments
@@ -181,7 +205,15 @@ impl<'a> Contracts<'a> {
                 .trait_id
                 .diagnostic(sources, "trait requirement expansion limit exceeded"));
         }
-        if self.requirements.proven.borrow().contains(&goal) {
+        if assumptions.iter().any(|a| {
+            a.goal.trait_id == goal.trait_id
+                && a.goal.arguments == goal.arguments
+                && goal
+                    .associated
+                    .iter()
+                    .all(|p| a.goal.associated.contains(p))
+        }) || self.requirements.proven.borrow().contains(&goal)
+        {
             return Ok(());
         }
         if path.len() >= 64 || path.contains(&goal) {
@@ -207,9 +239,22 @@ impl<'a> Contracts<'a> {
                 .trait_id
                 .diagnostic(sources, "no matching implementation of this trait"));
         };
+        for (name, expected) in &goal.associated {
+            if !implementation
+                .associated
+                .get(name)
+                .is_some_and(|value| value.substitute(&bindings) == *expected)
+            {
+                return Err(error(
+                    sources,
+                    implementation.name,
+                    format!("associated type '{name}' does not match the required binding"),
+                ));
+            }
+        }
         path.push(goal);
         for requirement in &implementation.conditions {
-            self.prove(requirement.apply(&bindings), path, sources)
+            self.prove(requirement.apply(&bindings), path, assumptions, sources)
                 .map_err(|why| {
                     format!(
                         "{}\n{why}",
@@ -221,10 +266,12 @@ impl<'a> Contracts<'a> {
                     )
                 })?;
         }
-        self.requirements
-            .proven
-            .borrow_mut()
-            .insert(path.pop().unwrap());
+        let proven = path.pop().unwrap();
+        if assumptions.is_empty() {
+            self.requirements.proven.borrow_mut().insert(proven);
+        }
         Ok(())
     }
 }
+
+mod obligations;

@@ -25,6 +25,7 @@ struct Implementation<'a> {
     name: &'a Lexeme,
     head: Vec<Term>,
     conditions: Vec<solve::Requirement<'a>>,
+    associated: HashMap<String, Term>,
 }
 
 impl<'a> Contracts<'a> {
@@ -51,6 +52,7 @@ impl<'a> Contracts<'a> {
             index.check_parameters(&decl.parameters, &decl.predicates, sources)?;
             index.check_members(decl, sources)?;
         }
+        let mut obligations = Vec::new();
         for decl in &program.contracts {
             if let ContractHead::Impl {
                 implemented: Some(tr),
@@ -88,6 +90,8 @@ impl<'a> Contracts<'a> {
                 members::compare(decl, definition, &tr.name, types, sources)?;
                 let conditions =
                     index.requirements(&decl.parameters, &decl.predicates, types, sources)?;
+                let (associated, required) =
+                    index.obligations(decl, definition, &head, types, sources)?;
                 let family = index.implementations.entry(name.position).or_default();
                 if let Some(first) = family.iter().find(|old| terms::overlap(&old.head, &head)) {
                     return Err(format!(
@@ -100,12 +104,17 @@ impl<'a> Contracts<'a> {
                         error(sources, first.name, "conflicting implementation here")
                     ));
                 }
+                obligations.push((name.position, family.len(), required));
                 family.push(Implementation {
+                    associated,
                     name: &tr.name,
                     head,
                     conditions,
                 });
             }
+        }
+        for (id, i, required) in obligations {
+            index.check_obligations(&index.implementations[&id][i], required, sources)?;
         }
         for f in program
             .functions
