@@ -70,7 +70,7 @@ fn reverse_range<T>(ref values: Vec<T>, left: Int, right: Int) {
     }
 }
 
-fn advance_permutation<T, F>(ref values: Vec<T>, backward: Bool, before: F) -> Bool {
+fn advance_permutation<T, F: Callable>(ref values: Vec<T>, backward: Bool, before: F) -> Bool {
     let pivot = values.len() - 2;
     while pivot >= 0 {
         if (
@@ -115,11 +115,11 @@ fn prev_permutation<T: Ord>(ref values: Vec<T>) -> Bool {
 }
 
 /// 辞書順で次の順列に並べ替えます。次の順列がなければ偽を返します。
-fn next_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool {
+fn next_permutation_by_comp<T, F: Callable>(ref values: Vec<T>, before: F) -> Bool {
     return advance_permutation(values, false, before);
 }
 /// 辞書順で前の順列に並べ替えます。前の順列がなければ偽を返します。
-fn prev_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool {
+fn prev_permutation_by_comp<T, F: Callable>(ref values: Vec<T>, before: F) -> Bool {
     return advance_permutation(values, true, before);
 }
 

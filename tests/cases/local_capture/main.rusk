@@ -1,4 +1,4 @@
-fn apply<F>(f: F, n: Int) -> Int { return f(n); }
+fn apply<F: Callable>(f: F, n: Int) -> Int { return f(n); }
 let op = {
     let base = [3, 4];
     fn sum(n: Int) -> Int {

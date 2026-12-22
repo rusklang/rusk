@@ -306,15 +306,35 @@ impl Body<'_> {
     }
 
     fn call(&mut self, c: &ast::Call, scope: &Scope) -> ResultType {
-        if let Some(e) = &c.callee {
-            self.expr(e, scope)?;
-        }
+        // Ordinary methods and free functions can share a name with a field
+        // or local. Only demand Callable if no such fallback can be selected.
+        let signatures = self.signatures;
+        let sources = self.sources;
+        let has_named_candidate = || {
+            signatures.methods(&c.name).next().is_some()
+                || signatures.named(&c.name, sources).next().is_some()
+        };
+        let callable = if let Some(e) = &c.callee {
+            Some(self.expr(e, scope)?)
+        } else {
+            scope
+                .get(&c.name.text)
+                .filter(|_| {
+                    !c.method
+                        || (!has_named_candidate()
+                            && !crate::hir::lower::calls::is_sequence_builtin(&c.name.text))
+                })
+                .cloned()
+        };
         let args = c
             .arguments
             .iter()
             .map(|e| self.expr(e, scope))
             .collect::<Result<Vec<_>, _>>()?;
-        if c.callee.is_some() || (!c.method && scope.contains_key(&c.name.text)) {
+        if let Some(ty) = callable {
+            if let Some(ty) = ty {
+                self.prove_operator(&ty, None, &c.name, "Callable")?;
+            }
             return Ok(None);
         }
         if !c.method && args.is_empty() && self.bounds.contains_key(&c.name.text) {
@@ -328,6 +348,15 @@ impl Body<'_> {
                 return Ok(None);
             };
             let Some(owner) = self.owner_name(receiver) else {
+                if let Term::Composite(terms::Constructor::Record(def), _) = receiver
+                    && self.records[def.id].iter().any(|(n, _)| *n == c.name.text)
+                    && let Ok(Some(ty)) = self.field_type(Some(receiver), &c.name)
+                    && self.owner_name(&ty).is_some()
+                    && !has_named_candidate()
+                {
+                    self.prove_operator(&ty, None, &c.name, "Callable")?;
+                    return Ok(None);
+                }
                 if scope.contains_key(&c.name.text) {
                     return Ok(None);
                 }

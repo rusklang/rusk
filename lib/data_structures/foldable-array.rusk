@@ -70,7 +70,11 @@ fn prod<T, M: Monoid<Value = T>>(seg: FoldableArray<T, M>, left: Int, right: Int
     return seg.monoid.op(a, b);
 }
 /// 述語を満たす最大の右端を返します。述語は単位元でtrueとなり、区間拡張に対して単調である必要があります。
-fn max_right<T, M: Monoid<Value = T>, P>(seg: FoldableArray<T, M>, left: Int, predicate: P) -> Int {
+fn max_right<T, M: Monoid<Value = T>, P: Callable>(
+    seg: FoldableArray<T, M>,
+    left: Int,
+    predicate: P
+) -> Int {
     assert(0 <= left && left <= seg.length);
     assert(predicate(seg.identity));
     if left == seg.length {
@@ -103,7 +107,11 @@ fn max_right<T, M: Monoid<Value = T>, P>(seg: FoldableArray<T, M>, left: Int, pr
     return seg.length;
 }
 /// 述語を満たす最小の左端を返します。述語は単位元でtrueとなり、区間拡張に対して単調である必要があります。
-fn min_left<T, M: Monoid<Value = T>, P>(seg: FoldableArray<T, M>, right: Int, predicate: P) -> Int {
+fn min_left<T, M: Monoid<Value = T>, P: Callable>(
+    seg: FoldableArray<T, M>,
+    right: Int,
+    predicate: P
+) -> Int {
     assert(0 <= right && right <= seg.length);
     assert(predicate(seg.identity));
     if right == 0 {
@@ -147,7 +155,7 @@ fn foldable_index(n: Int, i: Int) -> Int {
 }
 
 /// 単位元と二項関数から構築します。
-fn FoldableArray<T, F>(values: Vec<T>, identity: T, operation: F) -> FoldableArray<
+fn FoldableArray<T, F: Callable>(values: Vec<T>, identity: T, operation: F) -> FoldableArray<
     T,
     BinaryMonoid<T, F>
 > {

@@ -1,4 +1,4 @@
-fn apply<T, F>(x: T, callback: F) -> T {
+fn apply<T, F: Callable>(x: T, callback: F) -> T {
     return callback(x);
 }
 struct Card {

@@ -68,7 +68,7 @@ async function check(browser) {
   assert.ok(filtered > 0 && filtered < 100);
   await page.click("[data-api-search] button");
   const all = await shown();
-  assert.equal(all, 2256);
+  assert.equal(all, 2257);
   await page.type("#rusk-api-query", "no_such_rusk_api");
   assert.equal(await shown(), 0);
   await page.click("[data-api-search] button");

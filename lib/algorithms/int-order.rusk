@@ -1,6 +1,6 @@
 // Merge adjacent sorted runs. Taking from the right counts one inversion
 // for each remaining value on the left only when it is strictly smaller.
-fn int_merge_sort<T, F>(
+fn int_merge_sort<T, F: Callable>(
     ref values: Vec<T>,
     ref scratch: Vec<T>,
     lo: Int,
@@ -50,7 +50,7 @@ fn int_merge_sort<T, F>(
 }
 
 /// 比較関数 before に従って配列を並べ替えます。
-fn sort_by_comp<T, F>(ref values: Vec<T>, before: F) {
+fn sort_by_comp<T, F: Callable>(ref values: Vec<T>, before: F) {
     let n = values.len();
     let scratch = values;
     int_merge_sort(values, scratch, 0, n, false, before);
@@ -62,7 +62,7 @@ fn sort<T: Ord>(ref values: Vec<T>) {
 }
 
 /// キーを入力順に一度ずつ取得し、同じキーの要素は元の順序を保ちます。
-fn sort_by_key<T, F>(ref values: Vec<T>, key: F) {
+fn sort_by_key<T, F: Callable>(ref values: Vec<T>, key: F) {
     if values.is_empty() {
         return;
     }

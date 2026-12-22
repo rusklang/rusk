@@ -357,7 +357,7 @@ def check_callback_errors(rusk, work, reference_root):
          "ambiguous call to 'choose'"),
         ("{let n:=0;let operation:=next;fn next(value:Int)->Int{return n;}operation(0);}",
          "before initialization: 'next'"),
-        ("fn apply<F,R>(f:F,x:Int)->R{return f(x);}fn select<T>(x:T)->Int{return 1;}"
+        ("fn apply<F:Callable,R>(f:F,x:Int)->R{return f(x);}fn select<T>(x:T)->Int{return 1;}"
          'fn select<T>(x:T)->Str{return "a";}let result:Int=apply(select,0);',
          "ambiguous generic call to 'select'"),
     ])

@@ -49,7 +49,7 @@ let text = "ab";
 text.push_back('!');
 wt text;
 
-fn twice<F>(ref state: Int, callback: F) -> Int {
+fn twice<F: Callable>(ref state: Int, callback: F) -> Int {
     let one = callback(state);
     let two = callback(state);
     return one * 100 + two;

@@ -1,6 +1,19 @@
 [
   {
     "signatures": [
+      "trait Callable"
+    ],
+    "requires": "関数名またはラムダを渡します。実引数と戻り値に適合する呼び出しが一意に決まる必要があります。",
+    "cost": "制約の検査はコンパイル時に行います。呼び出しの計算量は渡した関数によります。",
+    "example": [
+      "fn twice<F: Callable>(f: F, x: Int) -> Int { return f(f(x)); }",
+      "fn inc(x: Int) -> Int { return x + 1; }",
+      "wt twice(inc, 3);"
+    ],
+    "output": ["5"]
+  },
+  {
+    "signatures": [
       "#[derive(Copy)] struct MinMonoid<T>",
       "fn MinMonoid<T: Ord>(identity: T) -> MinMonoid<T>",
       "impl<T: Ord> Monoid for MinMonoid<T>",
@@ -459,7 +472,7 @@
       "fn prod<S, F, M: ActedMonoid<S, Action = F>>(seg: LazyFoldableArray<S, F, M>, left: Int, right: Int) -> S",
       "fn set<S, F, M: ActedMonoid<S, Action = F>>(ref seg: LazyFoldableArray<S, F, M>, position: Int, value: S) -> Unit",
       "fn get<S, F, M: ActedMonoid<S, Action = F>>(seg: LazyFoldableArray<S, F, M>, position: Int) -> S",
-      "fn LazyFoldableArray<S, F, Op, Map, Compose>(values: Vec<S>, identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> LazyFoldableArray<S, F, ActionMonoid<S, F, Op, Map, Compose>>",
+      "fn LazyFoldableArray<S, F, Op: Callable, Map: Callable, Compose: Callable>(values: Vec<S>, identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> LazyFoldableArray<S, F, ActionMonoid<S, F, Op, Map, Compose>>",
       "impl<S, F, M> HasLen for LazyFoldableArray<S, F, M>",
       "LazyFoldableArray<S, F, M>::impl<S, F, M> HasLen for LazyFoldableArray<S, F, M> { fn len(self) -> Int }",
       "impl<S, F, M> Assign for LazyFoldableArray<S, F, M>",
@@ -499,16 +512,16 @@
   {
     "signatures": [
       "#[derive(Copy)] struct ActionMonoid<S, F, Op, Map, Compose>",
-      "fn ActionMonoid<S, F, Op, Map, Compose>(identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> ActionMonoid<S, F, Op, Map, Compose>",
-      "impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose>",
-      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> { type Value = S }",
-      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> { fn e(self) -> S }",
-      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> { fn op(self, a: S, b: S) -> S }",
-      "impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose>",
-      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { type Action = F }",
-      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { fn id(self) -> F }",
-      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { fn mapping(self, f: F, x: S, len: Int) -> S }",
-      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { fn composition(self, f: F, g: F) -> F }"
+      "fn ActionMonoid<S, F, Op: Callable, Map: Callable, Compose: Callable>(identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> ActionMonoid<S, F, Op, Map, Compose>",
+      "impl<S, F, Op: Callable, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose>",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op: Callable, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> { type Value = S }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op: Callable, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> { fn e(self) -> S }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op: Callable, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> { fn op(self, a: S, b: S) -> S }",
+      "impl<S, F, Op: Callable, Map: Callable, Compose: Callable> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose>",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op: Callable, Map: Callable, Compose: Callable> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { type Action = F }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op: Callable, Map: Callable, Compose: Callable> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { fn id(self) -> F }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op: Callable, Map: Callable, Compose: Callable> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { fn mapping(self, f: F, x: S, len: Int) -> S }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op: Callable, Map: Callable, Compose: Callable> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { fn composition(self, f: F, g: F) -> F }"
     ],
     "requires": "結合、作用、合成の各関数は ActedMonoid の法則を満たす。",
     "cost": "各操作は対応する関数の呼び出し1回または単位元のコピー1回。",
@@ -527,7 +540,7 @@
       "#[derive(Copy)] struct PersistentFoldableArrayNode<T>",
       "#[derive(Copy)] struct PersistentFoldableArray<T, M>",
       "fn PersistentFoldableArray<T, M: Monoid<Value = T>>(values: Vec<T>, m: M) -> PersistentFoldableArray<T, M>",
-      "fn PersistentFoldableArray<T, F>(values: Vec<T>, identity: T, op: F) -> PersistentFoldableArray<T, BinaryMonoid<T, F>>",
+      "fn PersistentFoldableArray<T, F: Callable>(values: Vec<T>, identity: T, op: F) -> PersistentFoldableArray<T, BinaryMonoid<T, F>>",
       "fn PersistentFoldableArray<T, M: Monoid<Value = T>>(n: Int, value: T, m: M) -> PersistentFoldableArray<T, M>",
       "fn copy<T, M: Monoid<Value = T>>(a: PersistentFoldableArray<T, M>, other: PersistentFoldableArray<T, M>, l: Int, r: Int) -> PersistentFoldableArray<T, M>",
       "impl<T, M> HasLen for PersistentFoldableArray<T, M>",
@@ -616,9 +629,9 @@
       "fn set<T, M: Monoid<Value = T>>(ref seg: FoldableArray<T, M>, position: Int, value: T) -> Unit",
       "fn get<T, M: Monoid<Value = T>>(seg: FoldableArray<T, M>, position: Int) -> T",
       "fn prod<T, M: Monoid<Value = T>>(seg: FoldableArray<T, M>, left: Int, right: Int) -> T",
-      "fn max_right<T, M: Monoid<Value = T>, P>(seg: FoldableArray<T, M>, left: Int, predicate: P) -> Int",
-      "fn min_left<T, M: Monoid<Value = T>, P>(seg: FoldableArray<T, M>, right: Int, predicate: P) -> Int",
-      "fn FoldableArray<T, F>(values: Vec<T>, identity: T, operation: F) -> FoldableArray<T, BinaryMonoid<T, F>>",
+      "fn max_right<T, M: Monoid<Value = T>, P: Callable>(seg: FoldableArray<T, M>, left: Int, predicate: P) -> Int",
+      "fn min_left<T, M: Monoid<Value = T>, P: Callable>(seg: FoldableArray<T, M>, right: Int, predicate: P) -> Int",
+      "fn FoldableArray<T, F: Callable>(values: Vec<T>, identity: T, operation: F) -> FoldableArray<T, BinaryMonoid<T, F>>",
       "impl<T, M> HasLen for FoldableArray<T, M>",
       "FoldableArray<T, M>::impl<T, M> HasLen for FoldableArray<T, M> { fn len(self) -> Int }",
       "impl<T, M: Monoid<Value = T>> Sequence for FoldableArray<T, M>",
@@ -657,11 +670,11 @@
   {
     "signatures": [
       "#[derive(Copy)] struct BinaryMonoid<T, F>",
-      "fn BinaryMonoid<T, F>(identity: T, operation: F) -> BinaryMonoid<T, F>",
-      "impl<T, F> Monoid for BinaryMonoid<T, F>",
-      "BinaryMonoid<T, F>::impl<T, F> Monoid for BinaryMonoid<T, F> { type Value = T }",
-      "BinaryMonoid<T, F>::impl<T, F> Monoid for BinaryMonoid<T, F> { fn op(self, a: T, b: T) -> T }",
-      "BinaryMonoid<T, F>::impl<T, F> Monoid for BinaryMonoid<T, F> { fn e(self) -> T }"
+      "fn BinaryMonoid<T, F: Callable>(identity: T, operation: F) -> BinaryMonoid<T, F>",
+      "impl<T, F: Callable> Monoid for BinaryMonoid<T, F>",
+      "BinaryMonoid<T, F>::impl<T, F: Callable> Monoid for BinaryMonoid<T, F> { type Value = T }",
+      "BinaryMonoid<T, F>::impl<T, F: Callable> Monoid for BinaryMonoid<T, F> { fn op(self, a: T, b: T) -> T }",
+      "BinaryMonoid<T, F>::impl<T, F: Callable> Monoid for BinaryMonoid<T, F> { fn e(self) -> T }"
     ],
     "requires": "二項関数は T の組を受け取って T を返す結合的な演算。identity はその両側単位元。",
     "cost": "op は二項関数1回、e は単位元のコピー1回。",
@@ -1003,7 +1016,7 @@
   },
   {
     "signatures": [
-      "fn reduce<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, callback: F) -> Option<T>"
+      "fn reduce<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F: Callable>(source: S, callback: F) -> Option<T>"
     ],
     "requires": "callback は要素型の値を二つ受け取り、同じ型を返す。空なら None。要素が一つならその値を Some に包む。",
     "cost": "n 要素を 1 回走査し、空でなければ callback を n − 1 回呼ぶ。",
@@ -1301,20 +1314,20 @@
   },
   {
     "signatures": [
-      "impl<I: Iterator<Item = T>, F, T, R> IntoIterator for Mapped<I, F, T, R>",
-      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> IntoIterator for Mapped<I, F, T, R> { type IntoIter = Mapped<I, F, T, R> }",
-      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> IntoIterator for Mapped<I, F, T, R> { fn into_iter(self) -> Self::IntoIter }",
-      "impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R>",
-      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R> { type Item = R }",
-      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R> { fn has_next(ref self) -> Bool }",
-      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R> { fn next(ref self) -> Self::Item }",
-      "impl<I: Iterator<Item = T>, F, T> IntoIterator for Filtered<I, F, T>",
-      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> IntoIterator for Filtered<I, F, T> { type IntoIter = Filtered<I, F, T> }",
-      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> IntoIterator for Filtered<I, F, T> { fn into_iter(self) -> Self::IntoIter }",
-      "impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T>",
-      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T> { type Item = T }",
-      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T> { fn has_next(ref self) -> Bool }",
-      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T> { fn next(ref self) -> Self::Item }",
+      "impl<I: Iterator<Item = T>, F: Callable, T, R> IntoIterator for Mapped<I, F, T, R>",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F: Callable, T, R> IntoIterator for Mapped<I, F, T, R> { type IntoIter = Mapped<I, F, T, R> }",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F: Callable, T, R> IntoIterator for Mapped<I, F, T, R> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<I: Iterator<Item = T>, F: Callable, T, R> Iterator for Mapped<I, F, T, R>",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F: Callable, T, R> Iterator for Mapped<I, F, T, R> { type Item = R }",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F: Callable, T, R> Iterator for Mapped<I, F, T, R> { fn has_next(ref self) -> Bool }",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F: Callable, T, R> Iterator for Mapped<I, F, T, R> { fn next(ref self) -> Self::Item }",
+      "impl<I: Iterator<Item = T>, F: Callable, T> IntoIterator for Filtered<I, F, T>",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F: Callable, T> IntoIterator for Filtered<I, F, T> { type IntoIter = Filtered<I, F, T> }",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F: Callable, T> IntoIterator for Filtered<I, F, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<I: Iterator<Item = T>, F: Callable, T> Iterator for Filtered<I, F, T>",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F: Callable, T> Iterator for Filtered<I, F, T> { type Item = T }",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F: Callable, T> Iterator for Filtered<I, F, T> { fn has_next(ref self) -> Bool }",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F: Callable, T> Iterator for Filtered<I, F, T> { fn next(ref self) -> Self::Item }",
       "impl<I: Iterator<Item = T>, T> IntoIterator for Enumerated<I, T>",
       "Enumerated<I, T>::impl<I: Iterator<Item = T>, T> IntoIterator for Enumerated<I, T> { type IntoIter = Enumerated<I, T> }",
       "Enumerated<I, T>::impl<I: Iterator<Item = T>, T> IntoIterator for Enumerated<I, T> { fn into_iter(self) -> Self::IntoIter }",
@@ -3000,14 +3013,14 @@
   },
   {
     "signatures": [
-      "fn argmin_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int>",
-      "fn argmax_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int>",
-      "fn min_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T>",
-      "fn max_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T>",
-      "fn min_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<T>",
-      "fn max_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<T>",
-      "fn argmin_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<Int>",
-      "fn argmax_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<Int>"
+      "fn argmin_by_comp<T, F: Callable>(values: Vec<T>, before: F) -> Option<Int>",
+      "fn argmax_by_comp<T, F: Callable>(values: Vec<T>, before: F) -> Option<Int>",
+      "fn min_by_comp<T, F: Callable>(values: Vec<T>, before: F) -> Option<T>",
+      "fn max_by_comp<T, F: Callable>(values: Vec<T>, before: F) -> Option<T>",
+      "fn min_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F: Callable>(source: S, before: F) -> Option<T>",
+      "fn max_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F: Callable>(source: S, before: F) -> Option<T>",
+      "fn argmin_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F: Callable>(source: S, before: F) -> Option<Int>",
+      "fn argmax_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F: Callable>(source: S, before: F) -> Option<Int>"
     ],
     "requires": "before は狭義弱順序を表す二項述語。空列では None を返す。",
     "cost": "n 要素を走査し、述語の呼び出しは最大 max(0, n − 1) 回。",
@@ -3042,9 +3055,9 @@
   },
   {
     "signatures": [
-      "fn sort_by_comp<T, F>(ref values: Vec<T>, before: F) -> Unit",
+      "fn sort_by_comp<T, F: Callable>(ref values: Vec<T>, before: F) -> Unit",
       "fn sort<T: Ord>(ref values: Vec<T>) -> Unit",
-      "fn sort_by_key<T, F>(ref values: Vec<T>, key: F) -> Unit"
+      "fn sort_by_key<T, F: Callable>(ref values: Vec<T>, key: F) -> Unit"
     ],
     "requires": "変更可能な配列を渡す。比較は狭義弱順序とし、キーを使う場合はキー同士を比較できること。",
     "cost": "要素数 n に対して O(n log n)。キーは要素ごとに 1 回求める。",
@@ -3149,8 +3162,8 @@
     "signatures": [
       "fn next_permutation<T: Ord>(ref values: Vec<T>) -> Bool",
       "fn prev_permutation<T: Ord>(ref values: Vec<T>) -> Bool",
-      "fn next_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool",
-      "fn prev_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool"
+      "fn next_permutation_by_comp<T, F: Callable>(ref values: Vec<T>, before: F) -> Bool",
+      "fn prev_permutation_by_comp<T, F: Callable>(ref values: Vec<T>, before: F) -> Bool"
     ],
     "requires": "比較に狭義弱順序を使う。順列の端を越えると反対の端へ移って false を返す。",
     "cost": "長さ n に対して最悪 O(n)。",
@@ -3221,7 +3234,7 @@
   },
   {
     "signatures": [
-      "fn first_true<F>(left: Int, right: Int, predicate: F) -> Int"
+      "fn first_true<F: Callable>(left: Int, right: Int, predicate: F) -> Int"
     ],
     "requires": "left ≤ right とし、述語は区間内で偽から真へのみ変化すること。全て偽なら right を返す。",
     "cost": "区間長 n に対して述語を O(log(n + 1)) 回呼ぶ。",
@@ -3295,7 +3308,7 @@
   },
   {
     "signatures": [
-      "fn partition<T, F>(ref values: Vec<T>, predicate: F) -> Int"
+      "fn partition<T, F: Callable>(ref values: Vec<T>, predicate: F) -> Int"
     ],
     "requires": "変更可能な配列と、要素を受け取り Bool を返す述語を渡す。",
     "cost": "長さ n に対して O(n) 回の判定。",
@@ -3309,8 +3322,8 @@
   },
   {
     "signatures": [
-      "fn all<S: IntoIterator, F>(source: S, predicate: F) -> Bool",
-      "fn any<S: IntoIterator, F>(source: S, predicate: F) -> Bool"
+      "fn all<S: IntoIterator, F: Callable>(source: S, predicate: F) -> Bool",
+      "fn any<S: IntoIterator, F: Callable>(source: S, predicate: F) -> Bool"
     ],
     "requires": "各要素を Bool に写す述語を渡す。空なら all は true、any は false。",
     "cost": "長さ n に対し最大 n 回判定し、結論が出た時点で終了する。",
@@ -3324,8 +3337,8 @@
   },
   {
     "signatures": [
-      "fn fold<S: IntoIterator, A, F>(source: S, seed: A, callback: F) -> A",
-      "fn scan<S: IntoIterator, A, F>(source: S, seed: A, callback: F) -> Vec<A>"
+      "fn fold<S: IntoIterator, A, F: Callable>(source: S, seed: A, callback: F) -> A",
+      "fn scan<S: IntoIterator, A, F: Callable>(source: S, seed: A, callback: F) -> Vec<A>"
     ],
     "requires": "累積値と次の要素から、累積値と同じ型の値を返す関数を渡す。",
     "cost": "n 要素なら関数を n 回呼ぶ。scan は初期値を含め n + 1 個を保存する。",
@@ -4604,13 +4617,13 @@
       "PotentializedUnionFind::identity: T",
       "PotentializedUnionFind::combine: Combine",
       "PotentializedUnionFind::inverse: Inverse",
-      "fn PotentializedUnionFind<T, Combine, Inverse>(n: Int, identity: T, combine: Combine, inverse: Inverse) -> PotentializedUnionFind<T, Combine, Inverse>",
-      "fn leader<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, vertex: Int) -> Int",
-      "fn same<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int) -> Bool",
-      "fn size<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, vertex: Int) -> Int",
-      "fn diff<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int) -> Option<T>",
-      "fn unite<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> Bool",
-      "fn constrain<T: PartialEq, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> PotentialMerge"
+      "fn PotentializedUnionFind<T, Combine: Callable, Inverse: Callable>(n: Int, identity: T, combine: Combine, inverse: Inverse) -> PotentializedUnionFind<T, Combine, Inverse>",
+      "fn leader<T, Combine: Callable, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, vertex: Int) -> Int",
+      "fn same<T, Combine: Callable, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int) -> Bool",
+      "fn size<T, Combine: Callable, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, vertex: Int) -> Int",
+      "fn diff<T, Combine: Callable, Inverse: Callable>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int) -> Option<T>",
+      "fn unite<T, Combine: Callable, Inverse: Callable>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> Bool",
+      "fn constrain<T: PartialEq, Combine: Callable, Inverse: Callable>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> PotentialMerge"
     ],
     "requires": "非負の頂点数 n と群の単位元・積・逆元を指定し、頂点番号は 0 以上 n 未満にする。内部表は直接変更しない。制約の矛盾を検出するには constrain を使う。",
     "cost": "初期化は O(n)、フィールド参照は O(1)、群演算が定数時間なら頂点の問い合わせと併合は償却 O(α(n))。",
@@ -4679,12 +4692,12 @@
       "#[derive(Copy)] struct PriorityQueue<T, F>",
       "PriorityQueue::values: Vec<T>",
       "PriorityQueue::compare: F",
-      "fn PriorityQueue<T, F>(values: Vec<T>, compare: F) -> PriorityQueue<T, F>",
+      "fn PriorityQueue<T, F: Callable>(values: Vec<T>, compare: F) -> PriorityQueue<T, F>",
       "fn len<T, F>(queue: PriorityQueue<T, F>) -> Int",
       "fn is_empty<T, F>(queue: PriorityQueue<T, F>) -> Bool",
-      "fn push<T, F>(ref queue: PriorityQueue<T, F>, value: T) -> Unit",
+      "fn push<T, F: Callable>(ref queue: PriorityQueue<T, F>, value: T) -> Unit",
       "fn top<T, F>(queue: PriorityQueue<T, F>) -> T",
-      "fn pop<T, F>(ref queue: PriorityQueue<T, F>) -> T"
+      "fn pop<T, F: Callable>(ref queue: PriorityQueue<T, F>) -> T"
     ],
     "requires": "compare(a, b) は a の優先度が高いとき真になる狭義弱順序。top と pop は空でないときに使う。",
     "cost": "構築 O(n)、先頭・長さ・空判定 O(1)、追加と取り出しは償却 O(log(n + 2))。",
@@ -4942,8 +4955,8 @@
   },
   {
     "signatures": [
-      "fn rerooting_dp<E, V, Merge, Along, AtVertex>(tree: Tree, identity: E, initial: V, merge: Merge, along: Along, at_vertex: AtVertex) -> Vec<V>",
-      "fn rerooting_dp_with_edges<E, V, Merge, Along, AtVertex>(tree: Tree, identity: E, initial: V, merge: Merge, along: Along, at_vertex: AtVertex) -> (Vec<V>, Vec<(Int, Int, V, V)>)"
+      "fn rerooting_dp<E, V, Merge: Callable, Along: Callable, AtVertex: Callable>(tree: Tree, identity: E, initial: V, merge: Merge, along: Along, at_vertex: AtVertex) -> Vec<V>",
+      "fn rerooting_dp_with_edges<E, V, Merge: Callable, Along: Callable, AtVertex: Callable>(tree: Tree, identity: E, initial: V, merge: Merge, along: Along, at_vertex: AtVertex) -> (Vec<V>, Vec<(Int, Int, V, V)>)"
     ],
     "requires": "頂点数 n は正で、頂点は 0 以上 n 未満。連結で閉路のない無向グラフを使う。merge には結合的な演算と単位元を用意し、辺を通す変換と頂点での集約を指定する。",
     "cost": "各コールバックが O(1) なら全頂点で O(n) 時間・領域。",
@@ -5066,8 +5079,8 @@
       "#[derive(Copy)] struct Filtered<I, F, T>",
       "#[derive(Copy)] struct Enumerated<I, T>",
       "#[derive(Copy)] struct Zipped<I, J, A, B>",
-      "fn map<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T, R>(source: S, callback: F) -> Mapped<I, F, T, R>",
-      "fn filter<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T>(source: S, callback: F) -> Filtered<I, F, T>",
+      "fn map<S: IntoIterator<IntoIter = I>, F: Callable, I: Iterator<Item = T>, T, R>(source: S, callback: F) -> Mapped<I, F, T, R>",
+      "fn filter<S: IntoIterator<IntoIter = I>, F: Callable, I: Iterator<Item = T>, T>(source: S, callback: F) -> Filtered<I, F, T>",
       "fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, start: Int) -> Enumerated<I, T>",
       "fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, *, start: Int = 0) -> Enumerated<I, T>",
       "fn zip<S: IntoIterator<IntoIter = I>, U: IntoIterator<IntoIter = J>, I: Iterator<Item = A>, J: Iterator<Item = B>, A, B>(left: S, right: U) -> Zipped<I, J, A, B>",

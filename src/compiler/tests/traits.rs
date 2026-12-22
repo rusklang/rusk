@@ -1117,3 +1117,27 @@ fn symbolic_method_priority_considers_only_satisfied_bounds() {
         wt fallback(b), inherent(b);";
     transpile(src, Path::new("priority.rusk")).unwrap();
 }
+
+#[test]
+fn callable_constraint_is_required_and_reserved_for_function_values() {
+    let path = Path::new("callable.rusk");
+    for src in [
+        "fn bad<F>(f:F){f(1);}",
+        "fn bad<F>(f:F){let g=f;g(1);}",
+        "fn bad<F>(f:F,x:Int){x.f();}",
+        "struct Handler<F>{cb:F;} fn bad<F>(h:Handler<F>){h.cb(1);}",
+        "fn use_fn<F:Callable>(f:F){} fn bad<T>(x:T){use_fn(x);}",
+    ] {
+        let msg = transpile(src, path).unwrap_err();
+        assert!(msg.contains(": Callable"), "{msg}");
+    }
+    let msg = transpile("struct Fake{} impl Callable for Fake{}", path).unwrap_err();
+    assert!(msg.contains("only functions and closures"), "{msg}");
+    transpile(
+        "fn twice<F:Callable>(f:F,x:Int)->Int{return f(f(x));}
+        fn inc(x:Int)->Int{return x+1;} let n=2;
+        wt twice(inc,3), twice((x:Int)=>x+n,3);",
+        path,
+    )
+    .unwrap();
+}

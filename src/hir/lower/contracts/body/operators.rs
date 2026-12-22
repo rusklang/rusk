@@ -237,8 +237,13 @@ impl Body<'_> {
                     .map(|r| format!("<{}>", self.operand_name(r)))
                     .unwrap_or_default();
                 let required = format!("{}: {provider}{arg}", self.operand_name(ty));
+                let kind = if provider == "Callable" {
+                    "call to"
+                } else {
+                    "operator"
+                };
                 let description = format!(
-                    "operator '{}' requires '{}' in generic function '{}'",
+                    "{kind} '{}' requires '{}' in generic function '{}'",
                     operator.text, required, self.decl.function.name.text
                 );
                 format!("{}\n{reason}", error(self.sources, operator, description))

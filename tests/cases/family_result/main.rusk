@@ -1,4 +1,4 @@
-fn apply<F, R>(f: F) -> R {
+fn apply<F: Callable, R>(f: F) -> R {
     return f();
 }
 fn zero<T: Default>() -> T {

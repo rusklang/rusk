@@ -32,25 +32,23 @@ struct Zipped<I, J, A, B> {
 }
 
 /// 要素を取り出すたびに callback で変換するイテレーターを返します。
-fn map<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T, R>(source: S, callback: F) -> Mapped<
-    I,
-    F,
-    T,
-    R
-> {
+fn map<S: IntoIterator<IntoIter = I>, F: Callable, I: Iterator<Item = T>, T, R>(
+    source: S,
+    callback: F
+) -> Mapped<I, F, T, R> {
     return Mapped::<I, F, T, R> {
         source: source.into_iter(),
         callback: callback,
         finished: false
     };
 }
-impl<I: Iterator<Item = T>, F, T, R> IntoIterator for Mapped<I, F, T, R> {
+impl<I: Iterator<Item = T>, F: Callable, T, R> IntoIterator for Mapped<I, F, T, R> {
     type IntoIter = Mapped<I, F, T, R>;
     fn into_iter(self) -> Self::IntoIter {
         return self;
     }
 }
-impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R> {
+impl<I: Iterator<Item = T>, F: Callable, T, R> Iterator for Mapped<I, F, T, R> {
     type Item = R;
     fn has_next(ref self) -> Bool {
         if self.finished {
@@ -67,11 +65,10 @@ impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R> {
 }
 
 /// callback が真を返す要素だけを取り出すイテレーターを返します。
-fn filter<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T>(source: S, callback: F) -> Filtered<
-    I,
-    F,
-    T
-> {
+fn filter<S: IntoIterator<IntoIter = I>, F: Callable, I: Iterator<Item = T>, T>(
+    source: S,
+    callback: F
+) -> Filtered<I, F, T> {
     return Filtered::<I, F, T> {
         source: source.into_iter(),
         callback: callback,
@@ -79,13 +76,13 @@ fn filter<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T>(source: S,
         finished: false
     };
 }
-impl<I: Iterator<Item = T>, F, T> IntoIterator for Filtered<I, F, T> {
+impl<I: Iterator<Item = T>, F: Callable, T> IntoIterator for Filtered<I, F, T> {
     type IntoIter = Filtered<I, F, T>;
     fn into_iter(self) -> Self::IntoIter {
         return self;
     }
 }
-impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T> {
+impl<I: Iterator<Item = T>, F: Callable, T> Iterator for Filtered<I, F, T> {
     type Item = T;
     fn has_next(ref self) -> Bool {
         if self.cached.is_some() {

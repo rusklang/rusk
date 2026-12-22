@@ -249,6 +249,15 @@ impl<'a> Contracts<'a> {
         if goal.known(assumptions) || self.proven.0.borrow().contains(&goal) {
             return Ok(());
         }
+        // Function families and closure environments have compiler-generated
+        // types. The selected overload and its ABI depend on the invocation.
+        let callable = matches!(
+            goal.arguments.as_slice(),
+            [Term::Atom(crate::hir::Type::Function(_))]
+        ) || matches!(goal.arguments.as_slice(), [Term::Composite(terms::Constructor::Record(def), _)] if def.is_closure);
+        if callable && self.trait_id("Callable") == Some(goal.trait_id) {
+            return Ok(());
+        }
         let mut budget = 16384;
         if !goal
             .arguments

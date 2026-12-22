@@ -84,6 +84,13 @@ impl<'a> Contracts<'a> {
             {
                 let definition = index.lookup(&tr.name, &tr.arguments, sources)?;
                 let name = trait_name(definition);
+                if name.text == "Callable" && sources.is_standard_definition(name.position.file) {
+                    return Err(error(
+                        sources,
+                        &tr.name,
+                        "only functions and closures implement Callable",
+                    ));
+                }
                 if !sources.is_standard_definition(tr.name.position.file)
                     && sources.is_standard_definition(name.position.file)
                     && !program.type_declarations.iter().any(|d| {

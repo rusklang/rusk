@@ -225,7 +225,7 @@ fn lf_unpack<S, F, M: ActedMonoid<S, Action = F>>(ref seg: LazyFoldableArray<S, 
     return seg.values[seg.size..seg.size + seg.length];
 }
 /// 単位元と三つの関数から作用素付きモノイドを組み立てます。
-fn LazyFoldableArray<S, F, Op, Map, Compose>(
+fn LazyFoldableArray<S, F, Op: Callable, Map: Callable, Compose: Callable>(
     values: Vec<S>,
     identity: S,
     identity_action: F,

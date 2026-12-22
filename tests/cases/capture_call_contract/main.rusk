@@ -1,4 +1,4 @@
-fn drive<T, F>(value: T, step: F) -> Int {
+fn drive<T, F: Callable>(value: T, step: F) -> Int {
     return step(value);
 }
 fn inspect(x: Int) -> Int {

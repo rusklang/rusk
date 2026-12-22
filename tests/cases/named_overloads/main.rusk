@@ -1,6 +1,6 @@
 fn choose(*, left: Int) -> Int { return left + 1; }
 fn choose(*, right: Int) -> Int { return right + 2; }
-fn apply<T, F>(value: T, *, callback: F) -> T { return callback(value); }
+fn apply<T, F: Callable>(value: T, *, callback: F) -> T { return callback(value); }
 fn select<T>(x: T, *, other: T = x) -> T { return other; }
 fn replace(*, ref dest: Int, value: Int = dest + 1) { dest = value; }
 let use = choose;

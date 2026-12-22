@@ -49,13 +49,13 @@ struct BinaryMonoid<T, F> {
     operation: F;
 }
 /// 単位元と結合的な二項関数を指定します。
-fn BinaryMonoid<T, F>(identity: T, operation: F) -> BinaryMonoid<T, F> {
+fn BinaryMonoid<T, F: Callable>(identity: T, operation: F) -> BinaryMonoid<T, F> {
     return BinaryMonoid::<T, F> {
         identity: identity,
         operation: operation
     };
 }
-impl<T, F> Monoid for BinaryMonoid<T, F> {
+impl<T, F: Callable> Monoid for BinaryMonoid<T, F> {
     type Value = T;
     fn op(self, a: T, b: T) -> T {
         return self.operation(a, b);
@@ -75,7 +75,7 @@ struct ActionMonoid<S, F, Op, Map, Compose> {
     compose: Compose;
 }
 /// composition(new, old) が old の後に new を適用するように指定します。
-fn ActionMonoid<S, F, Op, Map, Compose>(
+fn ActionMonoid<S, F, Op: Callable, Map: Callable, Compose: Callable>(
     identity: S,
     identity_action: F,
     operation: Op,
@@ -90,7 +90,7 @@ fn ActionMonoid<S, F, Op, Map, Compose>(
         compose: composition
     };
 }
-impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> {
+impl<S, F, Op: Callable, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> {
     type Value = S;
     fn e(self) -> S {
         return self.identity;
@@ -99,7 +99,13 @@ impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> {
         return self.operation(a, b);
     }
 }
-impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> {
+impl<S, F, Op: Callable, Map: Callable, Compose: Callable> ActedMonoid<S> for ActionMonoid<
+    S,
+    F,
+    Op,
+    Map,
+    Compose
+> {
     type Action = F;
     fn id(self) -> F {
         return self.identity_action;

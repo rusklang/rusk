@@ -7,7 +7,7 @@ import tempfile
 
 from checks.common import ROOT, CLANG, CXX, command, execute
 
-HEADER = """fn change<T, F>(ref live: Vec<T>, copy: Vec<T>, i: Int, f: F) -> Vec<T> {
+HEADER = """fn change<T, F: Callable>(ref live: Vec<T>, copy: Vec<T>, i: Int, f: F) -> Vec<T> {
     live[i] = f(copy[i]);
     return copy;
 }

@@ -1,5 +1,5 @@
 /// 半開区間 [left, right) で単調述語が初めて真となる位置を返します。
-fn first_true<F>(left: Int, right: Int, predicate: F) -> Int {
+fn first_true<F: Callable>(left: Int, right: Int, predicate: F) -> Int {
     __require__(left <= right, "invalid binary search interval");
     while left < right {
         // 共通のビットと異なるビットに分け、符号付き整数全域で平均を求めます。

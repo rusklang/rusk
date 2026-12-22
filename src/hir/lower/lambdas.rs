@@ -249,6 +249,7 @@ fn environment(position: Position, context: &Lowering<'_, '_>) -> (usize, Type) 
     context.records.borrow_mut().push(Vec::new());
     let ty = Type::Record {
         definition: Rc::new(RecordType {
+            is_closure: true,
             id,
             name: format!("lambda@{}:{}", position.line, position.column),
             position,

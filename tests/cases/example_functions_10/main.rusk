@@ -1,4 +1,4 @@
-fn apply<T, F>(value: T, operation: F) -> T {
+fn apply<T, F: Callable>(value: T, operation: F) -> T {
     return operation(value);
 }
 let operation = copy;

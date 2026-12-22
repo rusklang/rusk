@@ -60,7 +60,7 @@ fn PersistentFoldableArray<T, M: Monoid<Value = T>>(values: Vec<T>, m: M) -> Per
     };
 }
 /// 単位元と二項関数を指定して構築します。
-fn PersistentFoldableArray<T, F>(values: Vec<T>, identity: T, op: F) -> PersistentFoldableArray<
+fn PersistentFoldableArray<T, F: Callable>(values: Vec<T>, identity: T, op: F) -> PersistentFoldableArray<
     T,
     BinaryMonoid<T, F>
 > {

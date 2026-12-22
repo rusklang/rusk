@@ -63,6 +63,21 @@ wt any([1, 4], accepts);                         // Yes
 wt fold([1, 2, 3], 0, (a: Int, b: Int) => a + b); // 6
 ```
 
+### コールバックを受け取る関数
+
+型引数の値を関数として呼ぶ場合は `F: Callable` を指定します。関数名とラムダはこの制約を満たします。ユーザー型に `impl Callable` を書くことはできません。
+
+```rusk
+fn apply_twice<F: Callable>(f: F, n: Int) -> Int {
+    return f(f(n));
+}
+fn inc(x: Int) -> Int { return x + 1; }
+wt apply_twice(inc, 3);                // 5
+wt apply_twice((x: Int) => x * 2, 3); // 12
+```
+
+`Callable` が表すのは関数として呼び出せることです。引数の個数や型、戻り値は、渡した関数が決まった段階で呼び出しごとに調べます。たとえば引数を二つ取る関数だけを `apply_twice` に渡すと、`f(n)` に適合する候補がないためコンパイルエラーになります。
+
 ### ラムダの引数型を省略する
 
 標準の `map`、`filter`、`all`、`any` にラムダを直接渡すとき、引数は走査する要素と同じ型になります。`fold` と `scan` では、最初の引数に初期値の型、次の引数に要素型を使います。戻り値の型は本体の式から決まります。

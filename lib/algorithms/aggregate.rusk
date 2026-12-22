@@ -33,7 +33,7 @@ fn sum<T: Add<T, Output = T>>(values: Vec<T>, initial: T) -> T {
 }
 
 // Strict comparisons retain the first occurrence on ties.
-fn extreme_index<T, F>(ref values: Vec<T>, largest: Bool, before: F) -> Option<Int> {
+fn extreme_index<T, F: Callable>(ref values: Vec<T>, largest: Bool, before: F) -> Option<Int> {
     if values.len() == 0 {
         return None;
     }
@@ -75,22 +75,22 @@ fn max<T: Ord>(values: Vec<T>) -> Option<T> {
 }
 
 /// 比較関数 before に従って最小値を取る最初の位置を返します。空なら None です。
-fn argmin_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int> {
+fn argmin_by_comp<T, F: Callable>(values: Vec<T>, before: F) -> Option<Int> {
     return extreme_index(values, false, before);
 }
 /// 比較関数 before に従って最大値を取る最初の位置を返します。空なら None です。
-fn argmax_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int> {
+fn argmax_by_comp<T, F: Callable>(values: Vec<T>, before: F) -> Option<Int> {
     return extreme_index(values, true, before);
 }
 /// 比較関数 before に従って最小値を返します。空なら None です。
-fn min_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T> {
+fn min_by_comp<T, F: Callable>(values: Vec<T>, before: F) -> Option<T> {
     if let Some(i) = extreme_index(values, false, before) {
         return Some(values[i]);
     }
     return None;
 }
 /// 比較関数 before に従って最大値を返します。空なら None です。
-fn max_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T> {
+fn max_by_comp<T, F: Callable>(values: Vec<T>, before: F) -> Option<T> {
     if let Some(i) = extreme_index(values, true, before) {
         return Some(values[i]);
     }
@@ -116,7 +116,7 @@ fn sum<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Default + Add<T,
 }
 
 // Keep the first minimum/maximum and its position while consuming the cursor once.
-fn selected_item<I: Iterator<Item = T>, T, F>(ref it: I, before: F, largest: Bool) -> Option<
+fn selected_item<I: Iterator<Item = T>, T, F: Callable>(ref it: I, before: F, largest: Bool) -> Option<
     (Int, T)
 > {
     if !it.has_next() {
@@ -141,9 +141,10 @@ fn selected_item<I: Iterator<Item = T>, T, F>(ref it: I, before: F, largest: Boo
 }
 
 /// 比較関数 before に従って最小値を返します。空なら None です。
-fn min_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<
-    T
-> {
+fn min_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F: Callable>(
+    source: S,
+    before: F
+) -> Option<T> {
     let cursor: I = source.into_iter();
     if let Some(pair) = selected_item::<I, T, F>(cursor, before, false) {
         return Some(pair[1]);
@@ -156,9 +157,10 @@ fn min<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Ord>(source: S) 
 }
 
 /// 比較関数 before に従って最大値を返します。空なら None です。
-fn max_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<
-    T
-> {
+fn max_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F: Callable>(
+    source: S,
+    before: F
+) -> Option<T> {
     let cursor: I = source.into_iter();
     if let Some(pair) = selected_item::<I, T, F>(cursor, before, true) {
         return Some(pair[1]);
@@ -171,9 +173,10 @@ fn max<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Ord>(source: S) 
 }
 
 /// 比較関数 before に従って最小値を取る最初の位置を返します。空なら None です。
-fn argmin_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<
-    Int
-> {
+fn argmin_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F: Callable>(
+    source: S,
+    before: F
+) -> Option<Int> {
     let cursor: I = source.into_iter();
     if let Some(pair) = selected_item::<I, T, F>(cursor, before, false) {
         return Some(pair[0]);
@@ -186,9 +189,10 @@ fn argmin<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Ord>(source: 
 }
 
 /// 比較関数 before に従って最大値を取る最初の位置を返します。空なら None です。
-fn argmax_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<
-    Int
-> {
+fn argmax_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F: Callable>(
+    source: S,
+    before: F
+) -> Option<Int> {
     let cursor: I = source.into_iter();
     if let Some(pair) = selected_item::<I, T, F>(cursor, before, true) {
         return Some(pair[0]);

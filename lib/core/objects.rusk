@@ -25,3 +25,6 @@ impl<T> Copy for Option<T> {}
 fn copy<T: Copy>(value: T) -> T {
     return value.copy();
 }
+
+/// 関数値とラムダが満たす制約です。引数と戻り値は具体化した呼び出しごとに検査します。
+trait Callable {}

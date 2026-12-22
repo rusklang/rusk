@@ -1,5 +1,5 @@
 fn offset<N: Int>(x: Int) -> Int { return x + N; }
-fn apply<T, F>(value: T, callback: F) -> T { return callback(value); }
+fn apply<T, F: Callable>(value: T, callback: F) -> T { return callback(value); }
 fn same<T>(value: T, *, result: T = value) -> T { return result; }
 fn add_if<B: Bool>(x: Int) -> Int { return if B {x + 2} else {x}; }
 struct Box<F> { callback: F; }

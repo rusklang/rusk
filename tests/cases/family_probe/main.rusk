@@ -1,7 +1,7 @@
 fn probe(x: Int) -> Int {
     return x;
 }
-fn apply<F, T>(f: F, x: T) -> T {
+fn apply<F: Callable, T>(f: F, x: T) -> T {
     return f(x);
 }
 fn forward(x: Int) -> Int {

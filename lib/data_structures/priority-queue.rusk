@@ -8,7 +8,7 @@ struct PriorityQueue<T, F> {
     compare: F;
 }
 /// ヒープ内の指定位置から下向きに順序を復元する内部操作です。
-fn __priority_queue_sift_down__<T, F>(ref queue: PriorityQueue<T, F>, position: Int) {
+fn __priority_queue_sift_down__<T, F: Callable>(ref queue: PriorityQueue<T, F>, position: Int) {
     let index = position;
     while 2 * index + 1 < queue.values.len() {
         let child = 2 * index + 1;
@@ -28,7 +28,7 @@ fn __priority_queue_sift_down__<T, F>(ref queue: PriorityQueue<T, F>, position: 
     }
 }
 /// compare(a,b)がaの高優先度を表すヒープを構築し、入力要素をコピーします。
-fn PriorityQueue<T, F>(values: Vec<T>, compare: F) -> PriorityQueue<T, F> {
+fn PriorityQueue<T, F: Callable>(values: Vec<T>, compare: F) -> PriorityQueue<T, F> {
     let queue = PriorityQueue::<T, F> {
         values: values,
         compare: compare
@@ -49,7 +49,7 @@ fn is_empty<T, F>(queue: PriorityQueue<T, F>) -> Bool {
     return queue.values.len() == 0;
 }
 /// 値をコピーしてヒープへ追加します。
-fn push<T, F>(ref queue: PriorityQueue<T, F>, value: T) {
+fn push<T, F: Callable>(ref queue: PriorityQueue<T, F>, value: T) {
     queue.values.push_back(value);
     let index = queue.values.len() - 1;
     while index > 0 {
@@ -69,7 +69,7 @@ fn top<T, F>(queue: PriorityQueue<T, F>) -> T {
     return queue.values[0];
 }
 /// 最高優先度の要素を取り出します。空の場合は失敗します。
-fn pop<T, F>(ref queue: PriorityQueue<T, F>) -> T {
+fn pop<T, F: Callable>(ref queue: PriorityQueue<T, F>) -> T {
     assert(!queue.is_empty());
     let answer = queue.values[0];
     let last = queue.values.pop_back();

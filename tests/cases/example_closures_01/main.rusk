@@ -1,7 +1,7 @@
 fn square(x: Int) -> Int {
     return x * x;
 }
-fn apply<T, F>(x: T, operation: F) -> T {
+fn apply<T, F: Callable>(x: T, operation: F) -> T {
     return operation(x);
 }
 

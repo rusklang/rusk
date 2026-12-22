@@ -1,7 +1,7 @@
-fn invoke<F>(callback: F) -> Int {
+fn invoke<F: Callable>(callback: F) -> Int {
     return callback();
 }
-fn discard_result<F>(callback: F) {
+fn discard_result<F: Callable>(callback: F) {
     callback();
 }
 let value = 3;

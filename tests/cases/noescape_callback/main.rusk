@@ -4,7 +4,7 @@ fn detached_int(value: Int) -> Int {
 fn vector_size_as_row<T>(value: Vec<T>) -> Vec<Int> {
     return [value.len()];
 }
-fn call_detached<F>(callback: F) -> Int {
+fn call_detached<F: Callable>(callback: F) -> Int {
     return callback();
 }
 fn from_vector(values: Vec<Int>) -> Vec<Int> {

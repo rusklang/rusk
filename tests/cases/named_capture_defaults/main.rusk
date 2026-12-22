@@ -1,4 +1,4 @@
-fn apply<T, F>(value: T, *, callback: F) -> T {
+fn apply<T, F: Callable>(value: T, *, callback: F) -> T {
     return callback(value);
 }
 wt apply(4, callback: (x: Int) => x + 3);
