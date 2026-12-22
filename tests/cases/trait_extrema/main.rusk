@@ -1,0 +1,55 @@
+#[derive(PartialOrd)]
+struct Score {
+    n: Int;
+}
+impl Min<Score> for Score {
+    type Output = Int;
+    fn min(self, rhs: Score) -> Int {
+        return self.n + rhs.n;
+    }
+}
+impl MaxAssign<Score> for Score {
+    fn max_assign(ref self, rhs: Score) {
+        self.n *= rhs.n;
+    }
+}
+impl Score {
+    fn min(self, rhs: Score) -> Int {
+        return 999;
+    }
+}
+fn __min__(a: Score, b: Score) -> Int {
+    return -100;
+}
+fn __imax__(ref x: Int, y: Int) {
+    x = 100;
+}
+fn by_order<T: PartialOrd>(a: T, b: T) -> T {
+    return a <? b;
+}
+fn update_by_order<T: PartialOrd>(ref x: T, y: T) {
+    x >?= y;
+}
+fn custom<T: Min<U>, U>(a: T, b: U) -> T::Output {
+    return a <? b;
+}
+fn update_custom<T: MaxAssign<U>, U>(ref x: T, y: U) {
+    x >?= y;
+}
+let a = Score {
+    n: 3
+};
+let b = Score {
+    n: 5
+};
+wt a <? b, custom(a, b), a.min(b), by_order(a, b).n;
+wt (a >? b).n;
+update_by_order(a, b);
+wt a.n;
+update_custom(a, b);
+wt a.n;
+a <?= b;
+wt a.n;
+let x = 1;
+x >?= 2;
+wt x;

@@ -1,6 +1,88 @@
 [
   {
     "signatures": [
+      "trait MaxAssign<Rhs>",
+      "MaxAssign::fn max_assign(ref self, rhs: Rhs) -> Unit"
+    ],
+    "requires": "右辺の型は Rhs。同じ型同士で MaxAssign の実装がない場合は PartialOrd で比較する。",
+    "cost": "実装に依存。例では O(1)。",
+    "example": [
+      "struct X { n: Int; }",
+      "impl MaxAssign<Int> for X {",
+      "    fn max_assign(ref self, rhs: Int) { self.n >?= rhs; }",
+      "}",
+      "let x = X { n: 3 };",
+      "x >?= 2;",
+      "wt x.n;"
+    ],
+    "output": [
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Max<Rhs>",
+      "Max::type Output",
+      "Max::fn max(self, rhs: Rhs) -> Self::Output"
+    ],
+    "requires": "右辺の型は Rhs。同じ型同士で Max の実装がない場合は PartialOrd で比較する。",
+    "cost": "実装に依存。例では O(1)。",
+    "example": [
+      "struct X { n: Int; }",
+      "impl Max<Int> for X {",
+      "    type Output = Int;",
+      "    fn max(self, rhs: Int) -> Int { return self.n >? rhs; }",
+      "}",
+      "let x = X { n: 3 };",
+      "wt x >? 2;"
+    ],
+    "output": [
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "trait MinAssign<Rhs>",
+      "MinAssign::fn min_assign(ref self, rhs: Rhs) -> Unit"
+    ],
+    "requires": "右辺の型は Rhs。同じ型同士で MinAssign の実装がない場合は PartialOrd で比較する。",
+    "cost": "実装に依存。例では O(1)。",
+    "example": [
+      "struct X { n: Int; }",
+      "impl MinAssign<Int> for X {",
+      "    fn min_assign(ref self, rhs: Int) { self.n <?= rhs; }",
+      "}",
+      "let x = X { n: 3 };",
+      "x <?= 2;",
+      "wt x.n;"
+    ],
+    "output": [
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Min<Rhs>",
+      "Min::type Output",
+      "Min::fn min(self, rhs: Rhs) -> Self::Output"
+    ],
+    "requires": "右辺の型は Rhs。同じ型同士で Min の実装がない場合は PartialOrd で比較する。",
+    "cost": "実装に依存。例では O(1)。",
+    "example": [
+      "struct X { n: Int; }",
+      "impl Min<Int> for X {",
+      "    type Output = Int;",
+      "    fn min(self, rhs: Int) -> Int { return self.n <? rhs; }",
+      "}",
+      "let x = X { n: 3 };",
+      "wt x <? 2;"
+    ],
+    "output": [
+      "2"
+    ]
+  },
+  {
+    "signatures": [
       "trait SubAssign<Rhs>",
       "SubAssign::fn sub_assign(ref self, rhs: Rhs) -> Unit",
       "impl SubAssign<Int> for Int",
@@ -886,7 +968,11 @@
       "PartialOrd::fn lt(self, other: Self) -> Bool",
       "PartialOrd::fn le(self, other: Self) -> Bool",
       "PartialOrd::fn gt(self, other: Self) -> Bool",
-      "PartialOrd::fn ge(self, other: Self) -> Bool"
+      "PartialOrd::fn ge(self, other: Self) -> Bool",
+      "PartialOrd::fn ordered_min(self, other: Self) -> Self",
+      "PartialOrd::fn ordered_min_assign(ref self, other: Self) -> Unit",
+      "PartialOrd::fn ordered_max(self, other: Self) -> Self",
+      "PartialOrd::fn ordered_max_assign(ref self, other: Self) -> Unit"
     ],
     "requires": "等値判定と整合する部分順序。比較不能なら None を返す。",
     "cost": "整数は O(1)。配列は先頭から最初の相違まで比較する。",

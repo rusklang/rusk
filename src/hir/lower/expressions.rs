@@ -546,35 +546,21 @@ pub(super) fn lower_expected(
             }
             let Some(result) = op.result(left.ty(locals), right.ty(locals), context.ordering)
             else {
-                if let Some(contract) = op.contract() {
-                    context.signatures.contracts.require_operation(
-                        contract.binary.0,
-                        &left.ty(locals),
-                        Some(&right.ty(locals)),
-                        operator,
-                        sources,
-                    )?;
-                    return calls::trait_operator(
-                        contract.binary,
-                        operator,
-                        [left_expr.as_ref(), right_expr.as_ref()],
-                        [left, right],
-                        locals,
-                        context,
-                    );
-                }
-                let message = format!(
-                    "'{}' requires ordered operands of the same type",
-                    operator.text
-                );
-                return calls::operator_hook(
-                    (op.hook(), operator.position),
+                let method = calls::binary_method(
+                    op,
+                    false,
+                    operator,
+                    &left.ty(locals),
+                    &right.ty(locals),
+                    context,
+                )?;
+                return calls::trait_operator(
+                    method,
+                    operator,
                     [left_expr.as_ref(), right_expr.as_ref()],
                     [left, right],
                     locals,
                     context,
-                    expected,
-                    message,
                 );
             };
             Ok(Value::Binary {

@@ -3,10 +3,28 @@ let source=2;a<?=source;source=1;wt a,source;
 a>?=8;wt alias;
 let n=7;n+=5;n-=2;n*=3;n/=4;n%=4;wt n;
 struct Token{key:Int;}
-fn __min__(a:Token,b:Token)->Token{return Token{key:a.key+b.key};}
-fn __max__(a:Token,b:Token)->Token{return Token{key:a.key*b.key};}
-fn __imin__(ref a:Token,b:Token){a.key+=b.key;}
-fn __imax__(ref a:Token,b:Token){a.key*=b.key;}
+impl Min<Token> for Token {
+    type Output = Token;
+    fn min(self, rhs: Token) -> Token {
+        return Token{key:self.key+rhs.key};
+    }
+}
+impl Max<Token> for Token {
+    type Output = Token;
+    fn max(self, rhs: Token) -> Token {
+        return Token{key:self.key*rhs.key};
+    }
+}
+impl MinAssign<Token> for Token {
+    fn min_assign(ref self, rhs: Token) {
+        self.key+=rhs.key;
+    }
+}
+impl MaxAssign<Token> for Token {
+    fn max_assign(ref self, rhs: Token) {
+        self.key*=rhs.key;
+    }
+}
 let left=Token{key:2};let right=Token{key:3};wt (left<?right).key,(left>?right).key;
 left<?=right;left>?=right;wt left.key,right.key;
 let s="abc";let target=4;

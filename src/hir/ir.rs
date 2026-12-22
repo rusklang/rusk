@@ -356,7 +356,7 @@ pub(super) struct BinaryContract {
 }
 
 impl IntegerOp {
-    pub(super) fn contract(self) -> Option<BinaryContract> {
+    pub(super) fn contract(self) -> BinaryContract {
         let (symbol, binary, update) = match self {
             Self::Add => ("+", ("Add", "add"), ("AddAssign", "add_assign")),
             Self::Subtract => ("-", ("Sub", "sub"), ("SubAssign", "sub_assign")),
@@ -369,32 +369,23 @@ impl IntegerOp {
             Self::BitAnd => ("&", ("BitAnd", "bitand"), ("BitAndAssign", "bitand_assign")),
             Self::BitOr => ("|", ("BitOr", "bitor"), ("BitOrAssign", "bitor_assign")),
             Self::BitXor => ("^", ("BitXor", "bitxor"), ("BitXorAssign", "bitxor_assign")),
-            _ => return None,
+            Self::Minimum => ("<?", ("Min", "min"), ("MinAssign", "min_assign")),
+            Self::Maximum => (">?", ("Max", "max"), ("MaxAssign", "max_assign")),
         };
-        Some(BinaryContract {
+        BinaryContract {
             symbol,
             binary,
             update,
-        })
+        }
     }
 
-    pub(super) fn hook(self) -> &'static str {
-        match self {
-            Self::Add
-            | Self::Subtract
-            | Self::Multiply
-            | Self::Divide
-            | Self::Remainder
-            | Self::Power
-            | Self::BitAnd
-            | Self::BitOr
-            | Self::BitXor
-            | Self::ShiftLeft
-            | Self::ShiftRight => {
-                unreachable!("trait operator")
-            }
-            Self::Minimum => "__min__",
-            Self::Maximum => "__max__",
+    pub(super) fn ordered_method(self, update: bool) -> Option<&'static str> {
+        match (self, update) {
+            (Self::Minimum, false) => Some("ordered_min"),
+            (Self::Maximum, false) => Some("ordered_max"),
+            (Self::Minimum, true) => Some("ordered_min_assign"),
+            (Self::Maximum, true) => Some("ordered_max_assign"),
+            _ => None,
         }
     }
 

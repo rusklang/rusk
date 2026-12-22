@@ -39,7 +39,7 @@ pub(super) fn lower(
         let actual = value.ty(locals);
         let store = if let Some((op, position)) = compound {
             let op = lower_integer_op(*op);
-            if calls::builtin_update(op, *position, &expected, &value, locals, context) {
+            if calls::builtin_update(op, &expected, &value, locals, context) {
                 Statement::Update {
                     destination,
                     op,
@@ -187,7 +187,7 @@ pub(super) fn lower(
         let actual = value.ty(locals);
         let update = if let Some((op, position)) = compound {
             let op = lower_integer_op(*op);
-            if calls::builtin_update(op, *position, &element, &value, locals, context) {
+            if calls::builtin_update(op, &element, &value, locals, context) {
                 Some(crate::hir::IndexUpdate::Builtin(op, *position))
             } else {
                 let previous = LocalId(locals.len());

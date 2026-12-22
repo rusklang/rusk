@@ -67,11 +67,17 @@ impl Shr<Int> for Number {
         return self.n >> rhs;
     }
 }
-fn __min__(a: Number, b: Int) -> Int {
-    return a.n <? b;
+impl Min<Int> for Number {
+    type Output = Int;
+    fn min(self, rhs: Int) -> Int {
+        return self.n <? rhs;
+    }
 }
-fn __max__(a: Number, b: Int) -> Int {
-    return a.n >? b;
+impl Max<Int> for Number {
+    type Output = Int;
+    fn max(self, rhs: Int) -> Int {
+        return self.n >? rhs;
+    }
 }
 impl Pos for Number {
     type Output = Int;

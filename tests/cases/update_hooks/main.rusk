@@ -54,8 +54,16 @@ impl ShrAssign<Int> for Token {
         self.key = self.key + rhs + 11;
     }
 }
-fn __imin__(ref t: Token, x: Int) { t.key = t.key + x + 12; }
-fn __imax__(ref t: Token, x: Int) { t.key = t.key + x + 13; }
+impl MinAssign<Int> for Token {
+    fn min_assign(ref self, rhs: Int) {
+        self.key = self.key + rhs + 12;
+    }
+}
+impl MaxAssign<Int> for Token {
+    fn max_assign(ref self, rhs: Int) {
+        self.key = self.key + rhs + 13;
+    }
+}
 impl Add<Int> for Token {
     type Output = Token;
     fn add(self, rhs: Int) -> Token {

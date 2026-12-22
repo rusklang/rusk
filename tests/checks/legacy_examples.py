@@ -271,7 +271,7 @@ def check_minmax_rejections(rusk, work, reference_root):
     suite = (reference_root / "tests/minmax.rs").read_text()
     body = suite.split("fn invalid_operands_targets", 1)[1].split(" in [", 1)[1].split("] {", 1)[0]
     cases = ast.literal_eval("[" + body + "]")
-    messages = ["requires ordered operands", "before initialization", 'unexpected "<?="',
+    messages = ["trait requirement 'Min<Str>' not satisfied for Int", "before initialization", 'unexpected "<?="',
                 "trait requirement 'PartialOrd'", "trait requirement 'PartialOrd'"]
     for (case, message), native in zip(cases, messages, strict=True):
         compare_migrated_diagnostic(rusk, reference_root, work / "invalid-minmax.rusk",

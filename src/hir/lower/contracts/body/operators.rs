@@ -42,14 +42,15 @@ impl Body<'_> {
     }
 
     pub(super) fn binary(
-        &self,
+        &mut self,
         op: IntegerOp,
         position: Position,
         update: bool,
         left: Option<Term>,
         right: Option<Term>,
     ) -> Result<Option<Term>, String> {
-        let (Some(contract), Some(left), Some(right)) = (op.contract(), left, right) else {
+        let contract = op.contract();
+        let (Some(left), Some(right)) = (left, right) else {
             return Ok(None);
         };
         if left.bound_by(&HashMap::new()) && right.bound_by(&HashMap::new()) {
@@ -61,7 +62,20 @@ impl Body<'_> {
             (contract.binary.0, contract.symbol.to_owned())
         };
         let operator = Lexeme { position, text };
-        let goal = self.prove_operator(&left, Some(&right), &operator, provider)?;
+        let goal = match self.prove_operator(&left, Some(&right), &operator, provider) {
+            Ok(goal) => goal,
+            Err(primary) if left == right && op.ordered_method(update).is_some() => {
+                self.check_operator(&left, &operator, "PartialOrd")
+                    .map_err(|why| format!("{primary}\n{why}"))?;
+                // A T: PartialOrd body must keep using the declared order even
+                // if its eventual concrete type defines an unrelated Min/Max.
+                if let Some(id) = self.signatures.contracts.trait_id("PartialOrd") {
+                    self.dispatch.fixed.insert(position, Target::Trait(id));
+                }
+                return Ok(Some(left));
+            }
+            Err(why) => return Err(why),
+        };
         Ok(if update {
             Some(left)
         } else {

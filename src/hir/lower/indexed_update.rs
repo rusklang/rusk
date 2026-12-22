@@ -77,7 +77,7 @@ impl IndexedUpdate<'_> {
         });
         let mut rhs = lower_expression(args[2], bindings, locals, context)?;
         rhs.infer_vector_type(result.clone());
-        let updated = if calls::builtin_update(op, position, &result, &rhs, locals, context) {
+        let updated = if calls::builtin_update(op, &result, &rhs, locals, context) {
             Value::Binary {
                 op,
                 position,

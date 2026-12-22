@@ -169,7 +169,8 @@ wt a == b, a != b;
 | `+=`、`-=`、`*=`、`/=`、`%=`、`**=` | `AddAssign::add_assign`、`SubAssign::sub_assign`、`MulAssign::mul_assign`、`DivAssign::div_assign`、`RemAssign::rem_assign`、`PowAssign::pow_assign` |
 | `&`、`\|`、`^`、`<<`、`>>` | `BitAnd::bitand`、`BitOr::bitor`、`BitXor::bitxor`、`Shl::shl`、`Shr::shr` |
 | `&=`、`\|=`、`^=`、`<<=`、`>>=` | `BitAndAssign::bitand_assign`、`BitOrAssign::bitor_assign`、`BitXorAssign::bitxor_assign`、`ShlAssign::shl_assign`、`ShrAssign::shr_assign` |
-| `<?`、`>?` | `__min__`、`__max__` |
+| `<?`、`>?` | `Min::min`、`Max::max` |
+| `<?=`、`>?=` | `MinAssign::min_assign`、`MaxAssign::max_assign` |
 | `==`、`!=` | `PartialEq` の `eq` とその否定 |
 | `<`、`<=`、`>`、`>=` | `PartialOrd` の `lt`、`le`、`gt`、`ge` |
 | `<=>`、条件への変換 | `Ord` の `cmp`、`__bool__` |
@@ -179,5 +180,7 @@ wt a == b, a != b;
 四則演算、剰余、累乗、ビット演算、シフトでは、右辺の型をトレイト引数で指定します。たとえば `impl Shl<Int> for Word` は `Word << Int` に対応し、結果は関連型 `Output` で決まります。`Word <<= Int` を使うには `ShlAssign<Int>` を実装します。`shl_assign(ref self, rhs: Int)` は左辺を更新し、複合代入式の値は更新後の左辺です。[シフトの例](../tests/cases/trait_bits/main.rusk) では同じ型に対して右辺が `Int` と `Bool` の実装を使い分けています。
 
 [加減算の例](../tests/cases/trait_add_sub/main.rusk) では、`Weight + Weight` の結果は `Weight`、`Weight - Weight` の結果は `Int` です。`Weight += Int` には独立した実装を用意しています。`__add__` や `__iadd__` という自由関数を定義しても演算子の動作には影響しません。標準の型と標準のトレイトの組み合わせはユーザー側で再定義できません。
+
+最小・最大演算では専用の実装を優先します。同じ型同士で専用の実装がなければ、`PartialOrd` の `ordered_min`、`ordered_max`、`ordered_min_assign`、`ordered_max_assign` を使います。既定の比較では同値の場合や比較できない場合に左辺を保ちます。ジェネリック関数の中では宣言した制約に従います。[最小・最大の例](../tests/cases/trait_extrema/main.rusk) の `by_order<T: PartialOrd>` は、具体化した型が `Min` も実装していても順序で選びます。
 
 比較関数の選択は [比較と短絡評価](language.md) を参照してください。

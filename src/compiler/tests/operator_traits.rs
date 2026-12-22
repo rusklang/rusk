@@ -146,3 +146,39 @@ fn projected_int128_context_accepts_literals_but_not_int_bindings() {
     .unwrap_err();
     assert!(e.contains("expects Int128, got Int"), "{e}");
 }
+
+#[test]
+fn extrema_use_order_only_for_equal_operand_types() {
+    let path = Path::new("extrema.rusk");
+    let message = transpile("fn missing<T>(x:T,y:T)->T{return x <? y;}", path).unwrap_err();
+    assert!(
+        message.contains("T: Min<T>") && message.contains("T: PartialOrd"),
+        "{message}"
+    );
+    for (source, reason) in [
+        (
+            "fn bad<T:PartialOrd>(x:T,y:Bool){x >?= y;}",
+            "T: MaxAssign<Bool>",
+        ),
+        ("fn bad<T:Min<T>>(x:T,y:T){x <?= y;}", "T: MinAssign<T>"),
+        (
+            "fn bad<T:Max<T>>(x:T,y:T)->T{return x >? y;}",
+            "T: Max<T, Output = T>",
+        ),
+        (
+            "struct X{n:Int;} fn __max__(a:X,b:X)->X{return a;} let x=X{n:1}; let y=x >? x;",
+            "trait requirement 'Max<X>'",
+        ),
+    ] {
+        let message = transpile(source, path).unwrap_err();
+        assert!(
+            message.contains("extrema.rusk:1:") && message.contains(reason),
+            "{message}"
+        );
+    }
+    transpile(
+        "fn both<T:Ord>(x:T,y:T)->T{x <?= y; x >?= y; return (x <? y) >? x;}",
+        path,
+    )
+    .unwrap();
+}

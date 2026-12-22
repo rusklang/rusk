@@ -28,25 +28,41 @@ pub(in crate::hir::lower) fn trait_operator<const N: usize>(
     bind_operator(&name, &signature, operands, values, locals, context)
 }
 
-pub(in crate::hir::lower) fn operator_hook<const N: usize>(
-    (hook, position): (&str, crate::source::Position),
-    operands: [&ast::Expression; N],
-    values: [Value; N],
-    locals: &[Type],
+pub(in crate::hir::lower) fn binary_method(
+    op: crate::hir::IntegerOp,
+    update: bool,
+    operator: &ast::Lexeme,
+    left: &Type,
+    right: &Type,
     context: &Lowering<'_, '_>,
-    expected: Option<Type>,
-    missing: String,
-) -> Result<Value, String> {
-    let name = ast::Lexeme {
-        text: hook.into(),
-        position,
+) -> Result<(&'static str, &'static str), String> {
+    let contract = op.contract();
+    let method = if update {
+        contract.update
+    } else {
+        contract.binary
     };
-    let types = values
-        .each_ref()
-        .map(|v| ArgumentType::from_value(v, locals));
-    let signature = resolve_overload(&name, &types, &[], expected, context)?
-        .ok_or_else(|| position.diagnostic(context.sources, missing))?;
-    bind_operator(&name, &signature, operands, values, locals, context)
+    let contracts = &context.signatures.contracts;
+    let fallback = op.ordered_method(update).filter(|_| left == right);
+    if let Some(ordered) = fallback
+        && let Some(super::super::contracts::Target::Trait(id)) =
+            context.dispatch.get(&operator.position)
+        && Some(*id) == contracts.trait_id("PartialOrd")
+    {
+        return Ok(("PartialOrd", ordered));
+    }
+    match contracts.require_operation(method.0, left, Some(right), operator, context.sources) {
+        Ok(()) => Ok(method),
+        Err(primary) => {
+            let Some(ordered) = fallback else {
+                return Err(primary);
+            };
+            contracts
+                .require("PartialOrd", left, operator, context.sources)
+                .map_err(|why| format!("{primary}\n{why}"))?;
+            Ok(("PartialOrd", ordered))
+        }
+    }
 }
 
 pub(in crate::hir::lower) struct MutationHook {
@@ -76,33 +92,6 @@ impl MutationHook {
                 .signatures
                 .trait_method("Assign", true, &name, &args, context.sources)?;
         Ok(signature.map(|signature| Self { name, signature }))
-    }
-
-    pub(in crate::hir::lower) fn resolve(
-        name: ast::Lexeme,
-        target: &Type,
-        source: &Value,
-        locals: &[Type],
-        context: &Lowering<'_, '_>,
-    ) -> Result<Option<Self>, String> {
-        let args = [
-            ArgumentType::known(target.clone()),
-            ArgumentType::from_value(source, locals),
-        ];
-        let Some(signature) = resolve_overload(&name, &args, &[], None, context)? else {
-            return Ok(None);
-        };
-        if !signature.parameters[0].1 || !matches!(signature.result, None | Some(Type::Unit)) {
-            return Err(error(
-                context.sources,
-                &name,
-                format!(
-                    "'{}' requires a ref receiver and must return Unit",
-                    name.text
-                ),
-            ));
-        }
-        Ok(Some(Self { name, signature }))
     }
 
     pub(in crate::hir::lower) fn bind(
@@ -139,43 +128,16 @@ impl MutationHook {
     }
 }
 
-fn compound_name(op: crate::hir::IntegerOp, position: crate::source::Position) -> ast::Lexeme {
-    ast::Lexeme {
-        text: format!("__i{}", &op.hook()[2..]),
-        position,
-    }
-}
-
 pub(in crate::hir::lower) fn builtin_update(
     op: crate::hir::IntegerOp,
-    position: crate::source::Position,
     target: &Type,
     source: &Value,
     locals: &[Type],
     context: &Lowering<'_, '_>,
 ) -> bool {
-    if op
-        .result(target.clone(), source.ty(locals), context.ordering)
+    op.result(target.clone(), source.ty(locals), context.ordering)
         .as_ref()
-        != Some(target)
-    {
-        return false;
-    }
-    // Only the legacy min/max hooks can still override a primitive update.
-    if context.standard_library || op.contract().is_some() {
-        return true;
-    }
-    let name = compound_name(op, position);
-    !context.signatures.named(&name).any(|decl| {
-        decl.function.origin == ast::FunctionOrigin::User
-            && decl.argument_order(2, &[]).is_ok_and(|order| {
-                let args = [
-                    ArgumentType::known(target.clone()),
-                    ArgumentType::from_value(source, locals),
-                ];
-                decl.infer(&args, &order, &[], None).is_some()
-            })
-    })
+        == Some(target)
 }
 
 pub(in crate::hir::lower) fn compound_hook(
@@ -186,66 +148,30 @@ pub(in crate::hir::lower) fn compound_hook(
     context: &Lowering<'_, '_>,
 ) -> Result<Value, String> {
     let expected = locals[left.0].clone();
-    let message = "invalid operand types for compound assignment";
-    if let Some(contract) = op.contract() {
-        let (provider, method) = contract.update;
-        let site = ast::Lexeme {
-            text: format!("{}=", contract.symbol),
-            position,
-        };
-        context.signatures.contracts.require_operation(
-            provider,
-            &expected,
-            Some(&right.ty(locals)),
-            &site,
-            context.sources,
-        )?;
-        let name = ast::Lexeme {
-            text: method.into(),
-            position,
-        };
-        let args = [
-            ArgumentType::known(expected),
-            ArgumentType::from_value(&right, locals),
-        ];
-        let signature = context
-            .signatures
-            .trait_method(provider, true, &name, &args, context.sources)?
-            .ok_or_else(|| {
-                error(
-                    context.sources,
-                    &site,
-                    format!("missing {provider}::{method}"),
-                )
-            })?;
-        return MutationHook { name, signature }.apply((lhs, rhs), left, right, locals, context);
-    }
-    let name = compound_name(op, position);
-    if let Some(hook) = MutationHook::resolve(name, &expected, &right, locals, context)? {
-        return hook.apply((lhs, rhs), left, right, locals, context);
-    }
-    let result = operator_hook(
-        (op.hook(), position),
-        [lhs, rhs],
-        [Value::Local(left, None), right],
-        locals,
-        context,
-        Some(expected.clone()),
-        message.into(),
-    )?;
-    let result = require_type(
-        result,
-        expected.clone(),
-        locals,
+    let site = ast::Lexeme {
+        text: format!("{}=", op.contract().symbol),
         position,
-        context.sources,
-        message,
-    )?;
-    if let Some(hook) = MutationHook::assignment(position, &expected, context)? {
-        hook.apply((lhs, rhs), left, result, locals, context)
-    } else {
-        Ok(result)
-    }
+    };
+    let (provider, method) = binary_method(op, true, &site, &expected, &right.ty(locals), context)?;
+    let name = ast::Lexeme {
+        text: method.into(),
+        position,
+    };
+    let args = [
+        ArgumentType::known(expected),
+        ArgumentType::from_value(&right, locals),
+    ];
+    let signature = context
+        .signatures
+        .trait_method(provider, true, &name, &args, context.sources)?
+        .ok_or_else(|| {
+            error(
+                context.sources,
+                &site,
+                format!("missing {provider}::{method}"),
+            )
+        })?;
+    MutationHook { name, signature }.apply((lhs, rhs), left, right, locals, context)
 }
 
 pub(in crate::hir::lower) fn bind_operator<const N: usize>(

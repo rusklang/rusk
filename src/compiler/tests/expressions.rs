@@ -56,7 +56,7 @@ fn checks_integer_operator_types_and_precedence() {
         ),
         (
             "let a = 1; a <?= false;",
-            "invalid operand types for compound assignment",
+            "trait requirement 'MinAssign<Bool>' not satisfied for Int at '<?='",
         ),
         (
             "wt 1 % 'x';",
@@ -68,7 +68,7 @@ fn checks_integer_operator_types_and_precedence() {
         ),
         (
             "wt 1 <? false;",
-            "'<?' requires ordered operands of the same type",
+            "trait requirement 'Min<Bool>' not satisfied for Int at '<?'",
         ),
         (
             "struct A {} let x=Some(A()) >? Some(A());",

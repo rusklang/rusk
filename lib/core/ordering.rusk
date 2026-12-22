@@ -35,6 +35,34 @@ trait PartialOrd: PartialEq {
         }
         return false;
     }
+    /// 小さい方を返します。同値や比較不能の場合は左辺を選びます。
+    fn ordered_min(self, other: Self) -> Self {
+        return if other < self {
+            other
+        } else {
+            self
+        };
+    }
+    /// 右辺が小さい場合に左辺を更新します。
+    fn ordered_min_assign(ref self, other: Self) -> Unit {
+        if other < self {
+            self = other;
+        }
+    }
+    /// 大きい方を返します。同値や比較不能の場合は左辺を選びます。
+    fn ordered_max(self, other: Self) -> Self {
+        return if self < other {
+            other
+        } else {
+            self
+        };
+    }
+    /// 右辺が大きい場合に左辺を更新します。
+    fn ordered_max_assign(ref self, other: Self) -> Unit {
+        if self < other {
+            self = other;
+        }
+    }
 }
 /// 任意の2値を比較できる全順序です。
 trait Ord: Eq + PartialOrd {
@@ -225,27 +253,30 @@ fn sequence_element_less<T: PartialOrd>(a: T, b: T) -> Bool {
     return a < b;
 }
 
-fn __min__<T: PartialOrd>(a: T, b: T) -> T {
-    return if b < a {
-        b
-    } else {
-        a
-    };
+/// 演算子 `<?` の動作を定義します。
+trait Min<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 選んだ値を返します。
+    fn min(self, rhs: Rhs) -> Self::Output;
 }
-fn __max__<T: PartialOrd>(a: T, b: T) -> T {
-    return if a < b {
-        b
-    } else {
-        a
-    };
+
+/// 演算子 `<?=` の動作を定義します。
+trait MinAssign<Rhs> {
+    /// 左辺を更新します。
+    fn min_assign(ref self, rhs: Rhs) -> Unit;
 }
-fn __imin__<T: PartialOrd>(ref a: T, b: T) {
-    if b < a {
-        a = b;
-    }
+
+/// 演算子 `>?` の動作を定義します。
+trait Max<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 選んだ値を返します。
+    fn max(self, rhs: Rhs) -> Self::Output;
 }
-fn __imax__<T: PartialOrd>(ref a: T, b: T) {
-    if a < b {
-        a = b;
-    }
+
+/// 演算子 `>?=` の動作を定義します。
+trait MaxAssign<Rhs> {
+    /// 左辺を更新します。
+    fn max_assign(ref self, rhs: Rhs) -> Unit;
 }
