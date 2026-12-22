@@ -85,6 +85,7 @@ impl Lowering<'_, '_> {
 
     pub(super) fn trait_declaration(&self, node: &cst::TraitDeclaration<'_>) -> Contract {
         Contract {
+            position: self.position(&node.name.identifier),
             head: ContractHead::Trait {
                 name: self.lexeme(&node.name.identifier),
                 parents: node
@@ -115,6 +116,7 @@ impl Lowering<'_, '_> {
             None => (None, head),
         };
         Contract {
+            position: self.position(&node.impl_keyword.impl_keyword),
             head: ContractHead::Impl {
                 implemented,
                 target,

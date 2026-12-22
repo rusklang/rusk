@@ -25,7 +25,27 @@ impl<'a> Declarations<'a> {
             match item {
                 ast::Item::Function(f) => self.function(f),
                 ast::Item::Statement(s) => self.statement(s),
-                ast::Item::Contract(_) | ast::Item::Include(_) => {}
+                ast::Item::Include(_) => {}
+                ast::Item::Contract(decl) => {
+                    let owner = match &decl.head {
+                        ast::ContractHead::Trait { name, .. } => name.text.clone(),
+                        ast::ContractHead::Impl { target, .. } => type_text(target),
+                    };
+                    let header = contracts::header(self.origin, self.file, decl);
+                    let implementation = (header.kind == "impl").then(|| header.signature.clone());
+                    self.emit(header);
+                    for item in &decl.items {
+                        let mut entry = contracts::member(self.origin, self.file, &owner, item);
+                        if let Some(parent) = &implementation {
+                            entry.signature = format!("{parent} {{ {} }}", entry.signature);
+                        }
+                        let signature = format!("{} / {}", entry.qualified_name(), entry.signature);
+                        self.emit(entry);
+                        if let ast::AssociatedItem::Function { declaration: f, .. } = item {
+                            self.within(&signature, false, |this| this.statements(&f.body));
+                        }
+                    }
+                }
             }
         }
     }
@@ -92,6 +112,15 @@ impl<'a> Declarations<'a> {
             format!("{kind} {}{}", name.text, generic_suffix(&params)),
             None,
         );
+        if !d.derives.is_empty() {
+            let traits = d
+                .derives
+                .iter()
+                .map(|n| n.text.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            e.signature = format!("#[derive({traits})] {}", e.signature);
+        }
         e.type_parameters = params;
         self.emit(e);
         match &d.definition {

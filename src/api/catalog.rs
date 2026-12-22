@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 mod comments;
+mod contracts;
 mod walk;
 
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
@@ -51,7 +52,18 @@ pub(super) struct Entry {
 impl Entry {
     pub fn qualified_name(&self) -> String {
         let name = match &self.owner {
-            Some(owner) if self.kind == "variant" => format!("{owner}::{}", self.name),
+            Some(owner)
+                if matches!(
+                    self.kind,
+                    "variant"
+                        | "method"
+                        | "associated type"
+                        | "associated constant"
+                        | "associated function"
+                ) =>
+            {
+                format!("{owner}::{}", self.name)
+            }
             Some(owner) => format!("{owner}.{}", self.name),
             None => self.name.clone(),
         };
@@ -115,6 +127,9 @@ impl Parameter {
             String::new()
         };
         text.push_str(&self.name);
+        if self.name == "self" && self.ty == "Self" {
+            return text;
+        }
         text.push_str(": ");
         text.push_str(&self.ty);
         if let Some(default) = &self.default {
@@ -227,7 +242,7 @@ fn generics(params: &[GenericParameter]) -> Vec<String> {
         .iter()
         .map(|p| match &p.kind {
             Some(kind) => format!("{}: {}", p.name.text, kind.text),
-            None => p.name.text.clone(),
+            None => format!("{}{}", p.name.text, contracts::bounds(&p.bounds)),
         })
         .collect()
 }
@@ -256,10 +271,11 @@ fn function(origin: Origin, file: &str, f: &ast::Function) -> Entry {
         args.insert(index, "*".into());
     }
     let signature = format!(
-        "fn {}{}({}) -> {result}",
+        "fn {}{}({}) -> {result}{}",
         f.name.text,
         generic_suffix(&type_parameters),
-        args.join(", ")
+        args.join(", "),
+        contracts::predicates(&f.predicates)
     );
     let mut e = entry(origin, file, &f.name, "function", signature, None);
     e.type_parameters = type_parameters;
@@ -310,6 +326,53 @@ mod tests {
         catalog.add(origin, path, text, &unit, &[], &[]);
         catalog.finish();
         catalog
+    }
+
+    #[test]
+    fn trait_entries_preserve_owners_docs_and_constraints() {
+        let text = "/// A sequence
+trait Seq<T>: Base + Sized where T: Ord {
+    /// Item type
+    type Item: Eq;
+    /// Count
+    const N: Int;
+    fn get(ref self, k:Int)->Self::Item;
+}
+/// Vector implementation
+impl<T:Ord> Seq<T> for Vec<T> {type Item=T;const N:Int=1;fn get(ref self,k:Int)->T{return self[k];}}
+fn choose<I:Seq<Int,Item=Int>>(v:I)->I::Item where I::Item:Eq {return v.get(0);}
+/// A key
+#[derive(Eq)] struct Key{}
+";
+        let c = inspect(Origin::User, text);
+        let find = |q: &str| c.entries.iter().find(|e| e.qualified_name() == q).unwrap();
+        assert_eq!(
+            find("Seq").signature,
+            "trait Seq<T>: Base + Sized where T: Ord"
+        );
+        assert_eq!(find("Seq").description.as_deref(), Some("A sequence"));
+        assert_eq!(find("Seq::Item").description.as_deref(), Some("Item type"));
+        assert_eq!(find("Seq::N").description.as_deref(), Some("Count"));
+        assert_eq!(
+            find("Seq::get").signature,
+            "fn get(ref self, k: Int) -> Self::Item"
+        );
+        assert_eq!(find("Vec<T>::get").kind, "method");
+        assert_eq!(
+            find("Vec").description.as_deref(),
+            Some("Vector implementation")
+        );
+        assert!(
+            find("Vec<T>::get")
+                .signature
+                .starts_with("impl<T: Ord> Seq<T> for Vec<T>")
+        );
+        assert_eq!(find("Key").signature, "#[derive(Eq)] struct Key");
+        assert_eq!(
+            find("choose").signature,
+            "fn choose<I: Seq<Int, Item = Int>>(v: I) -> I::Item where I::Item: Eq"
+        );
+        assert_eq!(find("Key").description.as_deref(), Some("A key"));
     }
 
     #[test]

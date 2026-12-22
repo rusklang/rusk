@@ -29,6 +29,7 @@ pub(crate) enum ContractHead {
 
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Contract {
+    pub(crate) position: crate::source::Position,
     pub(crate) head: ContractHead,
     pub(crate) parameters: Vec<GenericParameter>,
     pub(crate) predicates: Vec<Predicate>,
