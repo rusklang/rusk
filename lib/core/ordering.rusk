@@ -8,6 +8,149 @@ enum Ordering {
     Greater
 }
 
+/// 比較できない値の組を許す順序です。等値判定と一致する必要があります。
+trait PartialOrd: PartialEq {
+    /// 比較できる場合は大小関係を、比較できない場合は None を返します。
+    fn partial_cmp(self, other: Self) -> Option<Ordering>;
+}
+/// 任意の2値を比較できる全順序です。
+trait Ord: Eq + PartialOrd {
+    /// 等値判定と部分順序の両方に一致する大小関係を返します。
+    fn cmp(self, other: Self) -> Ordering;
+}
+
+impl PartialOrd for Unit {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(Ordering::Equal);
+    }
+}
+impl PartialOrd for Bool {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Int {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Int128 {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Char {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Str {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Ordering {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(ordering_rank(self), ordering_rank(other)));
+    }
+}
+impl<T: PartialOrd> PartialOrd for Vec<T> {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        rep i, min(self.len(), other.len()) {
+            let a: T = self[i];
+            let b: T = other[i];
+            let order = a.partial_cmp(b);
+            if order != Some(Ordering::Equal) {
+                return order;
+            }
+        }
+        return self.len().partial_cmp(other.len());
+    }
+}
+impl<T: PartialOrd> PartialOrd for Option<T> {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        if let Some(a) = self {
+            if let Some(b) = other {
+                let value: T = a;
+                return value.partial_cmp(b);
+            }
+            return Some(Ordering::Greater);
+        }
+        if other.is_some() {
+            return Some(Ordering::Less);
+        }
+        return Some(Ordering::Equal);
+    }
+}
+impl PartialOrd for Float {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return partial_cmp(self, other);
+    }
+}
+impl Ord for Unit {
+    fn cmp(self, other: Self) -> Ordering {
+        return Ordering::Equal;
+    }
+}
+impl Ord for Bool {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Int {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Int128 {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Char {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Str {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Ordering {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(ordering_rank(self), ordering_rank(other));
+    }
+}
+impl<T: Ord> Ord for Vec<T> {
+    fn cmp(self, other: Self) -> Ordering {
+        rep i, min(self.len(), other.len()) {
+            let a: T = self[i];
+            let b: T = other[i];
+            let order = a.cmp(b);
+            if order != Ordering::Equal {
+                return order;
+            }
+        }
+        return self.len().cmp(other.len());
+    }
+}
+impl<T: Ord> Ord for Option<T> {
+    fn cmp(self, other: Self) -> Ordering {
+        if let Some(a) = self {
+            if let Some(b) = other {
+                let value: T = a;
+                return value.cmp(b);
+            }
+            return Ordering::Greater;
+        }
+        if other.is_some() {
+            return Ordering::Less;
+        }
+        return Ordering::Equal;
+    }
+}
+
 /// 比較結果が Less なら真を返します。
 fn is_less(order: Ordering) -> Bool {
     return order == Ordering::Less;

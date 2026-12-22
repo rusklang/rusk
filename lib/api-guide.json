@@ -67,6 +67,76 @@
   },
   {
     "signatures": [
+      "trait PartialOrd: PartialEq",
+      "PartialOrd::fn partial_cmp(self, other: Self) -> Option<Ordering>",
+      "impl PartialOrd for Unit",
+      "Unit::impl PartialOrd for Unit { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl PartialOrd for Bool",
+      "Bool::impl PartialOrd for Bool { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl PartialOrd for Int",
+      "Int::impl PartialOrd for Int { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl PartialOrd for Int128",
+      "Int128::impl PartialOrd for Int128 { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl PartialOrd for Char",
+      "Char::impl PartialOrd for Char { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl PartialOrd for Str",
+      "Str::impl PartialOrd for Str { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl PartialOrd for Ordering",
+      "Ordering::impl PartialOrd for Ordering { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl PartialOrd for BigInt",
+      "BigInt::impl PartialOrd for BigInt { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl<T: PartialOrd> PartialOrd for Vec<T>",
+      "Vec<T>::impl<T: PartialOrd> PartialOrd for Vec<T> { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl<T: PartialOrd> PartialOrd for Option<T>",
+      "Option<T>::impl<T: PartialOrd> PartialOrd for Option<T> { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "impl PartialOrd for Float",
+      "Float::impl PartialOrd for Float { fn partial_cmp(self, other: Self) -> Option<Ordering> }"
+    ],
+    "requires": "等値判定と整合する部分順序。比較不能なら None を返す。",
+    "cost": "整数は O(1)。配列は先頭から最初の相違まで比較する。",
+    "example": [
+      "wt [1, 2].partial_cmp([1, 3])?!;"
+    ],
+    "output": [
+      "Less"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Ord: Eq + PartialOrd",
+      "Ord::fn cmp(self, other: Self) -> Ordering",
+      "impl Ord for Unit",
+      "Unit::impl Ord for Unit { fn cmp(self, other: Self) -> Ordering }",
+      "impl Ord for Bool",
+      "Bool::impl Ord for Bool { fn cmp(self, other: Self) -> Ordering }",
+      "impl Ord for Int",
+      "Int::impl Ord for Int { fn cmp(self, other: Self) -> Ordering }",
+      "impl Ord for Int128",
+      "Int128::impl Ord for Int128 { fn cmp(self, other: Self) -> Ordering }",
+      "impl Ord for Char",
+      "Char::impl Ord for Char { fn cmp(self, other: Self) -> Ordering }",
+      "impl Ord for Str",
+      "Str::impl Ord for Str { fn cmp(self, other: Self) -> Ordering }",
+      "impl Ord for Ordering",
+      "Ordering::impl Ord for Ordering { fn cmp(self, other: Self) -> Ordering }",
+      "impl Ord for BigInt",
+      "BigInt::impl Ord for BigInt { fn cmp(self, other: Self) -> Ordering }",
+      "impl<T: Ord> Ord for Vec<T>",
+      "Vec<T>::impl<T: Ord> Ord for Vec<T> { fn cmp(self, other: Self) -> Ordering }",
+      "impl<T: Ord> Ord for Option<T>",
+      "Option<T>::impl<T: Ord> Ord for Option<T> { fn cmp(self, other: Self) -> Ordering }"
+    ],
+    "requires": "すべての組で比較でき、部分順序と等値判定に整合すること。Float は対象外。",
+    "cost": "整数は O(1)。配列は先頭から最初の相違まで比較する。",
+    "example": [
+      "wt [1, 2].cmp([1, 3]);"
+    ],
+    "output": [
+      "Less"
+    ]
+  },
+  {
+    "signatures": [
       "trait Default",
       "Default::fn default() -> Self",
       "impl Default for Unit",

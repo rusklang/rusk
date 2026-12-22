@@ -172,14 +172,32 @@ fn __ge__(a: BigInt, b: BigInt) -> Bool {
     return !(a < b);
 }
 fn __cmp__(a: BigInt, b: BigInt) -> Ordering {
-    if a < b {
-        return Ordering::Less;
+    return big_order(a, b);
+}
+fn big_order(a: BigInt, b: BigInt) -> Ordering {
+    if a.negative != b.negative {
+        return if a.negative {
+            Ordering::Less
+        } else {
+            Ordering::Greater
+        };
     }
-    return if b < a {
-        Ordering::Greater
+    let sign = big_compare(a, b);
+    return if a.negative {
+        0.cmp(sign)
     } else {
-        Ordering::Equal
+        sign.cmp(0)
     };
+}
+impl PartialOrd for BigInt {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(big_order(self, other));
+    }
+}
+impl Ord for BigInt {
+    fn cmp(self, other: Self) -> Ordering {
+        return big_order(self, other);
+    }
 }
 fn __pos__(a: BigInt) -> BigInt {
     return a;

@@ -51,6 +51,7 @@ pub(super) const MODULES: &[Module] = &[
             "big_trim",
             "big_scale_add",
             "big_compare",
+            "big_order",
             "big_add",
             "big_subtract",
             "big_divmod",

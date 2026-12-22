@@ -27,6 +27,26 @@ pub(super) fn declarations(arity: usize) -> String {
         writeln!(code, "if !(self[{i}] == other[{i}]) {{ return false; }}").unwrap();
     }
     code.push_str("return true; } }\n");
+    for (provider, method, result, equal) in [
+        (
+            "PartialOrd",
+            "partial_cmp",
+            "Option<Ordering>",
+            "Some(Ordering::Equal)",
+        ),
+        ("Ord", "cmp", "Ordering", "Ordering::Equal"),
+    ] {
+        writeln!(
+            code,
+            "impl<{}> {provider} for ({params}) {{ fn {method}(self, other:Self) -> {result} {{",
+            bounded(provider)
+        )
+        .unwrap();
+        for i in 0..arity {
+            writeln!(code, "let x{i}: T{i} = self[{i}]; let order{i} = x{i}.{method}(other[{i}]); if order{i} != {equal} {{return order{i};}}").unwrap();
+        }
+        writeln!(code, "return {equal}; }} }}").unwrap();
+    }
     writeln!(code, "fn __lt__<{params}>({pair}) -> Bool {{").unwrap();
     for i in 0..arity {
         writeln!(code, "let x{i} = a[{i}]; let y{i} = b[{i}];").unwrap();
