@@ -65,6 +65,7 @@ def run_stages(suites, reference, problems, jobs=1, resume=False):
 
     if "checks" in suites:
         run(*py, "tools/check_format.py", "--rusk", env["RUSK"])
+        run(*py, "tools/api_contracts.py", "--rusk", env["RUSK"])
     if "tests" in suites:
         run(*py, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py")
         for check in ("native_cli", "native_api", "renamed_library", "allocation_counts"):
