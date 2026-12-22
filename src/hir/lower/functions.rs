@@ -76,7 +76,7 @@ impl Signatures<'_> {
             Some(super::contracts::Target::Implementation(id, _)) => self
                 .method_info
                 .get(&index)
-                .is_some_and(|m| m.implementation == Some(*id)),
+                .is_some_and(|m| m.trait_id.zip(m.implementation) == Some(*id)),
             Some(super::contracts::Target::Free) => !self.method_info.contains_key(&index),
             None => true,
         }

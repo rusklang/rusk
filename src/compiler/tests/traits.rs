@@ -468,3 +468,46 @@ fn associated_equalities_are_available_to_generic_callers() {
     .unwrap_err();
     assert!(e.contains("cannot prove trait requirement"), "{e}");
 }
+
+#[test]
+fn derive_expands_diamonds_once_and_checks_explicit_requests() {
+    let path = Path::new("derive.rusk");
+    let defs = "
+        trait Base { fn enabled(self) -> Bool {return true;} }
+        trait Left: Base {}
+        trait Right: Base {}
+        trait Both: Left + Right {}
+    ";
+    transpile(
+        &format!(
+            "{defs}
+        #[derive(Both, Base)] struct Boxed<T> {{ value: T; }}
+        #[derive(Both)] enum State {{ On, Off }}
+        impl Base for State {{ fn enabled(self) -> Bool {{return false;}} }}
+        fn test<T: Both>(x:T) -> Bool {{return x.enabled();}}
+        wt test(Boxed::<Int> {{value: 1}}), test(State::On);
+    "
+        ),
+        path,
+    )
+    .unwrap();
+    for (body, reason) in [
+        ("#[derive(Missing)] struct A {}", "unknown trait 'Missing'"),
+        ("#[derive(Base,Base)] struct A {}", "duplicate derive"),
+        (
+            "#[derive(Both,Base)] struct A {} impl Base for A {}",
+            "overlapping implementations",
+        ),
+        (
+            "trait Req { fn f(self); } #[derive(Req)] struct A {}",
+            "missing required item",
+        ),
+        (
+            "trait Generic<T> {} #[derive(Generic)] struct A {}",
+            "parameterized trait",
+        ),
+    ] {
+        let e = transpile(&format!("{defs} {body}"), path).unwrap_err();
+        assert!(e.contains(reason), "{body}: {e}");
+    }
+}

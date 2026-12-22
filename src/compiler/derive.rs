@@ -1,0 +1,133 @@
+//! Expand explicit derives into ordinary implementations after all includes
+//! and library declarations have been loaded. Coherence and obligations are
+//! checked by HIR together with handwritten implementations.
+use crate::{
+    source::SourceFiles,
+    syntax::ast::{
+        Contract, ContractHead, Lexeme, Program, TypeDeclaration, TypeDefinition, TypeName,
+    },
+};
+use std::collections::{HashMap, HashSet, VecDeque};
+
+#[derive(Default)]
+struct Index<'a> {
+    traits: HashMap<&'a str, &'a Contract>,
+    handwritten: HashSet<(&'a str, &'a str)>,
+}
+
+pub(super) fn expand(program: &mut Program, sources: &SourceFiles) -> Result<(), String> {
+    let mut types = program
+        .type_declarations
+        .iter()
+        .chain(&program.library_types)
+        .filter(|decl| !decl.derives.is_empty())
+        .peekable();
+    if types.peek().is_none() {
+        return Ok(());
+    }
+    let mut index = Index::default();
+    for def in &program.contracts {
+        match &def.head {
+            ContractHead::Trait { name, .. } => {
+                index.traits.insert(&name.text, def);
+            }
+            ContractHead::Impl {
+                implemented: Some(tr),
+                target,
+            } => {
+                index.handwritten.insert((&target.name.text, &tr.name.text));
+            }
+            _ => {}
+        }
+    }
+    let mut generated = Vec::new();
+    for decl in types {
+        index.expand_type(decl, sources, &mut generated)?;
+    }
+    program.contracts.extend(generated);
+    Ok(())
+}
+
+impl Index<'_> {
+    fn expand_type(
+        &self,
+        decl: &TypeDeclaration,
+        sources: &SourceFiles,
+        generated: &mut Vec<Contract>,
+    ) -> Result<(), String> {
+        let parameters = match &decl.definition {
+            TypeDefinition::Record { parameters, .. } | TypeDefinition::Enum { parameters, .. } => {
+                parameters
+            }
+            TypeDefinition::Alias(_) => {
+                return Err(decl
+                    .name
+                    .position
+                    .diagnostic(sources, "cannot derive on a type alias"));
+            }
+        };
+        let target = TypeName {
+            name: decl.name.clone(),
+            arguments: parameters
+                .iter()
+                .map(|p| TypeName {
+                    name: p.name.clone(),
+                    arguments: vec![],
+                })
+                .collect(),
+        };
+        // Queue explicit requests first, so an explicitly named parent is
+        // checked for overlap even if another derive would have implied it.
+        let mut queue = VecDeque::new();
+        let mut seen = HashSet::new();
+        for name in &decl.derives {
+            if !seen.insert(name.text.as_str()) {
+                return Err(name
+                    .position
+                    .diagnostic(sources, format!("duplicate derive '{}'", name.text)));
+            }
+            queue.push_back((name.text.as_str(), name.position));
+        }
+        while let Some((name, position)) = queue.pop_front() {
+            let Some(def) = self.traits.get(name) else {
+                return Err(
+                    position.diagnostic(sources, format!("unknown trait '{name}' in derive"))
+                );
+            };
+            if !def.parameters.is_empty() {
+                return Err(position.diagnostic(
+                    sources,
+                    format!("cannot derive parameterized trait '{name}'"),
+                ));
+            }
+            let ContractHead::Trait { parents, .. } = &def.head else {
+                unreachable!()
+            };
+            for parent in parents {
+                let base = parent.name.text.as_str();
+                if seen.insert(base) && !self.handwritten.contains(&(decl.name.text.as_str(), base))
+                {
+                    queue.push_back((base, position));
+                }
+            }
+            let implemented = TypeName {
+                name: Lexeme {
+                    text: name.to_owned(),
+                    position,
+                },
+                arguments: vec![],
+            };
+            generated.push(Contract {
+                position,
+                head: ContractHead::Impl {
+                    implemented: Some(implemented),
+                    target: target.clone(),
+                },
+                parameters: parameters.clone(),
+                predicates: Vec::new(),
+                items: Vec::new(),
+            });
+        }
+        Ok(())
+    }
+}

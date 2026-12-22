@@ -158,3 +158,33 @@ inspect(
         }
     ]
 );
+trait Available {
+    fn available(self) -> Bool {
+        return true;
+    }
+}
+trait A: Available {}
+trait B: Available {}
+trait AB: A + B {}
+#[derive(AB)]
+struct Derived<T> {
+    data: T;
+}
+#[derive(AB)]
+enum Mode {
+    Off,
+    On
+}
+impl Available for Mode {
+    fn available(self) -> Bool {
+        return false;
+    }
+}
+fn is_available<T: AB>(x: T) -> Bool {
+    return x.available();
+}
+wt is_available(
+    Derived::<Int> {
+        data: 10
+    }
+), is_available(Mode::Off);

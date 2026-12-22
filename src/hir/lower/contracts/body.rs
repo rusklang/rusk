@@ -13,7 +13,7 @@ use std::rc::Rc;
 pub(in crate::hir::lower) enum Target {
     Free,
     Trait(Position),
-    Implementation(Position, Rc<HashMap<Position, GenericArgument>>),
+    Implementation((Position, Position), Rc<HashMap<Position, GenericArgument>>),
 }
 
 pub(in crate::hir::lower) type Dispatch = HashMap<Position, Target>;
@@ -78,8 +78,10 @@ impl DispatchPlan {
                     .ok_or_else(|| {
                         site.diagnostic(sources, "unresolved implementation argument")
                     })?;
-                let target =
-                    Target::Implementation(implementation.name.position, Rc::new(arguments));
+                let target = Target::Implementation(
+                    (goal.trait_id, implementation.name.position),
+                    Rc::new(arguments),
+                );
                 selected.insert(index, target.clone());
                 target
             };
@@ -194,7 +196,7 @@ impl<'a> Body<'a> {
             && m.trait_id == Some(provider)
             && let Some(id) = m.implementation
         {
-            target = Target::Implementation(id, Default::default());
+            target = Target::Implementation((provider, id), Default::default());
         }
         self.dispatch.fixed.insert(name.position, target);
         Ok(())

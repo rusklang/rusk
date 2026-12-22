@@ -1,3 +1,4 @@
+mod derive;
 mod source_loader;
 mod stdlib;
 

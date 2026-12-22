@@ -25,6 +25,7 @@ pub(super) fn load(source: &str, path: &Path) -> Result<Loaded, String> {
         &loader.explicit_modules,
         loader.tuple_arities,
     )?;
+    super::derive::expand(&mut loader.loaded.ast, &loader.loaded.sources)?;
     Ok(loader.loaded)
 }
 
