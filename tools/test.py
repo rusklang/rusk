@@ -79,7 +79,9 @@ def run_stages(suites, reference, problems, jobs=1, resume=False):
             partitioned(*py, "tests/verify.py", "compact", "--backend", backend)
     if "reference" in suites and old:
         run(*py, "tests/compatibility.py", "check", reference, "--require-complete")
-        run(*py, "tests/verify.py", "compare", reference)
+        # The external reference compiler is not part of the local fingerprint.
+        # Always rerun all reference shards, including the diagnostics on shard 1.
+        run_partitions(run, [*py, "tests/verify.py", "compare", reference], jobs)
     if "sanitizers" in suites:
         for backend in ("llvm", "cpp"):
             partitioned(*py, "tests/verify.py", "sanitizers", "--backend", backend)
