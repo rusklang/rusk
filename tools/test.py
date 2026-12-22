@@ -41,6 +41,7 @@ def run_stages(suites, reference, problems, jobs=1, resume=False):
         run("cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings")
     if "tests" in suites:
         run("cargo", "test", "--locked")
+        run("cargo", "test", "--locked", "grammar_coverage", "--", "--ignored", "--nocapture")
     native = run(*build)
     old = False
     if "reference" in suites:

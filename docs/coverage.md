@@ -64,7 +64,7 @@ cargo build --locked --release
 python3 tools/operator_matrix.py --jobs 4
 ```
 
-最初のコマンドは Parol が選んだ生成規則ごとに、対応するファイルを `target/language-coverage.json` に書きます。対象は `tests/cases`、`tests/compile_errors`、`examples`、`verification`、`lib` の Rusk ソースです。旧版の `v0.1` は除きます。省略・反復を展開した後の規則を数えるため、文法台帳の件数とは異なります。空の列挙型は構文解析を通り、型検査で拒否される例です。
+最初のコマンドは Parol が選んだ生成規則ごとに、対応するファイルを `target/language-coverage.json` に書きます。対象は `tests/cases`、`tests/compile_errors`、`examples`、`verification`、`lib` の Rusk ソースです。旧版の `v0.1` は除きます。省略・反復を展開した後の規則を数えるため、文法台帳の件数とは異なります。0.3.0 では非終端記号405個、生成規則636個をすべて通ります。CI と `tools/test.py --suite tests` は未検証の生成規則が1件でもあれば失敗します。空の列挙型や位置引数に既定値を指定したメソッドは、構文解析が成功したあとに拒否する例です。
 
 最後のコマンドは引数の型を明示して、単項演算5種と二項演算40種の成否と診断を `target/operator-matrix.tsv` に記録します。基本型、タプル、配列、範囲など20種の型を組み合わせた16,100件です。型名の解決に失敗した場合は集計前に停止します。
 
