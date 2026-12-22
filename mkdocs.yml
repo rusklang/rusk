@@ -26,6 +26,7 @@ nav:
       - 条件分岐と繰り返し: control-flow.md
       - パターンと網羅性: patterns.md
       - 関数とコピー: functions.md
+      - トレイトとジェネリック関数: traits.md
       - ファイル分割と補助ライブラリ: modules.md
       - エラーと制限事項: errors.md
   - 標準ライブラリ:
