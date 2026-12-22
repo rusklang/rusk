@@ -1,0 +1,25 @@
+/// 列を区間で切り出し、同じ型の列と連結できます。
+trait SplitSequence: HasLen {
+    /// 半開区間 [l, r) を独立した列として返します。
+    fn slice(self, l: Int, r: Int) -> Self;
+    /// 末尾に other をつないだ列を返します。
+    fn concat(self, other: Self) -> Self;
+}
+/// 挿入・削除・反転で元の列を更新します。
+trait Editable<T>: SplitSequence + SequenceMut<T> {
+    /// i 番目の手前に挿入します。末尾も指定できます。
+    fn insert(ref self, i: Int, value: T);
+    /// i 番目を削除します。
+    fn erase(ref self, i: Int);
+    /// 半開区間 [l, r) を反転します。
+    fn reverse(ref self, l: Int, r: Int);
+}
+/// 挿入・削除・反転後の版を返します。
+trait PersistentEditable<T>: SplitSequence + PersistentSequence<T> {
+    /// i 番目の手前に挿入した版を返します。
+    fn insert(self, i: Int, value: T) -> Self;
+    /// i 番目を削除した版を返します。
+    fn erase(self, i: Int) -> Self;
+    /// 半開区間 [l, r) を反転した版を返します。
+    fn reverse(self, l: Int, r: Int) -> Self;
+}

@@ -22,6 +22,7 @@ pub(super) const MODULES: &[Module] = &[
     module!("core/input.rusk"),
     module!("core/iteration.rusk"),
     module!("core/sequence.rusk"),
+    module!("core/sequence-edit.rusk"),
     module!("core/equality.rusk"),
     module!("core/default.rusk"),
     module!("core/arithmetic.rusk"),
@@ -88,6 +89,50 @@ pub(super) const MODULES: &[Module] = &[
         )
     },
     module!("core/ordering.rusk", "ordering_rank", "compare_values"),
+    Module {
+        immutable: &["SequenceNode"],
+        opaque: &["PersistentLazyFoldableDynamicSequence"],
+        ..module!(
+            "data_structures/persistent-lazy-foldable-dynamic-sequence.rusk",
+            "avl_item",
+            "avl_branch",
+            "avl_build",
+            "avl_flip",
+            "avl_cover",
+            "avl_child",
+            "avl_balance",
+            "avl_join",
+            "avl_split",
+            "avl_reverse",
+            "avl_slice",
+            "avl_apply",
+            "avl_prod",
+            "avl_append",
+            "avl_index",
+            "avl_write",
+            "avl_erase"
+        )
+    },
+    Module {
+        opaque: &["PersistentFoldableDynamicSequence"],
+        ..module!("data_structures/persistent-foldable-dynamic-sequence.rusk")
+    },
+    Module {
+        opaque: &["PersistentDynamicSequence"],
+        ..module!("data_structures/persistent-dynamic-sequence.rusk")
+    },
+    Module {
+        opaque: &["LazyFoldableDynamicSequence"],
+        ..module!("data_structures/lazy-foldable-dynamic-sequence.rusk")
+    },
+    Module {
+        opaque: &["FoldableDynamicSequence"],
+        ..module!("data_structures/foldable-dynamic-sequence.rusk")
+    },
+    Module {
+        opaque: &["DynamicSequence"],
+        ..module!("data_structures/dynamic-sequence.rusk")
+    },
     Module {
         immutable: &["LazyArrayNode"],
         opaque: &["PersistentLazyFoldableArray"],

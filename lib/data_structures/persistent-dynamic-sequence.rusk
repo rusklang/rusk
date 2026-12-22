@@ -1,0 +1,94 @@
+/// 最初の Some を優先し、None を単位元とします。
+struct FirstPresent<T> {}
+impl<T> Monoid for FirstPresent<T> {
+    type Value = Option<T>;
+    fn op(self, x: Option<T>, y: Option<T>) -> Option<T> {
+        if x.is_some() {
+            return x;
+        }
+        return y;
+    }
+    fn e(self) -> Option<T> {
+        return None;
+    }
+}
+/// 途中挿入・削除・反転ができる列です。更新は新しい版を返します。
+#[derive(Copy)]
+struct PersistentDynamicSequence<T> {
+    version: PersistentFoldableDynamicSequence<Option<T>, FirstPresent<T>>;
+}
+/// 空の列を作ります。
+fn PersistentDynamicSequence<T>() -> PersistentDynamicSequence<T> {
+    let xs: Vec<T> = [];
+    return PersistentDynamicSequence(xs);
+}
+/// 要素列から構築します。
+fn PersistentDynamicSequence<T>(xs: Vec<T>) -> PersistentDynamicSequence<T> {
+    let values: Vec<Option<T>> = [];
+    for x in xs {
+        values.push_back(Some(x));
+    }
+    let version = PersistentFoldableDynamicSequence(values, FirstPresent::<T>());
+    return PersistentDynamicSequence::<T> {
+        version: version
+    };
+}
+impl<T> HasLen for PersistentDynamicSequence<T> {
+    fn len(self) -> Int {
+        return self.version.len();
+    }
+}
+impl<T> Sequence for PersistentDynamicSequence<T> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return self.version.get(i)?!;
+    }
+    fn to_vec(self) -> Vec<T> {
+        let xs: Vec<T> = [];
+        for x in self.version.to_vec() {
+            xs.push_back(x?!);
+        }
+        return xs;
+    }
+}
+impl<T> Index<Int, T> for PersistentDynamicSequence<T> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T> SplitSequence for PersistentDynamicSequence<T> {
+    fn slice(self, l: Int, r: Int) -> Self {
+        return PersistentDynamicSequence::<T> {
+            version: self.version.slice(l, r)
+        };
+    }
+    fn concat(self, other: Self) -> Self {
+        return PersistentDynamicSequence::<T> {
+            version: self.version.concat(other.version)
+        };
+    }
+}
+impl<T> PersistentSequence<T> for PersistentDynamicSequence<T> {
+    fn set(self, i: Int, value: T) -> Self {
+        return PersistentDynamicSequence::<T> {
+            version: self.version.set(i, Some(value))
+        };
+    }
+}
+impl<T> PersistentEditable<T> for PersistentDynamicSequence<T> {
+    fn insert(self, i: Int, value: T) -> Self {
+        return PersistentDynamicSequence::<T> {
+            version: self.version.insert(i, Some(value))
+        };
+    }
+    fn erase(self, i: Int) -> Self {
+        return PersistentDynamicSequence::<T> {
+            version: self.version.erase(i)
+        };
+    }
+    fn reverse(self, l: Int, r: Int) -> Self {
+        return PersistentDynamicSequence::<T> {
+            version: self.version.reverse(l, r)
+        };
+    }
+}

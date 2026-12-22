@@ -1,0 +1,85 @@
+/// 区間作用・集約と途中挿入・削除・反転ができる列です。更新は元の列に反映します。
+#[derive(Copy)]
+struct LazyFoldableDynamicSequence<T, F, M> {
+    version: PersistentLazyFoldableDynamicSequence<T, F, M>;
+}
+/// 要素列から構築します。
+fn LazyFoldableDynamicSequence<T, F, M: ActedMonoid<T, Action = F>>(xs: Vec<T>, m: M) -> LazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    let version = PersistentLazyFoldableDynamicSequence(xs, m);
+    return LazyFoldableDynamicSequence::<T, F, M> {
+        version: version
+    };
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> HasLen for LazyFoldableDynamicSequence<T, F, M> {
+    fn len(self) -> Int {
+        return self.version.len();
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for LazyFoldableDynamicSequence<T, F, M> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return self.version.get(i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return self.version.to_vec();
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Index<Int, T> for LazyFoldableDynamicSequence<T, F, M> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> IndexSet<Int, T> for LazyFoldableDynamicSequence<T, F, M> {
+    fn index_set(ref self, key: Int, value: T) {
+        self.set(key, value);
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> SplitSequence for LazyFoldableDynamicSequence<T, F, M> {
+    fn slice(self, l: Int, r: Int) -> Self {
+        return LazyFoldableDynamicSequence::<T, F, M> {
+            version: self.version.slice(l, r)
+        };
+    }
+    fn concat(self, other: Self) -> Self {
+        return LazyFoldableDynamicSequence::<T, F, M> {
+            version: self.version.concat(other.version)
+        };
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> SequenceMut<T> for LazyFoldableDynamicSequence<T, F, M> {
+    fn set(ref self, i: Int, value: T) {
+        self.version = self.version.set(i, value);
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Editable<T> for LazyFoldableDynamicSequence<T, F, M> {
+    fn insert(ref self, i: Int, value: T) {
+        self.version = self.version.insert(i, value);
+    }
+    fn erase(ref self, i: Int) {
+        self.version = self.version.erase(i);
+    }
+    fn reverse(ref self, l: Int, r: Int) {
+        self.version = self.version.reverse(l, r);
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for LazyFoldableDynamicSequence<T, F, M> {
+    fn prod(self, l: Int, r: Int) -> T {
+        return self.version.prod(l, r);
+    }
+    fn all_prod(self) -> T {
+        return self.version.all_prod();
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> LazyFoldable<T, F> for LazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    fn apply(ref self, l: Int, r: Int, f: F) {
+        self.version = self.version.apply(l, r, f);
+    }
+}

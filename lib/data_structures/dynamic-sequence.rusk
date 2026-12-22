@@ -1,0 +1,69 @@
+/// 途中挿入・削除・反転ができる列です。更新は元の列に反映します。
+#[derive(Copy)]
+struct DynamicSequence<T> {
+    version: PersistentDynamicSequence<T>;
+}
+/// 空の列を作ります。
+fn DynamicSequence<T>() -> DynamicSequence<T> {
+    let xs: Vec<T> = [];
+    return DynamicSequence(xs);
+}
+/// 要素列から構築します。
+fn DynamicSequence<T>(xs: Vec<T>) -> DynamicSequence<T> {
+    let version = PersistentDynamicSequence(xs);
+    return DynamicSequence::<T> {
+        version: version
+    };
+}
+impl<T> HasLen for DynamicSequence<T> {
+    fn len(self) -> Int {
+        return self.version.len();
+    }
+}
+impl<T> Sequence for DynamicSequence<T> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return self.version.get(i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return self.version.to_vec();
+    }
+}
+impl<T> Index<Int, T> for DynamicSequence<T> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T> IndexSet<Int, T> for DynamicSequence<T> {
+    fn index_set(ref self, key: Int, value: T) {
+        self.set(key, value);
+    }
+}
+impl<T> SplitSequence for DynamicSequence<T> {
+    fn slice(self, l: Int, r: Int) -> Self {
+        return DynamicSequence::<T> {
+            version: self.version.slice(l, r)
+        };
+    }
+    fn concat(self, other: Self) -> Self {
+        return DynamicSequence::<T> {
+            version: self.version.concat(other.version)
+        };
+    }
+}
+impl<T> SequenceMut<T> for DynamicSequence<T> {
+    fn set(ref self, i: Int, value: T) {
+        self.version = self.version.set(i, value);
+    }
+}
+impl<T> Editable<T> for DynamicSequence<T> {
+    fn insert(ref self, i: Int, value: T) {
+        self.version = self.version.insert(i, value);
+    }
+    fn erase(ref self, i: Int) {
+        self.version = self.version.erase(i);
+    }
+    fn reverse(ref self, l: Int, r: Int) {
+        self.version = self.version.reverse(l, r);
+    }
+}

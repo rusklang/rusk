@@ -1,0 +1,15 @@
+in mode: Int;
+let a = DynamicSequence([1, 2]);
+if mode == 0 {
+    a.insert(-1, 0);
+} else if mode == 1 {
+    a.insert(3, 0);
+} else if mode == 2 {
+    a.erase(-3);
+} else if mode == 3 {
+    a.reverse(2, 1);
+} else if mode == 4 {
+    wt a.slice(-1, 2).len();
+} else {
+    wt a[2];
+}

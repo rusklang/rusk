@@ -1,0 +1,551 @@
+//! AVL 木の葉を列の要素とし、更新した経路以外の節点を共有します。
+/// 左右どちらの順でも集約できる不変の節点です。
+#[derive(Copy)]
+struct SequenceNode<T, F> {
+    count: Int;
+    height: Int;
+    forward: T;
+    backward: T;
+    flipped: Bool;
+    pending: Option<F>;
+    children: Vec<SequenceNode<T, F>>;
+}
+/// 挿入、削除、反転、区間作用の結果を別の版として保持します。
+#[derive(Copy)]
+struct PersistentLazyFoldableDynamicSequence<T, F, M> {
+    root: Option<SequenceNode<T, F>>;
+    monoid: M;
+}
+
+fn avl_item<T, F>(x: T) -> SequenceNode<T, F> {
+    return SequenceNode::<T, F> {
+        count: 1,
+        height: 1,
+        forward: x,
+        backward: x,
+        flipped: false,
+        pending: None,
+        children: []
+    };
+}
+fn avl_branch<T, F, M: ActedMonoid<T, Action = F>>(
+    a: SequenceNode<T, F>,
+    b: SequenceNode<T, F>,
+    m: M
+) -> SequenceNode<T, F> {
+    return SequenceNode::<T, F> {
+        count: a.count + b.count,
+        height: max(a.height, b.height) + 1,
+        forward: m.op(a.forward, b.forward),
+        backward: m.op(b.backward, a.backward),
+        flipped: false,
+        pending: None,
+        children: [a, b]
+    };
+}
+fn avl_build<T, F, M: ActedMonoid<T, Action = F>>(ref xs: Vec<T>, l: Int, r: Int, m: M) -> SequenceNode<
+    T,
+    F
+> {
+    if r - l == 1 {
+        return avl_item::<T, F>(xs[l]);
+    }
+    let k = l + (r - l) / 2;
+    let a = avl_build::<T, F, M>(xs, l, k, m);
+    let b = avl_build::<T, F, M>(xs, k, r, m);
+    return avl_branch(a, b, m);
+}
+fn avl_flip<T, F>(a: SequenceNode<T, F>) -> SequenceNode<T, F> {
+    if a.count == 1 {
+        return a;
+    }
+    return SequenceNode::<T, F> {
+        count: a.count,
+        height: a.height,
+        forward: a.backward,
+        backward: a.forward,
+        flipped: !a.flipped,
+        pending: a.pending,
+        children: a.children
+    };
+}
+fn avl_cover<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, f: F, m: M) -> SequenceNode<
+    T,
+    F
+> {
+    let value = m.mapping(f, a.forward, a.count);
+    if a.count == 1 {
+        return avl_item::<T, F>(value);
+    }
+    let tag = f;
+    if let Some(old) = a.pending {
+        tag = m.composition(f, old);
+    }
+    return SequenceNode::<T, F> {
+        count: a.count,
+        height: a.height,
+        forward: value,
+        backward: m.mapping(f, a.backward, a.count),
+        flipped: a.flipped,
+        pending: Some(tag),
+        children: a.children
+    };
+}
+// 構造を変える前に、親の保留分を子へ反映する。以前の版は変更しない。
+fn avl_child<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, side: Int, m: M) -> SequenceNode<
+    T,
+    F
+> {
+    let child = if a.flipped {
+        avl_flip(a.children[1 - side])
+    } else {
+        a.children[side]
+    };
+    if let Some(f) = a.pending {
+        return avl_cover(child, f, m);
+    }
+    return child;
+}
+// 高さの差が 2 以下の部分木を単回転または二重回転で結合する。
+fn avl_balance<T, F, M: ActedMonoid<T, Action = F>>(
+    a: SequenceNode<T, F>,
+    b: SequenceNode<T, F>,
+    m: M
+) -> SequenceNode<T, F> {
+    if a.height > b.height + 1 {
+        let x = avl_child(a, 0, m);
+        let y = avl_child(a, 1, m);
+        if x.height >= y.height {
+            return avl_branch(x, avl_branch(y, b, m), m);
+        }
+        return avl_branch(
+            avl_branch(x, avl_child(y, 0, m), m),
+            avl_branch(avl_child(y, 1, m), b, m),
+            m
+        );
+    }
+    if b.height > a.height + 1 {
+        let x = avl_child(b, 0, m);
+        let y = avl_child(b, 1, m);
+        if y.height >= x.height {
+            return avl_branch(avl_branch(a, x, m), y, m);
+        }
+        return avl_branch(
+            avl_branch(a, avl_child(x, 0, m), m),
+            avl_branch(avl_child(x, 1, m), y, m),
+            m
+        );
+    }
+    return avl_branch(a, b, m);
+}
+fn avl_join<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, b: SequenceNode<T, F>, m: M) -> SequenceNode<
+    T,
+    F
+> {
+    if a.height > b.height + 1 {
+        let right = avl_join(avl_child(a, 1, m), b, m);
+        return avl_balance(avl_child(a, 0, m), right, m);
+    }
+    if b.height > a.height + 1 {
+        let left = avl_join(a, avl_child(b, 0, m), m);
+        return avl_balance(left, avl_child(b, 1, m), m);
+    }
+    return avl_branch(a, b, m);
+}
+// 0 < k < a.count。境界を一度たどり、左右の非空な列を同時に返す。
+fn avl_split<T, F, M: ActedMonoid<T, Action = F>>(
+    a: SequenceNode<T, F>,
+    k: Int,
+    m: M,
+    inverted: Bool,
+    ref left: SequenceNode<T, F>,
+    ref right: SequenceNode<T, F>
+) {
+    // 探索を続ける側は反転した節点を作らず、向きだけを渡す。
+    let inv = inverted != a.flipped;
+    let side = if inv {
+        1
+    } else {
+        0
+    };
+    let x = a.children[side];
+    let y = a.children[1 - side];
+    if let Some(f) = a.pending {
+        x = avl_cover(x, f, m);
+        y = avl_cover(y, f, m);
+    }
+    if k == x.count {
+        left = if inv {
+            avl_flip(x)
+        } else {
+            x
+        };
+        right = if inv {
+            avl_flip(y)
+        } else {
+            y
+        };
+    } else if k < x.count {
+        avl_split(x, k, m, inv, left, right);
+        right = avl_join(
+            right,
+            if inv {
+                avl_flip(y)
+            } else {
+                y
+            },
+            m
+        );
+    } else {
+        avl_split(y, k - x.count, m, inv, left, right);
+        left = avl_join(
+            if inv {
+                avl_flip(x)
+            } else {
+                x
+            },
+            left,
+            m
+        );
+    }
+}
+// 端の空区間を除き、分割位置と反転した部分木だけを組み直す。
+fn avl_reverse<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, l: Int, r: Int, m: M) -> SequenceNode<
+    T,
+    F
+> {
+    if l == 0 && r == a.count {
+        return avl_flip(a);
+    }
+    let left = a;
+    let right = a;
+    if l == 0 {
+        avl_split(a, r, m, false, left, right);
+        return avl_join(avl_flip(left), right, m);
+    }
+    if r == a.count {
+        avl_split(a, l, m, false, left, right);
+        return avl_join(left, avl_flip(right), m);
+    }
+    let x = avl_child(a, 0, m);
+    let y = avl_child(a, 1, m);
+    let w = x.count;
+    if r <= w {
+        return avl_join(avl_reverse(x, l, r, m), y, m);
+    }
+    if l >= w {
+        return avl_join(x, avl_reverse(y, l - w, r - w, m), m);
+    }
+    let p = x;
+    let q = y;
+    avl_split(x, l, m, false, left, p);
+    avl_split(y, r - w, m, false, q, right);
+    let first = avl_join(left, avl_flip(q), m);
+    let last = avl_join(avl_flip(p), right, m);
+    return avl_join(first, last, m);
+}
+fn avl_slice<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, l: Int, r: Int, m: M) -> SequenceNode<
+    T,
+    F
+> {
+    if l == 0 && r == a.count {
+        return a;
+    }
+    let w = a.children[
+        if a.flipped {
+            1
+        } else {
+            0
+        }
+    ].count;
+    if r <= w {
+        return avl_slice(avl_child(a, 0, m), l, r, m);
+    }
+    if l >= w {
+        return avl_slice(avl_child(a, 1, m), l - w, r - w, m);
+    }
+    let x = avl_slice(avl_child(a, 0, m), l, w, m);
+    let y = avl_slice(avl_child(a, 1, m), 0, r - w, m);
+    return avl_join(x, y, m);
+}
+fn avl_apply<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, l: Int, r: Int, f: F, m: M) -> SequenceNode<
+    T,
+    F
+> {
+    if l == 0 && r == a.count {
+        return avl_cover(a, f, m);
+    }
+    let x = avl_child(a, 0, m);
+    let y = avl_child(a, 1, m);
+    let w = x.count;
+    if l < w {
+        x = avl_apply(x, l, min(w, r), f, m);
+    }
+    if r > w {
+        y = avl_apply(y, max(l - w, 0), r - w, f, m);
+    }
+    return avl_branch(x, y, m);
+}
+// 部分区間を読むだけなら節点を作らず、反転方向と共通部分の長さを渡す。
+fn avl_prod<T, F, M: ActedMonoid<T, Action = F>>(
+    a: SequenceNode<T, F>,
+    l: Int,
+    r: Int,
+    flipped: Bool,
+    m: M
+) -> T {
+    if l == 0 && r == a.count {
+        return if flipped {
+            a.backward
+        } else {
+            a.forward
+        };
+    }
+    let inv = flipped != a.flipped;
+    let i = if inv {
+        1
+    } else {
+        0
+    };
+    let w = a.children[i].count;
+    let result = if r <= w {
+        avl_prod(a.children[i], l, r, inv, m)
+    } else if l >= w {
+        avl_prod(a.children[1 - i], l - w, r - w, inv, m)
+    } else {
+        m.op(avl_prod(a.children[i], l, w, inv, m), avl_prod(a.children[1 - i], 0, r - w, inv, m))
+    };
+    if let Some(f) = a.pending {
+        return m.mapping(f, result, r - l);
+    }
+    return result;
+}
+fn avl_append<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, m: M, ref xs: Vec<T>) {
+    if a.count == 1 {
+        xs.push_back(a.forward);
+    } else {
+        avl_append(avl_child(a, 0, m), m, xs);
+        avl_append(avl_child(a, 1, m), m, xs);
+    }
+}
+fn avl_index(n: Int, i: Int) -> Int {
+    let k = if i < 0 {
+        n + i
+    } else {
+        i
+    };
+    __require__(0 <= k && k < n, "sequence index out of range");
+    return k;
+}
+/// 要素列と作用素付きモノイドで初版を作ります。
+fn PersistentLazyFoldableDynamicSequence<T, F, M: ActedMonoid<T, Action = F>>(xs: Vec<T>, m: M) -> PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    let n = xs.len();
+    let root: Option<SequenceNode<T, F>> = None;
+    if n > 0 {
+        root = Some(avl_build::<T, F, M>(xs, 0, n, m));
+    }
+    return PersistentLazyFoldableDynamicSequence::<T, F, M> {
+        root: root,
+        monoid: m
+    };
+}
+impl<T, F, M> HasLen for PersistentLazyFoldableDynamicSequence<T, F, M> {
+    fn len(self) -> Int {
+        if let Some(a) = self.root {
+            return a.count;
+        }
+        return 0;
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        let k = avl_index(self.len(), i);
+        return avl_prod(self.root?!, k, k + 1, false, self.monoid);
+    }
+    fn to_vec(self) -> Vec<T> {
+        let xs: Vec<T> = [];
+        if let Some(a) = self.root {
+            avl_append(a, self.monoid, xs);
+        }
+        return xs;
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Index<Int, T> for PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    fn prod(self, l: Int, r: Int) -> T {
+        __require__(0 <= l && l <= r && r <= self.len(), "slice bounds out of range");
+        if l == r {
+            return self.monoid.e();
+        }
+        return avl_prod(self.root?!, l, r, false, self.monoid);
+    }
+    fn all_prod(self) -> T {
+        if let Some(a) = self.root {
+            return a.forward;
+        }
+        return self.monoid.e();
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> PersistentLazyFoldable<T, F> for PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    fn apply(self, l: Int, r: Int, f: F) -> Self {
+        __require__(0 <= l && l <= r && r <= self.len(), "slice bounds out of range");
+        if l == r {
+            return self;
+        }
+        let node = avl_apply(self.root?!, l, r, f, self.monoid);
+        return PersistentLazyFoldableDynamicSequence::<T, F, M> {
+            root: Some(node),
+            monoid: self.monoid
+        };
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> SplitSequence for PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    fn slice(self, l: Int, r: Int) -> Self {
+        __require__(0 <= l && l <= r && r <= self.len(), "slice bounds out of range");
+        let root: Option<SequenceNode<T, F>> = None;
+        if l < r {
+            root = Some(avl_slice(self.root?!, l, r, self.monoid));
+        }
+        return PersistentLazyFoldableDynamicSequence::<T, F, M> {
+            root: root,
+            monoid: self.monoid
+        };
+    }
+    fn concat(self, other: Self) -> Self {
+        if self.empty() {
+            return other;
+        }
+        if other.empty() {
+            return self;
+        }
+        let root = avl_join(self.root?!, other.root?!, self.monoid);
+        return PersistentLazyFoldableDynamicSequence::<T, F, M> {
+            root: Some(root),
+            monoid: self.monoid
+        };
+    }
+}
+// 点更新と挿入では編集する葉までの経路を一度だけたどる。
+fn avl_write<T, F, M: ActedMonoid<T, Action = F>>(
+    a: SequenceNode<T, F>,
+    i: Int,
+    item: SequenceNode<T, F>,
+    insert: Bool,
+    m: M
+) -> SequenceNode<T, F> {
+    if a.count == 1 {
+        if !insert {
+            return item;
+        }
+        if i == 0 {
+            return avl_branch(item, a, m);
+        }
+        return avl_branch(a, item, m);
+    }
+    let x = avl_child(a, 0, m);
+    let y = avl_child(a, 1, m);
+    if i < x.count {
+        return avl_balance(avl_write(x, i, item, insert, m), y, m);
+    }
+    return avl_balance(x, avl_write(y, i - x.count, item, insert, m), m);
+}
+// 呼び出し側で 1 要素の列からの削除を処理するため、ここでは必ず 1 要素以上残る。
+fn avl_erase<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, i: Int, m: M) -> SequenceNode<
+    T,
+    F
+> {
+    let x = avl_child(a, 0, m);
+    let y = avl_child(a, 1, m);
+    if i < x.count {
+        if x.count == 1 {
+            return y;
+        }
+        return avl_balance(avl_erase(x, i, m), y, m);
+    }
+    if y.count == 1 {
+        return x;
+    }
+    return avl_balance(x, avl_erase(y, i - x.count, m), m);
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> PersistentSequence<T> for PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    fn set(self, i: Int, value: T) -> Self {
+        let k = avl_index(self.len(), i);
+        let node = avl_write(self.root?!, k, avl_item::<T, F>(value), false, self.monoid);
+        return PersistentLazyFoldableDynamicSequence::<T, F, M> {
+            root: Some(node),
+            monoid: self.monoid
+        };
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> PersistentEditable<T> for PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    fn insert(self, i: Int, value: T) -> Self {
+        __require__(0 <= i && i <= self.len(), "sequence index out of range");
+        let node = avl_item::<T, F>(value);
+        if let Some(a) = self.root {
+            node = avl_write(a, i, node, true, self.monoid);
+        }
+        return PersistentLazyFoldableDynamicSequence::<T, F, M> {
+            root: Some(node),
+            monoid: self.monoid
+        };
+    }
+    fn erase(self, i: Int) -> Self {
+        let k = avl_index(self.len(), i);
+        let root: Option<SequenceNode<T, F>> = None;
+        if self.len() > 1 {
+            root = Some(avl_erase(self.root?!, k, self.monoid));
+        }
+        return PersistentLazyFoldableDynamicSequence::<T, F, M> {
+            root: root,
+            monoid: self.monoid
+        };
+    }
+    fn reverse(self, l: Int, r: Int) -> Self {
+        __require__(0 <= l && l <= r && r <= self.len(), "slice bounds out of range");
+        if r - l <= 1 {
+            return self;
+        }
+        let root = avl_reverse(self.root?!, l, r, self.monoid);
+        return PersistentLazyFoldableDynamicSequence::<T, F, M> {
+            root: Some(root),
+            monoid: self.monoid
+        };
+    }
+}

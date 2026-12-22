@@ -140,6 +140,30 @@ wt b.prod(0, 0), b.prod(0, 2); // 0 6
 
 `let b = a.apply(l, r, f);` は永続版の使い方です。別の版に同じ区間を移すには `let c = a.copy(b, l, r);` と書きます。両方の版は同じ長さ・集約演算・作用を使ってください。まだ子に伝播していない作用もコピーに反映されます。空区間のコピーは元の版をそのまま返します。区間コピーに必要な時間と追加の節点数は O(log(n+1)) です。
 
+## 途中で挿入・削除できる列
+
+| 操作 | 通常版 | 永続版 |
+|---|---|---|
+| 編集 | `DynamicSequence` | `PersistentDynamicSequence` |
+| 編集と区間集約 | `FoldableDynamicSequence` | `PersistentFoldableDynamicSequence` |
+| 編集・区間集約・区間作用 | `LazyFoldableDynamicSequence` | `PersistentLazyFoldableDynamicSequence` |
+
+```rusk
+let a = DynamicSequence([1, 3]);
+a.insert(1, 2);
+let b = PersistentDynamicSequence(a.to_vec());
+let c = b.reverse(0, 3).concat(b.slice(0, 1));
+wt b[0], c[0], c.len(); // 1 3 4
+```
+
+`insert(i, x)` は位置 i の手前に挿入します。先頭は 0、末尾は `len()` です。`erase(i)`、`get(i)`、`set(i, x)`、添字には末尾から数える負の位置も使えます。`reverse(l, r)` は半開区間を反転します。通常版を更新する関数には `Editable<T>` と `ref`、更新した版を返す関数には `PersistentEditable<T>` を使います。
+
+`SplitSequence` の `slice(l, r)` と `concat(other)` は通常版・永続版ともに結果を新しい列として返します。どの区間操作も 0 ≤ l ≤ r ≤ n が必要です。空区間も指定できます。集約付きの列を連結するときは、両方に同じ集約演算・単位元・作用を指定してください。
+
+構築時には要素列を渡し、集約付きでは第2引数にモノイドを渡します。たとえば `FoldableDynamicSequence([1, 2], SumMonoid(0))` で区間和を扱えます。反転すると集約の順序も変わるため、文字列の連結などでも現在の並びに沿った値が得られます。作用は各要素に一様に適用できるものを使ってください。
+
+値のコピー・集約・作用が定数時間なら、構築と `to_vec()` は O(n)、長さ・空判定・全体集約は O(1)、点操作・区間操作・連結は O(log(n+1)) です。内部の AVL 木は変更する経路だけを作り直すため、元の列と結果を独立に更新できます。更新ごとに追加する節点は O(log(n+1)) 個です。
+
 ## 連結性と履歴
 
 標準の `UnionFind` と `RollbackUnionFind` は `uf.unite(a, b)` で集合を併合します。`let checkpoint = uf.snapshot();` と `uf.rollback(checkpoint);` で後者の状態を復元できます。0.2.4 は併合時の頂点番号を履歴にコピーします。

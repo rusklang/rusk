@@ -1,0 +1,104 @@
+/// モノイドに値を変えない作用を付けます。
+struct TrivialAction<T, M> {
+    base: M;
+}
+impl<T, M: Monoid<Value = T>> Monoid for TrivialAction<T, M> {
+    type Value = T;
+    fn op(self, x: T, y: T) -> T {
+        return self.base.op(x, y);
+    }
+    fn e(self) -> T {
+        return self.base.e();
+    }
+}
+impl<T, M: Monoid<Value = T>> ActedMonoid<T> for TrivialAction<T, M> {
+    type Action = Unit;
+    fn id(self) -> Unit {}
+    fn mapping(self, f: Unit, x: T, len: Int) -> T {
+        return x;
+    }
+    fn composition(self, f: Unit, g: Unit) -> Unit {}
+}
+/// 区間集約と途中挿入・削除・反転ができる列です。更新は新しい版を返します。
+#[derive(Copy)]
+struct PersistentFoldableDynamicSequence<T, M> {
+    version: PersistentLazyFoldableDynamicSequence<T, Unit, TrivialAction<T, M>>;
+}
+/// 要素列から構築します。
+fn PersistentFoldableDynamicSequence<T, M: Monoid<Value = T>>(xs: Vec<T>, m: M) -> PersistentFoldableDynamicSequence<
+    T,
+    M
+> {
+    let version = PersistentLazyFoldableDynamicSequence(
+        xs,
+        TrivialAction::<T, M> {
+            base: m
+        }
+    );
+    return PersistentFoldableDynamicSequence::<T, M> {
+        version: version
+    };
+}
+impl<T, M: Monoid<Value = T>> HasLen for PersistentFoldableDynamicSequence<T, M> {
+    fn len(self) -> Int {
+        return self.version.len();
+    }
+}
+impl<T, M: Monoid<Value = T>> Sequence for PersistentFoldableDynamicSequence<T, M> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return self.version.get(i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return self.version.to_vec();
+    }
+}
+impl<T, M: Monoid<Value = T>> Index<Int, T> for PersistentFoldableDynamicSequence<T, M> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T, M: Monoid<Value = T>> SplitSequence for PersistentFoldableDynamicSequence<T, M> {
+    fn slice(self, l: Int, r: Int) -> Self {
+        return PersistentFoldableDynamicSequence::<T, M> {
+            version: self.version.slice(l, r)
+        };
+    }
+    fn concat(self, other: Self) -> Self {
+        return PersistentFoldableDynamicSequence::<T, M> {
+            version: self.version.concat(other.version)
+        };
+    }
+}
+impl<T, M: Monoid<Value = T>> PersistentSequence<T> for PersistentFoldableDynamicSequence<T, M> {
+    fn set(self, i: Int, value: T) -> Self {
+        return PersistentFoldableDynamicSequence::<T, M> {
+            version: self.version.set(i, value)
+        };
+    }
+}
+impl<T, M: Monoid<Value = T>> PersistentEditable<T> for PersistentFoldableDynamicSequence<T, M> {
+    fn insert(self, i: Int, value: T) -> Self {
+        return PersistentFoldableDynamicSequence::<T, M> {
+            version: self.version.insert(i, value)
+        };
+    }
+    fn erase(self, i: Int) -> Self {
+        return PersistentFoldableDynamicSequence::<T, M> {
+            version: self.version.erase(i)
+        };
+    }
+    fn reverse(self, l: Int, r: Int) -> Self {
+        return PersistentFoldableDynamicSequence::<T, M> {
+            version: self.version.reverse(l, r)
+        };
+    }
+}
+impl<T, M: Monoid<Value = T>> Foldable<T> for PersistentFoldableDynamicSequence<T, M> {
+    fn prod(self, l: Int, r: Int) -> T {
+        return self.version.prod(l, r);
+    }
+    fn all_prod(self) -> T {
+        return self.version.all_prod();
+    }
+}

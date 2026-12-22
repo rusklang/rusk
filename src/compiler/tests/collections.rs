@@ -507,3 +507,28 @@ fn immutable_foldable_storage_is_private() {
         assert!(error.contains(expected), "{error}");
     }
 }
+
+#[test]
+fn dynamic_sequence_capabilities_and_storage_are_checked() {
+    for (source, expected) in [
+        (
+            "let a=DynamicSequence([1]); wt a.version.len();",
+            "fields of 'DynamicSequence' are private",
+        ),
+        (
+            "let a=PersistentDynamicSequence([1]); a[0]=2;",
+            "indexed assignment requires IndexSet",
+        ),
+        (
+            "let a=DynamicSequence([1]); wt a.prod(0,1);",
+            "no matching overload of 'prod'",
+        ),
+        ("wt avl_index(1,0);", "undefined function 'avl_index'"),
+    ] {
+        let error = transpile(source, Path::new("editable.rusk")).unwrap_err();
+        assert!(
+            error.contains("editable.rusk:1:") && error.contains(expected),
+            "{source}: {error}"
+        );
+    }
+}

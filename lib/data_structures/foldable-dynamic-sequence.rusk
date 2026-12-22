@@ -1,0 +1,75 @@
+/// 区間集約と途中挿入・削除・反転ができる列です。更新は元の列に反映します。
+#[derive(Copy)]
+struct FoldableDynamicSequence<T, M> {
+    version: PersistentFoldableDynamicSequence<T, M>;
+}
+/// 要素列から構築します。
+fn FoldableDynamicSequence<T, M: Monoid<Value = T>>(xs: Vec<T>, m: M) -> FoldableDynamicSequence<
+    T,
+    M
+> {
+    let version = PersistentFoldableDynamicSequence(xs, m);
+    return FoldableDynamicSequence::<T, M> {
+        version: version
+    };
+}
+impl<T, M: Monoid<Value = T>> HasLen for FoldableDynamicSequence<T, M> {
+    fn len(self) -> Int {
+        return self.version.len();
+    }
+}
+impl<T, M: Monoid<Value = T>> Sequence for FoldableDynamicSequence<T, M> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return self.version.get(i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return self.version.to_vec();
+    }
+}
+impl<T, M: Monoid<Value = T>> Index<Int, T> for FoldableDynamicSequence<T, M> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T, M: Monoid<Value = T>> IndexSet<Int, T> for FoldableDynamicSequence<T, M> {
+    fn index_set(ref self, key: Int, value: T) {
+        self.set(key, value);
+    }
+}
+impl<T, M: Monoid<Value = T>> SplitSequence for FoldableDynamicSequence<T, M> {
+    fn slice(self, l: Int, r: Int) -> Self {
+        return FoldableDynamicSequence::<T, M> {
+            version: self.version.slice(l, r)
+        };
+    }
+    fn concat(self, other: Self) -> Self {
+        return FoldableDynamicSequence::<T, M> {
+            version: self.version.concat(other.version)
+        };
+    }
+}
+impl<T, M: Monoid<Value = T>> SequenceMut<T> for FoldableDynamicSequence<T, M> {
+    fn set(ref self, i: Int, value: T) {
+        self.version = self.version.set(i, value);
+    }
+}
+impl<T, M: Monoid<Value = T>> Editable<T> for FoldableDynamicSequence<T, M> {
+    fn insert(ref self, i: Int, value: T) {
+        self.version = self.version.insert(i, value);
+    }
+    fn erase(ref self, i: Int) {
+        self.version = self.version.erase(i);
+    }
+    fn reverse(ref self, l: Int, r: Int) {
+        self.version = self.version.reverse(l, r);
+    }
+}
+impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableDynamicSequence<T, M> {
+    fn prod(self, l: Int, r: Int) -> T {
+        return self.version.prod(l, r);
+    }
+    fn all_prod(self) -> T {
+        return self.version.all_prod();
+    }
+}
