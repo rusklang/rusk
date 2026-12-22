@@ -22,6 +22,20 @@
 
 `Deque::<T>()` は空の両端キューを作り、`Deque(values)` は配列の要素をコピーします。`push_front`・`push_back` は償却 O(1)、`pop_front`・`pop_back`、添字での読み書きは O(1) です。負の添字は末尾から数えます。`front()` と `back()` は要素のコピーを返し、たとえば先頭の更新には `q[0] = value;` を使います。`for x in q` は走査開始時点の要素を順に返します。
 
+### 更新前の配列を残す
+
+`PersistentArray<T>` の `set(i, x)` は新しい版を返します。過去のどの版からも更新でき、`a.copy(b, l, r)` は `a` の半開区間 `[l, r)` を同じ長さの `b` の対応区間で置き換えた版を返します。添字への直接代入はできません。
+
+```rusk
+let a = PersistentArray([1, 2, 3]);
+let b = a.set(-1, 7);
+let c = a.set(0, 5);
+wt a;                  // 1 2 3
+wt b.copy(c, 0, 2);    // 5 2 7
+```
+
+変更のない部分木を共有するため、版の複製は O(1) です。点更新と区間コピーで新たに作る節点数は O(log(n+1)) です。同じ初期値を使う `PersistentArray(n, x)` も同じ大きさの部分木を共有します。要素列から構築するときや `to_vec()` で取り出すときは全要素をコピーします。
+
 ## 区間集計
 
 区間和には `FenwickTree(values, zero)` と `SumSegTree(values, zero)` を使えます。`fw.apply(i, delta)` は一点加算、`seg.set(i, value)` は一点更新です。どちらも `prod(left, right)` で半開区間の集計を返します。`SumSegTree` は結合順を保つため、文字列の連結も扱えます。要素型 `T` には `Add<T, Output = T>` が必要です。Fenwick 木で区間和を求めるときは `Sub<T, Output = T>` も必要です。前方和だけを求める場合は減算を使いません。木のコピーを更新しても、元の木には影響しません。

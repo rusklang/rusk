@@ -427,3 +427,17 @@ fn array_literals_use_the_library_constructor() {
     let source = "fn Array<T>(v:Vec<T>)->Array<T>{return Array(1,v[0]);} let a:Array<Int>=[1,2]; wt a.len();";
     transpile(source, Path::new("array.rusk")).unwrap();
 }
+
+#[test]
+fn persistent_array_only_exposes_immutable_versions() {
+    for (operation, expected) in [
+        ("a[0] = 2;", "indexed assignment requires"),
+        ("a.length = 8;", "fields of 'PersistentArray' are private"),
+        ("wt a.children;", "fields of 'PersistentArray' are private"),
+        ("wt pa_leaf(1);", "undefined function 'pa_leaf'"),
+    ] {
+        let source = format!("let a = PersistentArray([1]); {operation}");
+        let error = transpile(&source, Path::new("versions.rusk")).unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    }
+}

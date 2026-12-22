@@ -1,0 +1,20 @@
+in mode: Int;
+let a = PersistentArray([1, 2]);
+if mode == 0 {
+    wt PersistentArray(-1, 0).len();
+}
+if mode == 1 {
+    wt a[-3];
+}
+if mode == 2 {
+    wt a.set(2, 1);
+}
+if mode == 3 {
+    wt a.copy(PersistentArray(1, 0), 0, 1);
+}
+if mode == 4 {
+    wt a.copy(a, 2, 1);
+}
+if mode == 5 {
+    wt PersistentArray::<Int>().get(0);
+}

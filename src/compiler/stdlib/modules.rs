@@ -93,6 +93,19 @@ pub(super) const MODULES: &[Module] = &[
             "__persistent_segtree_branch__"
         )
     },
+    Module {
+        immutable: &["PersistentArray"],
+        ..module!(
+            "data_structures/persistent-array.rusk",
+            "pa_leaf",
+            "pa_join",
+            "pa_build",
+            "pa_index",
+            "pa_update",
+            "pa_copy",
+            "pa_append"
+        )
+    },
     module!("core/metadata.rusk"),
     Module {
         opaque: &[

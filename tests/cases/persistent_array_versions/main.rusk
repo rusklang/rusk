@@ -1,0 +1,36 @@
+fn random(ref seed: Int, bound: Int) -> Int {
+    seed = seed * 48271 % 2147483647;
+    return seed % bound;
+}
+let seed = 314;
+let ok = true;
+for n in [1, 2, 3, 4, 7, 8, 9, 31, 32, 33, 57] {
+    let initial = (0 .. n).collect();
+    let versions = [PersistentArray(n, -1), PersistentArray(initial)];
+    let expected = [[-1; n], initial];
+    rep step, 128 {
+        let k = random(seed, versions.len());
+        let a = versions[k];
+        let b = expected[k];
+        if step % 2 == 0 {
+            let i = random(seed, n);
+            let x = random(seed, 100);
+            a = a.set(i, x);
+            b[i] = x;
+        } else {
+            let other = random(seed, versions.len());
+            let l = random(seed, n + 1);
+            let r = l + random(seed, n - l + 1);
+            a = a.copy(versions[other], l, r);
+            for i in l .. r {
+                b[i] = expected[other][i];
+            }
+        }
+        versions.push_back(a);
+        expected.push_back(b);
+    }
+    rep k, versions.len() {
+        ok = ok && versions[k].to_vec() == expected[k];
+    }
+}
+wt ok;

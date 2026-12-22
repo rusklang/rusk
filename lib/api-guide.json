@@ -1,6 +1,36 @@
 [
   {
     "signatures": [
+      "#[derive(Copy)] struct PersistentArray<T>",
+      "fn PersistentArray<T>() -> PersistentArray<T>",
+      "fn PersistentArray<T>(values: Vec<T>) -> PersistentArray<T>",
+      "fn PersistentArray<T>(n: Int, value: T) -> PersistentArray<T>",
+      "fn len<T>(a: PersistentArray<T>) -> Int",
+      "fn is_empty<T>(a: PersistentArray<T>) -> Bool",
+      "fn get<T>(a: PersistentArray<T>, index: Int) -> T",
+      "impl<T> Index<Int, T> for PersistentArray<T>",
+      "PersistentArray<T>::impl<T> Index<Int, T> for PersistentArray<T> { fn index(self, index: Int) -> T }",
+      "fn set<T>(a: PersistentArray<T>, index: Int, value: T) -> PersistentArray<T>",
+      "fn copy<T>(a: PersistentArray<T>, other: PersistentArray<T>, l: Int, r: Int) -> PersistentArray<T>",
+      "fn to_vec<T>(a: PersistentArray<T>) -> Vec<T>",
+      "impl<T: Writable> Writable for PersistentArray<T>",
+      "PersistentArray<T>::impl<T: Writable> Writable for PersistentArray<T> { fn write(self) -> Unit }"
+    ],
+    "requires": "長さ n は非負。負の添字は末尾基準。copy の両配列は同じ長さで 0 ≤ l ≤ r ≤ n。出力には T: Writable が必要。",
+    "cost": "要素のコピーを O(1) として、要素列からの構築・全列化・出力は O(n)、同値初期化・点参照・点更新・区間コピーは O(log(n+1))。版の複製と長さの取得は O(1)。",
+    "example": [
+      "let a = PersistentArray([1, 2, 3]);",
+      "let b = a.set(0, 9);",
+      "wt a;",
+      "wt b.copy(PersistentArray(3, 0), 1, 3);"
+    ],
+    "output": [
+      "1 2 3",
+      "9 0 0"
+    ]
+  },
+  {
+    "signatures": [
       "fn slice<T>(owner: Array<T>, left: Int, right: Int) -> Slice<Array<T>, T>",
       "fn slice<T>(owner: Array<T>) -> Slice<Array<T>, T>",
       "fn readonly_slice<T>(owner: Array<T>) -> ReadonlySlice<Array<T>, T>"

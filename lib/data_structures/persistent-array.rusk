@@ -1,0 +1,181 @@
+//! 不変の二分木を共有し、更新した経路だけを作り直します。
+/// 過去の版からも更新できる固定長の永続配列です。
+#[derive(Copy)]
+struct PersistentArray<T> {
+    length: Int;
+    children: Vec<PersistentArray<T>>;
+    leaf: Vec<T>;
+}
+
+/// 空の永続配列を作ります。
+fn PersistentArray<T>() -> PersistentArray<T> {
+    return PersistentArray::<T> {
+        length: 0,
+        children: [],
+        leaf: []
+    };
+}
+
+fn pa_leaf<T>(value: T) -> PersistentArray<T> {
+    return PersistentArray::<T> {
+        length: 1,
+        children: [],
+        leaf: [value]
+    };
+}
+
+fn pa_join<T>(left: PersistentArray<T>, right: PersistentArray<T>) -> PersistentArray<T> {
+    return PersistentArray::<T> {
+        length: left.length + right.length,
+        children: [left, right],
+        leaf: []
+    };
+}
+
+// 左部分木は区間長より小さい最大の 2 冪。すべての構築方法で分割を揃える。
+fn pa_build<T>(ref values: Vec<T>, start: Int, n: Int) -> PersistentArray<T> {
+    if n == 1 {
+        return pa_leaf(values[start]);
+    }
+    let width = 1 << (bit_width(n - 1) - 1);
+    let left = pa_build(values, start, width);
+    let right = pa_build(values, start + width, n - width);
+    return pa_join(left, right);
+}
+
+/// 配列を添字順にコピーして初版を作ります。
+fn PersistentArray<T>(values: Vec<T>) -> PersistentArray<T> {
+    if values.is_empty() {
+        return PersistentArray::<T>();
+    }
+    return pa_build(values, 0, values.len());
+}
+
+/// 同じ値の部分木を共有し、長さ n の配列を value で初期化します。
+fn PersistentArray<T>(n: Int, value: T) -> PersistentArray<T> {
+    __require__(n >= 0, "negative array length");
+    let result = PersistentArray::<T>();
+    if n == 0 {
+        return result;
+    }
+    let block = pa_leaf(value);
+    let remaining = n;
+    while remaining > 0 {
+        if remaining % 2 == 1 {
+            result = if result.length == 0 {
+                block
+            } else {
+                pa_join(block, result)
+            };
+        }
+        remaining /= 2;
+        if remaining > 0 {
+            block = pa_join(block, block);
+        }
+    }
+    return result;
+}
+
+/// 要素数を返します。
+fn len<T>(a: PersistentArray<T>) -> Int {
+    return a.length;
+}
+
+/// 空なら真を返します。
+fn is_empty<T>(a: PersistentArray<T>) -> Bool {
+    return a.length == 0;
+}
+
+fn pa_index(n: Int, index: Int) -> Int {
+    let i = if index < 0 {
+        n + index
+    } else {
+        index
+    };
+    __require__(0 <= i && i < n, "array index out of range");
+    return i;
+}
+
+/// 指定した位置の値をコピーして返します。負の添字は末尾から数えます。
+fn get<T>(a: PersistentArray<T>, index: Int) -> T {
+    let i = pa_index(a.length, index);
+    let node = a;
+    while node.length > 1 {
+        let left = node.children[0];
+        if i < left.length {
+            node = left;
+        } else {
+            i -= left.length;
+            node = node.children[1];
+        }
+    }
+    return node.leaf[0];
+}
+
+impl<T> Index<Int, T> for PersistentArray<T> {
+    fn index(self, index: Int) -> T {
+        return self.get(index);
+    }
+}
+
+fn pa_update<T>(a: PersistentArray<T>, i: Int, value: T) -> PersistentArray<T> {
+    if a.length == 1 {
+        return pa_leaf(value);
+    }
+    let left = a.children[0];
+    let right = a.children[1];
+    if i < left.length {
+        return pa_join(pa_update(left, i, value), right);
+    }
+    return pa_join(left, pa_update(right, i - left.length, value));
+}
+
+/// 指定した位置を value に置き換えた新しい版を返します。
+fn set<T>(a: PersistentArray<T>, index: Int, value: T) -> PersistentArray<T> {
+    return pa_update(a, pa_index(a.length, index), value);
+}
+
+fn pa_copy<T>(a: PersistentArray<T>, other: PersistentArray<T>, l: Int, r: Int) -> PersistentArray<T> {
+    if r <= 0 || a.length <= l {
+        return a;
+    }
+    if l <= 0 && a.length <= r {
+        return other;
+    }
+    let width = a.children[0].length;
+    let left = pa_copy(a.children[0], other.children[0], l, r);
+    let right = pa_copy(a.children[1], other.children[1], l - width, r - width);
+    return pa_join(left, right);
+}
+
+/// 半開区間 [l, r) を同じ長さの other の同じ区間に置き換えた版を返します。
+fn copy<T>(a: PersistentArray<T>, other: PersistentArray<T>, l: Int, r: Int) -> PersistentArray<T> {
+    __require__(a.length == other.length, "persistent array length mismatch");
+    __require__(0 <= l && l <= r && r <= a.length, "slice bounds out of range");
+    if l == r {
+        return a;
+    }
+    return pa_copy(a, other, l, r);
+}
+
+fn pa_append<T>(a: PersistentArray<T>, ref result: Vec<T>) {
+    if a.length == 1 {
+        result.push_back(a.leaf[0]);
+    } else if a.length > 1 {
+        pa_append(a.children[0], result);
+        pa_append(a.children[1], result);
+    }
+}
+
+/// 全要素を添字順にコピーして通常の配列を返します。
+fn to_vec<T>(a: PersistentArray<T>) -> Vec<T> {
+    let result: Vec<T> = [];
+    pa_append(a, result);
+    return result;
+}
+
+impl<T: Writable> Writable for PersistentArray<T> {
+    fn write(self) {
+        wr self.to_vec();
+    }
+}
