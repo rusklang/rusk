@@ -46,6 +46,9 @@ pub(in crate::hir::lower) fn methods(
                 continue;
             };
             let mut f = declaration.as_ref().clone();
+            if !default && let Some(def) = definition {
+                inherit_defaults(&mut f, def);
+            }
             // A library default instantiated on a user type must resolve the
             // substituted signature in the scope of the implementation.
             if default && !sources.is_standard_definition(target.name.position.file) {
@@ -70,4 +73,31 @@ pub(in crate::hir::lower) fn methods(
         }
     }
     Ok(methods)
+}
+
+// Parameters may be renamed by an impl. Evaluate omitted arguments in
+// declaration order with the names visible at the original default.
+fn inherit_defaults(f: &mut Function, definition: &Contract) {
+    if !f.parameters.iter().any(|p| p.named && p.default.is_none()) {
+        return;
+    }
+    let Some(source) = definition.items.iter().find_map(|item| match item {
+        AssociatedItem::Function { declaration, .. } if declaration.name.text == f.name.text => {
+            Some(declaration)
+        }
+        _ => None,
+    }) else {
+        return;
+    };
+    let names: std::sync::Arc<[String]> = source
+        .parameters
+        .iter()
+        .map(|p| p.name.text.clone())
+        .collect();
+    for (param, original) in f.parameters.iter_mut().zip(&source.parameters) {
+        if param.default.is_none() && original.default.is_some() {
+            param.default.clone_from(&original.default);
+            param.default_names = Some(names.clone());
+        }
+    }
 }

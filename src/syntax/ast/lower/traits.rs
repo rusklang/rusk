@@ -234,6 +234,7 @@ impl Lowering<'_, '_> {
                     by_ref: b.method_binding_opt.is_some(),
                     named: false,
                     default: None,
+                    default_names: None,
                 });
             }
         }

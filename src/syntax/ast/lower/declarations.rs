@@ -131,6 +131,7 @@ impl Lowering<'_, '_> {
             ty: self.lower_type_name(&binding.ty),
             named: false,
             default: None,
+            default_names: None,
         }
     }
 }

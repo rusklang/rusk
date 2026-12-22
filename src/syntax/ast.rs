@@ -255,6 +255,8 @@ pub(crate) enum ForSource {
 pub(crate) struct TypedBinding {
     pub(crate) named: bool,
     pub(crate) default: Option<Expression>,
+    // Defaults inherited from a trait use its original parameter names.
+    pub(crate) default_names: Option<std::sync::Arc<[String]>>,
     pub(crate) by_ref: bool,
     pub(crate) name: Lexeme,
     pub(crate) ty: TypeName,

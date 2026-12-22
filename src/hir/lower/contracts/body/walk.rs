@@ -63,9 +63,23 @@ impl Body<'_> {
         params: &[ast::TypedBinding],
         scope: &mut Scope,
     ) -> Result<(), String> {
-        for p in params {
+        for (index, p) in params.iter().enumerate() {
             if let Some(e) = &p.default {
-                self.expr(e, scope)?;
+                if let Some(names) = &p.default_names {
+                    let inherited = params[..index]
+                        .iter()
+                        .zip(names.iter())
+                        .map(|(earlier, name)| {
+                            (
+                                name.clone(),
+                                scope.get(&earlier.name.text).cloned().flatten(),
+                            )
+                        })
+                        .collect();
+                    self.expr(e, &inherited)?;
+                } else {
+                    self.expr(e, scope)?;
+                }
             }
             let ty = if p.name.text == "self" && self.bounds.contains_key("Self") {
                 self.owner_term("Self")
@@ -317,7 +331,17 @@ impl Body<'_> {
                 }
                 return self.free_call(c, &args);
             };
-            let result = self.resolve(&owner, &c.name, Some((c, &args)))?;
+            let result = self.resolve(
+                &owner,
+                MemberCall {
+                    name: &c.name,
+                    dot: true,
+                    keywords: &c.keywords,
+                    type_arguments: &c.type_arguments,
+                    expressions: &c.arguments,
+                    args: &args,
+                },
+            )?;
             if !matches!(
                 self.dispatch.fixed.get(&c.name.position),
                 Some(Target::Free)
@@ -361,7 +385,17 @@ impl Body<'_> {
                 if let Some(keywords) = invocation {
                     if owner.arguments.is_empty() && self.bounds.contains_key(&owner.name.text) {
                         return Ok(self
-                            .resolve(&owner.name.text, variant, None)?
+                            .resolve(
+                                &owner.name.text,
+                                MemberCall {
+                                    name: variant,
+                                    dot: false,
+                                    keywords,
+                                    type_arguments: &[],
+                                    expressions: payload,
+                                    args: &args,
+                                },
+                            )?
                             .and_then(|s| self.owner_term(&s)));
                     }
                     return self.associated_call(owner, variant, keywords, &args);

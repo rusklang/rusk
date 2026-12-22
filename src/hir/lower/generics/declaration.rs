@@ -96,25 +96,7 @@ impl<'ast> Declaration<'ast> {
         count: usize,
         keywords: &[ast::Lexeme],
     ) -> Result<Vec<usize>, ArgumentShapeError> {
-        let params = &self.function.parameters;
-        let positional = params.iter().take_while(|p| !p.named).count();
-        if count.checked_sub(keywords.len()) != Some(positional) {
-            return Err(ArgumentShapeError::Arity);
-        }
-        let mut order: Vec<_> = (0..positional).collect();
-        for (i, keyword) in keywords.iter().enumerate() {
-            let index = params[positional..]
-                .iter()
-                .position(|param| param.name.text == keyword.text)
-                .ok_or(ArgumentShapeError::Unknown(i))?;
-            order.push(positional + index);
-        }
-        for (i, p) in params.iter().enumerate().skip(positional) {
-            if p.default.is_none() && !order[positional..].contains(&i) {
-                return Err(ArgumentShapeError::Missing(i));
-            }
-        }
-        Ok(order)
+        argument_order(&self.function.parameters, count, keywords)
     }
 
     pub(in crate::hir::lower) fn returns_option(&self) -> bool {
@@ -143,4 +125,29 @@ impl<'ast> Declaration<'ast> {
                 .zip(explicit)
                 .all(|(kind, arg)| *kind == arg.constant_kind())
     }
+}
+
+pub(in crate::hir::lower) fn argument_order(
+    params: &[ast::TypedBinding],
+    count: usize,
+    keywords: &[ast::Lexeme],
+) -> Result<Vec<usize>, ArgumentShapeError> {
+    let positional = params.iter().take_while(|p| !p.named).count();
+    if count.checked_sub(keywords.len()) != Some(positional) {
+        return Err(ArgumentShapeError::Arity);
+    }
+    let mut order: Vec<_> = (0..positional).collect();
+    for (i, keyword) in keywords.iter().enumerate() {
+        let index = params[positional..]
+            .iter()
+            .position(|param| param.name.text == keyword.text)
+            .ok_or(ArgumentShapeError::Unknown(i))?;
+        order.push(positional + index);
+    }
+    for (i, p) in params.iter().enumerate().skip(positional) {
+        if p.default.is_none() && !order[positional..].contains(&i) {
+            return Err(ArgumentShapeError::Missing(i));
+        }
+    }
+    Ok(order)
 }

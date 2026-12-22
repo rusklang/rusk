@@ -1,0 +1,33 @@
+trait Scale {
+    fn scale(self, source: Int, *, factor: Int, offset: Int = source + factor) -> Int;
+}
+impl Scale for Int {
+    fn scale(self, n: Int, *, factor: Int, offset: Int) -> Int {
+        return self + n * factor + offset;
+    }
+}
+fn derive<T: Scale>(a: T) -> Int {
+    return a.scale(2, factor: 3);
+}
+fn visit(ref log: Vec<Int>, n: Int) -> Int {
+    log.push(n);
+    return n;
+}
+fn shuffled<T: Scale>(a: T, ref log: Vec<Int>) -> Int {
+    return a.scale(visit(log, 2), offset: visit(log, 4), factor: visit(log, 3));
+}
+let log: Vec<Int> = [];
+wt derive(5), 5.scale(2, factor: 3);
+wt shuffled(5, log), log;
+trait Make {
+    fn make(a: Int, *, factor: Int = 2) -> Self;
+}
+impl Make for Int {
+    fn make(n: Int, *, factor: Int) -> Self {
+        return n * factor;
+    }
+}
+fn doubled<T: Make>(n: Int) -> T {
+    return T::make(n);
+}
+wt doubled::<Int>(5);

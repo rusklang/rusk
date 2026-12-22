@@ -1,6 +1,8 @@
 //! Resolve calls on abstract receivers before specialization. A concrete
 //! type's additional methods must not change the meaning of a generic body.
 mod calls;
+mod member;
+use member::MemberCall;
 mod indexing;
 mod operators;
 mod values;
@@ -210,13 +212,9 @@ impl<'a> Body<'a> {
         Ok(())
     }
 
-    fn resolve(
-        &mut self,
-        owner: &str,
-        name: &Lexeme,
-        call: Option<(&ast::Call, &[Option<Term>])>,
-    ) -> Result<Option<String>, String> {
-        let dot = call.is_some();
+    fn resolve(&mut self, owner: &str, call: MemberCall<'_>) -> Result<Option<String>, String> {
+        let name = call.name;
+        let dot = call.dot;
         let Some(bounds) = self.bounds.get(owner) else {
             return Ok(None);
         };
@@ -232,11 +230,19 @@ impl<'a> Body<'a> {
                 }
             })
         };
-        let mut choices = bounds
-            .iter()
-            .filter_map(|d| member(d).map(|f| (trait_name(d), f)));
-        if let Some((provider, f)) = choices.next() {
-            if let Some((other, _)) = choices.next() {
+        let mut rejected = None;
+        let mut choices = bounds.iter().filter_map(|d| {
+            let f = member(d)?;
+            match call.order(f) {
+                Ok(order) => Some((trait_name(d), f, order)),
+                Err(shape) => {
+                    rejected.get_or_insert((f, shape));
+                    None
+                }
+            }
+        });
+        if let Some((provider, f, order)) = choices.next() {
+            if let Some((other, ..)) = choices.next() {
                 return Err(error(
                     self.sources,
                     name,
@@ -247,9 +253,7 @@ impl<'a> Body<'a> {
                 ));
             }
             self.bind_provider(owner, name, provider.position)?;
-            if let Some((call, args)) = call {
-                self.check_method_arguments(call, args, f)?;
-            }
+            self.check_method_arguments(&call, f, order)?;
             return Ok(f.result.as_ref().and_then(|t| {
                 if t.arguments.is_empty() && t.name.text == "Self" {
                     Some(owner.to_owned())
@@ -261,14 +265,17 @@ impl<'a> Body<'a> {
                 }
             }));
         }
-        if let Some((call, args)) = call
+        if dot
             && self.signatures.named(name).any(|decl| {
-                self.infer_call(decl, &call.keywords, &call.type_arguments, args)
+                self.infer_call(decl, call.keywords, call.type_arguments, call.args)
                     .is_some()
             })
         {
             self.dispatch.fixed.insert(name.position, Target::Free);
             return Ok(None);
+        }
+        if let Some((f, shape)) = rejected {
+            return Err(call.shape_error(shape, f, self.sources));
         }
         let mut possible: Vec<_> = self
             .signatures

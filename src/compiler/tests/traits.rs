@@ -870,3 +870,31 @@ fn associated_bindings_follow_only_the_named_trait_parents() {
         assert!(err.contains(reason), "{err}");
     }
 }
+
+#[test]
+fn abstract_method_calls_check_keyword_names_arity_and_types() {
+    let declaration =
+        "trait Scale { fn scale(self, n:Int, *, factor:Int, flag:Bool=false) -> Int; }";
+    for (args, reason) in [
+        ("1, flag: true, factor: false", "expects Int, got Bool"),
+        ("1, factor: 2, flag: 3", "expects Bool, got Int"),
+        (
+            "1, factor: 2, flags: true",
+            "unknown named argument 'flags'",
+        ),
+        ("1, flag: true", "missing required named argument 'factor'"),
+        ("1, 2, factor: 3", "wrong number of positional arguments"),
+    ] {
+        let code = format!("{declaration} fn check<T:Scale>(x:T){{x.scale({args});}}");
+        let error = transpile(&code, Path::new("abstract_arguments.rusk")).unwrap_err();
+        assert!(error.contains(reason), "{args}: {error}");
+    }
+}
+
+#[test]
+fn associated_function_argument_types_checked_without_instantiation() {
+    let src = "trait Build { fn build(n:Int, *, factor:Int=1)->Self; }
+        fn invalid<T:Build>() -> T { return T::build(3, factor:false); }";
+    let message = transpile(src, Path::new("associated_call.rusk")).unwrap_err();
+    assert!(message.contains("expects Int, got Bool"), "{message}");
+}

@@ -2,7 +2,7 @@
 mod binding;
 mod declaration;
 mod inference;
-pub(super) use declaration::{ArgumentShapeError, Declaration};
+pub(super) use declaration::{ArgumentShapeError, Declaration, argument_order};
 
 pub(super) use inference::{ArgumentType, InferenceFailure};
 
