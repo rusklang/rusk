@@ -117,6 +117,7 @@ fn candidates<'a>(
     context: &'a Lowering<'_, '_>,
 ) -> Result<Vec<Candidate<'a>>, String> {
     let mut matches = Vec::new();
+    let mut constraint_error = None;
     let mut shape_error = None;
     let mut fallback = Vec::new();
     for decl in context.signatures.named(name) {
@@ -137,6 +138,19 @@ fn candidates<'a>(
             Err(ArgumentShapeError::Arity) => {}
         }
     }
+    let mut viable = |c: &Candidate<'_>| match context.signatures.contracts.check_call(
+        c.decl.function,
+        &c.types,
+        site.position,
+        context.sources,
+    ) {
+        Ok(()) => true,
+        Err(e) => {
+            constraint_error.get_or_insert(e);
+            false
+        }
+    };
+    matches.retain(&mut viable);
     if !matches.is_empty() {
         return Ok(matches);
     }
@@ -155,6 +169,12 @@ fn candidates<'a>(
                 matches.push(Candidate { decl, types, order });
             }
         }
+    }
+    matches.retain(viable);
+    if matches.is_empty()
+        && let Some(e) = constraint_error
+    {
+        return Err(e);
     }
     Ok(matches)
 }

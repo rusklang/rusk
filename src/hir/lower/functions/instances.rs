@@ -167,6 +167,8 @@ impl Signatures<'_> {
         if let Some(signature) = instances.ids.get(&key).and_then(|abi| abi.get(&order)) {
             return Ok(Rc::clone(signature));
         }
+        self.contracts
+            .check_call(decl.function, &key.types, site, sources)?;
         if !decl.concrete() && !instances.ids.contains_key(&key) {
             // A new argument order can reuse the same declaration and type arguments.
             if instances.generic_count >= crate::hir::MAX_SPECIALIZATIONS {

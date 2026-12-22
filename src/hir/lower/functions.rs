@@ -21,6 +21,7 @@ pub(super) struct Signature {
 
 #[derive(Default)]
 pub(super) struct Signatures<'ast> {
+    pub(super) contracts: super::contracts::Contracts<'ast>,
     by_name: HashMap<&'ast str, Vec<usize>>,
     private: HashMap<SourceId, HashMap<&'ast str, Vec<usize>>>,
     declarations: Vec<Declaration<'ast>>,
@@ -44,12 +45,16 @@ impl Signatures<'_> {
 }
 
 pub(super) fn collect_signatures<'ast>(
+    contracts: super::contracts::Contracts<'ast>,
     functions: &'ast [ast::Function],
     user_types: &TypeBindings<'ast>,
     library_types: &TypeBindings<'ast>,
     sources: &SourceFiles,
 ) -> Result<Signatures<'ast>, String> {
-    let mut signatures = Signatures::default();
+    let mut signatures = Signatures {
+        contracts,
+        ..Default::default()
+    };
     for (index, function) in functions.iter().enumerate() {
         let aliases = if function.origin == ast::FunctionOrigin::User {
             user_types

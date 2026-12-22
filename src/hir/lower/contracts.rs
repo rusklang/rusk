@@ -1,6 +1,7 @@
 //! Index trait declarations before checking any references. The source
 //! position identifies a declaration independently of its spelling.
 mod members;
+mod solve;
 mod terms;
 use generics::TypeBindings;
 use terms::Term;
@@ -12,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub(super) struct Contracts<'a> {
+    requirements: solve::Requirements<'a>,
     traits: HashMap<&'a str, &'a Contract>,
     implementations: HashMap<Position, Vec<Implementation<'a>>>,
 }
@@ -19,6 +21,7 @@ pub(super) struct Contracts<'a> {
 struct Implementation<'a> {
     name: &'a Lexeme,
     head: Vec<Term>,
+    conditions: Vec<solve::Requirement<'a>>,
 }
 
 impl<'a> Contracts<'a> {
@@ -79,6 +82,8 @@ impl<'a> Contracts<'a> {
                     sources,
                 )?);
                 members::compare(decl, definition, &tr.name, sources)?;
+                let conditions =
+                    index.requirements(&decl.parameters, &decl.predicates, types, sources)?;
                 let family = index.implementations.entry(name.position).or_default();
                 if let Some(first) = family.iter().find(|old| terms::overlap(&old.head, &head)) {
                     return Err(format!(
@@ -94,12 +99,19 @@ impl<'a> Contracts<'a> {
                 family.push(Implementation {
                     name: &tr.name,
                     head,
+                    conditions,
                 });
             }
         }
         for f in &program.functions {
             if !f.predicates.is_empty() || f.type_parameters.iter().any(|p| !p.bounds.is_empty()) {
                 index.check_parameters(&f.type_parameters, &f.predicates, sources)?;
+                let types = if sources.is_library(f.name.position.file) {
+                    library_types
+                } else {
+                    user_types
+                };
+                index.require_function(f, types, sources)?;
             }
         }
         for ty in program

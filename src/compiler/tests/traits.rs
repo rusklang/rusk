@@ -91,3 +91,49 @@ fn trait_implementation_overlap_unifies_all_arguments() {
         transpile(code, path).unwrap();
     }
 }
+
+#[test]
+fn trait_bounds_select_viable_candidates_and_explain_failures() {
+    let path = Path::new("bounds.rusk");
+    let declarations = "
+        trait A {}
+        impl A for Int {}
+        impl<T:A> A for Vec<T> {}
+        fn accept<T>(x:T) where T:A {}
+    ";
+    transpile(&format!("{declarations} accept(1); accept([[1]]);"), path).unwrap();
+    let error = transpile(&format!("{declarations} accept([[false]]);"), path).unwrap_err();
+    for reason in [
+        "trait requirement 'A'",
+        "implementation requires 'A'",
+        "no matching implementation",
+    ] {
+        assert!(error.contains(reason), "{error}");
+    }
+    transpile(
+        &format!(
+            "{declarations}
+        trait B {{}}
+        impl B for Bool {{}}
+        fn pick<T:A>(x:T)->Int{{return 1;}}
+        fn pick<T:B>(x:T)->Bool{{return true;}}
+        let n:Int=pick(1);let b:Bool=pick(false);
+    "
+        ),
+        path,
+    )
+    .unwrap();
+}
+
+#[test]
+fn recursive_trait_requirements_terminate() {
+    let err = transpile(
+        "trait A{} impl<T:A> A for T {} fn f<T:A>(x:T) {} f(1);",
+        Path::new("cyclic.rusk"),
+    )
+    .unwrap_err();
+    assert!(
+        err.contains("cyclic or excessively deep trait requirement"),
+        "{err}"
+    );
+}
