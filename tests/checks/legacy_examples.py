@@ -282,9 +282,21 @@ def check_generic_specializations(rusk, work, reference_root, old):
     compare_invalid_programs(rusk, work, reference_root, "generics",
                              "generic_specialization_failures_have_source_context", 12)
     source = work / "bad-specialization.rusk"
-    source.write_text("fn bad<T>(value:T)->Int { return value.missing; }\nwt bad(1);")
+    missing = "fn bad<T>(value:T)->Int { return value.missing; }"
+    output = work / "bad-specialization.out"
+    # Unknown fields are now rejected even when no specialization exists.
+    # Keep a separate late failure to exercise both locations on each backend.
     for driver in ([old, "compile"], [rusk, "transpile"], [rusk, "transpile", "--target", "cpp"]):
-        output = work / "bad-specialization.out"
+        if driver[0] == old:
+            source.write_text(missing + "\nwt bad(1);")
+        else:
+            source.write_text(missing)
+            early = subprocess.run([*driver, source, "-o", output], capture_output=True, text=True, timeout=30)
+            if (early.returncode != 1 or output.exists()
+                    or f"{source}:1:40: T has no field 'missing'" not in early.stderr):
+                raise RuntimeError(f"{driver}: missing definition context: {early}")
+            source.write_text("fn bad<F:Callable>(f:F)->Int { return f(1); }\n"
+                              "fn takes_str(x:Str)->Int{return 1;} wt bad(takes_str);")
         result = subprocess.run([*driver, source, "-o", output], capture_output=True, text=True, timeout=30)
         if (result.returncode != 1 or output.exists() or "while instantiating" not in result.stderr
                 or not all(f"{source}:{line}:" in result.stderr for line in (1, 2))):

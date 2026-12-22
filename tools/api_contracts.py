@@ -86,6 +86,7 @@ TRAITS = {
     "区間集約": "Monoid ActedMonoid Foldable LazyFoldable PersistentLazyFoldable",
     "列": "HasLen Sequence SequenceMut PersistentSequence SplitSequence Editable PersistentEditable",
     "反復": "Iterator IntoIterator IntoIteratorMut",
+    "関数呼び出し": "Callable",
     "出力": "Writable WritableMut",
     "既定値・コピー・代入": "Default Copy Assign",
     "比較・ハッシュ": "PartialEq Eq PartialOrd Ord Hash",

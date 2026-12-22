@@ -47,7 +47,7 @@ CASES = {
     "control-flow": [("", "0\n"), ("48 18\n", "6\n"), ("3 1 2 3\n", "6\n"),
                      ("1 7 4\n", "1 7\n"), ("", "end of input\n")],
     "traits": [("", "2 Yes\n"), ("", "3 3\n"), ("", "3 3\n")],
-    "functions": [("", "5\n4\n"), ("", "5\n5 9\n"), ("", "Yes\n6\n"), ("", "20\n"), ("", "2 1\n")],
+    "functions": [("", "5\n4\n"), ("", "5\n5 9\n"), ("", "Yes\n6\n"), ("", "5\n12\n"), ("", "20\n"), ("", "2 1\n")],
     "types": [("", "1 a\n2 b\na updated\n"), ("", "2 7\n")],
     "migration-0.3": [("", "10 14\n"), ("", "12 abab\n")],
     "migration-0.2": [("", output) for output in [
