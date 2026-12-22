@@ -68,7 +68,7 @@ python3 tests/benchmark_stages.py
 
 ## ベンチマークの読み方
 
-[0.2.2 候補の性能記録](../releases/0.2.2-performance.md) に比較条件と測定値を掲載しています。
+[0.2.4 候補の性能記録](../releases/0.2.4-performance.md) に比較条件と測定値を掲載しています。
 
 `python3 tests/benchmark_compiler.py --repeats 5` は 100・1,000・3,000 個の関数を定義して各関数を 1 回呼び出すソースを生成します。両版を交互に実行し、LLVM IR への `transpile` 単体と Clang によるリンクを含む `compile -O2` の時間とピーク RSS を別々に測ります。生成したプログラムの出力も毎回検査します。`--functions 500 2000` のように規模を指定できます。各規模で両版を1回ずつ予熱し、外部コマンドの起動から終了までの経過時間を記録します。`--version` の起動時間は各21回です。各試行の値、実行ファイルのサイズと処理系の SHA-256 は `target/compiler-times.json` に残ります。
 
