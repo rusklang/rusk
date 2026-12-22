@@ -244,3 +244,23 @@ fn projected_types_use_receiver_bindings_and_never_infer_them_backwards() {
         assert!(e.contains(reason), "{e}");
     }
 }
+
+#[test]
+fn where_predicates_check_associated_types_independently_of_order() {
+    let path = Path::new("where.rusk");
+    let defs = "
+        trait Provides {type Item;}
+        trait Marker {}
+        trait Valid {}
+        impl Marker for Int {}
+        impl<T> Valid for T where T::Item:Marker, T:Provides {}
+        impl<T> Provides for Vec<T> {type Item=T;}
+        fn verify<T>(x:T) where T::Item:Marker,T:Provides {}
+        fn valid<T:Valid>(x:T) {}
+    ";
+    transpile(&format!("{defs} verify([1]);valid([1]);"), path).unwrap();
+    for call in ["verify([true]);", "valid([true]);"] {
+        let err = transpile(&format!("{defs} {call}"), path).unwrap_err();
+        assert!(err.contains("Marker"), "{err}");
+    }
+}

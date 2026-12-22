@@ -40,6 +40,7 @@ impl Term {
             Self::Constant(value) => return Some(GenericArgument::Constant(*value)),
             Self::Atom(ty) => ty.clone(),
             Self::Composite(kind, fields) => match kind {
+                Constructor::Associated(..) => return None,
                 Constructor::Tuple => {
                     Type::Tuple(fields.iter().map(Self::as_type).collect::<Option<_>>()?)
                 }
@@ -66,6 +67,13 @@ impl Term {
 }
 
 impl Projection {
+    pub(super) fn symbolic(&self) -> Term {
+        Term::Composite(
+            Constructor::Associated(self.trait_id, self.member.clone()),
+            self.arguments.clone(),
+        )
+    }
+
     pub(in crate::hir::lower) fn resolve(&self, args: &[Option<GenericArgument>]) -> Option<Type> {
         let values = self
             .parameters

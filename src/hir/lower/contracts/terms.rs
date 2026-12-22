@@ -17,6 +17,7 @@ pub(super) enum Term {
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Constructor {
+    Associated(Position, String),
     Vector,
     Option,
     Record(std::rc::Rc<crate::hir::types::RecordType>),

@@ -92,7 +92,10 @@ impl<'a> Contracts<'a> {
         sources: &SourceFiles,
     ) -> Result<Vec<Requirement<'a>>, String> {
         let mut requirements = Vec::new();
-        let mut append = |subject: Term, bounds: &'a [TraitBound]| -> Result<(), String> {
+        let append = |requirements: &mut Vec<Requirement<'a>>,
+                      subject: Term,
+                      bounds: &'a [TraitBound]|
+         -> Result<(), String> {
             self.check_bounds(bounds, sources)?;
             for bound in bounds {
                 let definition = self.lookup(&bound.name, &bound.arguments, sources)?;
@@ -126,11 +129,41 @@ impl<'a> Contracts<'a> {
             Ok(())
         };
         for p in params {
-            append(Term::Variable(p.name.position), &p.bounds)?;
+            append(
+                &mut requirements,
+                Term::Variable(p.name.position),
+                &p.bounds,
+            )?;
         }
-        for predicate in predicates {
+        // Where predicates may precede the bound that declares their associated type.
+        let is_projection = |p: &ast::Predicate| p.subject.name.text.contains("::");
+        for predicate in predicates.iter().filter(|p| !is_projection(p)) {
             let subject = Term::parse(&predicate.subject, params, types, sources)?;
-            append(subject, &predicate.bounds)?;
+            append(&mut requirements, subject, &predicate.bounds)?;
+        }
+        if predicates.iter().any(is_projection) {
+            let projections = self.projections(params, &requirements);
+            for predicate in predicates.iter().filter(|p| is_projection(p)) {
+                let name = &predicate.subject.name;
+                let projection = match projections.get(&name.text) {
+                    Some(Some(p)) => p,
+                    Some(None) => {
+                        return Err(error(
+                            sources,
+                            name,
+                            format!("ambiguous associated type '{}'", name.text),
+                        ));
+                    }
+                    None => {
+                        return Err(error(
+                            sources,
+                            name,
+                            format!("no bound declares associated type '{}'", name.text),
+                        ));
+                    }
+                };
+                append(&mut requirements, projection.symbolic(), &predicate.bounds)?;
+            }
         }
         Ok(requirements)
     }
@@ -174,11 +207,28 @@ impl<'a> Contracts<'a> {
 
     fn prove(
         &self,
-        goal: Goal,
+        mut goal: Goal,
         path: &mut Vec<Goal>,
         assumptions: &[Requirement<'_>],
         sources: &SourceFiles,
     ) -> Result<(), String> {
+        if let Some(Term::Composite(terms::Constructor::Associated(owner, member), args)) =
+            goal.arguments.first()
+        {
+            let mut candidates = self.implementations.get(owner).into_iter().flatten();
+            let subject = candidates
+                .find_map(|i| {
+                    let bindings = i.rule.matches(args)?;
+                    Some(i.rule.associated.get(member)?.substitute(&bindings))
+                })
+                .ok_or_else(|| {
+                    owner.diagnostic(
+                        sources,
+                        format!("cannot resolve associated type '{member}'"),
+                    )
+                })?;
+            goal.arguments[0] = subject;
+        }
         let mut budget = 16384;
         if !goal
             .arguments
