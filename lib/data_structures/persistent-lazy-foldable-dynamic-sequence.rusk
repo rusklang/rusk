@@ -8,7 +8,8 @@ struct SequenceNode<T, F> {
     backward: T;
     flipped: Bool;
     pending: Option<F>;
-    children: Vec<SequenceNode<T, F>>;
+    left: Option<SequenceNode<T, F>>;
+    right: Option<SequenceNode<T, F>>;
 }
 /// 挿入、削除、反転、区間作用の結果を別の版として保持します。
 #[derive(Copy)]
@@ -25,7 +26,8 @@ fn avl_item<T, F>(x: T) -> SequenceNode<T, F> {
         backward: x,
         flipped: false,
         pending: None,
-        children: []
+        left: None,
+        right: None
     };
 }
 fn avl_branch<T, F, M: ActedMonoid<T, Action = F>>(
@@ -40,7 +42,8 @@ fn avl_branch<T, F, M: ActedMonoid<T, Action = F>>(
         backward: m.op(b.backward, a.backward),
         flipped: false,
         pending: None,
-        children: [a, b]
+        left: Some(a),
+        right: Some(b)
     };
 }
 fn avl_build<T, F, M: ActedMonoid<T, Action = F>>(ref xs: Vec<T>, l: Int, r: Int, m: M) -> SequenceNode<
@@ -66,7 +69,8 @@ fn avl_flip<T, F>(a: SequenceNode<T, F>) -> SequenceNode<T, F> {
         backward: a.forward,
         flipped: !a.flipped,
         pending: a.pending,
-        children: a.children
+        left: a.left,
+        right: a.right
     };
 }
 fn avl_cover<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, f: F, m: M) -> SequenceNode<
@@ -88,8 +92,16 @@ fn avl_cover<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, f: F, m
         backward: m.mapping(f, a.backward, a.count),
         flipped: a.flipped,
         pending: Some(tag),
-        children: a.children
+        left: a.left,
+        right: a.right
     };
+}
+// 内部節点だけが子を持つ。保留中の反転と作用はここでは適用しない。
+fn avl_side<T, F>(a: SequenceNode<T, F>, side: Int) -> SequenceNode<T, F> {
+    if side == 0 {
+        return a.left?!;
+    }
+    return a.right?!;
 }
 // 構造を変える前に、親の保留分を子へ反映する。以前の版は変更しない。
 fn avl_child<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, side: Int, m: M) -> SequenceNode<
@@ -97,9 +109,9 @@ fn avl_child<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, side: I
     F
 > {
     let child = if a.flipped {
-        avl_flip(a.children[1 - side])
+        avl_flip(avl_side(a, 1 - side))
     } else {
-        a.children[side]
+        avl_side(a, side)
     };
     if let Some(f) = a.pending {
         return avl_cover(child, f, m);
@@ -168,8 +180,8 @@ fn avl_split<T, F, M: ActedMonoid<T, Action = F>>(
     } else {
         0
     };
-    let x = a.children[side];
-    let y = a.children[1 - side];
+    let x = avl_side(a, side);
+    let y = avl_side(a, 1 - side);
     if let Some(f) = a.pending {
         x = avl_cover(x, f, m);
         y = avl_cover(y, f, m);
@@ -251,13 +263,14 @@ fn avl_slice<T, F, M: ActedMonoid<T, Action = F>>(a: SequenceNode<T, F>, l: Int,
     if l == 0 && r == a.count {
         return a;
     }
-    let w = a.children[
+    let w = avl_side(
+        a,
         if a.flipped {
             1
         } else {
             0
         }
-    ].count;
+    ).count;
     if r <= w {
         return avl_slice(avl_child(a, 0, m), l, r, m);
     }
@@ -307,13 +320,13 @@ fn avl_prod<T, F, M: ActedMonoid<T, Action = F>>(
     } else {
         0
     };
-    let w = a.children[i].count;
+    let w = avl_side(a, i).count;
     let result = if r <= w {
-        avl_prod(a.children[i], l, r, inv, m)
+        avl_prod(avl_side(a, i), l, r, inv, m)
     } else if l >= w {
-        avl_prod(a.children[1 - i], l - w, r - w, inv, m)
+        avl_prod(avl_side(a, 1 - i), l - w, r - w, inv, m)
     } else {
-        m.op(avl_prod(a.children[i], l, w, inv, m), avl_prod(a.children[1 - i], 0, r - w, inv, m))
+        m.op(avl_prod(avl_side(a, i), l, w, inv, m), avl_prod(avl_side(a, 1 - i), 0, r - w, inv, m))
     };
     if let Some(f) = a.pending {
         return m.mapping(f, result, r - l);

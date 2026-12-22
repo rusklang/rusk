@@ -99,6 +99,7 @@ pub(super) const MODULES: &[Module] = &[
             "avl_build",
             "avl_flip",
             "avl_cover",
+            "avl_side",
             "avl_child",
             "avl_balance",
             "avl_join",
