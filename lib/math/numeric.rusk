@@ -21,7 +21,7 @@ fn adjacent_difference<T>(values: Vec<T>) -> Vec<T> {
 }
 
 /// 初期値 initial に対応する要素の積を加算した結果を返します。
-fn inner_product<T>(left: Vec<T>, right: Vec<T>, initial: T) -> T {
+fn inner_product<T: Mul<T, Output = T>>(left: Vec<T>, right: Vec<T>, initial: T) -> T {
     assert(left.len() == right.len());
     for i in 0 .. left.len() {
         initial = initial + left[i] * right[i];

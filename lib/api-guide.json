@@ -1,6 +1,136 @@
 [
   {
     "signatures": [
+      "trait DivAssign<Rhs>",
+      "DivAssign::fn div_assign(ref self, rhs: Rhs) -> Unit",
+      "impl DivAssign<Int> for Int",
+      "Int::impl DivAssign<Int> for Int { fn div_assign(ref self, rhs: Int) -> Unit }",
+      "impl DivAssign<Int128> for Int128",
+      "Int128::impl DivAssign<Int128> for Int128 { fn div_assign(ref self, rhs: Int128) -> Unit }",
+      "impl DivAssign<Float> for Float",
+      "Float::impl DivAssign<Float> for Float { fn div_assign(ref self, rhs: Float) -> Unit }",
+      "impl DivAssign<BigInt> for BigInt",
+      "BigInt::impl DivAssign<BigInt> for BigInt { fn div_assign(ref self, rhs: BigInt) -> Unit }",
+      "impl<M: Int> DivAssign<ModInt<M>> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> DivAssign<ModInt<M>> for ModInt<M> { fn div_assign(ref self, rhs: ModInt<M>) -> Unit }",
+      "impl<M: Int> DivAssign<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> DivAssign<Int> for ModInt<M> { fn div_assign(ref self, rhs: Int) -> Unit }"
+    ],
+    "requires": "左辺の型に DivAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅数値は O(1)。BigInt は多倍長除算、ModInt は逆元の計算と乗算に依存。",
+    "example": [
+      "let x = 3;",
+      "x /= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Div<Rhs>",
+      "Div::type Output",
+      "Div::fn div(self, rhs: Rhs) -> Self::Output",
+      "impl Div<Int> for Int",
+      "Int::impl Div<Int> for Int { type Output = Int }",
+      "Int::impl Div<Int> for Int { fn div(self, rhs: Int) -> Int }",
+      "impl Div<Int128> for Int128",
+      "Int128::impl Div<Int128> for Int128 { type Output = Int128 }",
+      "Int128::impl Div<Int128> for Int128 { fn div(self, rhs: Int128) -> Int128 }",
+      "impl Div<Float> for Float",
+      "Float::impl Div<Float> for Float { type Output = Float }",
+      "Float::impl Div<Float> for Float { fn div(self, rhs: Float) -> Float }",
+      "impl Div<BigInt> for BigInt",
+      "BigInt::impl Div<BigInt> for BigInt { type Output = BigInt }",
+      "BigInt::impl Div<BigInt> for BigInt { fn div(self, rhs: BigInt) -> BigInt }",
+      "impl<M: Int> Div<ModInt<M>> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Div<ModInt<M>> for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Div<ModInt<M>> for ModInt<M> { fn div(self, rhs: ModInt<M>) -> ModInt<M> }",
+      "impl<M: Int> Div<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Div<Int> for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Div<Int> for ModInt<M> { fn div(self, rhs: Int) -> ModInt<M> }",
+      "impl<M: Int> Div<ModInt<M>> for Int",
+      "Int::impl<M: Int> Div<ModInt<M>> for Int { type Output = ModInt<M> }",
+      "Int::impl<M: Int> Div<ModInt<M>> for Int { fn div(self, rhs: ModInt<M>) -> ModInt<M> }"
+    ],
+    "requires": "左辺の型に Div<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅数値は O(1)。BigInt は多倍長除算、ModInt は逆元の計算と乗算に依存。",
+    "example": [
+      "let x = 3;",
+      "wt x / 2;"
+    ],
+    "output": [
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "trait MulAssign<Rhs>",
+      "MulAssign::fn mul_assign(ref self, rhs: Rhs) -> Unit",
+      "impl MulAssign<Int> for Int",
+      "Int::impl MulAssign<Int> for Int { fn mul_assign(ref self, rhs: Int) -> Unit }",
+      "impl MulAssign<Int128> for Int128",
+      "Int128::impl MulAssign<Int128> for Int128 { fn mul_assign(ref self, rhs: Int128) -> Unit }",
+      "impl MulAssign<Float> for Float",
+      "Float::impl MulAssign<Float> for Float { fn mul_assign(ref self, rhs: Float) -> Unit }",
+      "impl MulAssign<BigInt> for BigInt",
+      "BigInt::impl MulAssign<BigInt> for BigInt { fn mul_assign(ref self, rhs: BigInt) -> Unit }",
+      "impl<M: Int> MulAssign<ModInt<M>> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> MulAssign<ModInt<M>> for ModInt<M> { fn mul_assign(ref self, rhs: ModInt<M>) -> Unit }",
+      "impl<M: Int> MulAssign<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> MulAssign<Int> for ModInt<M> { fn mul_assign(ref self, rhs: Int) -> Unit }"
+    ],
+    "requires": "左辺の型に MulAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅数値は O(1)。BigInt の筆算は両辺のワード数の積に比例。",
+    "example": [
+      "let x = 3;",
+      "x *= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "6"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Mul<Rhs>",
+      "Mul::type Output",
+      "Mul::fn mul(self, rhs: Rhs) -> Self::Output",
+      "impl Mul<Int> for Int",
+      "Int::impl Mul<Int> for Int { type Output = Int }",
+      "Int::impl Mul<Int> for Int { fn mul(self, rhs: Int) -> Int }",
+      "impl Mul<Int128> for Int128",
+      "Int128::impl Mul<Int128> for Int128 { type Output = Int128 }",
+      "Int128::impl Mul<Int128> for Int128 { fn mul(self, rhs: Int128) -> Int128 }",
+      "impl Mul<Float> for Float",
+      "Float::impl Mul<Float> for Float { type Output = Float }",
+      "Float::impl Mul<Float> for Float { fn mul(self, rhs: Float) -> Float }",
+      "impl Mul<BigInt> for BigInt",
+      "BigInt::impl Mul<BigInt> for BigInt { type Output = BigInt }",
+      "BigInt::impl Mul<BigInt> for BigInt { fn mul(self, rhs: BigInt) -> BigInt }",
+      "impl<M: Int> Mul<ModInt<M>> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Mul<ModInt<M>> for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Mul<ModInt<M>> for ModInt<M> { fn mul(self, rhs: ModInt<M>) -> ModInt<M> }",
+      "impl<M: Int> Mul<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Mul<Int> for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Mul<Int> for ModInt<M> { fn mul(self, rhs: Int) -> ModInt<M> }",
+      "impl<M: Int> Mul<ModInt<M>> for Int",
+      "Int::impl<M: Int> Mul<ModInt<M>> for Int { type Output = ModInt<M> }",
+      "Int::impl<M: Int> Mul<ModInt<M>> for Int { fn mul(self, rhs: ModInt<M>) -> ModInt<M> }"
+    ],
+    "requires": "左辺の型に Mul<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅数値は O(1)。BigInt の筆算は両辺のワード数の積に比例。",
+    "example": [
+      "let x = 3;",
+      "wt x * 2;"
+    ],
+    "output": [
+      "6"
+    ]
+  },
+  {
+    "signatures": [
       "trait RemAssign<Rhs>",
       "RemAssign::fn rem_assign(ref self, rhs: Rhs) -> Unit",
       "impl RemAssign<Int> for Int",
@@ -3223,7 +3353,7 @@
     "signatures": [
       "fn partial_sum<T>(values: Vec<T>) -> Vec<T>",
       "fn adjacent_difference<T>(values: Vec<T>) -> Vec<T>",
-      "fn inner_product<T>(left: Vec<T>, right: Vec<T>, initial: T) -> T"
+      "fn inner_product<T: Mul<T, Output = T>>(left: Vec<T>, right: Vec<T>, initial: T) -> T"
     ],
     "requires": "要素型に必要な加減乗算が定義され、途中の値も表現できること。内積は左右の長さをそろえる。",
     "cost": "要素数 n に対して O(n)。",

@@ -30,7 +30,7 @@ fn checks_truth_hooks_and_indexed_updates() {
         ),
         (
             "let d=Dict::<Int,Str>(); d[0]*=2;",
-            "invalid operand types for compound assignment",
+            "trait requirement 'MulAssign<Int>' not satisfied for Str at '*='",
         ),
         (
             "struct P{x:Int;} fn __getitem__(p:P,k:Int)->Int{return p.x;} fn __setitem__(ref p:P,ref k:Int,v:Int){p.x=v;} let p=P{x:0}; p[1]+=2;",

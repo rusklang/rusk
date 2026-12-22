@@ -790,3 +790,19 @@ fn power_and_remainder_check_projected_outputs_before_specialization() {
         );
     }
 }
+
+#[test]
+fn multiply_and_divide_distinguish_binary_and_compound_contracts() {
+    for (source, reason) in [
+        ("fn unused<T: Mul<Int>>(x:T){x*=1;}", "T: MulAssign<Int>"),
+        ("fn unused<T: DivAssign<Int>>(x:T){wt x/1;}", "T: Div<Int>"),
+        (
+            "fn unused<T: Mul<U>,U>(x:T,y:U){wt (x*y)/y;}",
+            "T::Output: Div<U>",
+        ),
+        ("fn unused<T: Mul<Int>>(x:T){x/=2;}", "T: DivAssign<Int>"),
+    ] {
+        let msg = transpile(source, Path::new("mul.rusk")).unwrap_err();
+        assert!(msg.contains("mul.rusk:1:") && msg.contains(reason), "{msg}");
+    }
+}

@@ -1,7 +1,12 @@
 struct Digit { n: Int; }
 fn __add__(a:Digit, b:Digit)->Digit { return Digit{n:a.n+b.n}; }
 fn __sub__(a:Digit, b:Digit)->Digit { return Digit{n:a.n-b.n}; }
-fn __mul__(a:Digit, b:Digit)->Digit { return Digit{n:a.n*b.n}; }
+impl Mul<Digit> for Digit {
+    type Output = Digit;
+    fn mul(self, rhs: Digit) -> Digit {
+        return Digit{n:self.n*rhs.n};
+    }
+}
 impl PartialEq for Digit {
     fn eq(self, b: Self) -> Bool {
         return self.n%10 == b.n%10;

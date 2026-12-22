@@ -8,7 +8,7 @@ masks(-123,39,3); masks(-18446744073709551621i128,18446744073709551617i128,63);
 masks(BigInt("-1234567890123456789012345678"),BigInt("9223372036854775809"),65);
 masks(BitVec("11001"), BitVec("10110"), 2); masks(Bits::<5>("11001"), Bits::<5>("10110"), 2);
 power(2,19); power(3i128,70); power(BigInt(2),165); power(ModInt::<7>(3),4); power(2.25,0.5);
-fn arithmetic<T,U>(a:T,b:U) { wt a+b, a-b, a*b, a/b; }
+fn arithmetic<T: Mul<U> + Div<U>,U>(a:T,b:U) { wt a+b, a-b, a*b, a/b; }
 fn remainder<T: Rem<T>>(a:T,b:T) { wt a%b; }
 arithmetic(-79,13); arithmetic(-18446744073709551629i128,13i128);
 arithmetic(BigInt("-73786976294838206473"),BigInt(13)); arithmetic(-1.625,0.5);

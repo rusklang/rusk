@@ -1,4 +1,4 @@
-fn arithmetic<T: Copy,U>(value:T,rhs:U) {
+fn arithmetic<T: Copy + MulAssign<U> + DivAssign<U>,U>(value:T,rhs:U) {
     let x=copy(value);
     wt copy((x+=rhs)), copy((x-=rhs)), copy((x*=rhs)), copy((x/=rhs));
 }

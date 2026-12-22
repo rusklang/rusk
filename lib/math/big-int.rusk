@@ -264,25 +264,33 @@ fn __add__(a: BigInt, b: BigInt) -> BigInt {
 fn __sub__(a: BigInt, b: BigInt) -> BigInt {
     return a + (-b);
 }
-fn __mul__(a: BigInt, b: BigInt) -> BigInt {
-    if a.words.is_empty() || b.words.is_empty() {
-        return BigInt();
-    }
-    let result = BigInt {
-        negative: a.negative != b.negative,
-        words: [0; a.words.len() + b.words.len()]
-    };
-    for i in 0 .. a.words.len() {
-        let carry = 0;
-        for j in 0 .. b.words.len() {
-            let digit = a.words[i] * b.words[j] + result.words[i + j] + carry;
-            result.words[i + j] = digit & 1073741823;
-            carry = digit >> 30;
+impl Mul<BigInt> for BigInt {
+    type Output = BigInt;
+    fn mul(self, rhs: BigInt) -> BigInt {
+        if self.words.is_empty() || rhs.words.is_empty() {
+            return BigInt();
         }
-        result.words[i + b.words.len()] = carry;
+        let result = BigInt {
+            negative: self.negative != rhs.negative,
+            words: [0; self.words.len() + rhs.words.len()]
+        };
+        for i in 0 .. self.words.len() {
+            let carry = 0;
+            for j in 0 .. rhs.words.len() {
+                let digit = self.words[i] * rhs.words[j] + result.words[i + j] + carry;
+                result.words[i + j] = digit & 1073741823;
+                carry = digit >> 30;
+            }
+            result.words[i + rhs.words.len()] = carry;
+        }
+        big_trim(result);
+        return result;
     }
-    big_trim(result);
-    return result;
+}
+impl MulAssign<BigInt> for BigInt {
+    fn mul_assign(ref self, rhs: BigInt) -> Unit {
+        self = self * rhs;
+    }
 }
 fn big_divmod(a: BigInt, b: BigInt) -> (BigInt, BigInt) {
     __require__(!b.words.is_empty(), "division by zero");
@@ -313,8 +321,16 @@ fn big_divmod(a: BigInt, b: BigInt) -> (BigInt, BigInt) {
     r.negative = b.negative && !r.words.is_empty();
     return (q, r);
 }
-fn __div__(a: BigInt, b: BigInt) -> BigInt {
-    return big_divmod(a, b)[0];
+impl Div<BigInt> for BigInt {
+    type Output = BigInt;
+    fn div(self, rhs: BigInt) -> BigInt {
+        return big_divmod(self, rhs)[0];
+    }
+}
+impl DivAssign<BigInt> for BigInt {
+    fn div_assign(ref self, rhs: BigInt) -> Unit {
+        self = self / rhs;
+    }
 }
 impl Rem<BigInt> for BigInt {
     type Output = BigInt;

@@ -1,3 +1,31 @@
+/// 乗算を定義します。
+trait Mul<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `*` の結果を返します。
+    fn mul(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 乗算による複合代入を定義します。
+trait MulAssign<Rhs> {
+    /// 演算子 `*=` で左辺を更新します。
+    fn mul_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 除算を定義します。
+trait Div<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `/` の結果を返します。
+    fn div(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 除算による複合代入を定義します。
+trait DivAssign<Rhs> {
+    /// 演算子 `/=` で左辺を更新します。
+    fn div_assign(ref self, rhs: Rhs) -> Unit;
+}
+
 /// 累乗を定義します。
 trait Pow<Rhs> {
     /// 演算結果の型です。
@@ -161,11 +189,27 @@ fn __add__(a: Int, b: Int) -> Int {
 fn __sub__(a: Int, b: Int) -> Int {
     return a - b;
 }
-fn __mul__(a: Int, b: Int) -> Int {
-    return a * b;
+impl Mul<Int> for Int {
+    type Output = Int;
+    fn mul(self, rhs: Int) -> Int {
+        return self * rhs;
+    }
 }
-fn __div__(a: Int, b: Int) -> Int {
-    return a / b;
+impl MulAssign<Int> for Int {
+    fn mul_assign(ref self, rhs: Int) -> Unit {
+        self = self * rhs;
+    }
+}
+impl Div<Int> for Int {
+    type Output = Int;
+    fn div(self, rhs: Int) -> Int {
+        return self / rhs;
+    }
+}
+impl DivAssign<Int> for Int {
+    fn div_assign(ref self, rhs: Int) -> Unit {
+        self = self / rhs;
+    }
 }
 impl Rem<Int> for Int {
     type Output = Int;
@@ -236,11 +280,27 @@ fn __add__(a: Int128, b: Int128) -> Int128 {
 fn __sub__(a: Int128, b: Int128) -> Int128 {
     return a - b;
 }
-fn __mul__(a: Int128, b: Int128) -> Int128 {
-    return a * b;
+impl Mul<Int128> for Int128 {
+    type Output = Int128;
+    fn mul(self, rhs: Int128) -> Int128 {
+        return self * rhs;
+    }
 }
-fn __div__(a: Int128, b: Int128) -> Int128 {
-    return a / b;
+impl MulAssign<Int128> for Int128 {
+    fn mul_assign(ref self, rhs: Int128) -> Unit {
+        self = self * rhs;
+    }
+}
+impl Div<Int128> for Int128 {
+    type Output = Int128;
+    fn div(self, rhs: Int128) -> Int128 {
+        return self / rhs;
+    }
+}
+impl DivAssign<Int128> for Int128 {
+    fn div_assign(ref self, rhs: Int128) -> Unit {
+        self = self / rhs;
+    }
 }
 impl Rem<Int128> for Int128 {
     type Output = Int128;
@@ -344,11 +404,27 @@ fn __add__(a: Float, b: Float) -> Float {
 fn __sub__(a: Float, b: Float) -> Float {
     return a - b;
 }
-fn __mul__(a: Float, b: Float) -> Float {
-    return a * b;
+impl Mul<Float> for Float {
+    type Output = Float;
+    fn mul(self, rhs: Float) -> Float {
+        return self * rhs;
+    }
 }
-fn __div__(a: Float, b: Float) -> Float {
-    return a / b;
+impl MulAssign<Float> for Float {
+    fn mul_assign(ref self, rhs: Float) -> Unit {
+        self = self * rhs;
+    }
+}
+impl Div<Float> for Float {
+    type Output = Float;
+    fn div(self, rhs: Float) -> Float {
+        return self / rhs;
+    }
+}
+impl DivAssign<Float> for Float {
+    fn div_assign(ref self, rhs: Float) -> Unit {
+        self = self / rhs;
+    }
 }
 impl Pow<Float> for Float {
     type Output = Float;

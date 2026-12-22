@@ -1,10 +1,10 @@
-wt __add__(7, 3), __sub__(7, 3), __mul__(7, 3), __div__(-7, 3), (-7).rem(3);
+wt __add__(7, 3), __sub__(7, 3), (7).mul(3), (-7).div(3), (-7).rem(3);
 wt (7).neg(), (-7).pos(), (2).pow(5), (3).shl(2), (-7).shr(1);
 wt (5).bitand(3), (5).bitor(3), (5).bitxor(3), (5).bitnot();
-wt __add__(7i128, 3i128), __sub__(7i128, 3i128), __mul__(7i128, 3i128), __div__(-7i128, 3i128), (-7i128).rem(3i128);
+wt __add__(7i128, 3i128), __sub__(7i128, 3i128), (7i128).mul(3i128), (-7i128).div(3i128), (-7i128).rem(3i128);
 wt (7i128).neg(), (-7i128).pos(), (2i128).pow(5), (3i128).shl(2), (-7i128).shr(1);
 wt (5i128).bitand(3i128), (5i128).bitor(3i128), (5i128).bitxor(3i128), (5i128).bitnot();
-wt Int(__add__(3.5, 2.5)), Int(__sub__(5.5, 2.5)), Int(__mul__(2.5, 2.0)), Int(__div__(9.0, 3.0));
+wt Int(__add__(3.5, 2.5)), Int(__sub__(5.5, 2.5)), Int((2.5).mul(2.0)), Int((9.0).div(3.0));
 wt Int((3.0).neg()), Int((-2.0).pos()), Int((2.0).pow(3.0));
 wt __add__('a', 2), __sub__('c', 2), __sub__('c', 'a'), __add__("ru", "sk");
 let plus = __add__;

@@ -7,11 +7,17 @@ fn __add__(a: Number, b: Int) -> Int {
 fn __sub__(a: Number, b: Int) -> Int {
     return a.n - b;
 }
-fn __mul__(a: Number, b: Int) -> Int {
-    return a.n * b;
+impl Mul<Int> for Number {
+    type Output = Int;
+    fn mul(self, rhs: Int) -> Int {
+        return self.n * rhs;
+    }
 }
-fn __div__(a: Number, b: Int) -> Int {
-    return a.n / b;
+impl Div<Int> for Number {
+    type Output = Int;
+    fn div(self, rhs: Int) -> Int {
+        return self.n / rhs;
+    }
 }
 impl Rem<Int> for Number {
     type Output = Int;

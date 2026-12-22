@@ -8,8 +8,6 @@ fn diagnoses_bad_arithmetic_operands_and_negative_literals() {
             "wt 1 + 'x';",
             "example.rusk:1:6: unsupported operand types for '+': Int and Char",
         ),
-        ("wt 'x' * 1;", "example.rusk:1:8: '*' requires Int operands"),
-        ("wt 1 / 'x';", "example.rusk:1:6: '/' requires Int operands"),
         (
             "wt -9223372036854775809;",
             "example.rusk:1:4: integer literal out of range for Int",
@@ -22,6 +20,14 @@ fn diagnoses_bad_arithmetic_operands_and_negative_literals() {
 fn checks_integer_operator_types_and_precedence() {
     let path = Path::new("example.rusk");
     for (source, message) in [
+        (
+            "wt 'x' * 1;",
+            "example.rusk:1:8: trait requirement 'Mul<Int>' not satisfied for Char at '*'",
+        ),
+        (
+            "wt 1 / 'x';",
+            "example.rusk:1:6: trait requirement 'Div<Char>' not satisfied for Int at '/'",
+        ),
         (
             "wt -'x';",
             "example.rusk:1:4: trait requirement 'Neg' not satisfied for Char at '-'",

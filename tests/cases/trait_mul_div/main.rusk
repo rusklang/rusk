@@ -1,0 +1,18 @@
+fn times<T: Mul<U>, U>(a: T, b: U) -> T::Output {
+    return a * b;
+}
+fn divide<T: Div<U>, U>(a: T, b: U) -> T::Output {
+    return a / b;
+}
+fn scale<T: MulAssign<U> + DivAssign<U>, U>(x: T, n: U, m: U) -> T {
+    x *= n;
+    x /= m;
+    return x;
+}
+let a = ModInt::<11>(7);
+let b = ModInt::<11>(3);
+wt times(a, 3), times(7, b), times(a, b);
+wt divide(a, 3), divide(7, b), divide(a, b);
+wt scale(a, 5, 3), scale(a, b, b), a;
+wt scale(BigInt(-10), BigInt(5), BigInt(3));
+wt inner_product([a, b], [b, a], ModInt::<11>(0));

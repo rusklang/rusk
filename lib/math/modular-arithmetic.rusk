@@ -94,15 +94,23 @@ fn __add__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
 fn __sub__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
     return ModInt::<M>(a.residue - b.residue);
 }
-fn __mul__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
-    return ModInt::<M> {
-        // Private residues are in [0, M). (M-1)^2 fits in Int up to this bound.
-        residue: if 1 < M && M <= 3037000500 {
-            (a.residue * b.residue) % M
-        } else {
-            modular_multiply(a.residue, b.residue, M)
-        }
-    };
+impl<M: Int> Mul<ModInt<M>> for ModInt<M> {
+    type Output = ModInt<M>;
+    fn mul(self, rhs: ModInt<M>) -> ModInt<M> {
+        return ModInt::<M> {
+            // Private residues are in [0, M). (M-1)^2 fits in Int up to this bound.
+            residue: if 1 < M && M <= 3037000500 {
+                (self.residue * rhs.residue) % M
+            } else {
+                modular_multiply(self.residue, rhs.residue, M)
+            }
+        };
+    }
+}
+impl<M: Int> MulAssign<ModInt<M>> for ModInt<M> {
+    fn mul_assign(ref self, rhs: ModInt<M>) -> Unit {
+        self = self * rhs;
+    }
 }
 impl<M: Int> Neg for ModInt<M> {
     type Output = ModInt<M>;
@@ -157,8 +165,16 @@ fn inv<M: Int>(x: ModInt<M>) -> ModInt<M> {
     assert(a == 1);
     return ModInt::<M>(previous);
 }
-fn __div__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
-    return a * b.inv();
+impl<M: Int> Div<ModInt<M>> for ModInt<M> {
+    type Output = ModInt<M>;
+    fn div(self, rhs: ModInt<M>) -> ModInt<M> {
+        return self * rhs.inv();
+    }
+}
+impl<M: Int> DivAssign<ModInt<M>> for ModInt<M> {
+    fn div_assign(ref self, rhs: ModInt<M>) -> Unit {
+        self = self / rhs;
+    }
 }
 /// 値が 0 の ModInt998244353 を返します。
 fn ModInt998244353() -> ModInt998244353 {
@@ -188,15 +204,37 @@ fn __sub__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
 fn __sub__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
     return ModInt::<M>(a) - b;
 }
-fn __mul__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
-    return a * ModInt::<M>(b);
+impl<M: Int> Mul<Int> for ModInt<M> {
+    type Output = ModInt<M>;
+    fn mul(self, rhs: Int) -> ModInt<M> {
+        return self * ModInt::<M>(rhs);
+    }
 }
-fn __mul__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
-    return ModInt::<M>(a) * b;
+impl<M: Int> MulAssign<Int> for ModInt<M> {
+    fn mul_assign(ref self, rhs: Int) -> Unit {
+        self = self * rhs;
+    }
 }
-fn __div__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
-    return a / ModInt::<M>(b);
+impl<M: Int> Mul<ModInt<M>> for Int {
+    type Output = ModInt<M>;
+    fn mul(self, rhs: ModInt<M>) -> ModInt<M> {
+        return ModInt::<M>(self) * rhs;
+    }
 }
-fn __div__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
-    return ModInt::<M>(a) / b;
+impl<M: Int> Div<Int> for ModInt<M> {
+    type Output = ModInt<M>;
+    fn div(self, rhs: Int) -> ModInt<M> {
+        return self / ModInt::<M>(rhs);
+    }
+}
+impl<M: Int> DivAssign<Int> for ModInt<M> {
+    fn div_assign(ref self, rhs: Int) -> Unit {
+        self = self / rhs;
+    }
+}
+impl<M: Int> Div<ModInt<M>> for Int {
+    type Output = ModInt<M>;
+    fn div(self, rhs: ModInt<M>) -> ModInt<M> {
+        return ModInt::<M>(self) / rhs;
+    }
 }
