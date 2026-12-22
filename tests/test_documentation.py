@@ -143,7 +143,7 @@ class Guides(unittest.TestCase):
         expressions = {
             "a[i]", "a.field", "f(...)", "a.f(...)", "?!", "**", "+x", "-x", "~", "!",
             "*", "/", "%", "+", "-", "<<", ">>", "<?", ">?", "a <=> b", "==", "!=",
-            "<", "<=", ">", ">=", "&", "^", "|", "&&", "||", "start..end", "??", "=",
+            "<", "<=", ">", ">=", "&", "^", "|", "&&", "||", "start..end", "start..=end", "??", "=",
         }
         expressions.update(op + "=" for op in "+ - * / % ** & ^ | << >> <? >?".split())
         cells = [line.split(" | ")[1] for line in table.splitlines() if re.match(r"^\| \d+ ", line)]

@@ -79,3 +79,11 @@ let fp = Boxed::<Float> {
     item: nan
 };
 wt fp.partial_cmp(fp).is_none(), fp < fp;
+let missing: Option<Int> = None;
+let small = Some(1);
+let large = Some(2);
+wt missing < small, small <= small, large > small, small >= missing, missing <=> large;
+wt (missing <? small).is_none(), (small >? large)?!;
+small <?= missing;
+missing >?= large;
+wt small.is_none(), missing?!;
