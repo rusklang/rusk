@@ -94,7 +94,7 @@ fn reports_invalid_aggregations_and_captured_sequence_writes() {
         ("min([1.0,2.0]);", "no matching overload of '__cmp__'"),
         (
             "struct Entry{x:Int;} let a:Vec<Entry> = []; sum(a);",
-            "no zero-argument constructor for Entry",
+            "trait requirement 'Default'",
         ),
         (
             "let a=[1,2];min_by_comp(a,(x:Int,y:Int)=>{a.push_back(0);x<y});",
@@ -122,6 +122,19 @@ fn reports_invalid_aggregations_and_captured_sequence_writes() {
             error.contains("aggregate.rusk:1:") && error.contains(message),
             "{source}: {error}"
         );
+    }
+}
+#[test]
+fn default_requires_an_explicit_implementation() {
+    let path = Path::new("default.rusk");
+    let message = transpile("fn bad<T>()->T{return T::default();}", path).unwrap_err();
+    assert!(message.contains("require T: Default"), "{message}");
+    for dictionary in ["Dict", "OrderedDict"] {
+        let source = format!(
+            "struct V{{x:Int;}} fn V()->V{{return V{{x:1}};}} let d={dictionary}::<Int,V>();let v=d[1];"
+        );
+        let message = transpile(&source, path).unwrap_err();
+        assert!(message.contains("trait requirement 'Default'"), "{message}");
     }
 }
 #[test]

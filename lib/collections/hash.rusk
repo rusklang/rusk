@@ -112,9 +112,9 @@ fn hash<T: Hash>(value: T) -> Int {
     return value.hash();
 }
 
-/// 型 V の引数なしコンストラクタを呼び出して初期値を作ります。
-fn hash_default_value<V>() -> V {
-    return V();
+/// 型 V の既定値を作ります。
+fn hash_default_value<V: Default>() -> V {
+    return V::default();
 }
 
 fn hash_bucket(hash: Int, size: Int) -> Int {
@@ -278,7 +278,7 @@ fn __setitem__<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K, value: V) -> V {
     d.set(key, value);
     return value;
 }
-fn __getitem__<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K) -> V {
+fn __getitem__<K: Eq + Hash, V: Default>(ref d: Dict<K, V>, key: K) -> V {
     if let Some(value) = d.get(key) {
         return value;
     }

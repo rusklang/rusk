@@ -1,6 +1,11 @@
 struct Item {
     number: Int;
 }
+impl Default for Item {
+    fn default() -> Self {
+        return Item();
+    }
+}
 fn Item() -> Item {
     return Item {
         number: 0

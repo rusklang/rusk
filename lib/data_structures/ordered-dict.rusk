@@ -220,11 +220,11 @@ fn get<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<V> {
     }
     return tree.nodes[i].value;
 }
-fn __getitem__<K, V>(ref tree: OrderedDict<K, V>, key: K) -> V {
+fn __getitem__<K, V: Default>(ref tree: OrderedDict<K, V>, key: K) -> V {
     if let Some(value) = tree.get(key) {
         return value;
     }
-    let value = V();
+    let value = V::default();
     tree.set(key, value);
     return value;
 }

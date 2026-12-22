@@ -20,6 +20,11 @@ wt seed, changed;
 struct Item {
     number: Int;
 }
+impl Default for Item {
+    fn default() -> Self {
+        return Item();
+    }
+}
 fn Item() -> Item {
     return Item {
         number: 0
@@ -41,6 +46,11 @@ wt explicit.number, implicit.number, items[0].number;
 
 struct Counter {
     number: Int;
+}
+impl Default for Counter {
+    fn default() -> Self {
+        return Counter();
+    }
 }
 fn Counter() -> Counter {
     return Counter {

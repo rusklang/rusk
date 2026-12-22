@@ -24,8 +24,8 @@ fn sum(values: Vec<Int>, initial: Int) -> Int {
     return sum_values(values, initial);
 }
 /// 全要素の和を返します。
-fn sum<T>(values: Vec<T>) -> T {
-    return sum_values(values, T());
+fn sum<T: Default>(values: Vec<T>) -> T {
+    return sum_values(values, T::default());
 }
 /// 初期値 initial に全要素を加算した結果を返します。
 fn sum<T>(values: Vec<T>, initial: T) -> T {
@@ -106,8 +106,8 @@ fn sum<S, I, T>(source: S, initial: T) -> T {
     return total;
 }
 /// 全要素の和を返します。
-fn sum<S, I, T>(source: S) -> T {
-    return sum::<S, I, T>(source, T());
+fn sum<S, I, T: Default>(source: S) -> T {
+    return sum::<S, I, T>(source, T::default());
 }
 
 // Keep the first minimum/maximum and its position while consuming the cursor once.

@@ -1,6 +1,11 @@
 struct Key { value: Int; }
 impl Hash for Key { fn hash(self) -> Int { return self.value % 3; } }
 fn __lt__(a: Key, b: Key) -> Bool { return a.value > b.value; }
+impl Default for Key {
+    fn default() -> Self {
+        return Key();
+    }
+}
 fn Key() -> Key { return Key {value: 12}; }
 wt hash(Key {value: 4}), Key {value: 7}.hash();
 wt hash([Some(2), Some(3)]) == hash([Some(2), Some(3)]);

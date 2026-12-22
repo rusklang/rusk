@@ -67,12 +67,69 @@
   },
   {
     "signatures": [
+      "trait Default",
+      "Default::fn default() -> Self",
+      "impl Default for Unit",
+      "Unit::impl Default for Unit { fn default() -> Self }",
+      "impl Default for Int",
+      "Int::impl Default for Int { fn default() -> Self }",
+      "impl Default for Int128",
+      "Int128::impl Default for Int128 { fn default() -> Self }",
+      "impl Default for Bool",
+      "Bool::impl Default for Bool { fn default() -> Self }",
+      "impl Default for Char",
+      "Char::impl Default for Char { fn default() -> Self }",
+      "impl Default for Str",
+      "Str::impl Default for Str { fn default() -> Self }",
+      "impl Default for Float",
+      "Float::impl Default for Float { fn default() -> Self }",
+      "impl Default for BigInt",
+      "BigInt::impl Default for BigInt { fn default() -> Self }",
+      "impl Default for BitVec",
+      "BitVec::impl Default for BitVec { fn default() -> Self }",
+      "impl<T> Default for Vec<T>",
+      "Vec<T>::impl<T> Default for Vec<T> { fn default() -> Self }",
+      "impl<T> Default for Option<T>",
+      "Option<T>::impl<T> Default for Option<T> { fn default() -> Self }",
+      "impl<M: Int> Default for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Default for ModInt<M> { fn default() -> Self }",
+      "impl<N: Int> Default for Bits<N>",
+      "Bits<N>::impl<N: Int> Default for Bits<N> { fn default() -> Self }",
+      "impl<K: Eq + Hash, V> Default for Dict<K, V>",
+      "Dict<K, V>::impl<K: Eq + Hash, V> Default for Dict<K, V> { fn default() -> Self }",
+      "impl<K: Eq + Hash> Default for Set<K>",
+      "Set<K>::impl<K: Eq + Hash> Default for Set<K> { fn default() -> Self }",
+      "impl<K, V> Default for OrderedDict<K, V>",
+      "OrderedDict<K, V>::impl<K, V> Default for OrderedDict<K, V> { fn default() -> Self }",
+      "impl<K> Default for OrderedSet<K>",
+      "OrderedSet<K>::impl<K> Default for OrderedSet<K> { fn default() -> Self }",
+      "impl<T> Default for Deque<T>",
+      "Deque<T>::impl<T> Default for Deque<T> { fn default() -> Self }",
+      "impl<K> Default for MultiSet<K>",
+      "MultiSet<K>::impl<K> Default for MultiSet<K> { fn default() -> Self }",
+      "impl<K> Default for Counter<K>",
+      "Counter<K>::impl<K> Default for Counter<K> { fn default() -> Self }"
+    ],
+    "requires": "初期値を省略する場合に必要。空の Vec や None を作るときに要素型の Default は不要。",
+    "cost": "数値と空コンテナは O(1)。固定長ビット列は格納ワード数に比例する。",
+    "example": [
+      "fn initial<T: Default>() -> T {",
+      "    return T::default();",
+      "}",
+      "wt initial::<Int>(), initial::<Vec<Int>>().len();"
+    ],
+    "output": [
+      "0 0"
+    ]
+  },
+  {
+    "signatures": [
       "fn sum(values: Vec<Int>) -> Int",
       "fn sum(values: Vec<Int>, initial: Int) -> Int",
-      "fn sum<T>(values: Vec<T>) -> T",
+      "fn sum<T: Default>(values: Vec<T>) -> T",
       "fn sum<T>(values: Vec<T>, initial: T) -> T",
       "fn sum<S, I, T>(source: S, initial: T) -> T",
-      "fn sum<S, I, T>(source: S) -> T"
+      "fn sum<S, I, T: Default>(source: S) -> T"
     ],
     "requires": "加算結果が要素型に収まること。初期値を省く場合は要素型の既定値から始める。",
     "cost": "n 要素なら加算 n 回。反復可能な入力は末尾まで走査する。",
@@ -516,9 +573,9 @@
   },
   {
     "signatures": [
-      "fn hash_default_value<V>() -> V"
+      "fn hash_default_value<V: Default>() -> V"
     ],
-    "requires": "型 V に引数なしのコンストラクタが必要。",
+    "requires": "V が Default を実装していること。",
     "cost": "V の既定値を 1 回構築する。Int なら O(1)。",
     "example": [
       "wt hash_default_value::<Int>();"

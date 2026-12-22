@@ -11,6 +11,11 @@ wt size(d), empty(Set::<Int>());
 struct Value {
     n: Int;
 }
+impl Default for Value {
+    fn default() -> Self {
+        return Value();
+    }
+}
 fn Value() -> Value {
     wt "default";
     return Value {
