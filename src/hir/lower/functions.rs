@@ -127,6 +127,9 @@ impl Signatures<'_> {
         index: usize,
     ) -> bool {
         match dispatch.get(&name.position) {
+            Some(super::contracts::Target::Either(a, b)) => self
+                .method_trait(index)
+                .is_some_and(|id| id == *a || id == *b),
             Some(super::contracts::Target::Trait(id)) => self
                 .method_info
                 .get(&index)

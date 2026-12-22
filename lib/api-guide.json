@@ -1,6 +1,91 @@
 [
   {
     "signatures": [
+      "trait Index<K, V>",
+      "Index::fn index(self, key: K) -> V",
+      "impl<T> Index<Int, T> for Vec<T>",
+      "Vec<T>::impl<T> Index<Int, T> for Vec<T> { fn index(self, key: Int) -> T }",
+      "impl Index<Int, Char> for Str",
+      "Str::impl Index<Int, Char> for Str { fn index(self, key: Int) -> Char }",
+      "impl Index<Int, Bool> for BitVec",
+      "BitVec::impl Index<Int, Bool> for BitVec { fn index(self, i: Int) -> Bool }",
+      "impl<N: Int> Index<Int, Bool> for Bits<N>",
+      "Bits<N>::impl<N: Int> Index<Int, Bool> for Bits<N> { fn index(self, i: Int) -> Bool }",
+      "impl<T> Index<Int, T> for Deque<T>",
+      "Deque<T>::impl<T> Index<Int, T> for Deque<T> { fn index(self, i: Int) -> T }",
+      "impl<T, N: Int> Index<Int, T> for Array<T, N>",
+      "Array<T, N>::impl<T, N: Int> Index<Int, T> for Array<T, N> { fn index(self, i: Int) -> T }",
+      "impl<T> Index<Int, T> for Compress<T>",
+      "Compress<T>::impl<T> Index<Int, T> for Compress<T> { fn index(self, index: Int) -> T }",
+      "impl<S: Index<Int, T>, T> Index<Int, T> for Slice<S, T>",
+      "Slice<S, T>::impl<S: Index<Int, T>, T> Index<Int, T> for Slice<S, T> { fn index(self, index: Int) -> T }",
+      "impl<S: Index<Int, T>, T> Index<Int, T> for ReadonlySlice<S, T>",
+      "ReadonlySlice<S, T>::impl<S: Index<Int, T>, T> Index<Int, T> for ReadonlySlice<S, T> { fn index(self, index: Int) -> T }"
+    ],
+    "requires": "元の値を変更せず、キーに対応する要素を返します。",
+    "cost": "Vec・Str・Array・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
+    "example": [
+      "wt [4, 7].index(1);"
+    ],
+    "output": [
+      "7"
+    ]
+  },
+  {
+    "signatures": [
+      "trait IndexMut<K, V>",
+      "IndexMut::fn index(ref self, key: K) -> V",
+      "impl<K: Ord, V: Default> IndexMut<K, V> for OrderedDict<K, V>",
+      "OrderedDict<K, V>::impl<K: Ord, V: Default> IndexMut<K, V> for OrderedDict<K, V> { fn index(ref self, key: K) -> V }",
+      "impl<K: Eq + Hash, V: Default> IndexMut<K, V> for Dict<K, V>",
+      "Dict<K, V>::impl<K: Eq + Hash, V: Default> IndexMut<K, V> for Dict<K, V> { fn index(ref self, key: K) -> V }"
+    ],
+    "requires": "読み取り時に元の値を変更できます。辞書では未登録のキーを挿入します。",
+    "cost": "Vec・Str・Array・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
+    "example": [
+      "let d = Dict::<Int, Int>();",
+      "wt d[3], d.len();"
+    ],
+    "output": [
+      "0 1"
+    ]
+  },
+  {
+    "signatures": [
+      "trait IndexSet<K, V>",
+      "IndexSet::fn index_set(ref self, key: K, value: V) -> Unit",
+      "impl<T> IndexSet<Int, T> for Vec<T>",
+      "Vec<T>::impl<T> IndexSet<Int, T> for Vec<T> { fn index_set(ref self, key: Int, value: T) -> Unit }",
+      "impl IndexSet<Int, Char> for Str",
+      "Str::impl IndexSet<Int, Char> for Str { fn index_set(ref self, key: Int, value: Char) -> Unit }",
+      "impl IndexSet<Int, Bool> for BitVec",
+      "BitVec::impl IndexSet<Int, Bool> for BitVec { fn index_set(ref self, i: Int, value: Bool) -> Unit }",
+      "impl<N: Int> IndexSet<Int, Bool> for Bits<N>",
+      "Bits<N>::impl<N: Int> IndexSet<Int, Bool> for Bits<N> { fn index_set(ref self, i: Int, value: Bool) -> Unit }",
+      "impl<T> IndexSet<Int, T> for Deque<T>",
+      "Deque<T>::impl<T> IndexSet<Int, T> for Deque<T> { fn index_set(ref self, i: Int, value: T) -> Unit }",
+      "impl<T, N: Int> IndexSet<Int, T> for Array<T, N>",
+      "Array<T, N>::impl<T, N: Int> IndexSet<Int, T> for Array<T, N> { fn index_set(ref self, i: Int, value: T) -> Unit }",
+      "impl<K: Ord, V> IndexSet<K, V> for OrderedDict<K, V>",
+      "OrderedDict<K, V>::impl<K: Ord, V> IndexSet<K, V> for OrderedDict<K, V> { fn index_set(ref self, key: K, value: V) -> Unit }",
+      "impl<S: IndexSet<Int, T>, T> IndexSet<Int, T> for Slice<S, T>",
+      "Slice<S, T>::impl<S: IndexSet<Int, T>, T> IndexSet<Int, T> for Slice<S, T> { fn index_set(ref self, index: Int, value: T) -> Unit }",
+      "impl<K: Eq + Hash, V> IndexSet<K, V> for Dict<K, V>",
+      "Dict<K, V>::impl<K: Eq + Hash, V> IndexSet<K, V> for Dict<K, V> { fn index_set(ref self, key: K, value: V) -> Unit }"
+    ],
+    "requires": "キーに対応する要素を指定した値に更新します。",
+    "cost": "Vec・Str・Array・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
+    "example": [
+      "let a = [1, 2];",
+      "a[1] = 7;",
+      "wt a;"
+    ],
+    "output": [
+      "1 7"
+    ]
+  },
+  {
+    "signatures": [
       "trait Into<T>",
       "Into::fn into(self) -> T",
       "impl Into<Int> for Int",
@@ -1872,7 +1957,7 @@
       "SliceIter::index: Int",
       "fn len<S, T>(view: Slice<S, T>) -> Int",
       "fn is_empty<S, T>(view: Slice<S, T>) -> Bool",
-      "fn get<S, T>(view: Slice<S, T>, index: Int) -> T",
+      "fn get<S: Index<Int, T>, T>(view: Slice<S, T>, index: Int) -> T",
       "fn slice<S, T>(view: Slice<S, T>, left: Int, right: Int) -> Slice<S, T>",
       "fn readonly_slice<S, T>(view: Slice<S, T>) -> ReadonlySlice<S, T>"
     ],
@@ -1898,7 +1983,7 @@
       "#[derive(Copy)] struct ReadonlySlice<S, T>",
       "fn len<S, T>(view: ReadonlySlice<S, T>) -> Int",
       "fn is_empty<S, T>(view: ReadonlySlice<S, T>) -> Bool",
-      "fn get<S, T>(view: ReadonlySlice<S, T>, index: Int) -> T",
+      "fn get<S: Index<Int, T>, T>(view: ReadonlySlice<S, T>, index: Int) -> T",
       "fn slice<S, T>(view: ReadonlySlice<S, T>, left: Int, right: Int) -> ReadonlySlice<S, T>",
       "fn readonly_slice<S, T>(view: ReadonlySlice<S, T>) -> ReadonlySlice<S, T>"
     ],
@@ -1916,10 +2001,10 @@
   },
   {
     "signatures": [
-      "fn copy_to_vec<S, T>(view: Slice<S, T>) -> Vec<T>",
-      "fn copy_to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T>",
-      "fn to_vec<S, T>(view: Slice<S, T>) -> Vec<T>",
-      "fn to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T>"
+      "fn copy_to_vec<S: Index<Int, T>, T>(view: Slice<S, T>) -> Vec<T>",
+      "fn copy_to_vec<S: Index<Int, T>, T>(view: ReadonlySlice<S, T>) -> Vec<T>",
+      "fn to_vec<S: Index<Int, T>, T>(view: Slice<S, T>) -> Vec<T>",
+      "fn to_vec<S: Index<Int, T>, T>(view: ReadonlySlice<S, T>) -> Vec<T>"
     ],
     "requires": "有効な区間を渡す。結果は対象区間をコピーした独立の配列。",
     "cost": "区間長 k に対して O(k)。",

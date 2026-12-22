@@ -151,7 +151,10 @@ fn rejects_invalid_option_operations() {
             "struct A {} wt Some(A()) < Some(A());",
             "trait requirement 'PartialOrd'",
         ),
-        ("wt Some([1])[0];", "indexing requires a vector or Str"),
+        (
+            "wt Some([1])[0];",
+            "indexing requires Index or IndexMut for Option<Vec<Int>> with key Int",
+        ),
         ("wt Bool(Some(1));", "cannot convert Option<Int> to Bool"),
         ("let x: Vec<Int> = Some(1);", "expected Vec<Int>"),
         ("let x: Option<Int> = [1];", "expected Option<Int>"),

@@ -1,0 +1,40 @@
+//! 添字を使った読み取りと書き込み。K はキー、V は要素の型です。
+/// 元の値を変更せず、キーに対応する要素を返します。
+trait Index<K, V> {
+    /// 元の値を変更せず、キーに対応する要素を返します。
+    fn index(self, key: K) -> V;
+}
+/// 読み取り時に元の値を変更できます。辞書では未登録のキーを挿入します。
+trait IndexMut<K, V> {
+    /// 読み取り時に元の値を変更できます。辞書では未登録のキーを挿入します。
+    fn index(ref self, key: K) -> V;
+}
+/// キーに対応する要素を指定した値に更新します。
+trait IndexSet<K, V> {
+    /// キーに対応する要素を指定した値に更新します。
+    fn index_set(ref self, key: K, value: V);
+}
+
+impl<T> Index<Int, T> for Vec<T> {
+    fn index(self, key: Int) -> T {
+        return self[key];
+    }
+}
+
+impl<T> IndexSet<Int, T> for Vec<T> {
+    fn index_set(ref self, key: Int, value: T) {
+        self[key] = value;
+    }
+}
+
+impl Index<Int, Char> for Str {
+    fn index(self, key: Int) -> Char {
+        return self[key];
+    }
+}
+
+impl IndexSet<Int, Char> for Str {
+    fn index_set(ref self, key: Int, value: Char) {
+        self[key] = value;
+    }
+}

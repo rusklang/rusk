@@ -80,7 +80,9 @@ fn ids<T: Ord>(table: Compress<T>, values: Vec<T>) -> Vec<Int> {
     return result;
 }
 
-fn __getitem__<T>(table: Compress<T>, index: Int) -> T {
-    __require__(0 <= index && index < table.keys.len(), "array index out of range");
-    return table.keys[index];
+impl<T> Index<Int, T> for Compress<T> {
+    fn index(self, index: Int) -> T {
+        __require__(0 <= index && index < self.keys.len(), "array index out of range");
+        return self.keys[index];
+    }
 }

@@ -57,16 +57,24 @@ pub(in crate::hir::lower) fn argument_hints(
             |i, hint| accepts_hint(&arguments[i], hint, bindings),
         )
     };
-    let mut hints = infer(&known);
+    let hints = contextual_hints(arguments.iter(), &known, infer);
+    (known, hints)
+}
+
+pub(super) fn contextual_hints<'a>(
+    arguments: impl Iterator<Item = &'a ast::Expression> + Clone,
+    known: &[Option<Type>],
+    infer: impl Fn(&[Option<Type>]) -> Vec<Option<Type>>,
+) -> Vec<Option<Type>> {
+    let mut hints = infer(known);
     // An unsuffixed literal defaults to Int, but a unique Int128 parameter
     // provides a context before parsing even a literal outside the Int range.
-    if arguments.iter().zip(&hints).any(|(arg, hint)| {
+    if arguments.clone().zip(&hints).any(|(arg, hint)| {
         hint.is_none()
             && matches!(arg, ast::Expression::Number(token) if token.text.bytes().all(|b| b.is_ascii_digit()))
     }) {
         let relaxed: Vec<_> = arguments
-            .iter()
-            .zip(&known)
+            .zip(known)
             .map(|(arg, ty)| match arg {
                 ast::Expression::Number(token) if token.text.bytes().all(|b| b.is_ascii_digit()) => None,
                 _ => ty.clone(),
@@ -78,7 +86,7 @@ pub(in crate::hir::lower) fn argument_hints(
             }
         }
     }
-    (known, hints)
+    hints
 }
 
 pub(super) fn accepts_hint(

@@ -1,6 +1,7 @@
 //! Resolve calls on abstract receivers before specialization. A concrete
 //! type's additional methods must not change the meaning of a generic body.
 mod calls;
+mod indexing;
 mod operators;
 mod values;
 mod walk;
@@ -15,6 +16,7 @@ use std::rc::Rc;
 pub(in crate::hir::lower) enum Target {
     Free,
     Trait(Position),
+    Either(Position, Position),
     Implementation((Position, Position), Rc<HashMap<Position, GenericArgument>>),
 }
 

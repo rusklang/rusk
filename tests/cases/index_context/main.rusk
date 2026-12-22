@@ -1,10 +1,20 @@
-struct Slot { base: Int; }
-fn convert(value: Int, tag: Int) -> Int { return value; }
-fn convert(value: Int, tag: Bool) -> Bool { return value != 0; }
-fn __getitem__<T: Default>(slot: Slot, index: Int) -> T {
-    return convert(slot.base + index, T::default());
+struct Slot {
+    base: Int;
 }
-let value = Slot { base: 3 };
+fn convert(value: Int, tag: Int) -> Int {
+    return value;
+}
+fn convert(value: Int, tag: Bool) -> Bool {
+    return value != 0;
+}
+impl<T: Default> Index<Int, T> for Slot {
+    fn index(self, index: Int) -> T {
+        return convert(self.base + index, T::default());
+    }
+}
+let value = Slot {
+    base: 3
+};
 let number: Int = value[4];
 let flag: Bool = value[-3];
 wt number, flag;

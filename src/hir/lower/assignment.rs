@@ -2,7 +2,6 @@ use super::{
     Lowering, calls, error, indexed_update, lower_expected, lower_int, lower_integer_op, records,
     resolve, tuple_index,
 };
-use crate::hooks;
 use crate::{
     hir::{Argument, LocalId, Statement, Type, Value},
     syntax::ast,
@@ -90,14 +89,14 @@ pub(super) fn lower(
         let vector = resolve(name, bindings, sources)?;
         let mut element = locals[vector.0].clone();
         if let [ast::Projection::Index(position, key)] = indices.as_slice()
-            && matches!(element, Type::Record { .. })
+            && matches!(element, Type::Record { .. } | Type::Enum(_))
         {
             let receiver = ast::Expression::Name(ast::Lexeme {
                 text: name.text.clone(),
                 position: name.position,
             });
             let site = ast::Lexeme {
-                text: hooks::SET_ITEM.into(),
+                text: "index_set".into(),
                 position: *position,
             };
             let arguments = [&receiver, key, value];
@@ -111,7 +110,7 @@ pub(super) fn lower(
                 }
                 .lower(bindings, locals, context, statements)?
             } else {
-                calls::index_hook(
+                calls::index_method(
                     site,
                     arguments,
                     Value::Local(vector, None),

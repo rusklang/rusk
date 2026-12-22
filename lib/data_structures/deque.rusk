@@ -57,17 +57,20 @@ fn deque_index<T>(q: Deque<T>, index: Int) -> Int {
 fn get<T>(q: Deque<T>, i: Int) -> T {
     return q.slots[deque_index(q, i)]?!;
 }
-fn __getitem__<T>(q: Deque<T>, i: Int) -> T {
-    return q.get(i);
+impl<T> Index<Int, T> for Deque<T> {
+    fn index(self, i: Int) -> T {
+        return self.get(i);
+    }
 }
-fn __setitem__<T>(ref q: Deque<T>, i: Int, value: T) -> T {
-    let pos = deque_index(q, i);
-    q.slots[pos] = Some(value);
-    return value;
+impl<T> IndexSet<Int, T> for Deque<T> {
+    fn index_set(ref self, i: Int, value: T) {
+        let pos = deque_index(self, i);
+        self.slots[pos] = Some(value);
+    }
 }
 /// 指定した位置の要素を value で上書きします。
 fn set<T>(ref q: Deque<T>, i: Int, value: T) {
-    __setitem__(q, i, value);
+    q[i] = value;
 }
 
 fn deque_grow<T>(ref q: Deque<T>) {

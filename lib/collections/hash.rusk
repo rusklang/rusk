@@ -287,17 +287,20 @@ fn get<K: Eq + Hash>(s: Set<K>, key: K) -> Option<K> {
     }
     return Some(s.entries[i].key);
 }
-fn __setitem__<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K, value: V) -> V {
-    d.set(key, value);
-    return value;
+impl<K: Eq + Hash, V> IndexSet<K, V> for Dict<K, V> {
+    fn index_set(ref self, key: K, value: V) {
+        self.set(key, value);
+    }
 }
-fn __getitem__<K: Eq + Hash, V: Default>(ref d: Dict<K, V>, key: K) -> V {
-    if let Some(value) = d.get(key) {
+impl<K: Eq + Hash, V: Default> IndexMut<K, V> for Dict<K, V> {
+    fn index(ref self, key: K) -> V {
+        if let Some(value) = self.get(key) {
+            return value;
+        }
+        let value = hash_default_value::<V>();
+        self.set(key, value);
         return value;
     }
-    let value = hash_default_value::<V>();
-    d.set(key, value);
-    return value;
 }
 
 /// キーを配列にして返します。

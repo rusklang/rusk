@@ -382,8 +382,8 @@ def compare_conditional_diagnostics(rusk, work, reference_root):
         ("__unwrap__", "__unwrap__"),
         ("type mismatch", "incompatible Option fallback"),
         ("None", "cannot infer the element type"),
-        ("__setitem__", "__setitem__"),
-        ("__setitem__", "__setitem__"),
+        ("__setitem__", "IndexSet"),
+        ("__setitem__", "IndexSet"),
         ("no input reader", "no input reader"),
         ("one length per array dimension", "requires 2 lengths"),
         ("no input reader", "requires 1 length"),
@@ -397,6 +397,13 @@ def compare_conditional_diagnostics(rusk, work, reference_root):
     for i, (case, (old, new)) in enumerate(zip(cases, reasons, strict=True)):
         source = work / f"invalid-conditional-{i}.rusk"
         native = case.replace(":=", "=")
+        if "__lt__" in case:
+            # Keep testing the non-Bool comparison result after migrating the operator.
+            native = native.replace("struct Item", "#[derive(PartialEq)] struct Item").replace(
+                "fn __lt__(a:Item,b:Item)->Int{return 1;}",
+                "impl PartialOrd for Item{fn partial_cmp(self,b:Self)->Option<Ordering>{return None;}"
+                "fn lt(self,b:Self)->Int{return 1;}}",
+            )
         if new is not None:
             compare_migrated_diagnostic(rusk, reference_root, source, case, native, old, new)
             continue

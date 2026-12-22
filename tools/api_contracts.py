@@ -27,6 +27,7 @@ FAMILIES = {
     "core/conversion": "Into の型引数は変換先、From の型引数は変換元。",
     "core/default": "初期値を生成する要素に Default が必要。",
     "core/equality": "要素の PartialEq と Eq に応じて列の等値比較を提供。",
+    "core/indexing": "読み取りの副作用と書き込みの有無に応じて Index・IndexMut・IndexSet を指定。",
     "core/logic": "空かどうかによる真偽判定は要素の Truth を要求しない。",
     "core/objects": "明示的な copy は Copy を要求。通常の引数渡しは値のコピー。",
     "core/ordering": "要素順序を列の比較に利用。",
@@ -58,7 +59,6 @@ FAMILIES = {
 PROTOCOLS = {
     "入出力": "read write",
     "反復・範囲": "iter iter_has_next iter_next enumerate range",
-    "添字": "getitem setitem",
     "値の取り出し": "coalesce_test coalesce_value unwrap",
     "処理系内部": ("compiler_version compiler_source_url compiler_revision compiler_modified "
                    "float_bits float_from_bits float_from_integer overflowing_add overflowing_sub "
@@ -71,6 +71,7 @@ TRAITS = {
     "比較・ハッシュ": "PartialEq Eq PartialOrd Ord Hash",
     "条件・否定": "Truth Not",
     "変換": "Into From",
+    "添字": "Index IndexMut IndexSet",
     "単項演算": "Pos Neg BitNot",
     "二項演算": "Add Sub Mul Div Rem Pow Shl Shr BitAnd BitOr BitXor Min Max",
 }

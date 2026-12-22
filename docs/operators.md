@@ -174,7 +174,7 @@ wt a == b, a != b;
 | `==`、`!=` | `PartialEq` の `eq` とその否定 |
 | `<`、`<=`、`>`、`>=` | `PartialOrd` の `lt`、`le`、`gt`、`ge` |
 | `<=>`、条件への変換 | `Ord` の `cmp`、`Truth::truth` |
-| 代入、添字の読み書き | `Assign` の `assign`、`__getitem__`、`__setitem__` |
+| 代入、添字の読み書き | `Assign` の `assign`、`Index::index` または `IndexMut::index`、`IndexSet::index_set` |
 | `??` の有無の判定と値の取得、`?!` | `__coalesce_test__`、`__coalesce_value__`、`__unwrap__` |
 
 `if`、`while`、`&&`、`||` の条件には `Truth` が必要です。`!x` は `Not` があればその関連型 `Output` の値を返し、`Truth` のみなら真偽を反転した `Bool` を返します。[否定の例](../tests/cases/trait_truth/main.rusk) では、同じ `Flag` を渡しても `invert<T: Truth>` の結果は `Bool`、`negate<T: Not>` の結果は `Int` です。演算子は同名の固有メソッドや自由関数の影響を受けません。
@@ -186,3 +186,28 @@ wt a == b, a != b;
 最小・最大演算では専用の実装を優先します。同じ型同士で専用の実装がなければ、`PartialOrd` の `ordered_min`、`ordered_max`、`ordered_min_assign`、`ordered_max_assign` を使います。既定の比較では同値の場合や比較できない場合に左辺を保ちます。ジェネリック関数の中では宣言した制約に従います。[最小・最大の例](../tests/cases/trait_extrema/main.rusk) の `by_order<T: PartialOrd>` は、具体化した型が `Min` も実装していても順序で選びます。
 
 比較関数の選択は [比較と短絡評価](language.md) を参照してください。
+
+### 添字の読み書き
+
+キーの型を `K`、要素の型を `V` とします。型に必要な操作だけを実装できます。
+
+| 式 | 必要なトレイト | メソッド |
+|---|---|---|
+| `a[k]` | `Index<K, V>` | `fn index(self, key: K) -> V` |
+| `a[k]` で元の値を変更する場合 | `IndexMut<K, V>` | `fn index(ref self, key: K) -> V` |
+| `a[k] = x` | `IndexSet<K, V>` | `fn index_set(ref self, key: K, value: V)` |
+
+`IndexMut` は読み取り時に変数を更新できます。たとえば `Dict` で未登録のキーを読むと、`V::default()` を挿入して値を返します。`IndexSet` だけを使う代入では既定値が不要です。添字式の値はコピーです。添字代入式は代入した値を返します。
+
+```rusk
+fn increment<S: Index<Int, Int> + IndexSet<Int, Int>>(ref a: S, i: Int) {
+    a[i] += 1;
+}
+let a = [3, 8];
+increment(a, 0);
+wt a;
+```
+
+この例では `4 8` を出力します。複合代入ではキーと現在値をそれぞれ一度取得し、右辺を評価してから同じキーに書き戻します。キーと書き込む値はコピー渡しです。タプルの添字は引き続き非負整数リテラルに限ります。
+
+[独自型と辞書の例](../tests/cases/trait_index/main.rusk) では、固有メソッド `index` が存在しても添字式はトレイトの実装を使います。[期待型による選択](../tests/cases/index_context/main.rusk) のように、要素型を代入先から推論することもできます。

@@ -15,7 +15,7 @@ fn projected(term: &Term) -> bool {
 
 // The abstract walk defaults unsuffixed integers to Int. Once an associated
 // type is known, use the same literal hints as ordinary HIR lowering.
-fn compatible(expr: &E, want: &Term, got: &Term) -> bool {
+pub(super) fn compatible(expr: &E, want: &Term, got: &Term) -> bool {
     if want == got {
         return true;
     }
@@ -84,10 +84,25 @@ impl Body<'_> {
         expected: Option<&Term>,
         actual: Option<&Term>,
     ) -> Result<(), String> {
+        if matches!(expr, E::Index { .. })
+            || expected.is_some_and(projected)
+            || actual.is_some_and(projected)
+        {
+            self.check_known_type(expr, expected, actual)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_known_type(
+        &self,
+        expr: &E,
+        expected: Option<&Term>,
+        actual: Option<&Term>,
+    ) -> Result<(), String> {
         let (Some(expected), Some(actual)) = (expected, actual) else {
             return Ok(());
         };
-        if expected == actual || !(projected(actual) || projected(expected)) {
+        if expected == actual {
             return Ok(());
         }
         let contracts = &self.signatures.contracts;

@@ -1,20 +1,43 @@
-struct Catalog<T> { item: T; }
-fn __getitem__<T>(c: Catalog<T>, key: Option<Int>) -> T { return c.item; }
-fn __getitem__(ref c: Catalog<Int>, key: Bool) -> Int { c.item += 1; return c.item; }
-let c = Catalog::<Int> {item: 7};
+struct Catalog<T> {
+    item: T;
+}
+impl<T> Index<Option<Int>, T> for Catalog<T> {
+    fn index(self, key: Option<Int>) -> T {
+        return self.item;
+    }
+}
+impl IndexMut<Bool, Int> for Catalog<Int> {
+    fn index(ref self, key: Bool) -> Int {
+        self.item += 1;
+        return self.item;
+    }
+}
+let c = Catalog::<Int> {
+    item: 7
+};
 wt c[None], c[true], c.item;
-wt Catalog::<Str> {item: "a"}[Some(3)];
+wt Catalog::<Str> {
+    item: "a"
+}[Some(3)];
 
-struct Table<T> { value: T; trace: Int; }
-fn __setitem__<T>(ref t: Table<T>, key: Option<Int>, x: T) {
-    t.value = x;
-    t.trace = t.trace * 10 + (key ?? 0);
+struct Table<T> {
+    value: T;
+    trace: Int;
+}
+impl<T> IndexSet<Option<Int>, T> for Table<T> {
+    fn index_set(ref self, key: Option<Int>, x: T) {
+        self.value = x;
+        self.trace = self.trace * 10 + (key ?? 0);
+    }
 }
 fn mark(ref visited: Int, digit: Int) -> Int {
     visited = visited * 10 + digit;
     return digit;
 }
-let numbers = Table::<Vec<Int>> {value: [8], trace: 0};
+let numbers = Table::<Vec<Int>> {
+    value: [8],
+    trace: 0
+};
 let visited = 0;
 numbers[Some(mark(visited, 1))] = [mark(visited, 2)];
 wt numbers.value, numbers.trace, visited;

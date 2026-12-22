@@ -190,10 +190,10 @@ fn keeps_compression_keys_private_and_checks_index_signatures() {
         ),
         (
             "struct A{} fn __getitem__(a:A,i:Int){} let a=A(); wt a[1];",
-            "does not return a value",
+            "indexing requires Index or IndexMut",
         ),
         (
-            "struct A{} fn __getitem__(ref a:A,i:Int)->Bool{return true;} wt A()[1];",
+            "struct A{} impl IndexMut<Int,Bool> for A{fn index(ref self,i:Int)->Bool{return true;}} wt A()[1];",
             "must be a variable",
         ),
     ] {
@@ -209,7 +209,7 @@ fn keeps_compression_keys_private_and_checks_index_signatures() {
 #[test]
 fn checks_readonly_slice_indices() {
     for (source, message) in [
-        ("let s = readonly_slice([1]); s[0] = 5;", "__setitem__"),
+        ("let s = readonly_slice([1]); s[0] = 5;", "IndexSet"),
         (
             "let s = readonly_slice([[1]]); s[0][0] = 5;",
             "indexed assignment requires",
@@ -220,7 +220,7 @@ fn checks_readonly_slice_indices() {
         ),
         (
             "let s = slice(readonly_slice([1]), 0, 1); s[0] = 5;",
-            "__setitem__",
+            "IndexSet",
         ),
     ] {
         let error = transpile(source, Path::new("example.rusk")).unwrap_err();
@@ -312,4 +312,47 @@ fn iterator_constraints_reuse_parameter_indices_across_distinct_calls() {
         wt n, c, b, m;
     "#;
     transpile(source, Path::new("cursor.rusk")).unwrap();
+}
+
+#[test]
+fn checks_generic_index_reads_and_writes_independently() {
+    for (source, reason) in [
+        (
+            "fn f<T:IndexSet<Int,Bool>>(ref x:T){x[0]=1;}",
+            "expects Bool, got Int",
+        ),
+        (
+            "fn f<T:Index<Int,Int>>(x:T)->Bool{return x[0];}",
+            "expects Bool, got Int",
+        ),
+        ("fn f<T>(x:Vec<Int>,i:T){wt x[i];}", "expects Int, got T"),
+        (
+            "fn f<T>(x:T){wt x[0];}",
+            "T: Index<Int, _> or T: IndexMut<Int, _>",
+        ),
+        (
+            "fn f<T:Index<Int,Int>>(ref x:T){x[0]=1;}",
+            "T: IndexSet<Int, _>",
+        ),
+        (
+            "fn f<T:IndexSet<Int,Int>>(ref x:T){x[0]+=1;}",
+            "T: Index<Int, _>",
+        ),
+        ("fn f<T:Index<Bool,Int>>(x:T){wt x[0];}", "T: Index<Int, _>"),
+        (
+            "fn f<T:Index<Int,Int>+IndexSet<Int,Bool>>(ref x:T){x[0]+=1;}",
+            "matching read and write types",
+        ),
+        (
+            "fn f<V>(ref d:Dict<Int,V>){wt d[0];}",
+            "cannot prove IndexMut",
+        ),
+        (
+            "struct X{} impl Index<Int,Int> for X{fn index(self,k:Int){}}",
+            "expects Int, got Unit",
+        ),
+    ] {
+        let diagnostic = transpile(source, Path::new("index.rusk")).unwrap_err();
+        assert!(diagnostic.contains(reason), "{source}: {diagnostic}");
+    }
 }

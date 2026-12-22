@@ -1,10 +1,31 @@
-struct Table { rows: Vec<Vec<Int>>; }
-fn counted(t: Table, ref log: Vec<Int>) -> Table { log.push_back(1); return t; }
-fn key(ref log: Vec<Int>) -> Int { log.push_back(2); return 0; }
-fn rhs(ref log: Vec<Int>) -> Int { log.push_back(3); return 5; }
-fn __getitem__(t: Table, i: Int) -> Vec<Int> { return t.rows[i]; }
-fn __setitem__(ref t: Table, i: Int, value: Vec<Int>) { t.rows[i] = value; }
-let table = Table { rows: [[7]] };
+struct Table {
+    rows: Vec<Vec<Int>>;
+}
+fn counted(t: Table, ref log: Vec<Int>) -> Table {
+    log.push_back(1);
+    return t;
+}
+fn key(ref log: Vec<Int>) -> Int {
+    log.push_back(2);
+    return 0;
+}
+fn rhs(ref log: Vec<Int>) -> Int {
+    log.push_back(3);
+    return 5;
+}
+impl Index<Int, Vec<Int>> for Table {
+    fn index(self, i: Int) -> Vec<Int> {
+        return self.rows[i];
+    }
+}
+impl IndexSet<Int, Vec<Int>> for Table {
+    fn index_set(ref self, i: Int, value: Vec<Int>) {
+        self.rows[i] = value;
+    }
+}
+let table = Table {
+    rows: [[7]]
+};
 let log: Vec<Int> = [];
 let target = counted(table, log);
 let i = key(log);

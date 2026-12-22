@@ -1,5 +1,4 @@
 use super::*;
-use crate::hooks;
 
 pub(super) fn lower_integer_op(op: ast::IntegerOp) -> IntegerOp {
     match op {
@@ -67,11 +66,11 @@ fn numeric_literal(
     }
 }
 
-pub(super) fn tuple_index(
-    items: &[Type],
+pub(super) fn tuple_index<T: Clone>(
+    items: &[T],
     expr: &ast::Expression,
     sources: &SourceFiles,
-) -> Result<(usize, Type), String> {
+) -> Result<(usize, T), String> {
     let ast::Expression::Number(token) = expr else {
         return Err(expr
             .position()
@@ -357,9 +356,9 @@ pub(super) fn lower_expected(
                 });
             }
             let Some(element) = operand.ty(locals).sequence_element() else {
-                let (call, result) = calls::index_hook(
+                let (call, result) = calls::index_method(
                     ast::Lexeme {
-                        text: hooks::GET_ITEM.into(),
+                        text: "index".into(),
                         position: *position,
                     },
                     [vector.as_ref(), index.as_ref()],
@@ -370,7 +369,7 @@ pub(super) fn lower_expected(
                     expected,
                 )?;
                 let result = result.ok_or_else(|| {
-                    position.diagnostic(sources, "'__getitem__' does not return a value")
+                    position.diagnostic(sources, "'index' does not return a value")
                 })?;
                 return Ok(Value::Call { call, result });
             };

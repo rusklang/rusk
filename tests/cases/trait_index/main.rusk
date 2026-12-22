@@ -1,0 +1,105 @@
+struct Box {
+    v: Int;
+}
+impl Index<Int, Int> for Box {
+    fn index(self, k: Int) -> Int {
+        return self.v + k;
+    }
+}
+impl IndexSet<Int, Int> for Box {
+    fn index_set(ref self, k: Int, x: Int) {
+        self.v = x - k;
+    }
+}
+impl Box {
+    fn index(self, k: Int) -> Int {
+        return 99;
+    }
+}
+fn __getitem__(b: Box, k: Int) -> Int {
+    return -1;
+}
+fn __setitem__(ref b: Box, k: Int, x: Int) {
+    b.v = -1;
+}
+fn read_at<S: Index<K, V>, K, V>(a: S, k: K, tag: V) -> V {
+    return a[k];
+}
+fn save<S: IndexSet<K, V>, K, V>(ref a: S, k: K, x: V) {
+    a[k] = x;
+}
+fn increment<S: Index<Int, Int> + IndexSet<Int, Int>>(ref a: S, i: Int) {
+    a[i] += 1;
+}
+fn touch<S: IndexMut<Int, Int>>(ref a: S, k: Int) -> Int {
+    return a[k];
+}
+fn next(ref n: Int) -> Int {
+    n += 1;
+    return n;
+}
+let b = Box {
+    v: 10
+};
+let n = 0;
+wt b[2], b.index(2), read_at(b, 3, 0);
+wt (b[next(n)] += next(n)), n, b.v;
+save(b, 3, 45);
+increment(b, 1);
+wt b.v;
+let a = [3, 8];
+increment(a, 0);
+save(a, -1, 7);
+wt a, read_at(a, -1, 0);
+let s = "abc";
+save(s, 1, 'Z');
+wt s;
+let d = Dict::<Int, Int>();
+wt touch(d, 9), d.len();
+d[9] += 12;
+wt touch(d, 9);
+struct NoDefault {
+    x: Int;
+}
+let raw = Dict::<Int, NoDefault>();
+save(
+    raw,
+    1,
+    NoDefault {
+        x: 11
+    }
+);
+wt raw.get(1)?!.x;
+impl Index<Int128, Int128> for Box {
+    fn index(self, key: Int128) -> Int128 {
+        return Int128(self.v) + key;
+    }
+}
+fn wide<S: Index<Int128, Int128>>(a: S) -> Int128 {
+    return a[9223372036854775808];
+}
+wt wide(b);
+enum Switch {
+    Off,
+    On
+}
+impl Index<Int, Bool> for Switch {
+    fn index(self, k: Int) -> Bool {
+        return match self {
+            Switch::Off => false,
+            Switch::On => true,
+        };
+    }
+}
+impl IndexSet<Int, Bool> for Switch {
+    fn index_set(ref self, k: Int, value: Bool) {
+        self = if value {
+            Switch::On
+        } else {
+            Switch::Off
+        };
+    }
+}
+let sw = Switch::Off;
+sw[0] = true;
+wt sw[0];

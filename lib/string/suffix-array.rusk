@@ -84,7 +84,7 @@ fn suffix_array(text: Str) -> Vec<Int> {
     return suffix_order(codes);
 }
 
-fn suffix_lcp<T>(ref values: T, ref suffixes: Vec<Int>) -> Vec<Int> {
+fn suffix_lcp<T: Index<Int, V>, V: PartialOrd>(ref values: T, ref suffixes: Vec<Int>) -> Vec<Int> {
     let n = values.len();
     __require__(n == suffixes.len(), "invalid suffix array length");
     let inverse = [-1; n];
@@ -132,9 +132,9 @@ fn suffix_lcp<T>(ref values: T, ref suffixes: Vec<Int>) -> Vec<Int> {
 
 /// 接尾辞配列で隣り合う接尾辞の最長共通接頭辞の長さを順に返します。
 fn lcp_array(text: Str, suffixes: Vec<Int>) -> Vec<Int> {
-    return suffix_lcp(text, suffixes);
+    return suffix_lcp::<Str, Char>(text, suffixes);
 }
 /// 接尾辞配列で隣り合う接尾辞の最長共通接頭辞の長さを順に返します。
 fn lcp_array(values: Vec<Int>, suffixes: Vec<Int>) -> Vec<Int> {
-    return suffix_lcp(values, suffixes);
+    return suffix_lcp::<Vec<Int>, Int>(values, suffixes);
 }

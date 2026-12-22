@@ -31,16 +31,19 @@ fn is_empty<T, N: Int>(a: Array<T, N>) -> Bool {
 fn get<T, N: Int>(a: Array<T, N>, i: Int) -> T {
     return a.values[i];
 }
-fn __getitem__<T, N: Int>(a: Array<T, N>, i: Int) -> T {
-    return a.values[i];
+impl<T, N: Int> Index<Int, T> for Array<T, N> {
+    fn index(self, i: Int) -> T {
+        return self.values[i];
+    }
 }
 /// 指定した位置の要素を value で上書きします。
 fn set<T, N: Int>(ref a: Array<T, N>, i: Int, value: T) {
     a.values[i] = value;
 }
-fn __setitem__<T, N: Int>(ref a: Array<T, N>, i: Int, value: T) -> T {
-    a.set(i, value);
-    return value;
+impl<T, N: Int> IndexSet<Int, T> for Array<T, N> {
+    fn index_set(ref self, i: Int, value: T) {
+        self.set(i, value);
+    }
 }
 /// 走査順に要素をコピーした配列を返します。
 fn to_vec<T, N: Int>(a: Array<T, N>) -> Vec<T> {

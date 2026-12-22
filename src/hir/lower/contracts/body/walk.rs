@@ -247,13 +247,23 @@ impl Body<'_> {
 
     fn assignment(&mut self, a: &ast::Assignment, scope: &Scope) -> ResultType {
         let mut target = scope.get(&a.name.text).cloned().flatten();
-        for i in &a.indices {
-            target = if let ast::Projection::Index(_, e) = i {
-                self.expr(e, scope)?;
-                match target {
-                    Some(Term::Composite(terms::Constructor::Vector, mut args)) => args.pop(),
-                    _ => None,
+        for (depth, i) in a.indices.iter().enumerate() {
+            target = if let ast::Projection::Index(site, e) = i {
+                let key = self.expr(e, scope)?;
+                let write = depth + 1 == a.indices.len();
+                let item = self.index_type(target.as_ref(), key.as_ref(), e, *site, write)?;
+                if write && a.compound.is_some() {
+                    let read = self.index_type(target.as_ref(), key.as_ref(), e, *site, false)?;
+                    if let (Some(r), Some(w)) = (&read, &item)
+                        && r != w
+                    {
+                        return Err(site.diagnostic(
+                            self.sources,
+                            "indexed update requires matching read and write types",
+                        ));
+                    }
                 }
+                item
             } else {
                 None
             };
@@ -261,6 +271,8 @@ impl Body<'_> {
         let value = self.expr(&a.value, scope)?;
         if let Some((op, position)) = a.compound {
             self.binary(lower_integer_op(op), position, true, target.clone(), value)?;
+        } else if matches!(a.indices.last(), Some(ast::Projection::Index(..))) {
+            self.check_known_type(&a.value, target.as_ref(), value.as_ref())?;
         } else {
             self.check_result(&a.value, target.as_ref(), value.as_ref())?;
         }
@@ -449,12 +461,14 @@ impl Body<'_> {
                 self.expr(length, scope)?;
                 return Ok(t.map(|x| Term::Composite(terms::Constructor::Vector, vec![x])));
             }
-            E::Index { vector, index, .. } => {
+            E::Index {
+                vector,
+                index,
+                position,
+            } => {
                 let ty = self.expr(vector, scope)?;
-                self.expr(index, scope)?;
-                if let Some(Term::Composite(terms::Constructor::Vector, mut xs)) = ty {
-                    return Ok(xs.pop());
-                }
+                let key = self.expr(index, scope)?;
+                return self.index_type(ty.as_ref(), key.as_ref(), index, *position, false);
             }
             E::Coalesce {
                 option: left,

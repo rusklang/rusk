@@ -28,7 +28,7 @@ use std::collections::{HashMap, HashSet};
 use arguments::bind_call;
 pub(super) use arguments::{bind_arguments, reference_argument, sequence_target};
 
-pub(super) use indexing::{bind_index_hook, index_hook};
+pub(super) use indexing::{bind_index_method, index_method};
 use inference::{accepts_hint, parameter_hints};
 pub(super) use inference::{argument_hints, known_argument_type};
 pub(super) use operators::{

@@ -47,8 +47,8 @@ fn checks_truth_contracts_and_indexed_updates() {
             "trait requirement 'MulAssign<Int>' not satisfied for Str at '*='",
         ),
         (
-            "struct P{x:Int;} fn __getitem__(p:P,k:Int)->Int{return p.x;} fn __setitem__(ref p:P,ref k:Int,v:Int){p.x=v;} let p=P{x:0}; p[1]+=2;",
-            "argument 2 of '__setitem__' must be a variable",
+            "struct P{x:Int;} impl IndexSet<Int,Int> for P{fn index_set(ref self,ref k:Int,v:Int){self.x=v;}}",
+            "incompatible declaration of 'index_set' for trait 'IndexSet'",
         ),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();

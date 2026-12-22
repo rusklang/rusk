@@ -58,8 +58,10 @@ fn get(a: BitVec, index: Int) -> Bool {
     let i = bit_index(a, index);
     return (a.words[i / 64] & (1 << (i % 64))) != 0;
 }
-fn __getitem__(a: BitVec, i: Int) -> Bool {
-    return a.get(i);
+impl Index<Int, Bool> for BitVec {
+    fn index(self, i: Int) -> Bool {
+        return self.get(i);
+    }
 }
 /// 指定した位置の要素を value で上書きします。
 fn set(ref a: BitVec, index: Int, value: Bool) {
@@ -71,9 +73,10 @@ fn set(ref a: BitVec, index: Int, value: Bool) {
         a.words[i / 64] &= ~mask;
     }
 }
-fn __setitem__(ref a: BitVec, i: Int, value: Bool) -> Bool {
-    a.set(i, value);
-    return value;
+impl IndexSet<Int, Bool> for BitVec {
+    fn index_set(ref self, i: Int, value: Bool) {
+        self.set(i, value);
+    }
 }
 /// 指定した位置のビットを反転します。
 fn flip(ref a: BitVec, index: Int) {
@@ -348,8 +351,10 @@ fn __write__<N: Int>(a: Bits<N>) {
 fn get<N: Int>(a: Bits<N>, i: Int) -> Bool {
     return a.data.get(i);
 }
-fn __getitem__<N: Int>(a: Bits<N>, i: Int) -> Bool {
-    return a.data.get(i);
+impl<N: Int> Index<Int, Bool> for Bits<N> {
+    fn index(self, i: Int) -> Bool {
+        return self.data.get(i);
+    }
 }
 /// 指定した位置のビットを反転します。
 fn flip<N: Int>(ref a: Bits<N>, i: Int) {
@@ -359,9 +364,10 @@ fn flip<N: Int>(ref a: Bits<N>, i: Int) {
 fn set<N: Int>(ref a: Bits<N>, i: Int, value: Bool) {
     a.data.set(i, value);
 }
-fn __setitem__<N: Int>(ref a: Bits<N>, i: Int, value: Bool) -> Bool {
-    a.set(i, value);
-    return value;
+impl<N: Int> IndexSet<Int, Bool> for Bits<N> {
+    fn index_set(ref self, i: Int, value: Bool) {
+        self.set(i, value);
+    }
 }
 impl<N: Int> PartialEq for Bits<N> {
     fn eq(self, b: Self) -> Bool {
