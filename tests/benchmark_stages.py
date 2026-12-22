@@ -15,10 +15,10 @@ def output(*args, **kw):
     return subprocess.check_output(args, cwd=ROOT, timeout=900, **kw)
 
 
-def build_probe(root, target=ROOT / "target"):
+def build_probe(root, target=ROOT / "target", *, flags=()):
     messages = subprocess.check_output(
         ["cargo", "test", "--release", "--locked", "--offline", "--bin", "rusk",
-         "--no-run", "--message-format=json-render-diagnostics", "--target-dir", target],
+         *flags, "--no-run", "--message-format=json-render-diagnostics", "--target-dir", target],
         cwd=root, timeout=900)
     for line in messages.splitlines():
         message = json.loads(line)

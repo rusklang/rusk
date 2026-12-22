@@ -152,6 +152,8 @@ impl Signatures<'_> {
         site: Position,
         sources: &SourceFiles,
     ) -> Result<Rc<Signature>, String> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Instantiate);
         let mut instances = self.instances.borrow_mut();
         if types
             .iter()

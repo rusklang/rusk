@@ -73,6 +73,8 @@ impl Declaration<'_> {
         mut types: Vec<Option<GenericArgument>>,
         expected: Option<Type>,
     ) -> Option<Vec<Option<Type>>> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Infer);
         let order = self.argument_order(known.len(), keywords).ok()?;
         let result_directed = crate::hooks::result_directed(&self.function.name.text);
         if let Some(expected) = expected {
@@ -134,6 +136,8 @@ impl Declaration<'_> {
         types: &mut [Option<GenericArgument>],
         expected: Option<Type>,
     ) -> Result<(), InferenceFailure> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Infer);
         debug_assert_eq!(types.len(), self.function.type_parameters.len());
         debug_assert_eq!(values.len(), order.len());
         for (index, (&i, value)) in order.iter().zip(values).enumerate() {

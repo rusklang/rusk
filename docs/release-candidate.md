@@ -62,6 +62,7 @@ cargo build --locked --release
 python3 tests/compare_release.py --jobs 4 --report target/release-comparison.json
 python3 tests/benchmark_compiler.py
 python3 tests/benchmark_stages.py
+python3 tests/benchmark_traits.py
 ```
 
 比較スクリプトはタグのコミットと実行ファイルの SHA-256 を検証します。旧版の公開宣言 691 件を `compatibility/0.2.4/stdlib.tsv` と照合し、移行先の宣言を確認します。コンパイルエラーは位置も含めて比較し、演算と添字の診断変更は新旧それぞれの文面を検査します。旧版の 810 本について、各版のソースから LLVM IR と C++20 の通常版・短縮版を生成し、埋め込みソース、終了コード、標準出力、標準エラー出力を検査します。期待値の差分は `compatibility/0.2.4/outputs.json` に理由とともに記録します。比較結果には生成時間、バイト数、コンパイラの識別情報を除いたコードの一致も記録します。演算子と型の組み合わせは[検証手順](coverage.md)に従って両版で測定します。
@@ -73,6 +74,8 @@ python3 tests/benchmark_stages.py
 `python3 tests/benchmark_compiler.py --repeats 5` は 100・1,000・3,000 個の関数を定義して各関数を 1 回呼び出すソースを生成します。両版を交互に実行し、LLVM IR への `transpile` 単体と Clang によるリンクを含む `compile -O2` の時間とピーク RSS を別々に測ります。生成したプログラムの出力も毎回検査します。`--functions 500 2000` のように規模を指定できます。各規模で両版を1回ずつ予熱し、外部コマンドの起動から終了までの経過時間を記録します。`--version` の起動時間は各21回です。各試行の値、実行ファイルのサイズと処理系の SHA-256 は `target/compiler-times.json` に残ります。
 
 `python3 tests/benchmark_stages.py --repeats 7` は v0.2.4 のソースを Git から一時展開し、両版に同じテスト専用の計測コードを組み込んで Cargo の release 設定でビルドします。両版の依存パッケージを事前に取得してください。ソース長と呼び出し数（256回）を固定し、定数引数の種類を 1・16・64・256 に変え、各回で HIR の関数数を検査します。区間アフィン変換は各版の API に対応するソースで測ります。予熱後、両版の順を交互に変えて毎回新しいプロセスで実行します。入力をメモリに読み込んだ後の標準ライブラリを含む構文解析と AST 生成、HIR、LIR、検証、最適化、LLVM IR と C++ の順でのコード生成を区切り、ナノ秒単位の結果を `target/stages.json` に記録します。両スクリプトとも `--report` で保存先を指定できます。
+
+`python3 tests/benchmark_traits.py --repeats 7` は、トレイト制約を持つ関数を 256 回呼び出し、レコード型の定数引数を変えて 1・16・64・256 通りの具体化を検査します。`target/traits.json` にトレイト登録、シグネチャ登録と定義時検査、制約の証明、引数推論、具体化の登録、関数本体の変換、その他の処理ごとの呼び出し回数、所要時間（ナノ秒）、ヒープ確保回数、要求バイト数を記録します。内側の処理に費やした時間と確保は外側の値から除外します。再確保では要求した新しいサイズ全体を加算します。プロセス全体のピーク RSS（KiB）は別に記録します。計測用の `profile-hir` 機能はテストビルドだけで有効です。計測自体の負荷があるため、公開版との時間比較には通常ビルドを使います。
 
 `python3 tests/verify.py benchmark` は静的区間和、二分探索、格子 BFS、Union-Find、ABC177 E、永続データ構造に加え、区間の関数合成、最短路、永続 Union-Find、畳み込み、構造体のコピー、イテレータとクロージャの計 12 種類の入力と正答を生成します。
 

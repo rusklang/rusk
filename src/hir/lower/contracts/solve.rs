@@ -240,6 +240,8 @@ impl<'a> Contracts<'a> {
         assumptions: &[Requirement<'_>],
         sources: &SourceFiles,
     ) -> Result<(), String> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Prove);
         if goal.known(assumptions) {
             return Ok(());
         }

@@ -1,4 +1,6 @@
 mod derive;
+#[cfg(all(test, feature = "profile-hir"))]
+pub(crate) mod profile;
 mod source_loader;
 mod stdlib;
 

@@ -168,6 +168,8 @@ pub(super) fn collect_signatures<'ast>(
     library_types: &TypeBindings<'ast>,
     sources: &SourceFiles,
 ) -> Result<Signatures<'ast>, String> {
+    #[cfg(all(test, feature = "profile-hir"))]
+    let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Signatures);
     let mut signatures = Signatures {
         contracts,
         ..Default::default()
@@ -289,6 +291,8 @@ pub(super) fn lower_functions<'ast>(
     root: &Lowering<'_, 'ast>,
     library_types: &TypeBindings<'ast>,
 ) -> Result<Vec<Function>, String> {
+    #[cfg(all(test, feature = "profile-hir"))]
+    let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Bodies);
     let mut lowered = Vec::new();
     // Lowering a body may register new instances, including forward or mutual calls.
     while let Some(pending) = root.signatures.take_pending(lowered.len())? {

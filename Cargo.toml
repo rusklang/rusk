@@ -19,3 +19,6 @@ scnr2 = "0.5"
 
 [build-dependencies]
 parol = "4.7"
+
+[features]
+profile-hir = []

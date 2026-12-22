@@ -44,6 +44,8 @@ impl<'a> Contracts<'a> {
         library_types: &TypeBindings<'_>,
         sources: &SourceFiles,
     ) -> Result<Self, String> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Contracts);
         let mut index = Self::default();
         for decl in &program.contracts {
             if let ContractHead::Trait { name, .. } = &decl.head
