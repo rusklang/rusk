@@ -7,12 +7,23 @@ impl Contracts<'_> {
         decl: &Contract,
         sources: &SourceFiles,
     ) -> Result<(), String> {
-        let mut names = HashMap::new();
+        let inherent = matches!(
+            decl.head,
+            ContractHead::Impl {
+                implemented: None,
+                ..
+            }
+        );
+        let mut names: HashMap<_, Vec<&AssociatedItem>> = HashMap::new();
         for item in &decl.items {
             let name = item.name();
-            if let Some(first) = names.insert(&name.text, name) {
-                return Err(duplicate(sources, "associated item", name, first));
+            let previous = names.entry(&name.text).or_default();
+            for first in previous.iter() {
+                if !inherent || !distinct_overload(first, item) {
+                    return Err(duplicate(sources, "associated item", name, first.name()));
+                }
             }
+            previous.push(item);
             if matches!(decl.head, ContractHead::Impl { .. }) && !item.has_definition() {
                 return Err(error(
                     sources,
@@ -32,6 +43,25 @@ impl Contracts<'_> {
         }
         Ok(())
     }
+}
+
+fn distinct_overload(a: &AssociatedItem, b: &AssociatedItem) -> bool {
+    let (
+        AssociatedItem::Function { declaration: a, .. },
+        AssociatedItem::Function { declaration: b, .. },
+    ) = (a, b)
+    else {
+        return false;
+    };
+    a.type_parameters.len() != b.type_parameters.len()
+        || a.parameters.len() != b.parameters.len()
+        || a.parameters.iter().zip(&b.parameters).any(|(x, y)| {
+            let mut ty = x.ty.clone();
+            rename(&mut ty, &a.type_parameters, &b.type_parameters);
+            x.named != y.named
+                || (x.named && x.name.text != y.name.text)
+                || display(&ty) != display(&y.ty)
+        })
 }
 
 pub(super) fn compare(

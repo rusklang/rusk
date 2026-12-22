@@ -21,8 +21,8 @@ fn checks_tuple_types_indices_bindings_and_product_coverage() {
             "no input reader for Handle",
         ),
         (
-            "struct S{} fn __read__()->S{return S();} fn __read__()->S{return S();} in v:(S,Int);",
-            "ambiguous call",
+            "struct S{} impl Readable for S{fn read()->Self{return S();}} impl Readable for S{fn read()->Self{return S();}} in v:(S,Int);",
+            "overlapping implementations of trait 'Readable'",
         ),
         ("type A=Vec<Int,Bool>;", "one type argument"),
         (

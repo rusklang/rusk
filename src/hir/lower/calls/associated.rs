@@ -27,30 +27,16 @@ pub(in crate::hir::lower) fn qualified(
         return Ok(None);
     }
     let ty = resolve_type(owner, context.types, sources)?;
-    let mut choices = Vec::new();
-    let mut found_owner = false;
-    for (decl, receiver) in family {
-        if !context
-            .signatures
-            .accepts(context.dispatch, name, decl.index)
-        {
-            continue;
-        }
-        let Some(mut initial) = decl.call_bindings(&[], context.dispatch.get(&name.position))
-        else {
-            continue;
-        };
-        if !receiver.matches_owner(&ty, &mut initial) {
-            continue;
-        }
-        found_owner = true;
-        if let Ok(order) = decl.argument_order(arguments.len(), keywords) {
-            choices.push((decl, initial, order));
-        }
-    }
-    if !found_owner {
+    let Some(choices) = choices(
+        &ty,
+        name,
+        arguments.len(),
+        keywords,
+        Lookup::Qualified,
+        context,
+    ) else {
         return Ok(None);
-    }
+    };
     let mut lowered = Vec::new();
     for (i, expr) in arguments.iter().enumerate() {
         let hint = match choices.as_slice() {
@@ -63,11 +49,80 @@ pub(in crate::hir::lower) fn qualified(
         .iter()
         .map(|v| ArgumentType::from_value(v, locals))
         .collect();
+    let signature = select(choices, &ty, name, &actual, expected, context)?;
+    let call = bind_arguments(name, arguments.iter(), &signature, lowered, locals, context)?;
+    Ok(Some(match &signature.result {
+        Some(result) => Value::Call {
+            call,
+            result: result.clone(),
+        },
+        None => Value::after(super::super::Statement::Call(call)),
+    }))
+}
+
+pub(in crate::hir::lower) enum Lookup {
+    Qualified,
+    Reader,
+}
+pub(in crate::hir::lower) type Choices<'a> = Vec<(
+    &'a super::super::generics::Declaration<'a>,
+    Vec<Option<GenericArgument>>,
+    Vec<usize>,
+)>;
+
+pub(in crate::hir::lower) fn choices<'a>(
+    ty: &Type,
+    name: &ast::Lexeme,
+    count: usize,
+    keywords: &[ast::Lexeme],
+    mode: Lookup,
+    context: &'a Lowering<'_, '_>,
+) -> Option<Choices<'a>> {
+    let mut choices = Vec::new();
+    let mut found_owner = false;
+    for (decl, receiver) in context.signatures.associated(&name.text) {
+        let accepts = match mode {
+            Lookup::Qualified => context
+                .signatures
+                .accepts(context.dispatch, name, decl.index),
+            Lookup::Reader if count == 0 => context
+                .signatures
+                .method_trait(decl.index)
+                .is_some_and(|id| Some(id) == context.signatures.contracts.trait_id("Readable")),
+            Lookup::Reader => context.signatures.method_trait(decl.index).is_none(),
+        };
+        if !accepts {
+            continue;
+        }
+        let Some(mut initial) = decl.call_bindings(&[], context.dispatch.get(&name.position))
+        else {
+            continue;
+        };
+        if !receiver.matches_owner(ty, &mut initial) {
+            continue;
+        }
+        found_owner = true;
+        if let Ok(order) = decl.argument_order(count, keywords) {
+            choices.push((decl, initial, order));
+        }
+    }
+    found_owner.then_some(choices)
+}
+
+pub(in crate::hir::lower) fn select(
+    choices: Choices<'_>,
+    ty: &Type,
+    name: &ast::Lexeme,
+    actual: &[ArgumentType],
+    expected: Option<Type>,
+    context: &Lowering<'_, '_>,
+) -> Result<std::rc::Rc<Signature>, String> {
+    let sources = context.sources;
     let mut matches = Vec::new();
     let mut failure = None;
     for (decl, mut initial, order) in choices {
         if decl
-            .infer_into(&actual, &order, &mut initial, expected.clone())
+            .infer_into(actual, &order, &mut initial, expected.clone())
             .is_err()
         {
             continue;
@@ -113,12 +168,5 @@ pub(in crate::hir::lower) fn qualified(
     let signature = context
         .signatures
         .instantiate(decl, types, order, name.position, sources)?;
-    let call = bind_arguments(name, arguments.iter(), &signature, lowered, locals, context)?;
-    Ok(Some(match &signature.result {
-        Some(result) => Value::Call {
-            call,
-            result: result.clone(),
-        },
-        None => Value::after(super::super::Statement::Call(call)),
-    }))
+    Ok(signature)
 }

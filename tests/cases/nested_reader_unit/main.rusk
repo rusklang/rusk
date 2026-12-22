@@ -1,5 +1,9 @@
-fn __read__() -> Unit {
-    in ignored: Int;
+struct Ignored {}
+impl Readable for Ignored {
+    fn read() -> Self {
+        in ignored: Int;
+        return Ignored();
+    }
 }
-in units(2, 2): Vec<Vec<Unit>>;
+in units(2, 2): Vec<Vec<Ignored>>;
 wt units.len(), units[0].len();

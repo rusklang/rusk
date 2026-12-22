@@ -41,6 +41,29 @@ impl Body<'_> {
             .map(|_| ())
     }
 
+    pub(super) fn check_reader(
+        &self,
+        name: &Lexeme,
+        mut ty: &Term,
+        depth: usize,
+    ) -> Result<(), String> {
+        for _ in 0..depth {
+            // A configured reader consumes the remaining arguments itself.
+            let Term::Composite(terms::Constructor::Vector, items) = ty else {
+                return Ok(());
+            };
+            ty = &items[0];
+        }
+        if ty.bound_by(&HashMap::new()) {
+            return Ok(());
+        }
+        let site = Lexeme {
+            text: "read".into(),
+            position: name.position,
+        };
+        self.check_operator(ty, &site, "Readable")
+    }
+
     pub(super) fn check_writer(&mut self, expr: &ast::Expression, ty: &Term) -> Result<(), String> {
         if ty.bound_by(&HashMap::new()) {
             return Ok(());

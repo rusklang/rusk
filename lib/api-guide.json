@@ -1,6 +1,82 @@
 [
   {
     "signatures": [
+      "trait Readable",
+      "Readable::fn read() -> Self",
+      "impl Readable for Int",
+      "Int::impl Readable for Int { fn read() -> Self }",
+      "impl Readable for Int128",
+      "Int128::impl Readable for Int128 { fn read() -> Self }",
+      "impl Readable for Bool",
+      "Bool::impl Readable for Bool { fn read() -> Self }",
+      "impl Readable for Char",
+      "Char::impl Readable for Char { fn read() -> Self }",
+      "impl Readable for Str",
+      "Str::impl Readable for Str { fn read() -> Self }",
+      "impl Readable for Float",
+      "Float::impl Readable for Float { fn read() -> Self }",
+      "impl Readable for BigInt",
+      "BigInt::impl Readable for BigInt { fn read() -> Self }"
+    ],
+    "requires": "入力が残っていること。入力終了を検査する場合は try_read を使う。",
+    "cost": "型ごとの解析時間。タプルは各要素の読み取り時間の和。",
+    "example": [
+      "fn take<T: Readable>() -> T { return T::read(); }",
+      "let a: Int = take();",
+      "wt a, Str::read();"
+    ],
+    "input": [
+      "12 apple"
+    ],
+    "output": [
+      "12 apple"
+    ]
+  },
+  {
+    "signatures": [
+      "impl Graph",
+      "Graph::impl Graph { fn read(n: Int, m: Int, padding: Int, weighted: Bool, directed: Bool) -> Self }",
+      "Graph::impl Graph { fn read(n: Int, m: Int, padding: Int, weighted: Bool) -> Self }",
+      "Graph::impl Graph { fn read(n: Int, m: Int, padding: Int) -> Self }",
+      "Graph::impl Graph { fn read(n: Int, m: Int, *, padding: Int = -1, weighted: Bool = false, directed: Bool = false) -> Self }"
+    ],
+    "requires": "n, m は非負。m 本の辺を入力する。端点に padding（既定値 -1）を加えた結果が 0 以上 n 未満。weighted が true なら各辺の両端点の後に重みを読む。directed が true なら有向辺として登録する。",
+    "cost": "時間・領域ともに O(n + m)。",
+    "example": [
+      "in g(3, 2, weighted: true): Graph;",
+      "wt g.len();"
+    ],
+    "input": [
+      "1 2 4",
+      "2 3 7"
+    ],
+    "output": [
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "impl Tree",
+      "Tree::impl Tree { fn read(n: Int, padding: Int, weighted: Bool) -> Self }",
+      "Tree::impl Tree { fn read(n: Int, padding: Int) -> Self }",
+      "Tree::impl Tree { fn read(n: Int, *, padding: Int = -1, weighted: Bool = false) -> Self }"
+    ],
+    "requires": "n は正。木になるように n - 1 本の辺を入力する。端点に padding（既定値 -1）を加えた結果が 0 以上 n 未満。weighted が true なら各辺の両端点の後に重みを読む。",
+    "cost": "時間 O(n α(n))、領域 O(n)。",
+    "example": [
+      "let g = Tree::read(3);",
+      "wt g.len();"
+    ],
+    "input": [
+      "1 2",
+      "2 3"
+    ],
+    "output": [
+      "3"
+    ]
+  },
+  {
+    "signatures": [
       "trait Writable",
       "Writable::fn write(self) -> Unit",
       "impl Writable for Int",
@@ -2311,7 +2387,7 @@
   },
   {
     "signatures": [
-      "fn try_read<T>() -> Option<T>"
+      "fn try_read<T: Readable>() -> Option<T>"
     ],
     "requires": "入力可能な型を指定する。入力終了と書式エラーは別で、壊れたトークンを None としては扱えない。",
     "cost": "Int の場合、読み進めたバイト数に比例する。",

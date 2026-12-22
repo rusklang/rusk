@@ -235,11 +235,6 @@ pub(crate) enum Value {
         element: Type,
         position: Position,
     },
-    Read {
-        ty: Type,
-        reader: Reader,
-        position: Position,
-    },
     ReadLine(Position),
     Record {
         ty: Type,
@@ -572,7 +567,6 @@ impl Value {
                 .expect("pop target must be a vector"),
             Self::Vector { ty, .. } | Self::RepeatVector { ty, .. } => ty.clone(),
             Self::Char(_) => Type::Char,
-            Self::Read { ty, .. } => ty.clone(),
             Self::ReadLine(_) | Self::Str { .. } => Type::Str,
             Self::Index { element, .. } => element.clone(),
             Self::Matches { .. } | Self::Bool(_) | Self::Compare { .. } | Self::Contains { .. } => {

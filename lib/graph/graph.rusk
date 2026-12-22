@@ -35,27 +35,36 @@ fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, *, directed: Bool = false) -> Grap
     return Graph(n, edges, directed);
 }
 
-fn __read__(n: Int, m: Int, padding: Int, weighted: Bool, directed: Bool) -> Graph {
-    assert(m >= 0);
-    let graph = Graph(n);
-    rep m {
-        in from, to: Int;
-        let weight = 1;
-        if weighted {
-            rd weight;
+impl Graph {
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, m: Int, padding: Int, weighted: Bool, directed: Bool) -> Self {
+        assert(m >= 0);
+        let graph = Graph(n);
+        rep m {
+            in from, to: Int;
+            let weight = 1;
+            if weighted {
+                rd weight;
+            }
+            graph_add_edge(graph, from + padding, to + padding, weight, directed);
         }
-        graph_add_edge(graph, from + padding, to + padding, weight, directed);
+        return graph;
     }
-    return graph;
-}
-fn __read__(n: Int, m: Int, padding: Int, weighted: Bool) -> Graph {
-    return __read__(n, m, padding, weighted, false);
-}
-fn __read__(n: Int, m: Int, padding: Int) -> Graph {
-    return __read__(n, m, padding, false, false);
-}
-fn __read__(n: Int, m: Int, *, padding: Int = -1, weighted: Bool = false, directed: Bool = false) -> Graph {
-    return __read__(n, m, padding, weighted, directed);
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, m: Int, padding: Int, weighted: Bool) -> Self {
+        return Graph::read(n, m, padding, weighted, false);
+    }
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, m: Int, padding: Int) -> Self {
+        return Graph::read(n, m, padding, false, false);
+    }
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, m: Int, *, padding: Int = -1, weighted: Bool = false, directed: Bool = false) -> Self {
+        return Graph::read(n, m, padding, weighted, directed);
+    }
 }
 
 /// 頂点数を返します。

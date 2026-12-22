@@ -1,0 +1,43 @@
+struct Item {
+    n: Int;
+}
+impl Readable for Item {
+    fn read() -> Self {
+        in n: Int;
+        return Item {
+            n: n
+        };
+    }
+}
+impl Item {
+    fn read() -> Self {
+        return Item {
+            n: -1
+        };
+    }
+    fn read(k: Int, *, offset: Int = 2) -> Self {
+        in n: Int;
+        return Item {
+            n: k * n + offset
+        };
+    }
+}
+fn take<T: Readable>() -> T {
+    in value: T;
+    return value;
+}
+fn again<T: Readable>(ref x: T) {
+    rd x;
+}
+fn maybe<T: Readable>() -> Option<T> {
+    return try_read();
+}
+let a: Item = take();
+wt Item::read().n, a.n;
+again(a);
+wt a.n;
+in b(3, offset: 9): Item;
+wt b.n;
+in rows(2, 4): Vec<Item>;
+wt rows[0].n, rows[1].n;
+wt maybe::<Item>().unwrap().n, maybe::<Item>().is_none();

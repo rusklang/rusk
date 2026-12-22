@@ -84,6 +84,12 @@ impl Body<'_> {
         expected: Option<&Term>,
         actual: Option<&Term>,
     ) -> Result<(), String> {
+        if let E::Call(c) = expr
+            && self.inferred_reads.contains(&c.name.position)
+            && let Some(Term::Composite(Constructor::Option, elements)) = expected
+        {
+            self.check_reader(&c.name, &elements[0], 0)?;
+        }
         if matches!(expr, E::Index { .. })
             || expected.is_some_and(projected)
             || actual.is_some_and(projected)

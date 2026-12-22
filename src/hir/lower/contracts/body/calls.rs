@@ -97,7 +97,7 @@ impl Body<'_> {
     }
 
     pub(super) fn free_call(
-        &self,
+        &mut self,
         call: &ast::Call,
         args: &[Option<Term>],
     ) -> Result<Option<Term>, String> {
@@ -108,6 +108,17 @@ impl Body<'_> {
             args,
             self.signatures.named(&call.name).map(|d| (d, None)),
         )?;
+        if !viable && !call.method && call.name.text == "try_read" && args.is_empty() {
+            if let [argument] = call.type_arguments.as_slice()
+                && let Some(ty) = self.annotation(argument)
+            {
+                self.check_reader(&call.name, &ty, 0)?;
+                return Ok(Some(Term::Composite(terms::Constructor::Option, vec![ty])));
+            }
+            if call.type_arguments.is_empty() {
+                self.inferred_reads.insert(call.name.position);
+            }
+        }
         if !viable
             && !call.method
             && let [Some(source)] = args

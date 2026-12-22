@@ -74,6 +74,20 @@ pub(super) fn declarations(arity: usize) -> String {
         .unwrap();
     }
     code.push_str("return state; } }\n");
+    writeln!(
+        code,
+        "impl<{}> Readable for ({params}) {{ fn read() -> Self {{",
+        bounded("Readable")
+    )
+    .unwrap();
+    for i in 0..arity {
+        writeln!(code, "in x{i}: T{i};").unwrap();
+    }
+    let items = (0..arity)
+        .map(|i| format!("x{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    writeln!(code, "return ({items},); }} }}").unwrap();
     let fields = (0..arity)
         .map(|i| format!("self[{i}]"))
         .collect::<Vec<_>>()

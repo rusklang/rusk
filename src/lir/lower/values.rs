@@ -80,15 +80,6 @@ impl FunctionLowering<'_> {
                 position,
                 reader,
             } => self.try_read(element, reader, *position),
-            hir::Value::Read {
-                ty,
-                reader,
-                position,
-            } => {
-                let dest = self.local(self.storage.ty(ty));
-                self.read_value(dest, reader, *position);
-                Operand::Local(dest)
-            }
             hir::Value::ReadLine(position) => {
                 let destination = self.local(Type::Str);
                 self.read_string(destination, *position, true);

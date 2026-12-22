@@ -1,7 +1,6 @@
 //! Hook names used across syntax lowering, library registration and HIR.
 //! A name alone does not imply a builtin: user overloads still participate.
 
-pub(crate) const READ: &str = "__read__";
 pub(crate) const ITER: &str = "__iter__";
 pub(crate) const HAS_NEXT: &str = "__iter_has_next__";
 pub(crate) const NEXT: &str = "__iter_next__";
@@ -10,5 +9,5 @@ pub(crate) const COALESCE_VALUE: &str = "__coalesce_value__";
 pub(crate) const UNWRAP: &str = "__unwrap__";
 
 pub(crate) fn result_directed(name: &str) -> bool {
-    matches!(name, READ | UNWRAP | COALESCE_VALUE | COALESCE_TEST)
+    matches!(name, UNWRAP | COALESCE_VALUE | COALESCE_TEST)
 }

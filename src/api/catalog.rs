@@ -114,6 +114,10 @@ impl Parameter {
                 | Expression::Char(t)
                 | Expression::Str(t)
                 | Expression::Name(t) => t.text.clone(),
+                Expression::Negate { operand, .. } => match operand.as_ref() {
+                    Expression::Number(t) => format!("-{}", t.text),
+                    _ => "…".into(),
+                },
                 Expression::Bool { value, .. } => value.to_string(),
                 Expression::Unit(_) => "()".into(),
                 _ => "…".into(),

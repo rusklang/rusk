@@ -1,5 +1,5 @@
 mod arguments;
-mod associated;
+pub(super) mod associated;
 pub(super) use associated::qualified;
 mod builtins;
 mod callable;

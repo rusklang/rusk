@@ -114,9 +114,11 @@ impl Writable for BigInt {
         wr (Str(self));
     }
 }
-fn __read__() -> BigInt {
-    in text: Str;
-    return BigInt(text);
+impl Readable for BigInt {
+    fn read() -> Self {
+        in text: Str;
+        return BigInt(text);
+    }
 }
 impl Truth for BigInt {
     fn truth(self) -> Bool {

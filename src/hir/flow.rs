@@ -180,7 +180,6 @@ pub(crate) fn value_flow(value: &Value) -> Flow {
         | Char(_)
         | Float(_)
         | Str { .. }
-        | Read { .. }
         | ReadLine(_)
         | TryRead { .. } => Flow::next(),
     }

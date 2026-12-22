@@ -13,7 +13,7 @@ fn checks_input_types_and_redeclarations() {
             "example.rusk:1:4: array input requires 3 lengths",
         ),
         (
-            "fn __read__(ref n:Int)->Vec<Int>{return [n];}\nin rows(2,3):Vec<Vec<Int>>;",
+            "impl Vec<Int>{fn read(ref n:Int)->Self{return [n];}}\nin rows(2,3):Vec<Vec<Int>>;",
             "example.rusk:2:4: nested input lengths must be passed by value",
         ),
         (
@@ -85,4 +85,52 @@ fn only_interactive_code_flushes_before_reading() {
     let flush = "call i32 @fflush(ptr null)";
     assert_eq!(batch.matches(flush).count(), 1);
     assert_eq!(interactive.matches(flush).count(), 3);
+}
+
+#[test]
+fn input_requires_a_declared_reader_before_specialization() {
+    let path = Path::new("generic.rusk");
+    for body in [
+        "in x: T;",
+        "rd value;",
+        "in xs(2,3): Vec<Vec<T>>;",
+        "let x = try_read::<T>();",
+        "let x: Option<T> = try_read();",
+    ] {
+        let source = format!("fn unused<T>(value:T) {{ {body} }}");
+        let error = transpile(&source, path).unwrap_err();
+        assert!(error.contains("T: Readable"), "{body}: {error}");
+        transpile(&source.replacen("<T>(", "<T: Readable>(", 1), path).unwrap();
+    }
+    for source in [
+        "struct S{} fn __read__()->S{return S();} in x:S;",
+        "struct S{} impl S{fn read()->Self{return S();}} in x:S;",
+    ] {
+        assert!(
+            transpile(source, path)
+                .unwrap_err()
+                .contains("no input reader for S")
+        );
+    }
+}
+
+#[test]
+fn configured_readers_check_owner_arguments_and_duplicates() {
+    for (source, expected) in [
+        (
+            "struct S{} impl S {fn read(k:Int)->Int{return k;}} in x(1):S;",
+            "input reader for S must return S",
+        ),
+        (
+            "struct S{} impl S {fn read(k:Int)->Self{return S();}} in x(true):S;",
+            "no matching associated function 'S::read'",
+        ),
+        (
+            "struct S{} impl S {fn read(k:Int)->Self{return S();} fn read(l:Int)->Self{return S();}}",
+            "duplicate associated item 'read'",
+        ),
+    ] {
+        let error = transpile(source, Path::new("configured.rusk")).unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    }
 }

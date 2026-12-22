@@ -173,11 +173,16 @@ impl Body<'_> {
                         for e in &i.lengths {
                             self.expr(e, &scope)?;
                         }
-                        bind(
-                            &mut scope,
-                            &i.name,
-                            i.ty.as_ref().and_then(|t| self.annotation(t)),
-                        );
+                        let ty = match &i.ty {
+                            Some(t) => self.annotation(t),
+                            None => scope.get(&i.name.text).cloned().flatten(),
+                        };
+                        if let Some(t) = &ty {
+                            self.check_reader(&i.name, t, i.lengths.len())?;
+                        }
+                        if i.ty.is_some() {
+                            bind(&mut scope, &i.name, ty);
+                        }
                     }
                 }
                 S::Return { value: Some(e), .. } => {

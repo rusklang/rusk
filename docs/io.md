@@ -42,13 +42,17 @@ wt n * 2;
 
 ## 独自の型を読み書きする
 
-座標の組を EOF まで読む例です。`__read__` の戻り値の型で読み方を選びます。`Writable` の `write` は 1 項分を出力するので、末尾の改行は外の `wt` に任せます。
+引数なしの `in`・`rd` と `try_read` は、入力先の型が実装した `Readable` の `read()` を呼びます。ジェネリック関数で型引数 `T` の値を読み取る場合は `T: Readable` と宣言します。
+
+次の例では座標の組を EOF まで読みます。`Writable` の `write` は 1 項分を出力するので、末尾の改行は外の `wt` に任せます。
 
 ```rusk
 struct Point { x: Int; y: Int; }
-fn __read__() -> Point {
-    in x, y: Int;
-    return Point { x: x, y: y };
+impl Readable for Point {
+    fn read() -> Self {
+        in x, y: Int;
+        return Point { x: x, y: y };
+    }
 }
 impl Writable for Point {
     fn write(self) { wr self.x, self.y; }
@@ -58,7 +62,25 @@ while let Some(p) = try_read::<Point>() {
 }
 ```
 
-入力が `1 2 3 4` なら、`1 2` と `3 4` の 2 行になります。最後に空白だけが残った場合、`try_read` は `__read__` を呼びません。1 回の読み取りで入力位置を進めない関数を EOF まで繰り返すと、同じ入力を見続けるので注意してください。
+入力が `1 2 3 4` なら、`1 2` と `3 4` の 2 行になります。最後に空白だけが残った場合、`try_read` は `read()` を呼びません。1 回の読み取りで入力位置を進めない関数を EOF まで繰り返すと、同じ入力を見続けるので注意してください。
+
+## 引数を付けて読み取る
+
+`in g(n, m, weighted: true): Graph;` は `Graph::read(n, m, weighted: true)` を使います。自作の型でも、型の `impl` に引数を取る `read` を定義できます。戻り値はその型自身です。引数は左から一度ずつ評価します。
+
+```rusk
+struct Score { value: Int; }
+impl Score {
+    fn read(k: Int, *, offset: Int = 0) -> Self {
+        in n: Int;
+        return Score { value: k * n + offset };
+    }
+}
+in a(3, offset: 1): Score;
+wt a.value;
+```
+
+入力が `4` なら `13` を出力します。`in rows(2, 3): Vec<Score>;` では外側の長さが 2 で、各要素を `Score::read(3)` で読み取ります。配列の内側に渡す長さは非負の `Int` の値引数です。内側の関数で名前付き引数や `ref` 引数を使う場合は、要素ごとにループ内で読み取ってください。
 
 ### 出力とコピー
 

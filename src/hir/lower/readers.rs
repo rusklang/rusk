@@ -1,5 +1,6 @@
+use super::calls::associated::{self, Lookup};
 use super::{Lowering, calls::resolve_overload};
-use crate::hooks;
+use super::{functions::Signature, generics::ArgumentType};
 use crate::{
     hir::{LocalId, Reader, Type, Value},
     source::Position,
@@ -11,16 +12,6 @@ pub(super) fn resolve(
     position: Position,
     context: &Lowering<'_, '_>,
 ) -> Result<Reader, String> {
-    let name = Lexeme {
-        text: hooks::READ.into(),
-        position,
-    };
-    if let Some(signature) = resolve_overload(&name, &[], &[], Some(ty.clone()), context)? {
-        return Ok(Reader::Function {
-            id: signature.id,
-            dimensions: 0,
-        });
-    }
     if *ty == Type::Float {
         let parser = Lexeme {
             text: "Float".into(),
@@ -39,8 +30,45 @@ pub(super) fn resolve(
                 .map(|field| Ok((field.clone(), resolve(field, position, context)?)))
                 .collect::<Result<_, String>>()?,
         )),
-        _ => Err(position.diagnostic(context.sources, format!("no input reader for {ty:?}"))),
+        _ => {
+            let name = Lexeme {
+                text: "read".into(),
+                position,
+            };
+            let missing =
+                || position.diagnostic(context.sources, format!("no input reader for {ty:?}"));
+            context
+                .signatures
+                .contracts
+                .require("Readable", ty, &name, context.sources)
+                .map_err(|why| format!("{why}\n{}", missing()))?;
+            let choices = associated::choices(ty, &name, 0, &[], Lookup::Reader, context)
+                .ok_or_else(missing)?;
+            let signature = select_reader(choices, ty, &name, &[], context)?;
+            Ok(Reader::Function {
+                id: signature.id,
+                dimensions: 0,
+            })
+        }
     }
+}
+
+fn select_reader(
+    choices: associated::Choices<'_>,
+    ty: &Type,
+    name: &Lexeme,
+    types: &[ArgumentType],
+    context: &Lowering<'_, '_>,
+) -> Result<std::rc::Rc<Signature>, String> {
+    let signature = associated::select(choices, ty, name, types, Some(ty.clone()), context)?;
+    if signature.result.as_ref() != Some(ty) {
+        return Err(super::error(
+            context.sources,
+            name,
+            format!("input reader for {ty:?} must return {ty:?}"),
+        ));
+    }
+    Ok(signature)
 }
 
 pub(super) enum Input {
@@ -58,37 +86,36 @@ pub(super) fn lower_input(
     let sources = context.sources;
     let position = input.name.position;
     let name = Lexeme {
-        text: hooks::READ.into(),
+        text: "read".into(),
         position,
     };
-    let (_, hints) = super::calls::argument_hints(
-        (&name, &input.keywords),
-        &input.lengths,
-        bindings,
-        locals,
-        &[],
-        Some(ty.clone()),
-        context,
-    );
-    let values = input
-        .lengths
-        .iter()
-        .zip(hints)
-        .map(|(arg, hint)| super::lower_expected(arg, bindings, locals, context, hint))
-        .collect::<Result<Vec<_>, _>>()?;
+    let choices = if input.lengths.is_empty() {
+        Vec::new()
+    } else {
+        associated::choices(
+            ty,
+            &name,
+            input.lengths.len(),
+            &input.keywords,
+            Lookup::Reader,
+            context,
+        )
+        .unwrap_or_default()
+    };
+    let mut values = Vec::new();
+    for (i, arg) in input.lengths.iter().enumerate() {
+        let hint = match choices.as_slice() {
+            [(d, initial, order)] => d.parameters[order[i]].0.substitute(initial),
+            _ => None,
+        };
+        values.push(super::lower_expected(arg, bindings, locals, context, hint)?);
+    }
     let types = values
         .iter()
-        .map(|v| super::generics::ArgumentType::from_value(v, locals))
+        .map(|v| ArgumentType::from_value(v, locals))
         .collect::<Vec<_>>();
-    if let Some(signature) = super::calls::resolve_at(
-        &name,
-        Some(&name),
-        &input.keywords,
-        &types,
-        &[],
-        Some(ty.clone()),
-        context,
-    )? {
+    if !choices.is_empty() {
+        let signature = select_reader(choices, ty, &name, &types, context)?;
         let call = super::calls::bind_arguments(
             &name,
             input.lengths.iter(),
@@ -143,11 +170,19 @@ fn array_reader(
         let Type::Vector(element) = row else { break };
         row = element;
         let remaining = &types[depth..];
-        if remaining.is_empty() && !matches!(row, Type::Vector(_)) {
+        if remaining.is_empty() {
             break;
         }
-        if let Some(signature) = resolve_overload(name, remaining, &[], Some(row.clone()), context)?
+        if let Some(choices) =
+            associated::choices(row, name, remaining.len(), &[], Lookup::Reader, context)
+            && !choices.is_empty()
         {
+            let signature = select_reader(choices, row, name, remaining, context)?;
+            if signature.parameters.len() != remaining.len() {
+                return Err(
+                    position.diagnostic(sources, "nested input requires all reader arguments")
+                );
+            }
             if signature.parameters.iter().any(|(_, by_ref)| *by_ref) {
                 return Err(
                     position.diagnostic(sources, "nested input lengths must be passed by value")

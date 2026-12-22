@@ -242,15 +242,15 @@ wt collect_items([3, 1, 4]); // 3 1 4
 
 `sort_by_key` と `sort_by_comp` は渡した配列を安定ソートします。あらかじめコピーした配列や作成済みの走査子には、並べ替え前の順序が残ります。キー関数は元の順に各要素について一度ずつ呼ばれます。コールバックで捕捉した配列を変更しようとすると、短絡する `all` や `any` でもコンパイルエラーになります。
 
-[要素の比較](../tests/cases/vector_equality_copy/main.rusk) や [出力](../tests/cases/vector_writer_copy/main.rusk) の値引数を変更しても元の配列には反映されません。[独自の読取関数](../tests/cases/vector_read_rows/main.rusk) で `in rows(n): Vec<Row>;` を使う場合は、1 要素を返す `fn __read__() -> Row` を定義します。0.1 の C++ から外側の長さ変数を書き換える処理や破棄時の副作用を使う場合は旧処理系で動作を確認してください。
+[要素の比較](../tests/cases/vector_equality_copy/main.rusk) や [出力](../tests/cases/vector_writer_copy/main.rusk) の値引数を変更しても元の配列には反映されません。[独自の読取関数](../tests/cases/vector_read_rows/main.rusk) で `in rows(n): Vec<Row>;` を使う場合は、0.2 では `fn __read__() -> Row`、0.3 では `impl Readable for Row` に `fn read() -> Self` を定義します。0.1 の C++ から外側の長さ変数を書き換える処理や破棄時の副作用を使う場合は旧処理系で動作を確認してください。
 
 ### 多次元配列の読取関数
 
-配列全体に合う `__read__` があれば、まずその関数を呼びます。標準の配列入力では、外側から長さを一つずつ消費し、残った引数と要素型に合う読取関数を使います。[独自の読取関数の例](../tests/cases/nested_reader_override/main.rusk) で `in cube(2, 4, 5): Vec<Vec<Vec<Int>>>;` と書くと、`__read__(4, 5) -> Vec<Vec<Int>>` を 2 回呼びます。
+配列全体に合う読取関数（0.2 の `__read__`、0.3 の固有関数 `read`） があれば、まずその関数を呼びます。標準の配列入力では、外側から長さを一つずつ消費し、残った引数と要素型に合う読取関数を使います。[独自の読取関数の例](../tests/cases/nested_reader_override/main.rusk) で `in cube(2, 4, 5): Vec<Vec<Vec<Int>>>;` と書くと、0.3 では `Vec::<Vec<Int>>::read(4, 5)` を 2 回呼びます。
 
 長さの式は左から一度ずつ評価し、読み始める前に負の長さがないことを検査します。内側の関数が受け取る長さは値引数です。0.1 の外部コードが読みながら長さを書き換える場合は、旧処理系を使うか、行ごとに長さを計算するループへ書き換えてください。[長さの評価と空配列の例](../tests/cases/nested_reader_snapshot/main.rusk) では、外側の長さが 0 でも内側の長さの式は評価され、読取関数の呼び出しは省略されます。
 
-`try_read` は最初のトークンを読む前に EOF を検査します。空白だけが残っていれば [独自の Unit 読取](../tests/cases/try_read_unit/main.rusk) も呼ばず `None` を返します。[タプルの読取](../tests/cases/try_read_pair/main.rusk) の途中で入力が終わると、その入力位置でエラーになります。
+`try_read` は最初のトークンを読む前に EOF を検査します。空白だけが残っていれば [値を読み捨てる独自の読取関数](../tests/cases/try_read_unit/main.rusk) も呼ばず `None` を返します。[タプルの読取](../tests/cases/try_read_pair/main.rusk) の途中で入力が終わると、その入力位置でエラーになります。
 
 ## ローカル関数
 

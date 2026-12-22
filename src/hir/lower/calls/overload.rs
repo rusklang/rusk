@@ -1,7 +1,6 @@
 //! Match call shapes and infer candidates before ranking or instantiating any of them.
 use super::super::generics::{ArgumentShapeError, Declaration};
 use super::*;
-use crate::hooks;
 use diagnostics::KeywordError;
 
 struct Candidate<'a> {
@@ -21,21 +20,8 @@ impl Candidate<'_> {
             == Some(expected)
     }
 
-    fn eligible(&self, name: &str, expected: Option<&Type>) -> bool {
-        match (name, expected) {
-            ("map", _) if self.decl.function.origin == ast::FunctionOrigin::Library => {
-                !matches!(self.types.last(), Some(GenericArgument::Type(Type::Unit)))
-            }
-            (hooks::READ, Some(ty)) => self.result_matches(ty),
-            _ => true,
-        }
-    }
-
-    // Compare in priority order. Only a result-directed reader prefers a
-    // concrete declaration before considering derived and user functions.
-    fn priority(&self, reader: bool) -> (bool, bool, usize) {
+    fn priority(&self) -> (bool, usize) {
         (
-            reader && !self.decl.concrete(),
             self.decl.function.origin == ast::FunctionOrigin::Derived,
             self.decl.rank,
         )
@@ -46,15 +32,18 @@ fn select<'a>(
     mut candidates: Vec<Candidate<'a>>,
     name: &ast::Lexeme,
     site: &ast::Lexeme,
-    expected: Option<&Type>,
     sources: &SourceFiles,
 ) -> Result<Option<Candidate<'a>>, String> {
-    candidates.retain(|candidate| candidate.eligible(&name.text, expected));
-    let reader = name.text == hooks::READ && expected.is_some();
-    let Some(best) = candidates.iter().map(|c| c.priority(reader)).min() else {
+    if name.text == "map" {
+        candidates.retain(|c| {
+            c.decl.function.origin != ast::FunctionOrigin::Library
+                || !matches!(c.types.last(), Some(GenericArgument::Type(Type::Unit)))
+        });
+    }
+    let Some(best) = candidates.iter().map(|c| c.priority()).min() else {
         return Ok(None);
     };
-    candidates.retain(|candidate| candidate.priority(reader) == best);
+    candidates.retain(|candidate| candidate.priority() == best);
     if candidates.len() > 1 {
         let generic = candidates.iter().all(|c| !c.decl.concrete());
         return Err(diagnostics::ambiguous(name, site, generic, sources));
@@ -132,8 +121,7 @@ pub(in crate::hir::lower) fn resolve_call(
     {
         matches.retain(|c| c.result_matches(ty));
     }
-    let Some(Candidate { decl, types, order }) =
-        select(matches, name, site, expected.as_ref(), context.sources)?
+    let Some(Candidate { decl, types, order }) = select(matches, name, site, context.sources)?
     else {
         return Ok(None);
     };

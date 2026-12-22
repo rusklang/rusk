@@ -169,8 +169,7 @@ impl Value {
             Self::WithLocal { value, body, .. } => value.may_write(local) || body.may_write(local),
             Self::Match { branches, .. } => branches.may_write(local, |body| body.may_write(local)),
             Self::Matches { subject, pattern } => pattern.binds(local) || subject.may_write(local),
-            Self::Read { .. }
-            | Self::TryRead { .. }
+            Self::TryRead { .. }
             | Self::ReadLine(_)
             | Self::Function(_)
             | Self::Variant { .. }

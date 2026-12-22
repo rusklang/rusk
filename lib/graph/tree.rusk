@@ -28,16 +28,23 @@ fn Tree(n: Int, edges: Vec<(Int, Int)>) -> Tree {
     return Tree(graph);
 }
 
-fn __read__(n: Int, padding: Int, weighted: Bool) -> Tree {
-    assert(n > 0);
-    let graph: Graph = __read__(n, n - 1, padding, weighted, false);
-    return Tree(graph);
-}
-fn __read__(n: Int, padding: Int) -> Tree {
-    return __read__(n, padding, false);
-}
-fn __read__(n: Int, *, padding: Int = -1, weighted: Bool = false) -> Tree {
-    return __read__(n, padding, weighted);
+impl Tree {
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, padding: Int, weighted: Bool) -> Self {
+        assert(n > 0);
+        let graph: Graph = Graph::read(n, n - 1, padding, weighted, false);
+        return Tree(graph);
+    }
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, padding: Int) -> Self {
+        return Tree::read(n, padding, false);
+    }
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, *, padding: Int = -1, weighted: Bool = false) -> Self {
+        return Tree::read(n, padding, weighted);
+    }
 }
 
 /// 要素数を返します。

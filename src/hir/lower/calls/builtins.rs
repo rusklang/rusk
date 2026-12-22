@@ -3,7 +3,6 @@ mod conversion;
 mod intrinsics;
 
 use super::*;
-use crate::hooks;
 
 pub(super) struct CallTypes<'a> {
     pub(super) explicit: &'a [GenericArgument],
@@ -45,18 +44,6 @@ pub(super) fn resolve(
             "no matching overload of '{}' for named arguments",
             name.text
         )));
-    }
-    if name.text == hooks::READ
-        && values.is_empty()
-        && explicit.is_empty()
-        && let Some(ty) = expected.clone()
-    {
-        let reader = super::super::readers::resolve(&ty, name.position, context)?;
-        return Ok(ResolvedCall::BuiltinValue(Value::Read {
-            ty,
-            reader,
-            position: name.position,
-        }));
     }
     if values.is_empty()
         && let Some(ty) = super::super::records::record_type(name, explicit, context)?
