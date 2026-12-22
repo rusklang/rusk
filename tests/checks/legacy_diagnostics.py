@@ -330,7 +330,8 @@ def compare_default_constructor_diagnostic(rusk, work, reference_root):
     body = suite.split("fn contextual_constructors_and_values_without_default_constructors()", 1)[1]
     case = re.search(r'Case::new\("([^"]+)"\)\.compile\(\)', body)[1]
     compare_migrated_diagnostic(rusk, reference_root, work / "missing-default.rusk",
-                                case, case.replace(":=", "="), "zero-argument constructor", "zero-argument constructor")
+                                case, case.replace(":=", "="), "zero-argument constructor",
+                                "trait requirement 'Default' not satisfied for 'index' with [Int, Item]")
 
 
 def compare_legacy_binding_error(rusk, reference_root, source, case, message):
