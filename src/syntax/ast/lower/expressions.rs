@@ -30,7 +30,7 @@ impl Lowering<'_, '_> {
             Expression::Variant { owner, variant, .. } if direct => Expression::Variant {
                 owner,
                 variant,
-                invocation: Some(keywords),
+                invocation: Some(keywords.into_boxed_slice()),
                 payload: arguments,
             },
             other => {

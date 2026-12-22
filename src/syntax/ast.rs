@@ -319,7 +319,7 @@ pub(crate) enum Expression {
     Variant {
         owner: TypeName,
         variant: Lexeme,
-        invocation: Option<Vec<Lexeme>>,
+        invocation: Option<Box<[Lexeme]>>,
         payload: Vec<Expression>,
     },
     Vector {
