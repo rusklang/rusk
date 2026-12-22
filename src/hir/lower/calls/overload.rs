@@ -79,9 +79,29 @@ pub(in crate::hir::lower) fn resolve_at(
     expected: Option<Type>,
     context: &Lowering<'_, '_>,
 ) -> Result<Option<std::rc::Rc<Signature>>, String> {
+    resolve_call(
+        (name, false),
+        call_site,
+        keywords,
+        values,
+        explicit,
+        expected,
+        context,
+    )
+}
+
+pub(in crate::hir::lower) fn resolve_call(
+    (name, method): (&ast::Lexeme, bool),
+    call_site: Option<&ast::Lexeme>,
+    keywords: &[ast::Lexeme],
+    values: &[ArgumentType],
+    explicit: &[GenericArgument],
+    expected: Option<Type>,
+    context: &Lowering<'_, '_>,
+) -> Result<Option<std::rc::Rc<Signature>>, String> {
     let site = call_site.unwrap_or(name);
-    let matches = candidates(
-        name,
+    let mut matches = candidates(
+        (name, method),
         site,
         keywords,
         values,
@@ -89,6 +109,14 @@ pub(in crate::hir::lower) fn resolve_at(
         expected.as_ref(),
         context,
     )?;
+    if method
+        && let Some(priority) = matches
+            .iter()
+            .map(|c| context.signatures.method_priority(c.decl.index))
+            .min()
+    {
+        matches.retain(|c| context.signatures.method_priority(c.decl.index) == priority);
+    }
     let Some(Candidate { decl, types, order }) =
         select(matches, name, site, expected.as_ref(), context.sources)?
     else {
@@ -108,7 +136,7 @@ pub(in crate::hir::lower) fn resolve_at(
 }
 
 fn candidates<'a>(
-    name: &ast::Lexeme,
+    (name, method): (&ast::Lexeme, bool),
     site: &ast::Lexeme,
     keywords: &[ast::Lexeme],
     values: &[ArgumentType],
@@ -120,7 +148,11 @@ fn candidates<'a>(
     let mut constraint_error = None;
     let mut shape_error = None;
     let mut fallback = Vec::new();
-    for decl in context.signatures.named(name) {
+    let methods = method
+        .then(|| context.signatures.methods(name))
+        .into_iter()
+        .flatten();
+    for decl in methods.chain(context.signatures.named(name)) {
         match decl.argument_order(values.len(), keywords) {
             Ok(order) => {
                 if let Some(types) = decl.infer(values, &order, explicit, expected.cloned()) {

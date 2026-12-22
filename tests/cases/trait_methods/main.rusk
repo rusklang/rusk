@@ -1,0 +1,40 @@
+struct Point {
+    x: Int;
+}
+trait Value {
+    type Item;
+    fn value(self) -> Self::Item;
+    fn ready(self) -> Bool {
+        return true;
+    }
+}
+impl Value for Point {
+    type Item = Int;
+    fn value(self) -> Int {
+        return self.x;
+    }
+}
+impl Point {
+    fn add(ref self, delta: Int) {
+        self.x += delta;
+    }
+    fn value(self) -> Int {
+        return self.x + 1;
+    }
+}
+fn value(p: Point) -> Int {
+    return p.x + 2;
+}
+let p = Point {
+    x: 3
+};
+p.add(4);
+wt p.value(), value(p), p.ready();
+impl<T> Value for Vec<T> {
+    type Item = T;
+    fn value(self) -> T {
+        return self[0];
+    }
+}
+let a = [42, 1];
+wt a.value(), a.ready();

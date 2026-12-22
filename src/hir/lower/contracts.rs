@@ -1,6 +1,8 @@
 //! Index trait declarations before checking any references. The source
 //! position identifies a declaration independently of its spelling.
 mod members;
+mod methods;
+pub(super) use methods::{Method, methods};
 mod solve;
 mod terms;
 use generics::TypeBindings;
@@ -27,6 +29,7 @@ struct Implementation<'a> {
 impl<'a> Contracts<'a> {
     pub(super) fn collect(
         program: &'a ast::Program,
+        methods: &'a [Method],
         user_types: &TypeBindings<'_>,
         library_types: &TypeBindings<'_>,
         sources: &SourceFiles,
@@ -103,7 +106,11 @@ impl<'a> Contracts<'a> {
                 });
             }
         }
-        for f in &program.functions {
+        for f in program
+            .functions
+            .iter()
+            .chain(methods.iter().map(|m| &m.function))
+        {
             if !f.predicates.is_empty() || f.type_parameters.iter().any(|p| !p.bounds.is_empty()) {
                 index.check_parameters(&f.type_parameters, &f.predicates, sources)?;
                 let types = if sources.is_library(f.name.position.file) {

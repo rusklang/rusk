@@ -22,6 +22,8 @@ pub(super) struct Signature {
 #[derive(Default)]
 pub(super) struct Signatures<'ast> {
     pub(super) contracts: super::contracts::Contracts<'ast>,
+    methods: HashMap<&'ast str, Vec<usize>>,
+    method_info: HashMap<usize, &'ast super::contracts::Method>,
     by_name: HashMap<&'ast str, Vec<usize>>,
     private: HashMap<SourceId, HashMap<&'ast str, Vec<usize>>>,
     declarations: Vec<Declaration<'ast>>,
@@ -39,6 +41,22 @@ impl Signatures<'_> {
             .map(|&i| &self.declarations[i])
     }
 
+    pub(super) fn methods(&self, name: &ast::Lexeme) -> impl Iterator<Item = &Declaration<'_>> {
+        self.methods
+            .get(name.text.as_str())
+            .into_iter()
+            .flatten()
+            .map(|&i| &self.declarations[i])
+    }
+
+    pub(super) fn method_priority(&self, index: usize) -> u8 {
+        match self.method_info.get(&index) {
+            Some(m) if m.inherent => 0,
+            Some(_) => 1,
+            None => 2,
+        }
+    }
+
     pub(super) fn family_name(&self, id: usize) -> &ast::Lexeme {
         &self.declarations[id].function.name
     }
@@ -46,6 +64,7 @@ impl Signatures<'_> {
 
 pub(super) fn collect_signatures<'ast>(
     contracts: super::contracts::Contracts<'ast>,
+    methods: &'ast [super::contracts::Method],
     functions: &'ast [ast::Function],
     user_types: &TypeBindings<'ast>,
     library_types: &TypeBindings<'ast>,
@@ -73,6 +92,26 @@ pub(super) fn collect_signatures<'ast>(
         signatures
             .declarations
             .push(Declaration::parse(function, index, aliases, sources)?);
+    }
+    for method in methods {
+        let f = &method.function;
+        let index = signatures.declarations.len();
+        let aliases = if f.origin == ast::FunctionOrigin::User {
+            user_types
+        } else {
+            library_types
+        };
+        if f.parameters.first().is_some_and(|p| p.name.text == "self") {
+            signatures
+                .methods
+                .entry(&f.name.text)
+                .or_default()
+                .push(index);
+        }
+        signatures.method_info.insert(index, method);
+        signatures
+            .declarations
+            .push(Declaration::parse(f, index, aliases, sources)?);
     }
     for decl in &signatures.declarations {
         if decl.concrete() && decl.function.origin == ast::FunctionOrigin::User {
@@ -162,6 +201,10 @@ fn lower_named<'ast>(
                 )
             }),
     );
+    if let Some(m) = signatures.method_info.get(&key.declaration) {
+        let target = super::generics::resolve_type(&m.target, &types, sources)?;
+        types.insert("Self", TypeBinding::Parameter(target));
+    }
     let context = Lowering {
         captures: None,
         diverging_bindings: &Default::default(),

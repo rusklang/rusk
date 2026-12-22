@@ -1,5 +1,6 @@
 use super::{Expression, Function, GenericParameter, Lexeme, TypeName};
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct TraitBound {
     pub(crate) name: Lexeme,
@@ -7,6 +8,7 @@ pub(crate) struct TraitBound {
     pub(crate) bindings: Vec<(Lexeme, TypeName)>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Predicate {
     pub(crate) subject: TypeName,

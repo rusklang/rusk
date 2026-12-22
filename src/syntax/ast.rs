@@ -42,6 +42,7 @@ pub(crate) enum FunctionOrigin {
     Derived,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct GenericParameter {
     pub(crate) name: Lexeme,
@@ -49,6 +50,7 @@ pub(crate) struct GenericParameter {
     pub(crate) bounds: Vec<TraitBound>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Function {
     pub(crate) predicates: Vec<Predicate>,
@@ -68,6 +70,7 @@ pub(crate) enum OutputMode {
     FlushLine,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum TypeDefinition {
     Alias(TypeName),
@@ -81,6 +84,7 @@ pub(crate) enum TypeDefinition {
     },
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct TypeDeclaration {
     pub(crate) derives: Vec<Lexeme>,
@@ -89,12 +93,14 @@ pub(crate) struct TypeDeclaration {
     pub(crate) definition: TypeDefinition,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Projection {
     Index(Position, Expression),
     Field(Lexeme),
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Assignment {
     pub(crate) name: Lexeme,
@@ -103,6 +109,7 @@ pub(crate) struct Assignment {
     pub(crate) value: Expression,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Statement {
     Function(Box<Function>),
@@ -151,6 +158,7 @@ pub(crate) enum Statement {
     },
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Condition {
     Expression(Expression),
@@ -160,6 +168,7 @@ pub(crate) enum Condition {
     },
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Match<T> {
     pub(crate) position: Position,
@@ -167,18 +176,21 @@ pub(crate) struct Match<T> {
     pub(crate) arms: Vec<(GuardedPattern, T)>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct GuardedPattern {
     pub(crate) pattern: Pattern,
     pub(crate) guard: Option<Box<Expression>>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum PatternField {
     Field(Lexeme, Box<Pattern>),
     Rest(Position),
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Pattern {
     Tuple(Vec<Pattern>),
@@ -207,12 +219,14 @@ impl Pattern {
     }
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum ForBinding {
     Name(Option<Lexeme>),
     Pattern(GuardedPattern),
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum ForSource {
     Sequence(Expression),
@@ -224,6 +238,7 @@ pub(crate) enum ForSource {
     },
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct TypedBinding {
     pub(crate) named: bool,
@@ -233,6 +248,7 @@ pub(crate) struct TypedBinding {
     pub(crate) ty: TypeName,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct InputBinding {
     pub(crate) keywords: Vec<Lexeme>,
@@ -248,6 +264,7 @@ pub(crate) struct TypeName {
     pub(crate) arguments: Vec<TypeName>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Call {
     pub(crate) callee: Option<Box<Expression>>,
@@ -258,6 +275,7 @@ pub(crate) struct Call {
     pub(crate) arguments: Vec<Expression>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Expression {
     Unit(Position),
@@ -394,6 +412,7 @@ impl Expression {
     }
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Comparison {
     pub(crate) op: ComparisonOp,
@@ -401,6 +420,7 @@ pub(crate) struct Comparison {
     pub(crate) right: Expression,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum IfOrigin {
     Written(Position),

@@ -79,7 +79,8 @@ pub(super) fn lower_call(
             context,
         );
     }
-    if let Some(&id) = bindings.get(name.text.as_str())
+    if !expression.method
+        && let Some(&id) = bindings.get(name.text.as_str())
         && let Some(callee) = callable::Callee::resolve(&locals[id.0], context)
     {
         return callee.invoke(
@@ -186,8 +187,8 @@ pub(super) fn lower_call(
         .iter()
         .map(|value| ArgumentType::from_value(value, locals))
         .collect();
-    if let Some(signature) = resolve_at(
-        name,
+    if let Some(signature) = overload::resolve_call(
+        (name, expression.method),
         Some(name),
         &expression.keywords,
         &types,
