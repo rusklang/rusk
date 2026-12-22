@@ -35,9 +35,9 @@ if mode == 4 {
     let a = [1, 2];
     let view = a;
     let cursor = view.filter((x: Int) => true);
-    wt __iter_has_next__(cursor);
+    wt cursor.has_next();
     a.push_back(3);
-    wt __iter_next__(cursor), a;
+    wt cursor.next(), a;
 }
 if mode == 5 {
     let a = [1, 2];

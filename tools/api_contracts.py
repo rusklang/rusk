@@ -58,7 +58,7 @@ FAMILIES = {
 }
 
 PROTOCOLS = {
-    "反復・範囲": "iter iter_has_next iter_next enumerate range",
+    "反復・範囲": "range",
     "値の取り出し": "coalesce_test coalesce_value unwrap",
     "処理系内部": ("compiler_version compiler_source_url compiler_revision compiler_modified "
                    "float_bits float_from_bits float_from_integer overflowing_add overflowing_sub "
@@ -68,6 +68,7 @@ PROTOCOLS = {
 
 TRAITS = {
     "入力": "Readable",
+    "反復": "Iterator IntoIterator IntoIteratorMut",
     "出力": "Writable WritableMut",
     "既定値・コピー・代入": "Default Copy Assign",
     "比較・ハッシュ": "PartialEq Eq PartialOrd Ord Hash",

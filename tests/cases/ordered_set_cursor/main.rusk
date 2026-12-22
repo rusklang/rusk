@@ -31,14 +31,14 @@ original.tag = "changed";
 let held = s.first()?!;
 held.tag = "changed";
 wt s.first()?!.tag, s.last()?!.tag, s.lower_bound(original)?!.tag, s.upper_bound(original)?!.tag;
-let it = __iter__(s);
-wt __iter_next__(it).tag;
+let it = s.into_iter();
+wt it.next().tag;
 let saved = copy(it);
 let other = OrderedSet::<Key>();
 other = s;
 s.clear();
 wt s.is_empty(), other.erase(original), other.len();
-wt __iter_next__(it).tag, __iter_next__(it).tag, __iter_has_next__(it);
+wt it.next().tag, it.next().tag, it.has_next();
 for value in saved {
     wr value.tag;
 }

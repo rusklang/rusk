@@ -4,15 +4,15 @@ let source = (0 .. 5).filter((x: Int) => x % 2 == 0).map(
         x
     }
 );
-wt __iter_next__(source);
+wt source.next();
 let cursor = source.enumerate(-1);
 let detached = cursor;
 wt cursor.to_vec();
 wt detached.to_vec();
 let fewer = zip(0 .. 1, 2 .. 5);
 wt fewer.any((pair: (Int, Int)) => pair[0] == 0);
-let direct = __iter__([4, 5, 6]);
-wt __iter_next__(direct), direct.enumerate().to_vec();
+let direct = [4, 5, 6].into_iter();
+wt direct.next(), direct.enumerate().to_vec();
 let range = (-9223372036854775808 .. -9223372036854775807).reversed();
 wt range.to_vec();
 let units: Vec<Unit> = [{}, {}];

@@ -1,5 +1,4 @@
 use super::{Lowering, calls, generics::ArgumentType, lower_expression};
-use crate::hooks;
 use crate::{
     hir::{ForSource, LocalId, Statement, Type, Value},
     syntax::ast,
@@ -91,7 +90,21 @@ pub(super) fn lower(
             if let Some(element) = value.ty(locals).sequence_element() {
                 return Ok((Loop::Builtin(ForSource::Sequence(value)), element));
             }
-            let cursor = hook(hooks::ITER, expr, value, locals, context)?;
+            // The bound chosen for a generic variable must still win when
+            // its concrete type implements both ways to start iteration.
+            let by_ref = matches!(context.dispatch.get(&expr.position()),
+                Some(super::contracts::Target::Trait(id)) if Some(*id) == context.signatures.contracts.trait_id("IntoIteratorMut"));
+            let candidates = [
+                ("IntoIterator", "into_iter"),
+                ("IntoIteratorMut", "into_iter_mut"),
+            ];
+            let cursor = method(
+                &candidates[usize::from(by_ref)..],
+                expr,
+                value,
+                locals,
+                context,
+            )?;
             let local = LocalId(locals.len());
             locals.push(cursor.ty(locals));
             statements.push(Statement::Assign {
@@ -99,74 +112,74 @@ pub(super) fn lower(
                 value: cursor,
             });
 
-            // The loop owns the cursor. A ref hook advances the same slot on each call.
+            // The loop owns the cursor. A ref method advances the same slot on each call.
             let position = expr.position();
             let slot = ast::Expression::Name(ast::Lexeme {
                 text: "__cursor".into(),
                 position,
             });
-            let condition = hook(
-                hooks::HAS_NEXT,
-                &slot,
-                Value::Local(local, None),
-                locals,
-                context,
-            )?;
-            if condition.ty(locals) != Type::Bool {
-                return Err(position.diagnostic(sources, "'__iter_has_next__' must return Bool"));
-            }
-            let next = hook(
-                hooks::NEXT,
-                &slot,
-                Value::Local(local, None),
-                locals,
-                context,
-            )?;
+            let step = |name| {
+                method(
+                    &[("Iterator", name)],
+                    &slot,
+                    Value::Local(local, None),
+                    locals,
+                    context,
+                )
+            };
+            let condition = step("has_next")?;
+            let next = step("next")?;
             let element = next.ty(locals);
             (Loop::Cursor { condition, next }, element)
         }
     })
 }
 
-fn hook(
-    name: &str,
+fn method(
+    candidates: &[(&str, &str)],
     expr: &ast::Expression,
     value: Value,
     locals: &[Type],
     context: &Lowering<'_, '_>,
 ) -> Result<Value, String> {
     let position = expr.position();
-    let name = ast::Lexeme {
-        text: name.into(),
-        position,
-    };
     let ty = value.ty(locals);
-    let signature = calls::resolve_overload(
-        &name,
-        &[ArgumentType::known(ty.clone())],
-        &[],
-        None,
-        context,
-    )?
-    .ok_or_else(|| {
-        position.diagnostic(
-            context.sources,
-            format!("for requires a matching '{}' for {ty:?}", name.text),
-        )
-    })?;
-    let result = signature.result.clone().ok_or_else(|| {
-        position.diagnostic(
-            context.sources,
-            format!("'{}' must return a value", name.text),
-        )
-    })?;
-    let call = calls::bind_arguments(
-        &name,
-        std::iter::once(expr),
-        &signature,
-        vec![value],
-        locals,
-        context,
-    )?;
-    Ok(Value::Call { call, result })
+    let args = [ArgumentType::known(ty.clone())];
+    for &(provider, member) in candidates {
+        let name = ast::Lexeme {
+            text: member.into(),
+            position,
+        };
+        let Some(signature) =
+            context
+                .signatures
+                .trait_method(provider, true, &name, &args, context.sources)?
+        else {
+            continue;
+        };
+        let result = signature.result.clone().ok_or_else(|| {
+            position.diagnostic(
+                context.sources,
+                format!("'{provider}::{member}' must return a value"),
+            )
+        })?;
+        let call = calls::bind_arguments(
+            &name,
+            std::iter::once(expr),
+            &signature,
+            vec![value],
+            locals,
+            context,
+        )?;
+        return Ok(Value::Call { call, result });
+    }
+    let required = candidates
+        .iter()
+        .map(|(provider, _)| *provider)
+        .collect::<Vec<_>>()
+        .join(" or ");
+    Err(position.diagnostic(
+        context.sources,
+        format!("for requires {required} for {ty:?}"),
+    ))
 }

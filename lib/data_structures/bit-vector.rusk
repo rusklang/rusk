@@ -272,23 +272,32 @@ struct BitVecIter {
     owner: BitVec;
     index: Int;
 }
-fn __iter__(a: BitVec) -> BitVecIter {
-    return BitVecIter {
-        owner: a,
-        index: 0
-    };
+impl IntoIterator for BitVec {
+    type IntoIter = BitVecIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return BitVecIter {
+            owner: self,
+            index: 0
+        };
+    }
 }
-fn __iter__(it: BitVecIter) -> BitVecIter {
-    return it;
+impl IntoIterator for BitVecIter {
+    type IntoIter = BitVecIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__(it: BitVecIter) -> Bool {
-    return it.index < it.owner.size;
-}
-fn __iter_next__(ref it: BitVecIter) -> Bool {
-    __require__(it.__iter_has_next__(), "iterator exhausted");
-    let i = it.index;
-    it.index += 1;
-    return it.owner.get(i);
+impl Iterator for BitVecIter {
+    type Item = Bool;
+    fn has_next(ref self) -> Bool {
+        return self.index < self.owner.size;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.has_next(), "iterator exhausted");
+        let i = self.index;
+        self.index += 1;
+        return self.owner.get(i);
+    }
 }
 /// 走査順に要素をコピーした配列を返します。
 fn to_vec(a: BitVec) -> Vec<Bool> {
@@ -457,17 +466,26 @@ impl<N: Int> BitNot for Bits<N> {
 struct BitsIter<N: Int> {
     inner: BitVecIter;
 }
-fn __iter__<N: Int>(a: Bits<N>) -> BitsIter<N> {
-    return BitsIter::<N> {
-        inner: __iter__(a.data)
-    };
+impl<N: Int> IntoIterator for Bits<N> {
+    type IntoIter = BitsIter<N>;
+    fn into_iter(self) -> Self::IntoIter {
+        return BitsIter::<N> {
+            inner: self.data.into_iter()
+        };
+    }
 }
-fn __iter__<N: Int>(it: BitsIter<N>) -> BitsIter<N> {
-    return it;
+impl<N: Int> IntoIterator for BitsIter<N> {
+    type IntoIter = BitsIter<N>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<N: Int>(it: BitsIter<N>) -> Bool {
-    return it.inner.__iter_has_next__();
-}
-fn __iter_next__<N: Int>(ref it: BitsIter<N>) -> Bool {
-    return it.inner.__iter_next__();
+impl<N: Int> Iterator for BitsIter<N> {
+    type Item = Bool;
+    fn has_next(ref self) -> Bool {
+        return self.inner.has_next();
+    }
+    fn next(ref self) -> Self::Item {
+        return self.inner.next();
+    }
 }

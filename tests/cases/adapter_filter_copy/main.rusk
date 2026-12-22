@@ -1,9 +1,9 @@
 fn read(values: Vec<Int>) {
     let cursor = values.filter((x: Int) => x % 2 == 1);
     let shared = cursor;
-    wt __iter_has_next__(cursor), __iter_has_next__(shared);
+    wt cursor.has_next(), shared.has_next();
     let detached = cursor;
-    wt __iter_next__(cursor), __iter_next__(shared), __iter_next__(detached);
+    wt cursor.next(), shared.next(), detached.next();
     for (i, value) in values.filter((x: Int) => x > 1).map((x: Int) => x * 10).enumerate() {
         wt i, value;
     }

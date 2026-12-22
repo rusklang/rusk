@@ -217,10 +217,8 @@ impl Body<'_> {
                     let mut item = None;
                     match source.as_ref() {
                         ast::ForSource::Sequence(e) => {
-                            if let Some(Term::Composite(terms::Constructor::Vector, mut xs)) =
-                                self.expr(e, &scope)?
-                            {
-                                item = xs.pop();
+                            if let Some(ty) = self.expr(e, &scope)? {
+                                item = self.iteration_item(e, ty)?;
                             }
                         }
                         ast::ForSource::Range {

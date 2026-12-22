@@ -1,11 +1,11 @@
 let a = Deque([1, 2]);
-let it = __iter__(a);
+let it = a.into_iter();
 a.push_front(3);
-wt __iter_next__(it), a.front();
+wt it.next(), a.front();
 let array = Array::<Int, 2>([1, 2]);
-let cursor = __iter__(array);
+let cursor = array.into_iter();
 array = Array::<Int, 2>([3, 4]);
-wt __iter_next__(cursor), array[0];
+wt cursor.next(), array[0];
 let bits = BitVec("1");
 let held = bits[0];
 bits[0] = false;

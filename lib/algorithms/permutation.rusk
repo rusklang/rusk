@@ -144,24 +144,29 @@ fn permutations<T: Ord>(values: Vec<T>) -> Permutations<T> {
     };
 }
 
-fn __iter__<T>(it: Permutations<T>) -> Permutations<T> {
-    return it;
+impl<T: Ord> IntoIterator for Permutations<T> {
+    type IntoIter = Permutations<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
 
-fn __iter_has_next__<T>(it: Permutations<T>) -> Bool {
-    assert(!it.busy);
-    return it.available;
-}
-
-fn __iter_next__<T: Ord>(ref it: Permutations<T>) -> Vec<T> {
-    assert(!it.busy && it.available);
-    it.busy = true;
-    let result = it.values;
-    let next = it.values;
-    it.available = next_permutation(next);
-    it.values = next;
-    it.busy = false;
-    return result;
+impl<T: Ord> Iterator for Permutations<T> {
+    type Item = Vec<T>;
+    fn has_next(ref self) -> Bool {
+        assert(!self.busy);
+        return self.available;
+    }
+    fn next(ref self) -> Self::Item {
+        assert(!self.busy && self.available);
+        self.busy = true;
+        let result = self.values;
+        let next = self.values;
+        self.available = next_permutation(next);
+        self.values = next;
+        self.busy = false;
+        return result;
+    }
 }
 
 impl<T> Copy for Permutations<T> {

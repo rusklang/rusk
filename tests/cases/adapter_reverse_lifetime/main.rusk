@@ -10,7 +10,7 @@ let s = "ab";
 let held: Char;
 {
     let it = s.reversed();
-    held = __iter_next__(it);
+    held = it.next();
 }
 s = "cd";
 held = 'X';

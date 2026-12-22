@@ -10,15 +10,15 @@ let items = [
     }
 ];
 let it = items.map((x: Item) => x.value);
-wt __iter_next__(it);
+wt it.next();
 let duplicate = it;
 wt it.to_vec(), duplicate.to_vec();
-let direct = __iter__(items);
+let direct = items.into_iter();
 let second = direct;
-let first = __iter_next__(direct);
+let first = direct.next();
 first.value = 8;
-wt __iter_next__(second).value;
+wt second.next().value;
 let range = (0 .. 4).map((x: Int) => x * 2);
-wt __iter_next__(range);
+wt range.next();
 let saved = range;
 wt range.to_vec(), saved.to_vec();

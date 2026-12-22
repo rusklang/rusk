@@ -1,11 +1,10 @@
 //! Generic function declarations and call argument ordering.
 use super::super::contracts::{Contracts, Requirement};
-use super::iteration::IterationConstraint;
 use super::{
     ConstantKind, GenericArgument, Layer, Pattern, SourceFiles, TypeBindings, ast, error,
     parameter_kinds,
 };
-use std::{cell::OnceCell, collections::HashSet};
+use std::collections::HashSet;
 
 pub(in crate::hir::lower) enum ArgumentShapeError {
     Arity,
@@ -22,7 +21,6 @@ pub(in crate::hir::lower) struct Declaration<'ast> {
     pub(in crate::hir::lower) result: Option<Pattern>,
     pub(in crate::hir::lower) rank: usize,
     kinds: Vec<Option<ConstantKind>>,
-    pub(super) iteration: OnceCell<Box<[IterationConstraint]>>,
 }
 
 impl<'ast> Declaration<'ast> {
@@ -88,7 +86,6 @@ impl<'ast> Declaration<'ast> {
             index,
             rank,
             kinds,
-            iteration: OnceCell::new(),
             parameters,
             result,
         })

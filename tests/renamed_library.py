@@ -15,8 +15,7 @@ NAMES = {
     "int_merge_sort": "combine_runs", "int_bisect": "locate",
     "sort_by_comp": "order_items", "sort_by_key": "order_keys",
     "sort": "arrange", "sorted": "arranged", "bisect_left": "lower", "bisect_right": "upper",
-    "contains": "has", "__eq__": "equal_items", "__ne__": "different_items",
-    "__lt__": "less_items", "__le__": "at_most", "__gt__": "greater_items", "__ge__": "at_least",
+    "contains": "has",
     "__total_less__": "total_before",
 }
 

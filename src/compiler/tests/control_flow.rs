@@ -18,7 +18,7 @@ fn checks_while_condition_and_scope() {
         ),
         (
             "for i in 5 {}",
-            "example.rusk:1:10: for requires a matching '__iter__' for Int",
+            "example.rusk:1:10: for requires IntoIterator or IntoIteratorMut for Int",
         ),
         (
             "for c in \"a\" {} else { wt c; }",

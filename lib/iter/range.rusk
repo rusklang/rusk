@@ -23,23 +23,32 @@ fn __range__(start: Int, end: Int) -> Range {
         end: end
     };
 }
-fn __iter__(range: Range) -> RangeIter {
-    return RangeIter {
-        next: range.start,
-        end: range.end
-    };
+impl IntoIterator for Range {
+    type IntoIter = RangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return RangeIter {
+            next: self.start,
+            end: self.end
+        };
+    }
 }
-fn __iter__(it: RangeIter) -> RangeIter {
-    return it;
+impl IntoIterator for RangeIter {
+    type IntoIter = RangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__(it: RangeIter) -> Bool {
-    return it.next < it.end;
-}
-fn __iter_next__(ref it: RangeIter) -> Int {
-    __require__(it.next < it.end, "iterator exhausted");
-    let value = it.next;
-    it.next += 1;
-    return value;
+impl Iterator for RangeIter {
+    type Item = Int;
+    fn has_next(ref self) -> Bool {
+        return self.next < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.next < self.end, "iterator exhausted");
+        let value = self.next;
+        self.next += 1;
+        return value;
+    }
 }
 
 /// 要素を逆順に取り出すイテレーターを返します。
@@ -49,16 +58,22 @@ fn reversed(range: Range) -> ReverseRangeIter {
         end: range.end
     };
 }
-fn __iter__(it: ReverseRangeIter) -> ReverseRangeIter {
-    return it;
+impl IntoIterator for ReverseRangeIter {
+    type IntoIter = ReverseRangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__(it: ReverseRangeIter) -> Bool {
-    return it.start < it.end;
-}
-fn __iter_next__(ref it: ReverseRangeIter) -> Int {
-    __require__(it.start < it.end, "iterator exhausted");
-    it.end -= 1;
-    return it.end;
+impl Iterator for ReverseRangeIter {
+    type Item = Int;
+    fn has_next(ref self) -> Bool {
+        return self.start < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.start < self.end, "iterator exhausted");
+        self.end -= 1;
+        return self.end;
+    }
 }
 
 /// 一定の間隔で整数を取り出す範囲です。
@@ -91,10 +106,13 @@ fn step_by(range: Range, step: Int) -> SteppedRange {
         empty: range.start >= range.end
     };
 }
-fn __iter__(range: SteppedRange) -> SteppedRangeIter {
-    return SteppedRangeIter {
-        remaining: range
-    };
+impl IntoIterator for SteppedRange {
+    type IntoIter = SteppedRangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return SteppedRangeIter {
+            remaining: self
+        };
+    }
 }
 /// 要素を逆順に取り出すイテレーターを返します。
 fn reversed(range: SteppedRange) -> SteppedRangeIter {
@@ -107,19 +125,25 @@ fn reversed(range: SteppedRange) -> SteppedRangeIter {
         }
     };
 }
-fn __iter__(it: SteppedRangeIter) -> SteppedRangeIter {
-    return it;
-}
-fn __iter_has_next__(it: SteppedRangeIter) -> Bool {
-    return !it.remaining.empty;
-}
-fn __iter_next__(ref it: SteppedRangeIter) -> Int {
-    __require__(!it.remaining.empty, "iterator exhausted");
-    let value = it.remaining.first;
-    if value == it.remaining.last {
-        it.remaining.empty = true;
-    } else {
-        it.remaining.first += it.remaining.step;
+impl IntoIterator for SteppedRangeIter {
+    type IntoIter = SteppedRangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
     }
-    return value;
+}
+impl Iterator for SteppedRangeIter {
+    type Item = Int;
+    fn has_next(ref self) -> Bool {
+        return !self.remaining.empty;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(!self.remaining.empty, "iterator exhausted");
+        let value = self.remaining.first;
+        if value == self.remaining.last {
+            self.remaining.empty = true;
+        } else {
+            self.remaining.first += self.remaining.step;
+        }
+        return value;
+    }
 }

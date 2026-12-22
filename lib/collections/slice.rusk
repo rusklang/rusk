@@ -128,26 +128,38 @@ fn to_vec<S: Index<Int, T>, T>(view: ReadonlySlice<S, T>) -> Vec<T> {
     return view.copy_to_vec();
 }
 
-fn __iter__<S, T>(view: Slice<S, T>) -> SliceIter<S, T> {
-    return SliceIter::<S, T> {
-        view: view,
-        index: 0
-    };
+impl<S: Index<Int, T>, T> IntoIterator for Slice<S, T> {
+    type IntoIter = SliceIter<S, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return SliceIter::<S, T> {
+            view: self,
+            index: 0
+        };
+    }
 }
-fn __iter__<S, T>(view: ReadonlySlice<S, T>) -> SliceIter<S, T> {
-    return __iter__(view.view);
+impl<S: Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T> {
+    type IntoIter = SliceIter<S, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self.view.into_iter();
+    }
 }
-fn __iter__<S, T>(it: SliceIter<S, T>) -> SliceIter<S, T> {
-    return it;
+impl<S: Index<Int, T>, T> IntoIterator for SliceIter<S, T> {
+    type IntoIter = SliceIter<S, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<S, T>(it: SliceIter<S, T>) -> Bool {
-    return it.index < it.view.len();
-}
-fn __iter_next__<S: Index<Int, T>, T>(ref it: SliceIter<S, T>) -> T {
-    __require__(it.index < it.view.len(), "iterator exhausted");
-    let i = it.index;
-    it.index += 1;
-    return it.view[i];
+impl<S: Index<Int, T>, T> Iterator for SliceIter<S, T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.index < self.view.len();
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.index < self.view.len(), "iterator exhausted");
+        let i = self.index;
+        self.index += 1;
+        return self.view[i];
+    }
 }
 
 /// 半開区間 [left, right) を表すスライスを作ります。

@@ -174,23 +174,32 @@ struct DequeIter<T> {
     pos: Int;
 }
 
-fn __iter__<T>(q: Deque<T>) -> DequeIter<T> {
-    return DequeIter::<T> {
-        values: q.to_vec(),
-        pos: 0
-    };
+impl<T> IntoIterator for Deque<T> {
+    type IntoIter = DequeIter<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return DequeIter::<T> {
+            values: self.to_vec(),
+            pos: 0
+        };
+    }
 }
-fn __iter__<T>(it: DequeIter<T>) -> DequeIter<T> {
-    return it;
+impl<T> IntoIterator for DequeIter<T> {
+    type IntoIter = DequeIter<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<T>(it: DequeIter<T>) -> Bool {
-    return it.pos < it.values.len();
-}
-fn __iter_next__<T>(ref it: DequeIter<T>) -> T {
-    __require__(it.pos < it.values.len(), "iterator exhausted");
-    let i = it.pos;
-    it.pos += 1;
-    return it.values[i];
+impl<T> Iterator for DequeIter<T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.values.len();
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.pos < self.values.len(), "iterator exhausted");
+        let i = self.pos;
+        self.pos += 1;
+        return self.values[i];
+    }
 }
 impl<T> Assign for DequeIter<T> {
     fn assign(ref self, other: Self) {

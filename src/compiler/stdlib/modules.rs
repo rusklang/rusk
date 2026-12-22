@@ -20,6 +20,7 @@ pub(super) const MODULES: &[Module] = &[
     module!("core/objects.rusk"),
     module!("core/output.rusk"),
     module!("core/input.rusk"),
+    module!("core/iteration.rusk"),
     module!("core/equality.rusk"),
     module!("core/default.rusk"),
     module!("core/arithmetic.rusk"),

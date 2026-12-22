@@ -1,12 +1,12 @@
 let it = permutations([3, 2, 1]);
 let independent = copy(it);
-wt __iter_has_next__(it), it.available, it.busy, it.values;
+wt it.has_next(), it.available, it.busy, it.values;
 for item in it {
     wt item;
     break;
 }
-wt __iter_next__(it), __iter_next__(independent);
-let saved = __iter_next__(it);
+wt it.next(), independent.next();
+let saved = it.next();
 saved[0] = 99;
 wt it.values, saved;
 let large = permutations([14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);

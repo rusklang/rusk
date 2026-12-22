@@ -14,6 +14,16 @@ impl Contracts<'_> {
         if types.iter().all(Option::is_some) {
             return types.into_iter().collect();
         }
+        self.infer_partial(decl, types, sources)
+            .into_iter()
+            .collect()
+    }
+    pub(in crate::hir::lower) fn infer_partial(
+        &self,
+        decl: &generics::Declaration<'_>,
+        types: Vec<Option<GenericArgument>>,
+        sources: &SourceFiles,
+    ) -> Vec<Option<GenericArgument>> {
         let params = &decl.function.type_parameters;
         let mut bindings = params
             .iter()

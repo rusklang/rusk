@@ -1,1 +1,1 @@
-tests/cases/range_errors/main.rusk:5:80: iterator exhausted
+tests/cases/range_errors/main.rusk:5:75: iterator exhausted

@@ -61,6 +61,6 @@ if kind == 17 {
 }
 if kind == 18 {
     let it = permutations([1]);
-    __iter_next__(it);
-    __iter_next__(it);
+    it.next();
+    it.next();
 }

@@ -197,14 +197,14 @@ wt n;  // 17
 
 0.2.0 の `map` と `filter` は遅延評価します。ラムダには `x => x + 1` のように引数型を省略した箇所にも、`(x: Int) => x + 1` と型を書きます。外側の配列はラムダを作る時点の値を保持し、そのラムダからは読み取り専用です。元の配列を更新したい場合はループにして、更新先を添字で指定するか、更新用の関数に `ref` で渡します。
 
-走査位置もコピーされます。`for`、`any`、`to_vec`、`argmin` などにカーソルを渡しても、元のカーソルの位置は変わりません。続きから読みたいときは、同じ変数を `__iter_has_next__` と `__iter_next__` に渡して進めます。
+走査位置もコピーされます。`for`、`any`、`to_vec`、`argmin` などにカーソルを渡しても、元のカーソルの位置は変わりません。続きから読みたいときは、同じ変数を `has_next()` と `next()` に渡して進めます。
 
 ```rusk
 let it = (0 .. 5).filter((x: Int) => x % 2 == 0);
-wt __iter_next__(it);  // 0
+wt it.next();  // 0
 let saved = it;
 wt it.to_vec();        // 2 4
-wt __iter_next__(it);  // 2
+wt it.next();  // 2
 wt saved.to_vec();     // 2 4
 ```
 
@@ -221,14 +221,14 @@ wt saved.to_vec();     // 2 4
 
 ### 独自の列を配列に変換する
 
-標準の `to_vec` と同じように、型引数を省略して呼べる関数を定義できます。入力の型からカーソル型 `I` と要素型 `T` を推論するには、次のように両方の変数に型を付けます。
+標準の `to_vec` と同じように、型引数を省略して呼べる関数を定義できます。入力の型からカーソル型 `I` と要素型 `T` を推論するには、0.3 では関連型の等式を使って型引数を結び付けます。
 
 ```rusk
-fn collect_items<S, I, T>(source: S) -> Vec<T> {
+fn collect_items<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S) -> Vec<T> {
     let values: Vec<T> = [];
-    let cursor: I = __iter__(source);
-    while __iter_has_next__(cursor) {
-        let item: T = __iter_next__(cursor);
+    let cursor: I = source.into_iter();
+    while cursor.has_next() {
+        let item: T = cursor.next();
         values.push(item);
     }
     return values;
@@ -236,7 +236,7 @@ fn collect_items<S, I, T>(source: S) -> Vec<T> {
 wt collect_items([3, 1, 4]); // 3 1 4
 ```
 
-この推論は関数本体の直下で仮引数を `__iter__` に渡し、同じカーソルを直下または `while` 本体直下で `__iter_next__` に渡す形に対応します。[独自の列と文字列を同時に読む例](../tests/renamed_library/main.rusk) の `unpack` では、入力ごとに別のカーソル型を推論します。
+0.2 では `__iter__` と `__iter_next__` の呼び出しから推論していました。0.3 では同じ制約を宣言すれば、関数本体を `for item in source { values.push(item); }` と書いても型が決まります。[独自の列と文字列を同時に読む例](../tests/renamed_library/main.rusk) の `unpack` では、入力ごとに別のカーソル型を推論します。
 
 ### 配列の比較・並べ替えと入出力
 

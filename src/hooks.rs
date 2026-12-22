@@ -1,9 +1,6 @@
 //! Hook names used across syntax lowering, library registration and HIR.
 //! A name alone does not imply a builtin: user overloads still participate.
 
-pub(crate) const ITER: &str = "__iter__";
-pub(crate) const HAS_NEXT: &str = "__iter_has_next__";
-pub(crate) const NEXT: &str = "__iter_next__";
 pub(crate) const COALESCE_TEST: &str = "__coalesce_test__";
 pub(crate) const COALESCE_VALUE: &str = "__coalesce_value__";
 pub(crate) const UNWRAP: &str = "__unwrap__";

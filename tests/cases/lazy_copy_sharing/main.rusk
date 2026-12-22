@@ -7,16 +7,22 @@ local(values.filter((x: Int) => x > 1));
 struct Cursor {
     n: Int;
 }
-fn __iter__(x: Cursor) -> Cursor {
-    return x;
+impl IntoIterator for Cursor {
+    type IntoIter = Cursor;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__(ref x: Cursor) -> Bool {
-    return x.n < 2;
-}
-fn __iter_next__(ref x: Cursor) -> Int {
-    let n = x.n;
-    x.n += 1;
-    return n;
+impl Iterator for Cursor {
+    type Item = Int;
+    fn has_next(ref self) -> Bool {
+        return self.n < 2;
+    }
+    fn next(ref self) -> Self::Item {
+        let n = self.n;
+        self.n += 1;
+        return n;
+    }
 }
 impl Copy for Cursor {
     fn copy(self) -> Self {
@@ -29,4 +35,4 @@ let input = Cursor {
 let mapped = input.map((x: Int) => x + 10);
 local(mapped);
 let duplicate = mapped;
-wt __iter_next__(mapped), __iter_next__(duplicate);
+wt mapped.next(), duplicate.next();

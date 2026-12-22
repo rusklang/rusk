@@ -176,21 +176,30 @@ struct MultiSetIter<K> {
     values: Vec<K>;
     index: Int;
 }
-fn __iter__<K>(s: MultiSet<K>) -> MultiSetIter<K> {
-    return MultiSetIter::<K> {
-        values: s.keys(),
-        index: 0
-    };
+impl<K> IntoIterator for MultiSet<K> {
+    type IntoIter = MultiSetIter<K>;
+    fn into_iter(self) -> Self::IntoIter {
+        return MultiSetIter::<K> {
+            values: self.keys(),
+            index: 0
+        };
+    }
 }
-fn __iter__<K>(it: MultiSetIter<K>) -> MultiSetIter<K> {
-    return it;
+impl<K> IntoIterator for MultiSetIter<K> {
+    type IntoIter = MultiSetIter<K>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<K>(it: MultiSetIter<K>) -> Bool {
-    return it.index < it.values.len();
-}
-fn __iter_next__<K>(ref it: MultiSetIter<K>) -> K {
-    __require__(it.index < it.values.len(), "iterator exhausted");
-    let index = it.index;
-    it.index += 1;
-    return it.values[index];
+impl<K> Iterator for MultiSetIter<K> {
+    type Item = K;
+    fn has_next(ref self) -> Bool {
+        return self.index < self.values.len();
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.index < self.values.len(), "iterator exhausted");
+        let index = self.index;
+        self.index += 1;
+        return self.values[index];
+    }
 }

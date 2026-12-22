@@ -30,10 +30,10 @@ wt d[absent].len(), d.len();
 let held = d[found];
 d[found] = [1000];
 wt held, d[found];
-let saved = __iter__(d);
+let saved = d.into_iter();
 d.clear();
 let count = 0;
-while __iter_has_next__(saved) { let entry = __iter_next__(saved); count += 1; }
+while saved.has_next() { let entry = saved.next(); count += 1; }
 wt count, d.is_empty();
 let vectors = Set::<Vec<Int>>();
 let first = [1, 2];

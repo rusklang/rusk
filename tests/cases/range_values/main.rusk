@@ -33,9 +33,9 @@ for x in wide {
 for x in wide.reversed() {
     wt x;
 }
-let cursor = __iter__(r);
-wt __iter_next__(cursor);
+let cursor = r.into_iter();
+wt cursor.next();
 let copy = copy(cursor);
-wt __iter_next__(cursor), __iter_next__(copy);
+wt cursor.next(), copy.next();
 let last = (-9223372036854775808 .. -9223372036854775807).reversed();
-wt __iter_next__(last), __iter_has_next__(last);
+wt last.next(), last.has_next();

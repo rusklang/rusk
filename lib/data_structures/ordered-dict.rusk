@@ -285,28 +285,37 @@ struct OrderedDictIter<K, V> {
     stack: Vec<Int>;
     next: Int;
 }
-fn __iter__<K, V>(tree: OrderedDict<K, V>) -> OrderedDictIter<K, V> {
-    return OrderedDictIter::<K, V> {
-        tree: tree,
-        stack: [],
-        next: tree.root
-    };
-}
-fn __iter__<K, V>(it: OrderedDictIter<K, V>) -> OrderedDictIter<K, V> {
-    return it;
-}
-fn __iter_has_next__<K, V>(it: OrderedDictIter<K, V>) -> Bool {
-    return it.next >= 0 || !it.stack.is_empty();
-}
-fn __iter_next__<K, V>(ref it: OrderedDictIter<K, V>) -> (K, V) {
-    __require__(it.__iter_has_next__(), "iterator exhausted");
-    while it.next >= 0 {
-        it.stack.push_back(it.next);
-        it.next = it.tree.nodes[it.next].left;
+impl<K, V> IntoIterator for OrderedDict<K, V> {
+    type IntoIter = OrderedDictIter<K, V>;
+    fn into_iter(self) -> Self::IntoIter {
+        return OrderedDictIter::<K, V> {
+            tree: self,
+            stack: [],
+            next: self.root
+        };
     }
-    let i = it.stack.pop_back();
-    it.next = it.tree.nodes[i].right;
-    return (it.tree.nodes[i].key?!, it.tree.nodes[i].value?!);
+}
+impl<K, V> IntoIterator for OrderedDictIter<K, V> {
+    type IntoIter = OrderedDictIter<K, V>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
+}
+impl<K, V> Iterator for OrderedDictIter<K, V> {
+    type Item = (K, V);
+    fn has_next(ref self) -> Bool {
+        return self.next >= 0 || !self.stack.is_empty();
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.has_next(), "iterator exhausted");
+        while self.next >= 0 {
+            self.stack.push_back(self.next);
+            self.next = self.tree.nodes[self.next].left;
+        }
+        let i = self.stack.pop_back();
+        self.next = self.tree.nodes[i].right;
+        return (self.tree.nodes[i].key?!, self.tree.nodes[i].value?!);
+    }
 }
 /// キーを配列にして返します。
 fn keys<K, V>(tree: OrderedDict<K, V>) -> Vec<K> {

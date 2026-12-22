@@ -56,21 +56,30 @@ struct ArrayIter<T, N: Int> {
     owner: Array<T, N>;
     index: Int;
 }
-fn __iter__<T, N: Int>(a: Array<T, N>) -> ArrayIter<T, N> {
-    return ArrayIter::<T, N> {
-        owner: a,
-        index: 0
-    };
+impl<T, N: Int> IntoIterator for Array<T, N> {
+    type IntoIter = ArrayIter<T, N>;
+    fn into_iter(self) -> Self::IntoIter {
+        return ArrayIter::<T, N> {
+            owner: self,
+            index: 0
+        };
+    }
 }
-fn __iter__<T, N: Int>(it: ArrayIter<T, N>) -> ArrayIter<T, N> {
-    return it;
+impl<T, N: Int> IntoIterator for ArrayIter<T, N> {
+    type IntoIter = ArrayIter<T, N>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<T, N: Int>(it: ArrayIter<T, N>) -> Bool {
-    return it.index < N;
-}
-fn __iter_next__<T, N: Int>(ref it: ArrayIter<T, N>) -> T {
-    __require__(it.index < N, "iterator exhausted");
-    let index = it.index;
-    it.index += 1;
-    return it.owner[index];
+impl<T, N: Int> Iterator for ArrayIter<T, N> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.index < N;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.index < N, "iterator exhausted");
+        let index = self.index;
+        self.index += 1;
+        return self.owner[index];
+    }
 }

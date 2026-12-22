@@ -1,16 +1,22 @@
 struct Source { limit: Int; starts: Int; }
 struct Cursor { n: Int; limit: Int; checks: Int; }
-fn __iter__(ref source: Source) -> Cursor {
-    source.starts += 1;
-    return Cursor {n: 0, limit: source.limit, checks: 0};
+impl IntoIteratorMut for Source {
+    type IntoIter = Cursor;
+    fn into_iter_mut(ref self) -> Self::IntoIter {
+        self.starts += 1;
+        return Cursor {n: 0, limit: self.limit, checks: 0};
+    }
 }
-fn __iter_has_next__(ref cursor: Cursor) -> Bool {
-    cursor.checks += 1;
-    return cursor.n < cursor.limit;
-}
-fn __iter_next__(ref cursor: Cursor) -> (Int, Int) {
-    cursor.n += 1;
-    return (copy(cursor.n), copy(cursor.checks));
+impl Iterator for Cursor {
+    type Item = (Int, Int);
+    fn has_next(ref self) -> Bool {
+        self.checks += 1;
+        return self.n < self.limit;
+    }
+    fn next(ref self) -> Self::Item {
+        self.n += 1;
+        return (copy(self.n), copy(self.checks));
+    }
 }
 let source = Source {limit: 4, starts: 0};
 let values: Vec<(Int, Int)> = [];

@@ -41,6 +41,46 @@ impl Body<'_> {
             .map(|_| ())
     }
 
+    pub(super) fn iteration_item(
+        &mut self,
+        expr: &ast::Expression,
+        ty: Term,
+    ) -> Result<Option<Term>, String> {
+        if let Term::Composite(Constructor::Vector, mut items) = ty {
+            return Ok(items.pop());
+        }
+        if ty.bound_by(&HashMap::new()) {
+            return Ok(None);
+        }
+        let site = Lexeme {
+            text: "for".into(),
+            position: expr.position(),
+        };
+        let provider = if let Err(reason) = self.check_operator(&ty, &site, "IntoIterator") {
+            if !matches!(expr, ast::Expression::Name(_)) {
+                return Err(reason);
+            }
+            self.check_operator(&ty, &site, "IntoIteratorMut")
+                .map_err(|other| format!("{reason}\n{other}"))?;
+            if let Some(id) = self.signatures.contracts.trait_id("IntoIteratorMut") {
+                self.dispatch.fixed.insert(site.position, Target::Trait(id));
+            }
+            "IntoIteratorMut"
+        } else {
+            "IntoIterator"
+        };
+        let contracts = &self.signatures.contracts;
+        let mut item = ty;
+        for (trait_name, member) in [(provider, "IntoIter"), ("Iterator", "Item")] {
+            let Some(id) = contracts.trait_id(trait_name) else {
+                return Ok(None);
+            };
+            item = Term::Composite(Constructor::Associated(id, member.into()), vec![item]);
+        }
+        contracts.normalize_term(&mut item, &self.decl.requirements, self.sources)?;
+        Ok(Some(item))
+    }
+
     pub(super) fn check_reader(
         &self,
         name: &Lexeme,

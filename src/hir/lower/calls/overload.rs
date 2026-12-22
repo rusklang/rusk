@@ -7,6 +7,7 @@ struct Candidate<'a> {
     decl: &'a Declaration<'a>,
     types: Vec<GenericArgument>,
     order: Vec<usize>,
+    indirect: bool,
 }
 
 impl Candidate<'_> {
@@ -20,10 +21,11 @@ impl Candidate<'_> {
             == Some(expected)
     }
 
-    fn priority(&self) -> (bool, usize) {
+    fn priority(&self) -> (bool, usize, bool) {
         (
             self.decl.function.origin == ast::FunctionOrigin::Derived,
             self.decl.rank,
+            self.indirect,
         )
     }
 }
@@ -121,7 +123,9 @@ pub(in crate::hir::lower) fn resolve_call(
     {
         matches.retain(|c| c.result_matches(ty));
     }
-    let Some(Candidate { decl, types, order }) = select(matches, name, site, context.sources)?
+    let Some(Candidate {
+        decl, types, order, ..
+    }) = select(matches, name, site, context.sources)?
     else {
         return Ok(None);
     };
@@ -166,16 +170,24 @@ fn candidates<'a>(
                 else {
                     continue;
                 };
-                if decl
-                    .infer_into(values, &order, &mut initial, expected.cloned())
-                    .is_ok()
+                let inferred = decl.infer_into(values, &order, &mut initial, expected.cloned());
+                // Preserve ties between equally direct generic overloads. A
+                // source adapter may additionally need the cursor and item
+                // inferred through associated equalities.
+                let indirect = initial.iter().any(Option::is_none);
+                if inferred.is_ok()
                     && let Some(types) = context.signatures.contracts.complete_arguments(
                         decl,
                         initial,
                         context.sources,
                     )
                 {
-                    matches.push(Candidate { decl, types, order });
+                    matches.push(Candidate {
+                        decl,
+                        types,
+                        order,
+                        indirect,
+                    });
                 } else {
                     fallback.push((decl, order));
                 }
@@ -210,14 +222,19 @@ fn candidates<'a>(
     {
         return Err(reason.diagnostic(site, context.sources));
     }
-    // Only try implicit iterator constraints when ordinary inference failed
+    // Only infer the callback result when ordinary inference failed
     // for every declaration and the caller supplied no explicit arguments.
     if explicit.is_empty() {
         for (decl, order) in fallback {
             if let Some(types) =
                 iterators::infer(decl, values, &order, expected.cloned(), site, context)?
             {
-                matches.push(Candidate { decl, types, order });
+                matches.push(Candidate {
+                    decl,
+                    types,
+                    order,
+                    indirect: true,
+                });
             }
         }
     }

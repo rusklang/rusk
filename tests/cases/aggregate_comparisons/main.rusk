@@ -1,5 +1,5 @@
 let it = (0 .. 5).map((x: Int) => 5 - x);
-wt __iter_next__(it);
+wt it.next();
 wt argmin(it)?!, argmin(it).is_none();
 let comp = (a: Int, b: Int) => {
     wt "compare", a, b;

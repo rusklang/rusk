@@ -56,7 +56,9 @@
 
 `values.sum()` は要素型の初期値から順に加算し、`values.sum(seed)` は指定した値から加算します。整数の途中和が範囲を超えると実行時エラーです。文字列と配列の加算では左から連結します。0.2.4 は空配列を初期値にできるため、`[[1, 2], [3]].sum()` の結果は `[1, 2, 3]` です。
 
-独自型を `for` で走査するには、走査元を受け取ってカーソルを返す `__iter__`、カーソルを受け取って `Bool` を返す `__iter_has_next__`、次の要素を返す `__iter_next__` を定義します。ループは最初に `__iter__` を 1 回呼び、返されたカーソルを保持します。位置を進める仮引数には `ref` を付けます。`for row in it` は順列カーソルのコピーを走査し、`__iter_next__(it)` は指定したカーソルを進めます。
+独自型を `for` で走査するには、走査元に `IntoIterator`、カーソルに `Iterator` を実装します。ループは最初に `into_iter()` を 1 回呼んでカーソルを作り、`has_next()` が真なら `next()` で次の値を受け取ります。`has_next()` は次の要素を先読みしても構いません。同じカーソルで繰り返し呼んでも、その要素を飛ばさないようにします。
+
+走査開始時に元の変数を更新する型には `IntoIteratorMut` を実装し、`fn into_iter_mut(ref self) -> Self::IntoIter` を定義します。両方を実装している場合、通常の `for` はコピーを優先します。`S: IntoIteratorMut` だけを要求するジェネリック関数では更新版を選びます。
 
 ### 独自のイテレーターを作る
 
@@ -64,16 +66,23 @@
 
 ```rusk
 struct Countdown { remaining: Int; }
-fn __iter__(source: Countdown) -> Countdown { return source; }
-fn __iter_has_next__(it: Countdown) -> Bool { return it.remaining > 0; }
-fn __iter_next__(ref it: Countdown) -> Int {
-    let x = it.remaining;
-    it.remaining -= 1;
-    return x;
+impl IntoIterator for Countdown {
+    type IntoIter = Countdown;
+    fn into_iter(self) -> Self::IntoIter { return self; }
+}
+impl Iterator for Countdown {
+    type Item = Int;
+    fn has_next(ref self) -> Bool { return self.remaining > 0; }
+    fn next(ref self) -> Self::Item {
+        assert(self.remaining > 0);
+        let x = self.remaining;
+        self.remaining -= 1;
+        return x;
+    }
 }
 
 let start = Countdown { remaining: 3 };
 for x in start { wt x; }
 ```
 
-出力は 3、2、1 の 3 行です。次の値があるかの判定と値を取り出す操作を分けることで、`break` を実行した後に余分な値を取り出さずに済みます。`__iter_next__` を直接使う場合は、呼び出す前に残りがあることを確認します。
+出力は 3、2、1 の 3 行です。次の値があるかの判定と値を取り出す操作を分けることで、`break` を実行した後に余分な値を取り出さずに済みます。`next()` を直接使う場合は、呼び出す前に残りがあることを確認します。

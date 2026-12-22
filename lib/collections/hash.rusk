@@ -345,15 +345,21 @@ struct HashIter<T> {
     items: Vec<T>;
     pos: Int;
 }
-fn __iter__<T>(it: HashIter<T>) -> HashIter<T> {
-    return it;
+impl<T> IntoIterator for HashIter<T> {
+    type IntoIter = HashIter<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<T>(it: HashIter<T>) -> Bool {
-    return it.pos < it.items.len();
-}
-fn __iter_next__<T>(ref it: HashIter<T>) -> T {
-    __require__(it.__iter_has_next__(), "iterator exhausted");
-    let i = it.pos;
-    it.pos += 1;
-    return it.items[i];
+impl<T> Iterator for HashIter<T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.items.len();
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.has_next(), "iterator exhausted");
+        let i = self.pos;
+        self.pos += 1;
+        return self.items[i];
+    }
 }

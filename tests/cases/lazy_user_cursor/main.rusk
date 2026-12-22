@@ -18,22 +18,28 @@ fn convert_values(values: Select) -> Transform {
         factor: 3
     };
 }
-fn __iter__(it: Transform) -> Transform {
-    return it;
-}
-fn __iter_has_next__(ref it: Transform) -> Bool {
-    while it.inner.index < it.inner.items.len() {
-        if it.inner.items[it.inner.index] % 2 == 0 {
-            return true;
-        }
-        it.inner.index += 1;
+impl IntoIterator for Transform {
+    type IntoIter = Transform;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
     }
-    return false;
 }
-fn __iter_next__(ref it: Transform) -> Int {
-    let value = it.inner.items[it.inner.index];
-    it.inner.index += 1;
-    return value * it.factor;
+impl Iterator for Transform {
+    type Item = Int;
+    fn has_next(ref self) -> Bool {
+        while self.inner.index < self.inner.items.len() {
+            if self.inner.items[self.inner.index] % 2 == 0 {
+                return true;
+            }
+            self.inner.index += 1;
+        }
+        return false;
+    }
+    fn next(ref self) -> Self::Item {
+        let value = self.inner.items[self.inner.index];
+        self.inner.index += 1;
+        return value * self.factor;
+    }
 }
 let source = [1, 2, 3, 4];
 let mapped = convert_values(pick_values(source));

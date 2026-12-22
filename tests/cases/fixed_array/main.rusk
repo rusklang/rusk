@@ -11,10 +11,10 @@ let picked = filled.get(0);
 picked[0] = 90;
 filled.set(1, [5,6]);
 for row in filled { wt row; }
-let it = __iter__(table);
-let previous = __iter_next__(it);
+let it = table.into_iter();
+let previous = it.next();
 let other = it;
-wt previous, __iter_next__(it), __iter_next__(other);
+wt previous, it.next(), other.next();
 let empty: Vec<Int> = [];
 let zero = Array::<Int,0>(empty);
 wt zero.is_empty(), zero.len(), zero.to_vec().len();

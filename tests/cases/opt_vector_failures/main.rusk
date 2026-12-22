@@ -16,9 +16,9 @@ if kind == 2 {
 }
 if kind == 3 {
     let a = [1];
-    let it = a.__iter__();
-    wt it.__iter_next__();
-    wt it.__iter_next__();
+    let it = a.into_iter();
+    wt it.next();
+    wt it.next();
 }
 if kind == 4 {
     let text = "ab";

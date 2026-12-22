@@ -11,7 +11,7 @@ let it = values.filter(
     }
 );
 wt "start";
-wt __iter_next__(it);
+wt it.next();
 wt "remaining";
 let rest = it.to_vec();
 wt rest;

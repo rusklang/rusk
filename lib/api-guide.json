@@ -1,6 +1,423 @@
 [
   {
     "signatures": [
+      "trait Iterator",
+      "Iterator::type Item",
+      "Iterator::fn has_next(ref self) -> Bool",
+      "Iterator::fn next(ref self) -> Self::Item",
+      "trait IntoIterator",
+      "IntoIterator::type IntoIter: Iterator",
+      "IntoIterator::fn into_iter(self) -> Self::IntoIter"
+    ],
+    "requires": "IntoIter は Iterator を実装する。has_next は何度呼んでも次の要素を飛ばさない。next は残りの要素があるときに呼ぶ。",
+    "cost": "走査元の実装による。範囲では各操作 O(1)。",
+    "example": [
+      "let it = (2..4).into_iter();",
+      "while it.has_next() { wt it.next(); }"
+    ],
+    "output": [
+      "2",
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "trait IntoIteratorMut",
+      "IntoIteratorMut::type IntoIter: Iterator",
+      "IntoIteratorMut::fn into_iter_mut(ref self) -> Self::IntoIter"
+    ],
+    "requires": "変数から走査を開始する。IntoIterator も実装している場合は通常の for ではコピーを優先する。",
+    "cost": "実装による。例では走査開始は O(1)。",
+    "example": [
+      "struct Runs { count: Int; }",
+      "impl IntoIteratorMut for Runs {",
+      "    type IntoIter = RangeIter;",
+      "    fn into_iter_mut(ref self) -> RangeIter {",
+      "        self.count += 1;",
+      "        return (0..2).into_iter();",
+      "    }",
+      "}",
+      "let runs = Runs { count: 0 };",
+      "for i in runs { wt i; }",
+      "wt runs.count;"
+    ],
+    "output": [
+      "0",
+      "1",
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<T: Ord> IntoIterator for Permutations<T>",
+      "Permutations<T>::impl<T: Ord> IntoIterator for Permutations<T> { type IntoIter = Permutations<T> }",
+      "Permutations<T>::impl<T: Ord> IntoIterator for Permutations<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T: Ord> Iterator for Permutations<T>",
+      "Permutations<T>::impl<T: Ord> Iterator for Permutations<T> { type Item = Vec<T> }",
+      "Permutations<T>::impl<T: Ord> Iterator for Permutations<T> { fn has_next(ref self) -> Bool }",
+      "Permutations<T>::impl<T: Ord> Iterator for Permutations<T> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "要素が Ord を実装し、次の順列があること。",
+    "cost": "has_next は O(1)、長さ n の順列の next は O(n)。",
+    "example": [
+      "let it = permutations([2, 1]);",
+      "while it.has_next() { wt it.next(); }"
+    ],
+    "output": [
+      "1 2",
+      "2 1"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<T> IntoIterator for HashIter<T>",
+      "HashIter<T>::impl<T> IntoIterator for HashIter<T> { type IntoIter = HashIter<T> }",
+      "HashIter<T>::impl<T> IntoIterator for HashIter<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T> Iterator for HashIter<T>",
+      "HashIter<T>::impl<T> Iterator for HashIter<T> { type Item = T }",
+      "HashIter<T>::impl<T> Iterator for HashIter<T> { fn has_next(ref self) -> Bool }",
+      "HashIter<T>::impl<T> Iterator for HashIter<T> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "HashIter は保存済みの要素列を順に走査する。末尾では next を呼ばない。",
+    "cost": "has_next と next は各 O(1)。要素のコピーにかかる時間は別途必要。",
+    "example": [
+      "let d = Dict::<Int, Int>();",
+      "d[2] = 5;",
+      "for (k, v) in d { wt k, v; }"
+    ],
+    "output": [
+      "2 5"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<S: Index<Int, T>, T> IntoIterator for Slice<S, T>",
+      "Slice<S, T>::impl<S: Index<Int, T>, T> IntoIterator for Slice<S, T> { type IntoIter = SliceIter<S, T> }",
+      "Slice<S, T>::impl<S: Index<Int, T>, T> IntoIterator for Slice<S, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<S: Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T>",
+      "ReadonlySlice<S, T>::impl<S: Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T> { type IntoIter = SliceIter<S, T> }",
+      "ReadonlySlice<S, T>::impl<S: Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<S: Index<Int, T>, T> IntoIterator for SliceIter<S, T>",
+      "SliceIter<S, T>::impl<S: Index<Int, T>, T> IntoIterator for SliceIter<S, T> { type IntoIter = SliceIter<S, T> }",
+      "SliceIter<S, T>::impl<S: Index<Int, T>, T> IntoIterator for SliceIter<S, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<S: Index<Int, T>, T> Iterator for SliceIter<S, T>",
+      "SliceIter<S, T>::impl<S: Index<Int, T>, T> Iterator for SliceIter<S, T> { type Item = T }",
+      "SliceIter<S, T>::impl<S: Index<Int, T>, T> Iterator for SliceIter<S, T> { fn has_next(ref self) -> Bool }",
+      "SliceIter<S, T>::impl<S: Index<Int, T>, T> Iterator for SliceIter<S, T> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "所有元が Index<Int, T> を実装し、次の要素があること。",
+    "cost": "has_next は O(1)。next は所有元の添字アクセス 1 回。",
+    "example": [
+      "let it = [1, 4, 9].slice(1, 3).into_iter();",
+      "wt it.next(), it.next();"
+    ],
+    "output": [
+      "4 9"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<T, N: Int> IntoIterator for Array<T, N>",
+      "Array<T, N>::impl<T, N: Int> IntoIterator for Array<T, N> { type IntoIter = ArrayIter<T, N> }",
+      "Array<T, N>::impl<T, N: Int> IntoIterator for Array<T, N> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, N: Int> IntoIterator for ArrayIter<T, N>",
+      "ArrayIter<T, N>::impl<T, N: Int> IntoIterator for ArrayIter<T, N> { type IntoIter = ArrayIter<T, N> }",
+      "ArrayIter<T, N>::impl<T, N: Int> IntoIterator for ArrayIter<T, N> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, N: Int> Iterator for ArrayIter<T, N>",
+      "ArrayIter<T, N>::impl<T, N: Int> Iterator for ArrayIter<T, N> { type Item = T }",
+      "ArrayIter<T, N>::impl<T, N: Int> Iterator for ArrayIter<T, N> { fn has_next(ref self) -> Bool }",
+      "ArrayIter<T, N>::impl<T, N: Int> Iterator for ArrayIter<T, N> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "次の要素があるときだけ next を呼ぶ。",
+    "cost": "has_next と next は各 O(1)。要素のコピーにかかる時間は別途必要。",
+    "example": [
+      "let it = Array::<Int, 2>([2, 5]).into_iter();",
+      "wt it.next(), it.next();"
+    ],
+    "output": [
+      "2 5"
+    ]
+  },
+  {
+    "signatures": [
+      "impl IntoIterator for BitVec",
+      "BitVec::impl IntoIterator for BitVec { type IntoIter = BitVecIter }",
+      "BitVec::impl IntoIterator for BitVec { fn into_iter(self) -> Self::IntoIter }",
+      "impl IntoIterator for BitVecIter",
+      "BitVecIter::impl IntoIterator for BitVecIter { type IntoIter = BitVecIter }",
+      "BitVecIter::impl IntoIterator for BitVecIter { fn into_iter(self) -> Self::IntoIter }",
+      "impl Iterator for BitVecIter",
+      "BitVecIter::impl Iterator for BitVecIter { type Item = Bool }",
+      "BitVecIter::impl Iterator for BitVecIter { fn has_next(ref self) -> Bool }",
+      "BitVecIter::impl Iterator for BitVecIter { fn next(ref self) -> Self::Item }",
+      "impl<N: Int> IntoIterator for Bits<N>",
+      "Bits<N>::impl<N: Int> IntoIterator for Bits<N> { type IntoIter = BitsIter<N> }",
+      "Bits<N>::impl<N: Int> IntoIterator for Bits<N> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<N: Int> IntoIterator for BitsIter<N>",
+      "BitsIter<N>::impl<N: Int> IntoIterator for BitsIter<N> { type IntoIter = BitsIter<N> }",
+      "BitsIter<N>::impl<N: Int> IntoIterator for BitsIter<N> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<N: Int> Iterator for BitsIter<N>",
+      "BitsIter<N>::impl<N: Int> Iterator for BitsIter<N> { type Item = Bool }",
+      "BitsIter<N>::impl<N: Int> Iterator for BitsIter<N> { fn has_next(ref self) -> Bool }",
+      "BitsIter<N>::impl<N: Int> Iterator for BitsIter<N> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "次の要素があるときだけ next を呼ぶ。",
+    "cost": "has_next と next は各 O(1)。要素のコピーにかかる時間は別途必要。",
+    "example": [
+      "let it = BitVec(2, true).into_iter();",
+      "wt it.has_next(), it.next();"
+    ],
+    "output": [
+      "Yes Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<T> IntoIterator for Deque<T>",
+      "Deque<T>::impl<T> IntoIterator for Deque<T> { type IntoIter = DequeIter<T> }",
+      "Deque<T>::impl<T> IntoIterator for Deque<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T> IntoIterator for DequeIter<T>",
+      "DequeIter<T>::impl<T> IntoIterator for DequeIter<T> { type IntoIter = DequeIter<T> }",
+      "DequeIter<T>::impl<T> IntoIterator for DequeIter<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T> Iterator for DequeIter<T>",
+      "DequeIter<T>::impl<T> Iterator for DequeIter<T> { type Item = T }",
+      "DequeIter<T>::impl<T> Iterator for DequeIter<T> { fn has_next(ref self) -> Bool }",
+      "DequeIter<T>::impl<T> Iterator for DequeIter<T> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "次の要素があるときだけ next を呼ぶ。",
+    "cost": "has_next と next は各 O(1)。要素のコピーにかかる時間は別途必要。",
+    "example": [
+      "let it = Deque([7, 3]).into_iter();",
+      "wt it.next(), it.next();"
+    ],
+    "output": [
+      "7 3"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<K> IntoIterator for MultiSet<K>",
+      "MultiSet<K>::impl<K> IntoIterator for MultiSet<K> { type IntoIter = MultiSetIter<K> }",
+      "MultiSet<K>::impl<K> IntoIterator for MultiSet<K> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K> IntoIterator for MultiSetIter<K>",
+      "MultiSetIter<K>::impl<K> IntoIterator for MultiSetIter<K> { type IntoIter = MultiSetIter<K> }",
+      "MultiSetIter<K>::impl<K> IntoIterator for MultiSetIter<K> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K> Iterator for MultiSetIter<K>",
+      "MultiSetIter<K>::impl<K> Iterator for MultiSetIter<K> { type Item = K }",
+      "MultiSetIter<K>::impl<K> Iterator for MultiSetIter<K> { fn has_next(ref self) -> Bool }",
+      "MultiSetIter<K>::impl<K> Iterator for MultiSetIter<K> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "次の要素があるときだけ next を呼ぶ。",
+    "cost": "開始時にキー列を作る。要素数 n に対して O(n) 領域、各要素の取り出しは O(1)。",
+    "example": [
+      "let s = MultiSet::<Int>();",
+      "s.insert(4); s.insert(4);",
+      "for x in s { wt x; }"
+    ],
+    "output": [
+      "4",
+      "4"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<K, V> IntoIterator for OrderedDict<K, V>",
+      "OrderedDict<K, V>::impl<K, V> IntoIterator for OrderedDict<K, V> { type IntoIter = OrderedDictIter<K, V> }",
+      "OrderedDict<K, V>::impl<K, V> IntoIterator for OrderedDict<K, V> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K, V> IntoIterator for OrderedDictIter<K, V>",
+      "OrderedDictIter<K, V>::impl<K, V> IntoIterator for OrderedDictIter<K, V> { type IntoIter = OrderedDictIter<K, V> }",
+      "OrderedDictIter<K, V>::impl<K, V> IntoIterator for OrderedDictIter<K, V> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K, V> Iterator for OrderedDictIter<K, V>",
+      "OrderedDictIter<K, V>::impl<K, V> Iterator for OrderedDictIter<K, V> { type Item = (K, V) }",
+      "OrderedDictIter<K, V>::impl<K, V> Iterator for OrderedDictIter<K, V> { fn has_next(ref self) -> Bool }",
+      "OrderedDictIter<K, V>::impl<K, V> Iterator for OrderedDictIter<K, V> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "次の要素があるときだけ next を呼ぶ。",
+    "cost": "n 要素の全走査は O(n)。走査用スタックは木の高さに比例。",
+    "example": [
+      "let d = OrderedDict::<Int, Int>();",
+      "d.set(3, 2);",
+      "for (k, v) in d { wt k, v; }"
+    ],
+    "output": [
+      "3 2"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<K> IntoIterator for OrderedSet<K>",
+      "OrderedSet<K>::impl<K> IntoIterator for OrderedSet<K> { type IntoIter = OrderedSetIter<K> }",
+      "OrderedSet<K>::impl<K> IntoIterator for OrderedSet<K> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K> IntoIterator for OrderedSetIter<K>",
+      "OrderedSetIter<K>::impl<K> IntoIterator for OrderedSetIter<K> { type IntoIter = OrderedSetIter<K> }",
+      "OrderedSetIter<K>::impl<K> IntoIterator for OrderedSetIter<K> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K> Iterator for OrderedSetIter<K>",
+      "OrderedSetIter<K>::impl<K> Iterator for OrderedSetIter<K> { type Item = K }",
+      "OrderedSetIter<K>::impl<K> Iterator for OrderedSetIter<K> { fn has_next(ref self) -> Bool }",
+      "OrderedSetIter<K>::impl<K> Iterator for OrderedSetIter<K> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "次の要素があるときだけ next を呼ぶ。",
+    "cost": "n 要素の全走査は O(n)。走査用スタックは木の高さに比例。",
+    "example": [
+      "let s = OrderedSet::<Int>();",
+      "s.insert(3); s.insert(1);",
+      "for x in s { wt x; }"
+    ],
+    "output": [
+      "1",
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<I: Iterator<Item = T>, F, T, R> IntoIterator for Mapped<I, F, T, R>",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> IntoIterator for Mapped<I, F, T, R> { type IntoIter = Mapped<I, F, T, R> }",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> IntoIterator for Mapped<I, F, T, R> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R>",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R> { type Item = R }",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R> { fn has_next(ref self) -> Bool }",
+      "Mapped<I, F, T, R>::impl<I: Iterator<Item = T>, F, T, R> Iterator for Mapped<I, F, T, R> { fn next(ref self) -> Self::Item }",
+      "impl<I: Iterator<Item = T>, F, T> IntoIterator for Filtered<I, F, T>",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> IntoIterator for Filtered<I, F, T> { type IntoIter = Filtered<I, F, T> }",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> IntoIterator for Filtered<I, F, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T>",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T> { type Item = T }",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T> { fn has_next(ref self) -> Bool }",
+      "Filtered<I, F, T>::impl<I: Iterator<Item = T>, F, T> Iterator for Filtered<I, F, T> { fn next(ref self) -> Self::Item }",
+      "impl<I: Iterator<Item = T>, T> IntoIterator for Enumerated<I, T>",
+      "Enumerated<I, T>::impl<I: Iterator<Item = T>, T> IntoIterator for Enumerated<I, T> { type IntoIter = Enumerated<I, T> }",
+      "Enumerated<I, T>::impl<I: Iterator<Item = T>, T> IntoIterator for Enumerated<I, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<I: Iterator<Item = T>, T> Iterator for Enumerated<I, T>",
+      "Enumerated<I, T>::impl<I: Iterator<Item = T>, T> Iterator for Enumerated<I, T> { type Item = (Int, T) }",
+      "Enumerated<I, T>::impl<I: Iterator<Item = T>, T> Iterator for Enumerated<I, T> { fn has_next(ref self) -> Bool }",
+      "Enumerated<I, T>::impl<I: Iterator<Item = T>, T> Iterator for Enumerated<I, T> { fn next(ref self) -> Self::Item }",
+      "impl<I: Iterator<Item = A>, J: Iterator<Item = B>, A, B> IntoIterator for Zipped<I, J, A, B>",
+      "Zipped<I, J, A, B>::impl<I: Iterator<Item = A>, J: Iterator<Item = B>, A, B> IntoIterator for Zipped<I, J, A, B> { type IntoIter = Zipped<I, J, A, B> }",
+      "Zipped<I, J, A, B>::impl<I: Iterator<Item = A>, J: Iterator<Item = B>, A, B> IntoIterator for Zipped<I, J, A, B> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<I: Iterator<Item = A>, J: Iterator<Item = B>, A, B> Iterator for Zipped<I, J, A, B>",
+      "Zipped<I, J, A, B>::impl<I: Iterator<Item = A>, J: Iterator<Item = B>, A, B> Iterator for Zipped<I, J, A, B> { type Item = (A, B) }",
+      "Zipped<I, J, A, B>::impl<I: Iterator<Item = A>, J: Iterator<Item = B>, A, B> Iterator for Zipped<I, J, A, B> { fn has_next(ref self) -> Bool }",
+      "Zipped<I, J, A, B>::impl<I: Iterator<Item = A>, J: Iterator<Item = B>, A, B> Iterator for Zipped<I, J, A, B> { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "zip の左右の長さは同じ。next は要素が残っているときに呼ぶ。",
+    "cost": "map と enumerate は 1 要素につき元の走査 1 回、zip は左右各 1 回。filter は条件を満たすまで走査し、見つけた値を保存する。",
+    "example": [
+      "let it = (1..5).filter((x: Int) => x % 2 == 0).map((x: Int) => x * 2);",
+      "wt it.has_next(), it.has_next(), it.next();"
+    ],
+    "output": [
+      "Yes Yes 4"
+    ]
+  },
+  {
+    "signatures": [
+      "impl IntoIterator for Range",
+      "Range::impl IntoIterator for Range { type IntoIter = RangeIter }",
+      "Range::impl IntoIterator for Range { fn into_iter(self) -> Self::IntoIter }",
+      "impl IntoIterator for RangeIter",
+      "RangeIter::impl IntoIterator for RangeIter { type IntoIter = RangeIter }",
+      "RangeIter::impl IntoIterator for RangeIter { fn into_iter(self) -> Self::IntoIter }",
+      "impl Iterator for RangeIter",
+      "RangeIter::impl Iterator for RangeIter { type Item = Int }",
+      "RangeIter::impl Iterator for RangeIter { fn has_next(ref self) -> Bool }",
+      "RangeIter::impl Iterator for RangeIter { fn next(ref self) -> Self::Item }",
+      "impl IntoIterator for ReverseRangeIter",
+      "ReverseRangeIter::impl IntoIterator for ReverseRangeIter { type IntoIter = ReverseRangeIter }",
+      "ReverseRangeIter::impl IntoIterator for ReverseRangeIter { fn into_iter(self) -> Self::IntoIter }",
+      "impl Iterator for ReverseRangeIter",
+      "ReverseRangeIter::impl Iterator for ReverseRangeIter { type Item = Int }",
+      "ReverseRangeIter::impl Iterator for ReverseRangeIter { fn has_next(ref self) -> Bool }",
+      "ReverseRangeIter::impl Iterator for ReverseRangeIter { fn next(ref self) -> Self::Item }",
+      "impl IntoIterator for SteppedRange",
+      "SteppedRange::impl IntoIterator for SteppedRange { type IntoIter = SteppedRangeIter }",
+      "SteppedRange::impl IntoIterator for SteppedRange { fn into_iter(self) -> Self::IntoIter }",
+      "impl IntoIterator for SteppedRangeIter",
+      "SteppedRangeIter::impl IntoIterator for SteppedRangeIter { type IntoIter = SteppedRangeIter }",
+      "SteppedRangeIter::impl IntoIterator for SteppedRangeIter { fn into_iter(self) -> Self::IntoIter }",
+      "impl Iterator for SteppedRangeIter",
+      "SteppedRangeIter::impl Iterator for SteppedRangeIter { type Item = Int }",
+      "SteppedRangeIter::impl Iterator for SteppedRangeIter { fn has_next(ref self) -> Bool }",
+      "SteppedRangeIter::impl Iterator for SteppedRangeIter { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "次の要素があるときだけ next を呼ぶ。",
+    "cost": "開始、has_next、next ともに O(1)。",
+    "example": [
+      "let it = (1..7).step_by(2).into_iter();",
+      "wt it.next(), it.next();"
+    ],
+    "output": [
+      "1 3"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<T> IntoIterator for Vec<T>",
+      "Vec<T>::impl<T> IntoIterator for Vec<T> { type IntoIter = Iter<Vec<T>> }",
+      "Vec<T>::impl<T> IntoIterator for Vec<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl IntoIterator for Str",
+      "Str::impl IntoIterator for Str { type IntoIter = Iter<Str> }",
+      "Str::impl IntoIterator for Str { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K, V> IntoIterator for Dict<K, V>",
+      "Dict<K, V>::impl<K, V> IntoIterator for Dict<K, V> { type IntoIter = Iter<Dict<K, V>> }",
+      "Dict<K, V>::impl<K, V> IntoIterator for Dict<K, V> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K> IntoIterator for Set<K>",
+      "Set<K>::impl<K> IntoIterator for Set<K> { type IntoIter = Iter<Set<K>> }",
+      "Set<K>::impl<K> IntoIterator for Set<K> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T> IntoIterator for Iter<Vec<T>>",
+      "Iter<Vec<T>>::impl<T> IntoIterator for Iter<Vec<T>> { type IntoIter = Iter<Vec<T>> }",
+      "Iter<Vec<T>>::impl<T> IntoIterator for Iter<Vec<T>> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T> Iterator for Iter<Vec<T>>",
+      "Iter<Vec<T>>::impl<T> Iterator for Iter<Vec<T>> { type Item = T }",
+      "Iter<Vec<T>>::impl<T> Iterator for Iter<Vec<T>> { fn has_next(ref self) -> Bool }",
+      "Iter<Vec<T>>::impl<T> Iterator for Iter<Vec<T>> { fn next(ref self) -> Self::Item }",
+      "impl IntoIterator for Iter<Str>",
+      "Iter<Str>::impl IntoIterator for Iter<Str> { type IntoIter = Iter<Str> }",
+      "Iter<Str>::impl IntoIterator for Iter<Str> { fn into_iter(self) -> Self::IntoIter }",
+      "impl Iterator for Iter<Str>",
+      "Iter<Str>::impl Iterator for Iter<Str> { type Item = Char }",
+      "Iter<Str>::impl Iterator for Iter<Str> { fn has_next(ref self) -> Bool }",
+      "Iter<Str>::impl Iterator for Iter<Str> { fn next(ref self) -> Self::Item }",
+      "impl<K, V> IntoIterator for Iter<Dict<K, V>>",
+      "Iter<Dict<K, V>>::impl<K, V> IntoIterator for Iter<Dict<K, V>> { type IntoIter = Iter<Dict<K, V>> }",
+      "Iter<Dict<K, V>>::impl<K, V> IntoIterator for Iter<Dict<K, V>> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K, V> Iterator for Iter<Dict<K, V>>",
+      "Iter<Dict<K, V>>::impl<K, V> Iterator for Iter<Dict<K, V>> { type Item = (K, V) }",
+      "Iter<Dict<K, V>>::impl<K, V> Iterator for Iter<Dict<K, V>> { fn has_next(ref self) -> Bool }",
+      "Iter<Dict<K, V>>::impl<K, V> Iterator for Iter<Dict<K, V>> { fn next(ref self) -> Self::Item }",
+      "impl<K> IntoIterator for Iter<Set<K>>",
+      "Iter<Set<K>>::impl<K> IntoIterator for Iter<Set<K>> { type IntoIter = Iter<Set<K>> }",
+      "Iter<Set<K>>::impl<K> IntoIterator for Iter<Set<K>> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<K> Iterator for Iter<Set<K>>",
+      "Iter<Set<K>>::impl<K> Iterator for Iter<Set<K>> { type Item = K }",
+      "Iter<Set<K>>::impl<K> Iterator for Iter<Set<K>> { fn has_next(ref self) -> Bool }",
+      "Iter<Set<K>>::impl<K> Iterator for Iter<Set<K>> { fn next(ref self) -> Self::Item }",
+      "impl<T> IntoIterator for ReverseVecIter<T>",
+      "ReverseVecIter<T>::impl<T> IntoIterator for ReverseVecIter<T> { type IntoIter = ReverseVecIter<T> }",
+      "ReverseVecIter<T>::impl<T> IntoIterator for ReverseVecIter<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl IntoIterator for ReverseStrIter",
+      "ReverseStrIter::impl IntoIterator for ReverseStrIter { type IntoIter = ReverseStrIter }",
+      "ReverseStrIter::impl IntoIterator for ReverseStrIter { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T> Iterator for ReverseVecIter<T>",
+      "ReverseVecIter<T>::impl<T> Iterator for ReverseVecIter<T> { type Item = T }",
+      "ReverseVecIter<T>::impl<T> Iterator for ReverseVecIter<T> { fn has_next(ref self) -> Bool }",
+      "ReverseVecIter<T>::impl<T> Iterator for ReverseVecIter<T> { fn next(ref self) -> Self::Item }",
+      "impl Iterator for ReverseStrIter",
+      "ReverseStrIter::impl Iterator for ReverseStrIter { type Item = Char }",
+      "ReverseStrIter::impl Iterator for ReverseStrIter { fn has_next(ref self) -> Bool }",
+      "ReverseStrIter::impl Iterator for ReverseStrIter { fn next(ref self) -> Self::Item }"
+    ],
+    "requires": "次の要素があるときだけ next を呼ぶ。",
+    "cost": "has_next と next は各 O(1)。要素のコピーにかかる時間は別途必要。",
+    "example": [
+      "let it = [3, 1].into_iter();",
+      "wt it.next(), it.next(), it.has_next();"
+    ],
+    "output": [
+      "3 1 No"
+    ]
+  },
+  {
+    "signatures": [
       "trait Readable",
       "Readable::fn read() -> Self",
       "impl Readable for Int",
@@ -1510,8 +1927,8 @@
       "fn sum(values: Vec<Int>, initial: Int) -> Int",
       "fn sum<T: Default + Add<T, Output = T>>(values: Vec<T>) -> T",
       "fn sum<T: Add<T, Output = T>>(values: Vec<T>, initial: T) -> T",
-      "fn sum<S, I, T: Add<T, Output = T>>(source: S, initial: T) -> T",
-      "fn sum<S, I, T: Default + Add<T, Output = T>>(source: S) -> T"
+      "fn sum<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Add<T, Output = T>>(source: S, initial: T) -> T",
+      "fn sum<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Default + Add<T, Output = T>>(source: S) -> T"
     ],
     "requires": "加算結果が要素型に収まること。初期値を省く場合は要素型の既定値から始める。",
     "cost": "n 要素なら加算 n 回。反復可能な入力は末尾まで走査する。",
@@ -1532,10 +1949,10 @@
       "fn min<T: Ord>(values: Vec<T>) -> Option<T>",
       "fn argmax<T: Ord>(values: Vec<T>) -> Option<Int>",
       "fn max<T: Ord>(values: Vec<T>) -> Option<T>",
-      "fn min<S, I, T: Ord>(source: S) -> Option<T>",
-      "fn max<S, I, T: Ord>(source: S) -> Option<T>",
-      "fn argmin<S, I, T: Ord>(source: S) -> Option<Int>",
-      "fn argmax<S, I, T: Ord>(source: S) -> Option<Int>"
+      "fn min<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Ord>(source: S) -> Option<T>",
+      "fn max<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Ord>(source: S) -> Option<T>",
+      "fn argmin<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Ord>(source: S) -> Option<Int>",
+      "fn argmax<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T: Ord>(source: S) -> Option<Int>"
     ],
     "requires": "順序を持つ要素の有限列を渡す。空列の結果は None。同値なら最初の位置を選ぶ。",
     "cost": "n 要素なら比較は最大 n − 1 回（空なら 0 回）。",
@@ -1556,10 +1973,10 @@
       "fn argmax_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int>",
       "fn min_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T>",
       "fn max_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T>",
-      "fn min_by_comp<S, I, T, F>(source: S, before: F) -> Option<T>",
-      "fn max_by_comp<S, I, T, F>(source: S, before: F) -> Option<T>",
-      "fn argmin_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int>",
-      "fn argmax_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int>"
+      "fn min_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<T>",
+      "fn max_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<T>",
+      "fn argmin_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<Int>",
+      "fn argmax_by_comp<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, before: F) -> Option<Int>"
     ],
     "requires": "before は狭義弱順序を表す二項述語。空列では None を返す。",
     "cost": "n 要素を走査し、述語の呼び出しは最大 max(0, n − 1) 回。",
@@ -1861,8 +2278,8 @@
   },
   {
     "signatures": [
-      "fn all<S, F>(source: S, predicate: F) -> Bool",
-      "fn any<S, F>(source: S, predicate: F) -> Bool"
+      "fn all<S: IntoIterator, F>(source: S, predicate: F) -> Bool",
+      "fn any<S: IntoIterator, F>(source: S, predicate: F) -> Bool"
     ],
     "requires": "各要素を Bool に写す述語を渡す。空なら all は true、any は false。",
     "cost": "長さ n に対し最大 n 回判定し、結論が出た時点で終了する。",
@@ -1876,8 +2293,8 @@
   },
   {
     "signatures": [
-      "fn fold<S, A, F>(source: S, seed: A, callback: F) -> A",
-      "fn scan<S, A, F>(source: S, seed: A, callback: F) -> Vec<A>"
+      "fn fold<S: IntoIterator, A, F>(source: S, seed: A, callback: F) -> A",
+      "fn scan<S: IntoIterator, A, F>(source: S, seed: A, callback: F) -> Vec<A>"
     ],
     "requires": "累積値と次の要素から、累積値と同じ型の値を返す関数を渡す。",
     "cost": "n 要素なら関数を n 回呼ぶ。scan は初期値を含め n + 1 個を保存する。",
@@ -3733,12 +4150,12 @@
       "#[derive(Copy)] struct Filtered<I, F, T>",
       "#[derive(Copy)] struct Enumerated<I, T>",
       "#[derive(Copy)] struct Zipped<I, J, A, B>",
-      "fn map<S, F, I, T, R>(source: S, callback: F) -> Mapped<I, F, T, R>",
-      "fn filter<S, F, I, T>(source: S, callback: F) -> Filtered<I, F, T>",
-      "fn enumerate<S, I, T>(source: S, start: Int) -> Enumerated<I, T>",
-      "fn enumerate<S, I, T>(source: S, *, start: Int = 0) -> Enumerated<I, T>",
-      "fn zip<S, U, I, J, A, B>(left: S, right: U) -> Zipped<I, J, A, B>",
-      "fn to_vec<S, I, T>(source: S) -> Vec<T>"
+      "fn map<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T, R>(source: S, callback: F) -> Mapped<I, F, T, R>",
+      "fn filter<S: IntoIterator<IntoIter = I>, F, I: Iterator<Item = T>, T>(source: S, callback: F) -> Filtered<I, F, T>",
+      "fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, start: Int) -> Enumerated<I, T>",
+      "fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, *, start: Int = 0) -> Enumerated<I, T>",
+      "fn zip<S: IntoIterator<IntoIter = I>, U: IntoIterator<IntoIter = J>, I: Iterator<Item = A>, J: Iterator<Item = B>, A, B>(left: S, right: U) -> Zipped<I, J, A, B>",
+      "fn to_vec<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S) -> Vec<T>"
     ],
     "requires": "入力は反復可能な列。述語は Bool を返し、番号は Int に収める。zip には同じ長さの列を渡す。長さの違いを走査中に検出すると実行時エラー。to_vec は有限列に使う。",
     "cost": "元のイテレーターの準備を除き構築は O(1)。n 個の入力を読み k 個を配列化すると O(n + k) 時間、追加領域 O(k)。",

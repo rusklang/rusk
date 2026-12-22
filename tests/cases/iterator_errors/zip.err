@@ -1,1 +1,1 @@
-tests/cases/iterator_errors/main.rusk:3:45: zip inputs have different lengths
+tests/cases/iterator_errors/main.rusk:3:48: zip inputs have different lengths

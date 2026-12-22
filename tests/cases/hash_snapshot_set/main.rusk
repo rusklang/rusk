@@ -2,27 +2,27 @@ in mode: Int;
 let owner = Set::<Int>(); owner.insert(1);
 wt "before";
 if mode == 0 {
-    let cursor = __iter__(owner);
+    let cursor = owner.into_iter();
     owner.clear();
-    let copied = cursor; wt __iter_next__(copied);
+    let copied = cursor; wt copied.next();
 }
 if mode == 1 {
     let cursor = owner.map((x:Int)=>x);
     owner.clear();
-    let copied = cursor; wt __iter_next__(copied);
+    let copied = cursor; wt copied.next();
 }
 if mode == 2 {
     let cursor = owner.filter((x:Int)=>true);
     owner.clear();
-    let copied = cursor; wt __iter_next__(copied);
+    let copied = cursor; wt copied.next();
 }
 if mode == 3 {
-    let cursor = __iter__(owner);
+    let cursor = owner.into_iter();
     owner.clear();
-    wt __iter_has_next__(cursor);
+    wt cursor.has_next();
 }
 if mode == 4 {
-    let cursor = __iter__(owner);
+    let cursor = owner.into_iter();
     owner.clear();
-    let value = __iter_next__(cursor); wt value;
+    let value = cursor.next(); wt value;
 }

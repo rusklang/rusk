@@ -2,22 +2,18 @@ use super::*;
 
 #[test]
 fn rejects_inconsistent_iterator_constraints() {
-    let collect =
-        "fn collect<S,I,T>(s:S)->Vec<T>{let c:I=__iter__(s);let t:T=__iter_next__(c);return [t];}";
-    let mismatch = format!("{collect} let x:Vec<Str>=collect([1]);");
-    let error = transpile(&mismatch, Path::new("protocol.rusk")).unwrap_err();
-    assert!(
-        error.contains("protocol.rusk:1:") && error.contains("expected Vec<Str>, got Vec<Int>"),
-        "{error}"
-    );
-    for source in [
-            format!("{collect} wt collect(1);"),
-            "fn collect<S,I,T>(s:S)->Vec<T>{let c:I=__iter__(s);return [];} wt collect([1]);".into(),
-            "fn collect<L,R,I,J,T>(l:L,r:R)->Vec<T>{let a:I=__iter__(l);let b:J=__iter__(r);let x:T=__iter_next__(a);let y:T=__iter_next__(b);return [x,y];} wt collect([1],[true]);".into(),
-        ] {
-            let error = transpile(&source, Path::new("protocol.rusk")).unwrap_err();
-            assert!(error.contains("protocol.rusk:1:") && error.contains("no matching overload of 'collect'"), "{source}: {error}");
-        }
+    let collect = "fn collect<S:IntoIterator<IntoIter=I>,I:Iterator<Item=T>,T>(s:S)->Vec<T>{let c:I=s.into_iter();let t:T=c.next();return [t];}";
+    for (source, expected) in [
+        (format!("{collect} let x:Vec<Str>=collect([1]);"),"associated type 'Item' does not match"),
+        (format!("{collect} wt collect(1);"),"no matching overload of 'collect'"),
+        ("fn collect<S:IntoIterator<IntoIter=I>,I,T>(s:S)->Vec<T>{let c:I=s.into_iter();return [];} wt collect([1]);".into(),"no matching overload of 'collect'"),
+        ("fn collect<L:IntoIterator<IntoIter=I>,R:IntoIterator<IntoIter=J>,I:Iterator<Item=T>,J:Iterator<Item=T>,T>(l:L,r:R)->Vec<T>{let a:I=l.into_iter();let b:J=r.into_iter();let x:T=a.next();let y:T=b.next();return [x,y];} wt collect([1],[true]);".into(),"associated type 'Item' does not match"),
+        ("fn bad<S>(s:S){for x in s{}}".into(),"S: IntoIterator"),
+        ("fn bad<S:IntoIterator<IntoIter=I>,I:Iterator<Item=T>,T>(s:S){for x in s{wt x;}}".into(),"T: Writable"),
+    ] {
+        let error = transpile(&source, Path::new("protocol.rusk")).unwrap_err();
+        assert!(error.contains("protocol.rusk:1:") && error.contains(expected), "{source}: {error}");
+    }
 }
 #[test]
 fn reports_the_element_comparison_result_type() {
@@ -42,30 +38,37 @@ fn free_equality_hook_does_not_satisfy_trait_bounds() {
 #[test]
 fn diagnoses_incomplete_iterator_protocols() {
     let path = Path::new("cursor.rusk");
-    let start = "fn __iter__(x: Int) -> Int { return x; }";
-    for (hooks, expected) in [
-        ("fn __iter__(x: Int) {}", "'__iter__' must return a value"),
+    for (implementation, expected) in [
         (
-            "fn __iter__(ref x: Int) -> Int { return x; }",
+            "fn __iter__(x:S)->S{return x;} for x in S(){}",
+            "for requires IntoIterator",
+        ),
+        (
+            "impl IntoIterator for S {type IntoIter=Int;fn into_iter(self)->Int{return 1;}}",
+            "requires 'Iterator'",
+        ),
+        (
+            "impl Iterator for S {type Item=Int;fn next(ref self)->Int{return 1;}}",
+            "missing required item 'has_next'",
+        ),
+        (
+            "impl Iterator for S {type Item=Int;fn has_next(ref self)->Bool{return false;}}",
+            "missing required item 'next'",
+        ),
+        (
+            "impl Iterator for S {type Item=Int;fn has_next(ref self)->Int{return 0;}fn next(ref self)->Int{return 0;}}",
+            "expects Bool, got Int",
+        ),
+        (
+            "impl Iterator for S {type Item=Int;fn has_next(ref self)->Bool{return false;}fn next(ref self){}}",
+            "expects Int, got Unit",
+        ),
+        (
+            "impl IntoIteratorMut for S{type IntoIter=RangeIter;fn into_iter_mut(ref self)->RangeIter{return (0..1).into_iter();}} for i in S(){}",
             "must be a variable for a 'ref' parameter",
         ),
-        (start, "for requires a matching '__iter_has_next__' for Int"),
-        (
-            &format!("{start} fn __iter_has_next__(x: Int) -> Int {{ return x; }}"),
-            "'__iter_has_next__' must return Bool",
-        ),
-        (
-            &format!("{start} fn __iter_has_next__(x: Int) -> Bool {{ return false; }}"),
-            "for requires a matching '__iter_next__' for Int",
-        ),
-        (
-            &format!(
-                "{start} fn __iter_has_next__(x: Int) -> Bool {{ return false; }} fn __iter_next__(x: Int) {{}}"
-            ),
-            "'__iter_next__' must return a value",
-        ),
     ] {
-        let diagnostic = transpile(&format!("{hooks} for i in 3 {{}}"), path).unwrap_err();
+        let diagnostic = transpile(&format!("struct S{{}} {implementation}"), path).unwrap_err();
         assert!(diagnostic.contains(expected), "{diagnostic}");
     }
 }
@@ -300,9 +303,9 @@ fn checks_vector_push_and_pop() {
 #[test]
 fn iterator_constraints_reuse_parameter_indices_across_distinct_calls() {
     let source = r#"
-        fn first<S,I,T>(s:S)->T {
-            let c:I=__iter__(s);
-            let t:T=__iter_next__(c);
+        fn first<S:IntoIterator<IntoIter=I>,I:Iterator<Item=T>,T>(s:S)->T {
+            let c:I=s.into_iter();
+            let t:T=c.next();
             return t;
         }
         let n:Int=first([1]);
