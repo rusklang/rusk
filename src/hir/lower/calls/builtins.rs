@@ -189,6 +189,10 @@ pub(super) fn resolve(
         .get(name.text.as_str())
         .and_then(super::super::generics::TypeBinding::parameter)
     {
+        Some(ty) if arguments.len() == 1 => {
+            return conversion::via_into(ty, expression, values.pop().unwrap(), locals, context)
+                .map(ResolvedCall::BuiltinValue);
+        }
         Some(Type::Int) => "Int",
         Some(Type::Int128) => "Int128",
         Some(Type::Float) => "Float",

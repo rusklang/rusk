@@ -65,17 +65,18 @@ impl Body<'_> {
     fn infer_call(
         &self,
         callee: &Declaration<'_>,
-        call: &ast::Call,
+        keywords: &[Lexeme],
+        type_arguments: &[TypeName],
         args: &[Option<Term>],
     ) -> Option<HashMap<Position, Term>> {
         let params = &callee.function.type_parameters;
-        let order = callee.argument_order(args.len(), &call.keywords).ok()?;
+        let order = callee.argument_order(args.len(), keywords).ok()?;
         let mut bindings = HashMap::new();
-        if !call.type_arguments.is_empty() {
-            if params.len() != call.type_arguments.len() {
+        if !type_arguments.is_empty() {
+            if params.len() != type_arguments.len() {
                 return None;
             }
-            for (p, t) in params.iter().zip(&call.type_arguments) {
+            for (p, t) in params.iter().zip(type_arguments) {
                 let value = self.annotation(t).or_else(|| {
                     generics::resolve_argument(t, self.aliases, self.sources)
                         .ok()
@@ -100,13 +101,89 @@ impl Body<'_> {
         call: &ast::Call,
         args: &[Option<Term>],
     ) -> Result<Option<Term>, String> {
+        let (viable, result) = self.symbolic_call(
+            &call.name,
+            &call.keywords,
+            &call.type_arguments,
+            args,
+            self.signatures.named(&call.name).map(|d| (d, None)),
+        )?;
+        if !viable
+            && !call.method
+            && let [Some(source)] = args
+        {
+            use crate::hir::Type;
+            let dest = match call.name.text.as_str() {
+                "Int" => Term::Atom(Type::Int),
+                "Int128" => Term::Atom(Type::Int128),
+                "Char" => Term::Atom(Type::Char),
+                "Str" => Term::Atom(Type::Str),
+                "Bool" => Term::Atom(Type::Bool),
+                "Float" => Term::Atom(Type::Float),
+                name if self.bounds.contains_key(name) => {
+                    let Some(t) = self.owner_term(name) else {
+                        return Ok(None);
+                    };
+                    t
+                }
+                _ => return Ok(None),
+            };
+            if !source.bound_by(&HashMap::new()) || !dest.bound_by(&HashMap::new()) {
+                self.prove_operator(source, Some(&dest), &call.name, "Into")?;
+            }
+            return Ok(Some(dest));
+        }
+        Ok(result)
+    }
+
+    pub(super) fn associated_call(
+        &self,
+        owner: &TypeName,
+        name: &Lexeme,
+        keywords: &[Lexeme],
+        args: &[Option<Term>],
+    ) -> Result<Option<Term>, String> {
+        let Some(ty) = self.annotation(owner) else {
+            return Ok(None);
+        };
+        let (_, result) = self.symbolic_call(
+            name,
+            keywords,
+            &[],
+            args,
+            self.signatures
+                .associated(&name.text)
+                .map(|(d, p)| (d, Some((p, &ty)))),
+        )?;
+        Ok(result)
+    }
+
+    fn symbolic_call<'a>(
+        &self,
+        name: &Lexeme,
+        keywords: &[Lexeme],
+        type_arguments: &[TypeName],
+        args: &[Option<Term>],
+        candidates: impl Iterator<
+            Item = (
+                &'a Declaration<'a>,
+                Option<(&'a generics::Pattern, &'a Term)>,
+            ),
+        >,
+    ) -> Result<(bool, Option<Term>), String> {
         let mut failures = Vec::new();
         let mut result = None;
         let mut viable = false;
-        for callee in self.signatures.named(&call.name) {
-            let Some(bindings) = self.infer_call(callee, call, args) else {
+        for (callee, owner) in candidates {
+            let Some(mut bindings) = self.infer_call(callee, keywords, type_arguments, args) else {
                 continue;
             };
+            if let Some((pattern, actual)) = owner
+                && !Term::pattern(pattern, &callee.function.type_parameters)
+                    .matches(actual, &mut bindings)
+            {
+                continue;
+            }
             let mut failure = None;
             for req in &callee.requirements {
                 if !req.bound_by(&bindings) {
@@ -120,18 +197,26 @@ impl Body<'_> {
                     self.sources,
                 ) {
                     let receiver = goal.arguments.first().and_then(|t| self.owner_name(t));
-                    let need = match receiver {
+                    let mut need = match receiver {
                         Some(ty) => format!("{ty}: {}", req.at.text),
                         None => req.at.text.clone(),
                     };
+                    if goal.arguments.len() > 1 {
+                        let args = goal.arguments[1..]
+                            .iter()
+                            .map(|t| self.operand_name(t))
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        need.push_str(&format!("<{args}>"));
+                    }
                     failure = Some(format!(
                         "{}\n{}\n{why}",
                         error(
                             self.sources,
-                            &call.name,
+                            name,
                             format!(
                                 "cannot prove trait requirement '{need}' for '{}' in generic function '{}'",
-                                call.name.text, self.decl.function.name.text
+                                name.text, self.decl.function.name.text
                             )
                         ),
                         error(self.sources, req.at, "required here")
@@ -157,6 +242,6 @@ impl Body<'_> {
         if !viable && !failures.is_empty() {
             return Err(failures.join("\n"));
         }
-        Ok(result)
+        Ok((viable, result))
     }
 }

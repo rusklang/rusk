@@ -337,13 +337,17 @@ impl Body<'_> {
                 invocation,
                 payload,
             } => {
-                for x in payload {
-                    self.expr(x, scope)?;
-                }
-                if invocation.is_some() && owner.arguments.is_empty() {
-                    return Ok(self
-                        .resolve(&owner.name.text, variant, false)?
-                        .and_then(|s| self.owner_term(&s)));
+                let args = payload
+                    .iter()
+                    .map(|x| self.expr(x, scope))
+                    .collect::<Result<Vec<_>, _>>()?;
+                if let Some(keywords) = invocation {
+                    if owner.arguments.is_empty() && self.bounds.contains_key(&owner.name.text) {
+                        return Ok(self
+                            .resolve(&owner.name.text, variant, false)?
+                            .and_then(|s| self.owner_term(&s)));
+                    }
+                    return self.associated_call(owner, variant, keywords, &args);
                 }
             }
             E::Block {

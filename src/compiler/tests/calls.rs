@@ -395,7 +395,7 @@ fn library_intrinsics_do_not_override_user_declarations() {
     }
     let source = r#"
         fn __popcount__(x: Int) -> Str { return "user"; }
-        fn as_type<T>(n: Int) -> T { return T(n); }
+        fn as_type<T>(n: Int) -> T where Int: Into<T> { return T(n); }
         let s: Str = __popcount__(1);
         let f: Float = as_type::<Float>(1);
         wt s, f;

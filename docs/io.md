@@ -76,4 +76,31 @@ while let Some(p) = try_read::<Point>() {
 
 文字列同士、または要素型が同じ配列同士の `a + b` は独立した連結結果を返します。`a += b` は末尾に追加し、`a += a` は元の内容を2回並べます。`push_back` または `push` は文字列に1文字、配列に1要素を追加します。
 
-`Char` に `Int` を加減すると文字が移動し、文字同士を引くとコードの差が `Int` で得られます。`Char(n)` と文字の加減算は結果が 0〜127 の範囲外なら実行時エラーになります。`Int(c)` は文字のコード、`Int(flag)` は偽なら 0、真なら 1 です。`Bool(x)` は条件式と同じ真偽判定を使います。ただし `Option` には `Bool(x)` を使えません。明示的に判定するには `x.is_some()` を使います。
+`Char` に `Int` を加減すると文字が移動し、文字同士を引くとコードの差が `Int` で得られます。`Char(n)` と文字の加減算は結果が 0〜127 の範囲外なら実行時エラーになります。`Int(c)` は文字のコード、`Int(flag)` は偽なら 0、真なら 1 です。標準型の `Bool(x)` は条件式と同じ真偽判定を使います。ただし `Option` には `Bool(x)` を使えません。明示的に判定するには `x.is_some()` を使います。
+
+### Into と From
+
+`Into<D>` は変換元に、`From<S>` は変換先に実装します。`let n: Int = true.into();` は代入先から変換先を推論します。変換先が複数ある場合は `Int::from(true)` のように型名を指定することもできます。
+
+```rusk
+struct Score {
+    points: Int;
+}
+impl Into<Int> for Score {
+    fn into(self) -> Int {
+        return self.points;
+    }
+}
+fn cast<S: Into<D>, D>(x: S) -> D {
+    return D(x);
+}
+let score = Score { points: 42 };
+let n: Int = cast(score);
+wt Int(score), Int::from(score), n;
+```
+
+この例は `42 42 42` を出力します。型パラメーターを変換先にした `D(x)` は `Into<D>` の実装を使います。`fn as_type<T>(x: Int) -> T where Int: Into<T>` のように、変換元が決まっていても必要な制約を宣言します。`D::from(x)` を使う関数は変換先に `D: From<S>` を要求します。
+
+`Int`、`Int128`、`Float`、`Bool`、`Char`、`Str`、`BigInt` は変換元の `Into` に応じて `From` を提供します。独自型を変換先にするときは、その型に `From` を実装できます。独自型の条件判定は `Truth`、明示的な `Bool(x)` は `Into<Bool>` で定義します。変換に伴う数値範囲や文字列の検査は従来の関数と共通です。
+
+[独自型を使った例](../tests/cases/trait_conversion/main.rusk) と [標準型の変換一覧](../tests/cases/trait_conversion_table/main.rusk) も参照してください。

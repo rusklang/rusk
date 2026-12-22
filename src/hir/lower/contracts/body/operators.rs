@@ -129,7 +129,7 @@ impl Body<'_> {
         })
     }
 
-    fn prove_operator(
+    pub(super) fn prove_operator(
         &self,
         ty: &Term,
         rhs: Option<&Term>,

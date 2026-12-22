@@ -23,6 +23,7 @@ pub(super) const MODULES: &[Module] = &[
     module!("core/arithmetic.rusk"),
     module!("core/overflow.rusk"),
     module!("core/logic.rusk"),
+    module!("core/conversion.rusk"),
     module!("core/int128.rusk"),
     module!(
         "core/float.rusk",

@@ -174,7 +174,7 @@ pub(in crate::hir::lower) fn compound_hook(
     MutationHook { name, signature }.apply((lhs, rhs), left, right, locals, context)
 }
 
-fn bind_operator<const N: usize>(
+pub(super) fn bind_operator<const N: usize>(
     name: &ast::Lexeme,
     signature: &Signature,
     operands: [&ast::Expression; N],

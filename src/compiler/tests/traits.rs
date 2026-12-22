@@ -756,3 +756,32 @@ fn expected_result_selects_only_implementations_of_the_same_trait() {
         assert!(msg.contains("ambiguous call to 'render'"), "{msg}");
     }
 }
+
+#[test]
+fn conversions_check_the_destination_before_instantiation() {
+    let path = Path::new("conversion.rusk");
+    for (source, reason) in [
+        ("fn bad<T>(x:T){wt Bool(x);}", "requires 'T: Into<Bool>'"),
+        (
+            "fn bad<T:Into<Int>>(x:T){wt Str(x);}",
+            "requires 'T: Into<Str>'",
+        ),
+        ("fn bad<S,T>(x:S)->T{return T(x);}", "requires 'S: Into<T>'"),
+        (
+            "fn bad<T>(x:T){wt Int::from(x);}",
+            "cannot prove trait requirement 'T: Into<Int>'",
+        ),
+        (
+            "struct X{n:Int;} wt Int(X{n:2});",
+            "trait requirement 'Into<Int>' not satisfied for X",
+        ),
+        ("wt true.into();", "ambiguous call to 'into'"),
+        (
+            "wt Int::from(Some(1));",
+            "trait requirement 'Into' not satisfied",
+        ),
+    ] {
+        let message = transpile(source, path).unwrap_err();
+        assert!(message.contains(reason), "{source}: {message}");
+    }
+}

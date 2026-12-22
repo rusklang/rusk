@@ -73,6 +73,18 @@ impl Signatures<'_> {
         arguments: &[super::generics::ArgumentType],
         sources: &SourceFiles,
     ) -> Result<Option<std::rc::Rc<Signature>>, String> {
+        self.trait_method_for_result(provider, include_default, name, arguments, None, sources)
+    }
+
+    pub(super) fn trait_method_for_result(
+        &self,
+        provider: &str,
+        include_default: bool,
+        name: &ast::Lexeme,
+        arguments: &[super::generics::ArgumentType],
+        expected: Option<&Type>,
+        sources: &SourceFiles,
+    ) -> Result<Option<std::rc::Rc<Signature>>, String> {
         let Some(id) = self.contracts.trait_id(provider) else {
             return Ok(None);
         };
@@ -84,9 +96,21 @@ impl Signatures<'_> {
             let Ok(order) = decl.argument_order(arguments.len(), &[]) else {
                 continue;
             };
-            let Some(types) = decl.infer(arguments, &order, &[], None) else {
+            let Some(types) = decl.infer(arguments, &order, &[], expected.cloned()) else {
                 continue;
             };
+            if let Some(expected) = expected {
+                let bindings: Vec<_> = types.iter().cloned().map(Some).collect();
+                if decl
+                    .result
+                    .as_ref()
+                    .and_then(|r| r.substitute(&bindings))
+                    .as_ref()
+                    != Some(expected)
+                {
+                    continue;
+                }
+            }
             self.contracts
                 .check_call(decl, &types, name.position, sources)?;
             return self
