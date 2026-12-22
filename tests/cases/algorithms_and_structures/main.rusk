@@ -6,8 +6,8 @@ fn add_to_sum(addition: Int, value: Int, length: Int) -> Int {
 }
 
 let numbers = [1, 2, 3, 4];
-let lazy = LazySegTree(numbers, 0, 0, sum, add_to_sum, sum);
-lazy.apply_range(0, 3, 10);
+let lazy = LazyFoldableArray(numbers, 0, 0, sum, add_to_sum, sum);
+lazy.apply(0, 3, 10);
 let lazy_copy = lazy;
 lazy_copy.set(0, 0);
 wt lazy.prod(0, 4), lazy_copy.prod(0, 4), numbers[0];

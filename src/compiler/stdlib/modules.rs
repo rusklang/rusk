@@ -30,7 +30,7 @@ pub(super) const MODULES: &[Module] = &[
     module!("core/conversion.rusk"),
     module!("core/indexing.rusk"),
     Module {
-        opaque: &["SumMonoid", "BinaryMonoid"],
+        opaque: &["SumMonoid", "BinaryMonoid", "ActionMonoid"],
         ..module!("algebra/monoid.rusk")
     },
     module!("core/int128.rusk"),
@@ -225,14 +225,19 @@ pub(super) const MODULES: &[Module] = &[
         opaque: &["FoldableArray"],
         ..module!("data_structures/foldable-array.rusk", "foldable_index")
     },
-    module!(
-        "data_structures/lazy-segtree.rusk",
-        "__lazy_segtree_apply_node__",
-        "__lazy_segtree_push__",
-        "__lazy_segtree_apply_range__",
-        "__lazy_segtree_prod__",
-        "__lazy_segtree_set__"
-    ),
+    Module {
+        opaque: &["LazyFoldableArray"],
+        ..module!(
+            "data_structures/lazy-foldable-array.rusk",
+            "lf_apply_node",
+            "lf_push",
+            "lf_apply_range",
+            "lf_prod",
+            "lf_set",
+            "lf_index",
+            "lf_unpack"
+        )
+    },
     module!("data_structures/rollback-unionfind.rusk"),
     module!(
         "algorithms/aggregate.rusk",

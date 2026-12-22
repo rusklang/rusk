@@ -26,13 +26,13 @@ trait Sequence: HasLen {
 }
 
 /// 位置を指定して元の列を書き換えます。
-trait SequenceMut<T>: Sequence<Item=T> {
+trait SequenceMut<T>: Sequence<Item = T> {
     /// i 番目を value に置き換えます。
     fn set(ref self, i: Int, value: T);
 }
 
 /// 更新前の列を保持して新しい版を作ります。
-trait PersistentSequence<T>: Sequence<Item=T> {
+trait PersistentSequence<T>: Sequence<Item = T> {
     /// i 番目が value の新しい版を返します。
     fn set(self, i: Int, value: T) -> Self;
 }
@@ -63,4 +63,10 @@ trait Foldable<T>: Sequence<Item = T> {
     fn prod(self, l: Int, r: Int) -> T;
     /// 列全体を集約します。
     fn all_prod(self) -> T;
+}
+
+/// 区間への作用と集約の両方を扱う列です。
+trait LazyFoldable<T, F>: Foldable<T> + SequenceMut<T> {
+    /// 半開区間 [l, r) に作用 f を適用します。
+    fn apply(ref self, l: Int, r: Int, f: F);
 }

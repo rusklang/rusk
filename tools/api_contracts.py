@@ -40,7 +40,7 @@ FAMILIES = {
     "data_structures/counter": "キーの全順序。頻度の同順位をキーで比較。",
     "data_structures/deque": "格納・取り出しには値のコピー。要素の順序は不要。",
     "data_structures/fenwick-tree": "更新と接頭辞は加算と零元。区間差には減算。可換性を前提とする。",
-    "data_structures/lazy-segtree": "集約モノイドと作用。mapping(作用, 集約値, 長さ)、composition(新, 旧)。get/prod も ref。",
+    "data_structures/lazy-foldable-array": "集約モノイドと作用。mapping(作用, 集約値, 長さ)、composition(新, 旧)。読み取りは値渡し。",
     "data_structures/multiset": "順序付きキー。等価なキーの重複を管理。",
     "data_structures/ordered-dict": "キーの全順序。値の大小は比較しない。",
     "data_structures/ordered-set": "キーの全順序。",
@@ -73,7 +73,7 @@ PROTOCOLS = {
 
 TRAITS = {
     "入力": "Readable",
-    "区間集約": "Monoid ActedMonoid Foldable",
+    "区間集約": "Monoid ActedMonoid Foldable LazyFoldable",
     "列": "HasLen Sequence SequenceMut PersistentSequence",
     "反復": "Iterator IntoIterator IntoIteratorMut",
     "出力": "Writable WritableMut",

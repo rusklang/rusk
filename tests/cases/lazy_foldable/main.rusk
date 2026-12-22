@@ -1,0 +1,73 @@
+struct AffineSum {}
+struct Change {
+    a: Int;
+    b: Int;
+}
+impl Monoid for AffineSum {
+    type Value = Int;
+    fn op(self, x: Int, y: Int) -> Int {
+        return x + y;
+    }
+    fn e(self) -> Int {
+        return 0;
+    }
+}
+impl ActedMonoid<Int> for AffineSum {
+    type Action = Change;
+    fn id(self) -> Change {
+        return Change {
+            a: 1,
+            b: 0
+        };
+    }
+    fn mapping(self, f: Change, x: Int, len: Int) -> Int {
+        return f.a * x + f.b * len;
+    }
+    fn composition(self, f: Change, g: Change) -> Change {
+        return Change {
+            a: f.a * g.a,
+            b: f.a * g.b + f.b
+        };
+    }
+}
+fn random(ref seed: Int, n: Int) -> Int {
+    seed = seed * 48271 % 2147483647;
+    return seed % n;
+}
+fn change<S: LazyFoldable<Int, Change>>(ref tree: S, l: Int, r: Int, f: Change) {
+    tree.apply(l, r, f);
+}
+let seed = 20261223;
+for n in [0, 1, 2, 7, 8, 9, 15, 16, 17, 57] {
+    let xs = [3; n];
+    let tree = LazyFoldableArray(xs, AffineSum());
+    rep step, 128 {
+        let l = random(seed, n + 1);
+        let r = l + random(seed, n - l + 1);
+        let f = Change {
+            a: random(seed, 3) - 1,
+            b: random(seed, 19) - 9
+        };
+        let old = tree;
+        let before = xs;
+        change(tree, l, r, f);
+        for i in l .. r {
+            xs[i] = f.a * xs[i] + f.b;
+        }
+        if n > 0 && step % 7 == 0 {
+            let i = random(seed, n);
+            tree[i - n] = step;
+            xs[i] = step;
+        }
+        assert(old.to_vec() == before);
+        assert(tree.all_prod() == sum(xs));
+        assert(tree.to_vec() == xs);
+        assert(tree.prod(l, r) == sum(xs[l..r]));
+        rep k, 4 {
+            let a = random(seed, n + 1);
+            let b = a + random(seed, n - a + 1);
+            assert(tree.prod(a, b) == sum(xs[a..b]));
+        }
+    }
+}
+wt "ok";

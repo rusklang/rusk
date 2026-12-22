@@ -64,3 +64,50 @@ impl<T, F> Monoid for BinaryMonoid<T, F> {
         return self.identity;
     }
 }
+
+/// 値と作用の単位元、集約・写像・合成の三関数を保持します。
+#[derive(Copy)]
+struct ActionMonoid<S, F, Op, Map, Compose> {
+    identity: S;
+    identity_action: F;
+    operation: Op;
+    mapping_fn: Map;
+    compose: Compose;
+}
+/// composition(new, old) が old の後に new を適用するように指定します。
+fn ActionMonoid<S, F, Op, Map, Compose>(
+    identity: S,
+    identity_action: F,
+    operation: Op,
+    mapping: Map,
+    composition: Compose
+) -> ActionMonoid<S, F, Op, Map, Compose> {
+    return ActionMonoid::<S, F, Op, Map, Compose> {
+        identity: identity,
+        identity_action: identity_action,
+        operation: operation,
+        mapping_fn: mapping,
+        compose: composition
+    };
+}
+impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> {
+    type Value = S;
+    fn e(self) -> S {
+        return self.identity;
+    }
+    fn op(self, a: S, b: S) -> S {
+        return self.operation(a, b);
+    }
+}
+impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> {
+    type Action = F;
+    fn id(self) -> F {
+        return self.identity_action;
+    }
+    fn mapping(self, f: F, x: S, len: Int) -> S {
+        return self.mapping_fn(f, x, len);
+    }
+    fn composition(self, f: F, g: F) -> F {
+        return self.compose(f, g);
+    }
+}

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROWS = """ACL|dsu|対応|UnionFind unite same leader|連結判定と併合
 ACL|fenwicktree|対応|FenwickTree prefix_prod|一点更新と累積
 ACL|segtree|対応|FoldableArray max_right min_left|区間取得と境界探索
-ACL|lazysegtree|一部|LazySegTree apply_range|遅延区間更新あり。遅延版の境界探索は未提供
+ACL|lazysegtree|一部|LazyFoldableArray apply|遅延区間更新あり。遅延版の境界探索は未提供
 ACL|scc|対応|strongly_connected_components|強連結成分分解
 ACL|twosat|対応|two_sat|節の配列から割り当てを返す
 ACL|maxflow|未提供|MaxFlow max_flow|最大流と最小カット

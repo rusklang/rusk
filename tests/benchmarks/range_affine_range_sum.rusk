@@ -3,17 +3,33 @@ struct Action {
     scale: Mint;
     shift: Mint;
 }
-fn sum(a: Mint, b: Mint) -> Mint {
-    return a + b;
+struct AffineSum {}
+impl Monoid for AffineSum {
+    type Value = Mint;
+    fn e(self) -> Mint {
+        return ModInt998244353(0);
+    }
+    fn op(self, a: Mint, b: Mint) -> Mint {
+        return a + b;
+    }
 }
-fn map(f: Action, total: Mint, length: Int) -> Mint {
-    return f.scale * total + f.shift * ModInt998244353(length);
-}
-fn compose(f: Action, g: Action) -> Action {
-    return Action {
-        scale: f.scale * g.scale,
-        shift: f.scale * g.shift + f.shift
-    };
+impl ActedMonoid<Mint> for AffineSum {
+    type Action = Action;
+    fn id(self) -> Action {
+        return Action {
+            scale: ModInt998244353(1),
+            shift: ModInt998244353(0)
+        };
+    }
+    fn mapping(self, f: Action, total: Mint, length: Int) -> Mint {
+        return f.scale * total + f.shift * ModInt998244353(length);
+    }
+    fn composition(self, f: Action, g: Action) -> Action {
+        return Action {
+            scale: f.scale * g.scale,
+            shift: f.scale * g.shift + f.shift
+        };
+    }
 }
 in n, q: Int;
 let zero = ModInt998244353(0);
@@ -22,16 +38,12 @@ for i in 0 .. n {
     in x: Int;
     input[i] = ModInt998244353(x);
 }
-let identity = Action {
-    scale: ModInt998244353(1),
-    shift: zero
-};
-let lazy = LazySegTree(input, zero, identity, sum, map, compose);
+let lazy = LazyFoldableArray(input, AffineSum());
 rep q {
     in t, l, r: Int;
     if t == 0 {
         in b, c: Int;
-        lazy.apply_range(
+        lazy.apply(
             l,
             r,
             Action {

@@ -97,9 +97,15 @@ wt a.prod(1, 3), a.all_prod();  // 8 9
 
 `FoldableArray(values, identity, operation)` は結合的な演算を受け取り、半開区間の集計と `max_right`・`min_left` による境界探索に使えます。`PriorityQueue(values, compare)` は `compare(a, b)` が真のとき `a` を優先します。例えば整数の最小値から取り出すには `PriorityQueue(values, (a: Int, b: Int) => a < b)` と書きます。
 
-`FoldableArray` は `Vec<T>` を受け取ります。`LazySegTree(values, identity, identity_action, operation, mapping, composition)` は半開区間に対する `apply_range(left, right, action)` を提供します。`mapping(action, total, length)` は作用後の集計値、`composition(newer, older)` は古い作用の後に新しい作用を適用した結果を返します。`get` と `prod` も遅延タグを子に伝播するため、木を変数に格納して呼び出します。
+### 遅延伝播による区間更新
 
-0.2.4 では、例えば `ModInt998244353` と、それを 2 個持つ作用の構造体を配列に連続して格納します。`LazySegTree` でアフィン変換を合成する[実行例](https://github.com/rusklang/rusk/blob/main/tests/benchmarks/range_affine_range_sum.rusk)では、更新のたびに作用をヒープへ確保する必要がありません。文字列や配列を含む型、大きな構造体、再帰型では、値のコピーでヒープ確保が生じる場合があります。
+`LazyFoldableArray(values, m)` は `ActedMonoid` の実装を受け取ります。`apply(l, r, f)` は半開区間の各要素に同じ作用を適用し、`prod(l, r)` は指定区間、`all_prod()` は列全体の集約値を返します。
+
+`prod` は木を変更しません。区間が部分的に重なると、共通部分の集約に保留中の作用を適用します。再度同じ区間を調べると `mapping` を再実行する場合があります。コールバックの呼び出し回数や出力順に依存しないよう、演算は副作用を持たない関数で定義してください。
+
+`LazyFoldableArray(values, identity, identity_action, operation, mapping, composition)` は半開区間に対する `apply(left, right, action)` を提供します。`mapping(action, total, length)` は作用後の集計値、`composition(newer, older)` は古い作用の後に新しい作用を適用した結果を返します。`get` と `prod` も遅延タグを子に伝播するため、木を変数に格納して呼び出します。
+
+例えば `ModInt998244353` と、それを 2 個持つ作用の構造体を配列に連続して格納します。`LazyFoldableArray` でアフィン変換を合成する[実行例](https://github.com/rusklang/rusk/blob/main/tests/benchmarks/range_affine_range_sum.rusk)では、更新のたびに作用をヒープへ確保する必要がありません。文字列や配列を含む型、大きな構造体、再帰型では、値のコピーでヒープ確保が生じる場合があります。
 
 区間加算と区間和なら、集計値も作用も `Int` で表せます。作用の適用は `total + delta * length`、合成は加算です。中間値が型の範囲に収まることを確認し、提出する形式で最大規模の入力を試してください。
 

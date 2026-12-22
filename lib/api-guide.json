@@ -1,6 +1,79 @@
 [
   {
     "signatures": [
+      "trait LazyFoldable<T, F>: Foldable<T> + SequenceMut<T>",
+      "LazyFoldable::fn apply(ref self, l: Int, r: Int, f: F) -> Unit",
+      "#[derive(Copy)] struct LazyFoldableArray<S, F, M>",
+      "fn LazyFoldableArray<S, F, M: ActedMonoid<S, Action = F>>(values: Vec<S>, monoid: M) -> LazyFoldableArray<S, F, M>",
+      "fn apply<S, F, M: ActedMonoid<S, Action = F>>(ref seg: LazyFoldableArray<S, F, M>, left: Int, right: Int, action: F) -> Unit",
+      "fn prod<S, F, M: ActedMonoid<S, Action = F>>(seg: LazyFoldableArray<S, F, M>, left: Int, right: Int) -> S",
+      "fn set<S, F, M: ActedMonoid<S, Action = F>>(ref seg: LazyFoldableArray<S, F, M>, position: Int, value: S) -> Unit",
+      "fn get<S, F, M: ActedMonoid<S, Action = F>>(seg: LazyFoldableArray<S, F, M>, position: Int) -> S",
+      "fn LazyFoldableArray<S, F, Op, Map, Compose>(values: Vec<S>, identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> LazyFoldableArray<S, F, ActionMonoid<S, F, Op, Map, Compose>>",
+      "impl<S, F, M> HasLen for LazyFoldableArray<S, F, M>",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M> HasLen for LazyFoldableArray<S, F, M> { fn len(self) -> Int }",
+      "impl<S, F, M> Assign for LazyFoldableArray<S, F, M>",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M> Assign for LazyFoldableArray<S, F, M> { fn assign(ref self, other: Self) -> Unit }",
+      "impl<S, F, M: ActedMonoid<S, Action = F>> Sequence for LazyFoldableArray<S, F, M>",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> Sequence for LazyFoldableArray<S, F, M> { type Item = S }",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> Sequence for LazyFoldableArray<S, F, M> { fn get(self, i: Int) -> S }",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> Sequence for LazyFoldableArray<S, F, M> { fn to_vec(self) -> Vec<S> }",
+      "impl<S, F, M: ActedMonoid<S, Action = F>> SequenceMut<S> for LazyFoldableArray<S, F, M>",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> SequenceMut<S> for LazyFoldableArray<S, F, M> { fn set(ref self, i: Int, value: S) -> Unit }",
+      "impl<S, F, M: ActedMonoid<S, Action = F>> Index<Int, S> for LazyFoldableArray<S, F, M>",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> Index<Int, S> for LazyFoldableArray<S, F, M> { fn index(self, key: Int) -> S }",
+      "impl<S, F, M: ActedMonoid<S, Action = F>> IndexSet<Int, S> for LazyFoldableArray<S, F, M>",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> IndexSet<Int, S> for LazyFoldableArray<S, F, M> { fn index_set(ref self, key: Int, value: S) -> Unit }",
+      "impl<S, F, M: ActedMonoid<S, Action = F>> Foldable<S> for LazyFoldableArray<S, F, M>",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> Foldable<S> for LazyFoldableArray<S, F, M> { fn prod(self, l: Int, r: Int) -> S }",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> Foldable<S> for LazyFoldableArray<S, F, M> { fn all_prod(self) -> S }",
+      "impl<S, F, M: ActedMonoid<S, Action = F>> LazyFoldable<S, F> for LazyFoldableArray<S, F, M>",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> LazyFoldable<S, F> for LazyFoldableArray<S, F, M> { fn apply(ref self, l: Int, r: Int, f: F) -> Unit }"
+    ],
+    "requires": "作用素付きモノイド。区間は 0 ≤ l ≤ r ≤ n。合成は新しい作用を古い作用の後に適用する。",
+    "cost": "モノイドの各操作と要素のコピーを定数時間とし、引数のコピーを除いて構築・全列化は O(n)、点更新・点取得・区間集約・区間作用は O(log(n+1))、長さと全体集約は O(1)。",
+    "example": [
+      "fn plus(x: Int, y: Int) -> Int { return x + y; }",
+      "fn add(d: Int, x: Int, n: Int) -> Int { return x + d * Int(n); }",
+      "let a = LazyFoldableArray([1, 2], Int(0), Int(0), plus, add, plus);",
+      "a.apply(0, 2, Int(3));",
+      "wt a.prod(0, 2);",
+      "a.set(0, Int(7));",
+      "wt a.get(0), a.len(), a.all_prod();"
+    ],
+    "output": [
+      "9",
+      "7 2 12"
+    ]
+  },
+  {
+    "signatures": [
+      "#[derive(Copy)] struct ActionMonoid<S, F, Op, Map, Compose>",
+      "fn ActionMonoid<S, F, Op, Map, Compose>(identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> ActionMonoid<S, F, Op, Map, Compose>",
+      "impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose>",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> { type Value = S }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> { fn e(self) -> S }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> { fn op(self, a: S, b: S) -> S }",
+      "impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose>",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { type Action = F }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { fn id(self) -> F }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { fn mapping(self, f: F, x: S, len: Int) -> S }",
+      "ActionMonoid<S, F, Op, Map, Compose>::impl<S, F, Op, Map, Compose> ActedMonoid<S> for ActionMonoid<S, F, Op, Map, Compose> { fn composition(self, f: F, g: F) -> F }"
+    ],
+    "requires": "結合、作用、合成の各関数は ActedMonoid の法則を満たす。",
+    "cost": "各操作は対応する関数の呼び出し1回または単位元のコピー1回。",
+    "example": [
+      "fn plus(x: Int, y: Int) -> Int { return x + y; }",
+      "fn add(d: Int, x: Int, n: Int) -> Int { return x + d * Int(n); }",
+      "let m = ActionMonoid(0, 0, plus, add, plus);",
+      "wt m.mapping(3, 4, 5);"
+    ],
+    "output": [
+      "19"
+    ]
+  },
+  {
+    "signatures": [
       "#[derive(Copy)] struct PersistentFoldableArrayNode<T>",
       "#[derive(Copy)] struct PersistentFoldableArray<T, M>",
       "fn PersistentFoldableArray<T, M: Monoid<Value = T>>(values: Vec<T>, m: M) -> PersistentFoldableArray<T, M>",
@@ -3866,41 +3939,6 @@
     "output": [
       "4 0",
       "7 9"
-    ]
-  },
-  {
-    "signatures": [
-      "#[derive(Copy)] struct LazySegTree<S, F, Op, Map, Compose>",
-      "LazySegTree::length: Int",
-      "LazySegTree::size: Int",
-      "LazySegTree::values: Vec<S>",
-      "LazySegTree::lazy: Vec<F>",
-      "LazySegTree::has_lazy: Vec<Bool>",
-      "LazySegTree::identity: S",
-      "LazySegTree::identity_action: F",
-      "LazySegTree::operation: Op",
-      "LazySegTree::mapping: Map",
-      "LazySegTree::composition: Compose",
-      "fn LazySegTree<S, F, Op, Map, Compose>(values: Vec<S>, identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> LazySegTree<S, F, Op, Map, Compose>",
-      "fn apply_range<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int, action: F) -> Unit",
-      "fn prod<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int) -> S",
-      "fn set<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, position: Int, value: S) -> Unit",
-      "fn get<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, position: Int) -> S"
-    ],
-    "requires": "結合的な演算と単位元を使う。作用は区間の結合と整合させ、合成には新しい作用、古い作用の順に渡す。位置は 0 以上 n 未満、半開区間は 0 ≤ left ≤ right ≤ n。内部配列は直接更新しない。",
-    "cost": "長さ n の構築は O(n)、フィールド参照は O(1)、区間操作と一点の取得・代入は O(log(n + 1))。",
-    "example": [
-      "fn plus(x: Int, y: Int) -> Int { return x + y; }",
-      "fn add(d: Int, x: Int, n: Int) -> Int { return x + d * Int(n); }",
-      "let a = LazySegTree([1, 2], Int(0), Int(0), plus, add, plus);",
-      "a.apply_range(0, 2, Int(3));",
-      "wt a.prod(0, 2);",
-      "a.set(0, Int(7));",
-      "wt a.get(0), a.length, a.size;"
-    ],
-    "output": [
-      "9",
-      "7 2 2"
     ]
   },
   {
