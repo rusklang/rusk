@@ -25,16 +25,25 @@ def generate(count):
     return "\n".join(lines) + "\n"
 
 
+def timed(stats, *command):
+    # With a timeout and no pipes, Python can wait in 50 ms polling steps.
+    # Let communicate() wake up on EOF instead. Keep the timeout for hangs.
+    start = perf_counter_ns()
+    subprocess.run(["/usr/bin/time", "-f", "%M", "-o", stats, *command],
+                   stdout=subprocess.PIPE, check=True, timeout=300)
+    return perf_counter_ns() - start, int(stats.read_text())
+
+
 def measure(binary, source, executable, count):
     stats = source.with_suffix(".time")
-    start = perf_counter_ns()
-    subprocess.run(["/usr/bin/time", "-f", "%M", "-o", stats, binary, "compile",
-                    "-O2", source, "-o", executable], check=True, timeout=300)
-    elapsed = perf_counter_ns() - start
+    # Measure standalone compiler RSS separately from the Clang subprocess.
+    transpile, compiler_rss = timed(stats, binary, "transpile", source, "-o", source.with_suffix(".ll"))
+    elapsed, rss = timed(stats, binary, "compile", "-O2", source, "-o", executable)
     result = subprocess.check_output([executable], input=b"17\n", timeout=15)
     if result != f"{count + 17}\n".encode():
         raise ValueError(f"incorrect output from {binary}: {result!r}")
-    return {"compile_ns": elapsed, "rss_kib": int(stats.read_text()),
+    return {"transpile_ns": transpile, "compiler_rss_kib": compiler_rss,
+            "compile_ns": elapsed, "rss_kib": rss,
             "executable_bytes": executable.stat().st_size}
 
 
@@ -84,7 +93,10 @@ def main():
                 samples = results[name]["programs"][count]
                 elapsed = [r["compile_ns"] / 1e9 for r in samples]
                 peak = max(r["rss_kib"] for r in samples) / 1024
-                print(f"{compiler}: {median(elapsed):.4f} s [{min(elapsed):.4f}, {max(elapsed):.4f}], "
+                standalone = median(r["transpile_ns"] for r in samples) / 1e6
+                compiler_peak = max(r["compiler_rss_kib"] for r in samples) / 1024
+                print(f"{compiler}: transpile {standalone:.2f} ms, peak {compiler_peak:.2f} MiB, "
+                      f"compile {median(elapsed):.4f} s [{min(elapsed):.4f}, {max(elapsed):.4f}], "
                       f"peak {peak:.2f} MiB", flush=True)
     report = {"platform": platform.platform(), "results": results}
     args.report.write_text(json.dumps(report, indent=2) + "\n")
