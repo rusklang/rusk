@@ -1,7 +1,7 @@
 // verification-helper: PROBLEM https://judge.yosupo.jp/problem/staticrmq
 in n, q: Int;
 in values(n): Vec<Int>;
-let seg = FoldableArray(values, 1000000001, (a: Int, b: Int) => min(a, b));
+let seg = RMinQ(values);
 for query in 0 .. q {
     in left, right: Int;
     wt seg.prod(left, right);

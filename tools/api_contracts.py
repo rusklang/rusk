@@ -29,6 +29,7 @@ FAMILIES = {
     "core/equality": "要素の PartialEq と Eq に応じて列の等値比較を提供。",
     "core/sequence": "HasLen と Sequence で読み取り、SequenceMut と PersistentSequence で更新方式を指定。",
     "core/sequence-edit": "区間の切り出しと連結、挿入・削除・反転の更新方式を指定。",
+    "algebra/range": "最小・最大は全順序、積と排他的論理和は結合的な演算と単位元、最大公約数は非負の Int。",
     "algebra/monoid": "集約値 Value の結合と単位元、作用素 Action の合成順序と恒等作用を定義。",
     "core/indexing": "読み取りの副作用と書き込みの有無に応じて Index・IndexMut・IndexSet を指定。",
     "core/logic": "空かどうかによる真偽判定は要素の Truth を要求しない。",
