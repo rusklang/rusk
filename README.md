@@ -1,4 +1,4 @@
-# Rusk 0.2.4
+# Rusk 0.3.0
 
 Rusk は競技プログラミング向けの言語です。LLVM IR と Clang で実行ファイルを作成し、提出用に単一の C++20 ファイルも生成できます。通常の引数は配列も含めてコピーします。呼び出し元を更新する関数は、定義側で仮引数に `ref` を付けます。
 
@@ -22,10 +22,10 @@ target/release/rusk transpile main.rusk --target cpp --compact -o main.cpp
 
 ## ドキュメント
 
-- [インストール](docs/index.md)・[チュートリアル](docs/tutorial.md)・[コマンド一覧](docs/cli.md)・[0.1.1 からの移行](docs/migration-0.2.md)
+- [インストール](docs/index.md)・[チュートリアル](docs/tutorial.md)・[コマンド一覧](docs/cli.md)・[0.2.4 からの移行](docs/migration-0.3.md)・[0.1.1 からの移行](docs/migration-0.2.md)
 - [変数と演算](docs/language.md)・[入出力](docs/io.md)・[型](docs/types.md)
 - [文法](docs/grammar.md)・[演算子](docs/operators.md)・[型推論と寿命](docs/semantics.md)・[エラー](docs/errors.md)
-- [パターン](docs/patterns.md)・[制御構文](docs/control-flow.md)・[関数とコピー](docs/functions.md)
+- [パターン](docs/patterns.md)・[制御構文](docs/control-flow.md)・[関数とコピー](docs/functions.md)・[トレイト](docs/traits.md)
 - [コレクション](docs/collections.md)・[アルゴリズム](docs/algorithms.md)
 - [競技プログラミングの実践例](docs/practice.md)・[ファイル分割](docs/modules.md)
 - [コンパイラ](docs/compiler.md)・[標準ライブラリの拡張](docs/extending.md)・[検証と配布](docs/release-candidate.md)
@@ -38,7 +38,7 @@ Linux x86-64 で Rust stable（rust-docs を含む）、Python 3.12 以上、Git
 
 ## API リファレンスを生成する
 
-Python 環境に `python3 -m pip install -r requirements-docs.txt` で依存関係を入れ、`python3 -m mkdocs serve` で[移行ガイド](docs/migration-0.2.md)と標準 API の検索ページを確認できます。静的ファイルは `python3 -m mkdocs build --strict` で `target/site/` に生成します。ビルド済みのコンパイラーを使う場合は `RUSK=target/release/rusk` を指定します。
+Python 環境に `python3 -m pip install -r requirements-docs.txt` で依存関係を入れ、`python3 -m mkdocs serve` で[移行ガイド](docs/migration-0.3.md)と標準 API の検索ページを確認できます。静的ファイルは `python3 -m mkdocs build --strict` で `target/site/` に生成します。ビルド済みのコンパイラーを使う場合は `RUSK=target/release/rusk` を指定します。
 
 ### 旧版と開発版を切り替える
 
@@ -69,7 +69,7 @@ python3 -m http.server --directory target/docs-site --bind 127.0.0.1
 
 ### 公開問題
 
-[Library Checker の解答](verification/library_checker/) は 0.2.4 の実行ファイルを公式チェッカーで検証します。引数で解答を指定しない場合は、検証対象の全 20 解答が揃っていることも検査します。CI と同じジェネレーターのリビジョンは `5994acc0f088a2fe84e8cc854a671053a9bfbaf6` です。生成済みの入力・正解・チェッカーを含むチェックアウトを `--problems` に渡します。
+[Library Checker の解答](verification/library_checker/) は 0.3.0 の実行ファイルを公式チェッカーで検証します。引数で解答を指定しない場合は、検証対象の全 24 解答が揃っていることも検査します。CI と同じジェネレーターのリビジョンは `5994acc0f088a2fe84e8cc854a671053a9bfbaf6` です。生成済みの入力・正解・チェッカーを含むチェックアウトを `--problems` に渡します。
 
 ```sh
 cargo build --release --locked

@@ -181,7 +181,7 @@ wt b[0], c[0], c.len(); // 1 3 4
 
 ## 連結性と履歴
 
-標準の `UnionFind` と `RollbackUnionFind` は `uf.unite(a, b)` で集合を併合します。`let checkpoint = uf.snapshot();` と `uf.rollback(checkpoint);` で後者の状態を復元できます。0.2.4 は併合時の頂点番号を履歴にコピーします。
+標準の `UnionFind` と `RollbackUnionFind` は `uf.unite(a, b)` で集合を併合します。`let checkpoint = uf.snapshot();` と `uf.rollback(checkpoint);` で後者の状態を復元できます。併合時の頂点番号を履歴にコピーします。
 
 `PotentializedUnionFind(n, identity, combine, inverse)` は群の積と逆元を関数またはラムダで受け取ります。`constrain(u, v, delta)` は併合の成否と矛盾を区別し、`diff(u, v)` は同じ成分なら相対ポテンシャルを返します。
 
@@ -191,7 +191,7 @@ wt b[0], c[0], c.len(); // 1 3 4
 
 `sort_by_key` は各要素のキーを入力順に一度だけ計算し、同じキーの要素の順序を保ちます。`sort_by_comp` は比較関数で安定ソートし、`partition` は述語を満たす要素を元の順番で前に集め、後半が始まる添字を返します。
 
-`values.sum()` は要素型の初期値から順に加算し、`values.sum(seed)` は指定した値から加算します。整数の途中和が範囲を超えると実行時エラーです。文字列と配列の加算では左から連結します。0.2.4 は空配列を初期値にできるため、`[[1, 2], [3]].sum()` の結果は `[1, 2, 3]` です。
+`values.sum()` は要素型の初期値から順に加算し、`values.sum(seed)` は指定した値から加算します。整数の途中和が範囲を超えると実行時エラーです。文字列と配列の加算では左から連結します。空配列を初期値にできるため、`[[1, 2], [3]].sum()` の結果は `[1, 2, 3]` です。
 
 初期値を指定する `fold` は空の列なら初期値をそのまま返します。`reduce` は先頭要素を初期値として左から計算し、結果を `Option` で返します。空なら `None`、1 要素なら関数を呼ばずに `Some(先頭要素)` を返します。
 

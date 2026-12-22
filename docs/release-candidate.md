@@ -1,6 +1,6 @@
-# Rusk 0.2.4 の検証と配布
+# Rusk 0.3.0 の検証と配布
 
-Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `release/0.2.4` ブランチを使用します。
+Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `release/0.3.0` ブランチを使用します。
 
 ## 候補を検証する
 
@@ -24,7 +24,7 @@ python3 tools/candidate.py
 | `public` | 通常の LLVM IR・短縮版 LLVM IR・C++20 で Library Checker、AOJ、AtCoder の全対象 |
 | `all`（既定） | 上記の全段階 |
 
-生成済みの公式 checker と入力、ローカルの `~/procon-statements/aoj/problems`、同梱の `verification/atcoder.json` を使います。[検証対象](../verification/problems.tsv) は Library Checker 19 問 20 解答、AOJ 53 解答、AtCoder 132 問 388 サンプルです。リーク検査が動作しない環境では、対応する環境で再実行します。
+生成済みの公式 checker と入力、ローカルの `~/procon-statements/aoj/problems`、同梱の `verification/atcoder.json` を使います。[検証対象](../verification/problems.tsv) は Library Checker 23 問 24 解答、AOJ 53 解答、AtCoder 132 問 388 サンプルです。リーク検査が動作しない環境では、対応する環境で再実行します。
 
 短縮版は通常版とのバイト数と元ソースの JSON を比較し、生成したプログラムを実行します。LLVM IR は短縮時とリンク時に同じ `CLANG` を使用します。単独で実行する場合は以下のコマンドを使います。
 
@@ -102,7 +102,7 @@ python3 tests/native_api.py target/release/rusk
 `tools/build_versioned_docs.py` は各タグのコードとビルドフックを実行するため、`--history` には信頼できる公式の履歴を指定してください。各版の API はその版の処理系から生成します。リリース前は次のように作業ツリーを開発版と次の正式版候補の両方に使えます。正式タグの作成もリモートへの書き込みも行いません。
 
 ```sh
-RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.2.4
+RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.3.0
 python3 tools/check_docs_links.py target/docs-preview
 python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 ```
@@ -116,7 +116,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 作業ツリーの変更をコミットし、検証した HEAD と `candidate.json` のリビジョンが一致することを確認します。配布候補はコミットから新規にビルドされます。`archive` には今回生成されたファイルのベース名を指定します。
 
 ```sh
-archive=rusk-0.2.4-x86_64-unknown-linux-gnu.tar.gz
+archive=rusk-0.3.0-x86_64-unknown-linux-gnu.tar.gz
 (cd target/candidates && sha256sum --check "$archive.sha256")
 file="$PWD/target/candidates/$archive"
 dest=$(mktemp -d)
@@ -128,7 +128,7 @@ tar -xzf "$file" -C "$dest"
 
 ## 公開時の手順
 
-1. `release/0.2.4` の Actions で配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
-2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.2.4` を付けます。[リリースノート](../releases/0.2.4.md) をタグの注釈に使います。
+1. `release/0.3.0` の Actions で配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
+2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.3.0` を付けます。[リリースノート](../releases/0.3.0.md) をタグの注釈に使います。
 3. タグを push すると Release ワークフローが版を照合し、再ビルドと展開検査を通過したアーカイブと SHA-256 を GitHub Releases へ公開します。
 4. 版別ドキュメントの再生成後、`latest` と導入例が配布版に一致し、旧版の URL も開けることを確認します。問題があれば旧版を案内し、公開タグを変更せず修正版を別の版として検証します。
