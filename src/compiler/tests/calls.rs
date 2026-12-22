@@ -412,3 +412,24 @@ fn library_intrinsics_do_not_override_user_declarations() {
         "<stdlib/algorithms/scalar.rusk>:19:12: return expects Int, got Str"
     );
 }
+
+#[test]
+fn lambda_captures_only_used_bindings_in_first_read_order() {
+    let source = r#"
+        let unused = [10, 20];
+        let first = 3;
+        let last = true;
+        let shadowed = "outer";
+        let f = (shadowed: Int) => if last { first + shadowed } else { first };
+        wt f(4);
+    "#;
+    let compilation = load(source, Path::new("captures.rusk")).unwrap();
+    let program = compilation.checked_hir().unwrap();
+    let [lambda] = program.functions.as_slice() else {
+        panic!("expected one lambda");
+    };
+    assert_eq!(
+        program.record_layout(&lambda.locals[0]),
+        [hir::Type::Bool, hir::Type::Int]
+    );
+}
