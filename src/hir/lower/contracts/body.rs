@@ -294,6 +294,13 @@ impl<'a> Body<'a> {
                 ),
             ));
         }
-        Ok(None)
+        Err(error(
+            self.sources,
+            name,
+            format!(
+                "unknown member '{}' on type parameter '{owner}': no applicable trait bound or free function",
+                name.text
+            ),
+        ))
     }
 }

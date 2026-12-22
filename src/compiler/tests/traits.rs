@@ -1084,3 +1084,36 @@ fn generic_result_must_hold_for_abstract_arguments() {
     let err = transpile(src, Path::new("generic_overload.rusk")).unwrap_err();
     assert!(err.contains("expects Str, got Int"), "{err}");
 }
+
+#[test]
+fn unused_generic_methods_require_applicable_receiver_bounds() {
+    let path = Path::new("receiver.rusk");
+    let err = transpile("fn bad<T>(x:T){x.no_such_method();}", path).unwrap_err();
+    assert!(err.contains("unknown member 'no_such_method'"), "{err}");
+    let prelude = "trait Ready {} struct Boxed<T>{ value:T; }
+        impl<T:Ready> Boxed<T> { fn check(self)->Int {return 1;} }";
+    let err = transpile(
+        &format!("{prelude} fn bad<T>(x:Boxed<T>){{x.check();}}"),
+        path,
+    )
+    .unwrap_err();
+    assert!(err.contains("T: Ready"), "{err}");
+    transpile(
+        &format!("{prelude} fn ok<T:Ready>(x:Boxed<T>)->Int{{return x.check();}}"),
+        path,
+    )
+    .unwrap();
+}
+
+#[test]
+fn symbolic_method_priority_considers_only_satisfied_bounds() {
+    let src = "trait Ready {} struct Boxed<T>{value:T;}
+        impl<T:Ready> Boxed<T> {fn check(self)->Int{return 1;}}
+        fn check<T>(x:Boxed<T>)->Bool{return false;}
+        fn fallback<T>(x:Boxed<T>)->Bool{return x.check();}
+        fn inherent<T:Ready>(x:Boxed<T>)->Int{return x.check();}
+        impl Ready for Int {}
+        let b=Boxed::<Int>{value:1};
+        wt fallback(b), inherent(b);";
+    transpile(src, Path::new("priority.rusk")).unwrap();
+}

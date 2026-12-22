@@ -1,6 +1,7 @@
 //! Infer symbolic arguments for calls inside generic bodies. A caller's
 //! type variables stay rigid even when a concrete impl exists for one use.
 use super::*;
+use crate::hir::lower::functions::MethodPriority;
 use generics::Declaration;
 
 impl Body<'_> {
@@ -130,10 +131,11 @@ impl Body<'_> {
         Ok(Some(bindings))
     }
 
-    pub(super) fn free_call(
+    pub(super) fn named_call(
         &mut self,
         call: &ast::Call,
         args: &[Option<Term>],
+        include_methods: bool,
     ) -> Result<Option<Term>, String> {
         // A user overload and the built-in Option constructor can both be
         // viable until the argument type (e.g. a field) is known.
@@ -157,16 +159,23 @@ impl Body<'_> {
             || crate::hir::lower::coalescing::is_constructor(&call.name.text)
             || generics::builtin_type(&call.name.text).is_some()
             || self.bounds.contains_key(&call.name.text);
-        let (viable, result) = self.symbolic_call(
+        let (priority, result) = self.symbolic_call(
             &call.name,
             &call.keywords,
             &call.type_arguments,
             args,
             (!has_fallback).then_some(call.arguments.as_slice()),
-            self.signatures
-                .named(&call.name, self.sources)
+            include_methods
+                .then(|| self.signatures.methods(&call.name))
+                .into_iter()
+                .flatten()
+                .chain(self.signatures.named(&call.name, self.sources))
                 .map(|d| (d, None)),
         )?;
+        if include_methods && priority == Some(MethodPriority::Free) {
+            self.dispatch.fixed.insert(call.name.position, Target::Free);
+        }
+        let viable = priority.is_some();
         if !viable && sequence_builtin && args.len() == 1 {
             use crate::hir::Type;
             match call.name.text.as_str() {
@@ -250,13 +259,20 @@ impl Body<'_> {
                 Option<(&'a generics::Pattern, &'a Term)>,
             ),
         >,
-    ) -> Result<(bool, Option<Term>), String> {
+    ) -> Result<(Option<MethodPriority>, Option<Term>), String> {
         let mut failures = Vec::new();
         let mut result = None;
-        let mut viable = false;
+        let mut priority = None;
         for (callee, owner) in candidates {
+            let rank = self.signatures.method_priority(callee.index);
+            if priority.is_some_and(|best| rank > best) {
+                continue;
+            }
+            // An unrelated method with the same name is not evidence
+            // of a type error in a free function or builtin call.
+            let checked = expressions.filter(|_| rank == MethodPriority::Free);
             let mut bindings =
-                match self.infer_call(callee, keywords, type_arguments, args, expressions) {
+                match self.infer_call(callee, keywords, type_arguments, args, checked) {
                     Ok(Some(bindings)) => bindings,
                     Ok(None) => continue,
                     Err(why) => {
@@ -284,17 +300,17 @@ impl Body<'_> {
                 let t = Term::pattern(p, &callee.function.type_parameters);
                 t.bound_by(&bindings).then(|| t.substitute(&bindings))
             });
-            if !viable {
+            if priority.is_none_or(|best| rank < best) {
+                priority = Some(rank);
                 result = ty;
             } else if result != ty {
                 result = None;
             }
-            viable = true;
         }
-        if !viable && !failures.is_empty() {
+        if priority.is_none() && !failures.is_empty() {
             return Err(failures.join("\n"));
         }
-        Ok((viable, result))
+        Ok((priority, result))
     }
 
     pub(super) fn check_call_bounds(

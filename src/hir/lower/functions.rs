@@ -14,6 +14,13 @@ use crate::{
 };
 use std::{cell::RefCell, collections::HashMap};
 
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum MethodPriority {
+    Inherent,
+    Trait,
+    Free,
+}
+
 pub(super) struct Signature {
     pub(super) id: FunctionId,
     pub(super) parameters: Vec<(Type, bool)>,
@@ -155,11 +162,11 @@ impl Signatures<'_> {
         self.method_info.get(&index)?.trait_id
     }
 
-    pub(super) fn method_priority(&self, index: usize) -> u8 {
+    pub(super) fn method_priority(&self, index: usize) -> MethodPriority {
         match self.method_info.get(&index) {
-            Some(m) if m.trait_id.is_none() => 0,
-            Some(_) => 1,
-            None => 2,
+            Some(m) if m.trait_id.is_none() => MethodPriority::Inherent,
+            Some(_) => MethodPriority::Trait,
+            None => MethodPriority::Free,
         }
     }
 

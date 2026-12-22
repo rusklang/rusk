@@ -328,15 +328,10 @@ impl Body<'_> {
                 return Ok(None);
             };
             let Some(owner) = self.owner_name(receiver) else {
-                // A composite receiver such as Vec<T> still supplies bindings
-                // for a free function called with dot syntax. A local callable
-                // or a possible higher-priority method needs concrete lookup.
-                if scope.contains_key(&c.name.text)
-                    || self.signatures.methods(&c.name).next().is_some()
-                {
+                if scope.contains_key(&c.name.text) {
                     return Ok(None);
                 }
-                return self.free_call(c, &args);
+                return self.named_call(c, &args, true);
             };
             let result = self.resolve(
                 &owner,
@@ -356,7 +351,7 @@ impl Body<'_> {
                 return Ok(result);
             }
         }
-        self.free_call(c, &args)
+        self.named_call(c, &args, false)
     }
 
     fn expr(&mut self, e: &E, scope: &Scope) -> ResultType {
