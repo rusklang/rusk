@@ -94,9 +94,33 @@ impl Body<'_> {
         receiver: Option<&Term>,
         field: &Lexeme,
     ) -> Result<Option<Term>, String> {
-        let Some(Term::Composite(Constructor::Record(def), args)) = receiver else {
+        let Some(receiver) = receiver else {
             return Ok(None);
         };
+        let mut normalized;
+        let receiver = if matches!(receiver, Term::Composite(Constructor::Associated(..), _)) {
+            normalized = receiver.clone();
+            self.signatures.contracts.normalize_term(
+                &mut normalized,
+                &self.decl.requirements,
+                self.sources,
+            )?;
+            &normalized
+        } else {
+            receiver
+        };
+        let Term::Composite(Constructor::Record(def), args) = receiver else {
+            return Err(error(
+                self.sources,
+                field,
+                format!(
+                    "{} has no field '{}'",
+                    self.operand_name(receiver),
+                    field.text
+                ),
+            ));
+        };
+        crate::hir::lower::records::check_access(def, field, self.sources)?;
         let fields = &self.records[def.id];
         let Some((_, pattern)) = fields.iter().find(|(name, _)| *name == field.text) else {
             return Err(error(

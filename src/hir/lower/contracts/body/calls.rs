@@ -44,7 +44,17 @@ impl Body<'_> {
         }
     }
 
+    fn uses_local_type(&self, t: &TypeName) -> bool {
+        self.local_types.contains(&t.name.text)
+            || t.arguments.iter().any(|arg| self.uses_local_type(arg))
+    }
+
     pub(super) fn annotation(&self, t: &TypeName) -> Option<Term> {
+        // Local declarations acquire fresh identities during specialization.
+        // Never substitute a same-named outer type parameter for one.
+        if !self.local_types.is_empty() && self.uses_local_type(t) {
+            return None;
+        }
         if t.arguments.is_empty()
             && let Some(term) = self.owner_term(&t.name.text)
         {

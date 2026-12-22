@@ -129,6 +129,7 @@ impl Body<'_> {
     }
 
     fn block(&mut self, stmts: &[S], mut scope: Scope, tail: Option<&E>) -> ResultType {
+        let local_base = self.local_types.len();
         for s in stmts {
             match s {
                 S::Function(f) => self.function(f, scope.clone())?,
@@ -255,14 +256,19 @@ impl Body<'_> {
                     self.block(body, inner, None)?;
                     self.block(else_block, scope.clone(), None)?;
                 }
-                S::TypeDeclaration(decl) => bind(&mut scope, &decl.name, None),
+                S::TypeDeclaration(decl) => {
+                    self.local_types.push(decl.name.text.clone());
+                    bind(&mut scope, &decl.name, None);
+                }
                 S::Break(..) | S::Continue(..) | S::Return { value: None, .. } => {}
             }
         }
-        match tail {
+        let result = match tail {
             Some(e) => self.expr(e, &scope),
             None => Ok(None),
-        }
+        };
+        self.local_types.truncate(local_base);
+        result
     }
 
     fn assignment(&mut self, a: &ast::Assignment, scope: &Scope) -> ResultType {
@@ -477,10 +483,25 @@ impl Body<'_> {
                     name: name.clone(),
                     arguments: type_arguments.clone(),
                 });
-                for (field, x) in fields {
-                    let expected = self.field_type(record.as_ref(), field)?;
-                    let actual = self.expr(x, scope)?;
-                    self.check_result(x, expected.as_ref(), actual.as_ref())?;
+                if let Some(Term::Composite(terms::Constructor::Record(def), args)) = &record {
+                    let layout = &self.records[def.id];
+                    let indices = crate::hir::lower::records::initializer_indices(
+                        def,
+                        layout,
+                        name,
+                        fields,
+                        self.sources,
+                    )?;
+                    for ((_, x), i) in fields.iter().zip(indices) {
+                        let expected =
+                            Term::instantiate_pattern(&layout[i].1, &|index| args[index].clone());
+                        let actual = self.expr(x, scope)?;
+                        self.check_result(x, Some(&expected), actual.as_ref())?;
+                    }
+                } else {
+                    for (_, x) in fields {
+                        self.expr(x, scope)?;
+                    }
                 }
                 return Ok(record);
             }

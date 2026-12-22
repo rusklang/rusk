@@ -1019,6 +1019,26 @@ fn generic_record_fields_keep_their_argument_types_before_specialization() {
             "fn unpack<T>(x:Slot<T>){if let Slot::<T>{value}=x {wt value;}}",
             "Writable",
         ),
+        (
+            "struct Two<T>{first:T;value:T;}fn missing<T>(a:T){let x=Two::<T>{first:a};}",
+            "missing field 'value'",
+        ),
+        (
+            "fn twice<T>(a:T){let x=Slot::<T>{value:a,value:a};}",
+            "duplicate initializer for 'value'",
+        ),
+        (
+            "fn hidden<T>(x:FoldableArray<T,Int>){wt x.size;}",
+            "fields of 'FoldableArray' are private",
+        ),
+        (
+            "fn abstract_field<T>(x:T){wt x.value;}",
+            "T has no field 'value'",
+        ),
+        (
+            "fn scoped<T>(x:T){{struct T{value:Int;} let a:T=T{value:1};wt a.value;}wt x.value;}",
+            "T has no field 'value'",
+        ),
         ("fn show<T>(x:Slot<T>){wt x.value;}", "Writable"),
         (
             "fn bad<T>(x:Slot<T>){wt x.missing;}",
