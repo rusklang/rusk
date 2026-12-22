@@ -1,6 +1,7 @@
 mod arguments;
 mod builtins;
 mod callable;
+mod diagnostics;
 mod hashing;
 mod indexing;
 mod inference;
@@ -22,13 +23,13 @@ use std::collections::{HashMap, HashSet};
 
 use arguments::bind_call;
 pub(super) use arguments::{bind_arguments, reference_argument, sequence_target};
+use diagnostics::argument_type_names;
 pub(super) use indexing::{bind_index_hook, index_hook};
 use inference::{accepts_hint, parameter_hints};
 pub(super) use inference::{argument_hints, known_argument_type};
 pub(super) use operators::{
     MutationHook, bind_operator, builtin_update, compound_hook, operator_hook,
 };
-use overload::argument_type_names;
 pub(super) use overload::{resolve_at, resolve_overload};
 
 pub(super) enum ResolvedCall {

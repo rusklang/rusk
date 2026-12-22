@@ -1,48 +1,62 @@
+//! Match call shapes and infer candidates before ranking or instantiating any of them.
+use super::super::generics::{ArgumentShapeError, Declaration};
 use super::*;
+use diagnostics::KeywordError;
 
-// Distinguish identically named nominal types from separate lexical scopes.
-pub(super) fn argument_type_names(
-    types: impl Iterator<Item = Type>,
+struct Candidate<'a> {
+    decl: &'a Declaration<'a>,
+    types: Vec<GenericArgument>,
+    order: Vec<usize>,
+}
+
+impl Candidate<'_> {
+    fn eligible(&self, name: &str, expected: Option<&Type>) -> bool {
+        match (name, expected) {
+            ("map", _) if self.decl.function.origin == ast::FunctionOrigin::Library => {
+                !matches!(self.types.last(), Some(GenericArgument::Type(Type::Unit)))
+            }
+            ("__read__", Some(ty)) => {
+                let bindings: Vec<_> = self.types.iter().cloned().map(Some).collect();
+                self.decl
+                    .result
+                    .as_ref()
+                    .and_then(|result| result.substitute(&bindings))
+                    .as_ref()
+                    == Some(ty)
+            }
+            _ => true,
+        }
+    }
+
+    // Compare in priority order. Only a result-directed reader prefers a
+    // concrete declaration before considering derived and user functions.
+    fn priority(&self, reader: bool) -> (bool, bool, usize) {
+        (
+            reader && !self.decl.concrete(),
+            self.decl.function.origin == ast::FunctionOrigin::Derived,
+            self.decl.rank,
+        )
+    }
+}
+
+fn select<'a>(
+    mut candidates: Vec<Candidate<'a>>,
+    name: &ast::Lexeme,
+    site: &ast::Lexeme,
+    expected: Option<&Type>,
     sources: &SourceFiles,
-) -> String {
-    let mut first = HashMap::new();
-    let mut ambiguous = HashSet::new();
-    let arguments = types
-        .map(|ty| {
-            let position = match &ty {
-                Type::Record { definition, .. } => Some(definition.position),
-                Type::Enum(definition) => Some(definition.declaration),
-                _ => None,
-            };
-            let name = format!("{ty:?}");
-            if let Some(pos) = position
-                && first
-                    .insert(name.clone(), pos)
-                    .is_some_and(|prev| prev != pos)
-            {
-                ambiguous.insert(name.clone());
-            }
-            (name, position)
-        })
-        .collect::<Vec<_>>();
-    arguments
-        .into_iter()
-        .map(|(name, position)| {
-            if let Some(pos) = position
-                && ambiguous.contains(&name)
-            {
-                format!(
-                    "{name} (declared at {}:{}:{})",
-                    sources.path(pos.file).display(),
-                    pos.line,
-                    pos.column
-                )
-            } else {
-                name
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
+) -> Result<Option<Candidate<'a>>, String> {
+    candidates.retain(|candidate| candidate.eligible(&name.text, expected));
+    let reader = name.text == "__read__" && expected.is_some();
+    let Some(best) = candidates.iter().map(|c| c.priority(reader)).min() else {
+        return Ok(None);
+    };
+    candidates.retain(|candidate| candidate.priority(reader) == best);
+    if candidates.len() > 1 {
+        let generic = candidates.iter().all(|c| !c.decl.concrete());
+        return Err(diagnostics::ambiguous(name, site, generic, sources));
+    }
+    Ok(candidates.pop())
 }
 
 pub(in crate::hir::lower) fn resolve_overload(
@@ -64,103 +78,82 @@ pub(in crate::hir::lower) fn resolve_at(
     expected: Option<Type>,
     context: &Lowering<'_, '_>,
 ) -> Result<Option<std::rc::Rc<Signature>>, String> {
+    let site = call_site.unwrap_or(name);
+    let matches = candidates(
+        name,
+        site,
+        keywords,
+        values,
+        explicit,
+        expected.as_ref(),
+        context,
+    )?;
+    let Some(Candidate { decl, types, order }) =
+        select(matches, name, site, expected.as_ref(), context.sources)?
+    else {
+        return Ok(None);
+    };
+    // Inline standard operations at operator sites. Direct calls and callbacks
+    // to a truth hook can use its ordinary Rusk function body.
     let use_intrinsic_body =
         call_site.is_some() && matches!(name.text.as_str(), "__bool__" | "__not__");
-    let site = call_site.unwrap_or(name);
-    let sources = context.sources;
+    if decl.function.origin == ast::FunctionOrigin::Intrinsic && !use_intrinsic_body {
+        return Ok(None);
+    }
+    context
+        .signatures
+        .instantiate(decl, types, order, site.position, context.sources)
+        .map(Some)
+}
+
+fn candidates<'a>(
+    name: &ast::Lexeme,
+    site: &ast::Lexeme,
+    keywords: &[ast::Lexeme],
+    values: &[ArgumentType],
+    explicit: &[GenericArgument],
+    expected: Option<&Type>,
+    context: &'a Lowering<'_, '_>,
+) -> Result<Vec<Candidate<'a>>, String> {
     let mut matches = Vec::new();
     let mut shape_error = None;
-    let mut accepted_shape = false;
-    let mut shapes = Vec::new();
+    let mut fallback = Vec::new();
     for decl in context.signatures.named(name) {
         match decl.argument_order(values.len(), keywords) {
             Ok(order) => {
-                accepted_shape = true;
-                if let Some(types) = decl.infer(values, &order, explicit, expected.clone()) {
-                    matches.push((decl, types, order));
+                if let Some(types) = decl.infer(values, &order, explicit, expected.cloned()) {
+                    matches.push(Candidate { decl, types, order });
                 } else {
-                    shapes.push((decl, order));
+                    fallback.push((decl, order));
                 }
             }
-            Err(super::super::generics::ArgumentShapeError::Missing(i)) => {
-                shape_error.get_or_insert((&decl.function.parameters[i].name, false));
+            Err(ArgumentShapeError::Missing(i)) => {
+                shape_error.get_or_insert(KeywordError::Missing(&decl.function.parameters[i].name));
             }
-            Err(super::super::generics::ArgumentShapeError::Unknown(i)) => {
-                shape_error.get_or_insert((&keywords[i], true));
+            Err(ArgumentShapeError::Unknown(i)) => {
+                shape_error.get_or_insert(KeywordError::Unknown(&keywords[i]));
             }
-            Err(super::super::generics::ArgumentShapeError::Arity) => {}
+            Err(ArgumentShapeError::Arity) => {}
         }
     }
-    if !accepted_shape && let Some((parameter, unknown)) = shape_error {
-        let (kind, pos) = if unknown {
-            ("unknown", parameter.position)
-        } else {
-            ("missing required", site.position)
-        };
-        return Err(pos.diagnostic(
-            sources,
-            format!("{kind} named argument '{}'", parameter.text),
-        ));
+    if !matches.is_empty() {
+        return Ok(matches);
     }
-    if matches.is_empty() && explicit.is_empty() {
-        for (decl, order) in shapes {
+    if fallback.is_empty()
+        && let Some(reason) = shape_error
+    {
+        return Err(reason.diagnostic(site, context.sources));
+    }
+    // Only try implicit iterator constraints when ordinary inference failed
+    // for every declaration and the caller supplied no explicit arguments.
+    if explicit.is_empty() {
+        for (decl, order) in fallback {
             if let Some(types) =
-                iterators::infer(decl, values, &order, expected.clone(), site, context)?
+                iterators::infer(decl, values, &order, expected.cloned(), site, context)?
             {
-                matches.push((decl, types, order));
+                matches.push(Candidate { decl, types, order });
             }
         }
     }
-    if name.text == "map" {
-        matches.retain(|(decl, types, _)| {
-            decl.function.origin != ast::FunctionOrigin::Library
-                || !matches!(types.last(), Some(GenericArgument::Type(Type::Unit)))
-        });
-    }
-    // Input reader overloads are selected by the requested result.
-    if name.text == "__read__"
-        && let Some(expected) = &expected
-    {
-        matches.retain(|(decl, types, _)| {
-            let types: Vec<_> = types.iter().cloned().map(Some).collect();
-            decl.result
-                .as_ref()
-                .and_then(|result| result.substitute(&types))
-                .as_ref()
-                == Some(expected)
-        });
-        if matches.iter().any(|(decl, _, _)| decl.concrete()) {
-            matches.retain(|(decl, _, _)| decl.concrete());
-        }
-    }
-    if matches
-        .iter()
-        .any(|(d, _, _)| d.function.origin != ast::FunctionOrigin::Derived)
-    {
-        matches.retain(|(d, _, _)| d.function.origin != ast::FunctionOrigin::Derived);
-    }
-    if let Some(rank) = matches.iter().map(|(d, _, _)| d.rank).min() {
-        matches.retain(|(d, _, _)| d.rank == rank);
-        if matches.len() > 1 {
-            let kind = if matches.iter().all(|(d, _, _)| !d.concrete()) {
-                "ambiguous generic call"
-            } else {
-                "ambiguous call"
-            };
-            return Err(error(sources, site, format!("{kind} to '{}'", name.text)));
-        }
-        let (decl, types, order) = matches.pop().unwrap();
-        // Inline standard operations at operator sites. Direct calls and callbacks
-        // to a truth hook can use its ordinary Rusk function body.
-        if decl.function.origin == ast::FunctionOrigin::Intrinsic && !use_intrinsic_body {
-            return Ok(None);
-        }
-        let signature =
-            context
-                .signatures
-                .instantiate(decl, types, order, site.position, sources)?;
-        return Ok(Some(signature));
-    }
-
-    Ok(None)
+    Ok(matches)
 }

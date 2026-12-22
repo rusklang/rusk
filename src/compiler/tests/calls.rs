@@ -357,3 +357,21 @@ fn rejects_ambiguous_option_overloads_at_the_call() {
         );
     }
 }
+
+#[test]
+fn a_matching_keyword_shape_takes_priority_over_another_candidates_error() {
+    let path = Path::new("keyword.rusk");
+    let functions = "fn choose(x:Int, *, a:Str) {} fn choose<T>(x:T, *, y:T) {}";
+    transpile(&format!("{functions}\nchoose(1, y:3);"), path).unwrap();
+    for (call, expected) in [
+        (
+            "choose(1, y:true);",
+            "1: no matching overload of 'choose' for named arguments",
+        ),
+        ("choose(1, z:3);", "11: unknown named argument 'z'"),
+        ("choose(1);", "1: missing required named argument 'a'"),
+    ] {
+        let error = transpile(&format!("{functions}\n{call}"), path).unwrap_err();
+        assert_eq!(error, format!("keyword.rusk:2:{expected}"));
+    }
+}
