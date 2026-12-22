@@ -51,42 +51,6 @@ impl MemberCall<'_> {
     }
 }
 
-// Give Self a bound so the regular signature parser resolves nested
-// projections (including inherited ones) just as it does for a free function.
-fn signature(def: &Contract, f: &ast::Function) -> ast::Function {
-    let name = trait_name(def);
-    let receiver = ast::GenericParameter {
-        name: Lexeme {
-            text: "Self".into(),
-            position: name.position,
-        },
-        kind: None,
-        bounds: vec![TraitBound {
-            name: name.clone(),
-            arguments: def
-                .parameters
-                .iter()
-                .map(|p| TypeName {
-                    name: p.name.clone(),
-                    arguments: vec![],
-                })
-                .collect(),
-            bindings: vec![],
-        }],
-    };
-    ast::Function {
-        name: f.name.clone(),
-        origin: f.origin,
-        type_parameters: std::iter::once(receiver)
-            .chain(def.parameters.iter().chain(&f.type_parameters).cloned())
-            .collect(),
-        predicates: f.predicates.clone(),
-        parameters: f.parameters.clone(),
-        result: f.result.clone(),
-        body: vec![],
-    }
-}
-
 impl Body<'_> {
     pub(super) fn check_method_arguments(
         &self,
@@ -109,7 +73,7 @@ impl Body<'_> {
         let req = &self.decl.requirements[*index];
         let contracts = &self.signatures.contracts;
         let def = contracts.traits[req.at.text.as_str()];
-        let f = signature(def, function);
+        let f = methods::signature(def, function);
         let decl = generics::Declaration::parse(&f, 0, self.aliases, contracts, self.sources)?;
         let params = &f.type_parameters;
         let mut bindings: HashMap<_, _> = params

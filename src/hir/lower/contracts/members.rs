@@ -132,7 +132,8 @@ pub(super) fn compare(
                 AssociatedItem::Function { declaration: a, .. },
                 AssociatedItem::Function { declaration: b, .. },
             ) => {
-                let same_shape = a.type_parameters.len() == b.type_parameters.len()
+                let same_shape = generics::parameter_kinds(&a.type_parameters, sources)?
+                    == generics::parameter_kinds(&b.type_parameters, sources)?
                     && a.parameters.len() == b.parameters.len()
                     && a.parameters.iter().zip(&b.parameters).all(|(x, y)| {
                         x.by_ref == y.by_ref
@@ -236,5 +237,94 @@ fn unit(position: Position) -> TypeName {
             position,
         },
         arguments: vec![],
+    }
+}
+
+// A caller using the trait signature must be able to select the same method
+// after specialization. Check this after registering every conditional impl.
+impl Contracts<'_> {
+    pub(super) fn check_method_bounds(
+        &self,
+        block: &Contract,
+        imp: &Implementation<'_>,
+        types: &TypeBindings<'_>,
+        sources: &SourceFiles,
+    ) -> Result<(), String> {
+        let def = self.traits[imp.name.text.as_str()];
+        for item in &block.items {
+            let AssociatedItem::Function {
+                declaration: actual,
+                ..
+            } = item
+            else {
+                continue;
+            };
+            if actual.predicates.is_empty()
+                && actual.type_parameters.iter().all(|p| p.bounds.is_empty())
+            {
+                continue;
+            }
+            let Some(expected) = def.items.iter().find_map(|item| match item {
+                AssociatedItem::Function { declaration, .. }
+                    if declaration.name.text == actual.name.text =>
+                {
+                    Some(declaration)
+                }
+                _ => None,
+            }) else {
+                continue;
+            };
+            let signature = methods::signature(def, expected);
+            let bindings = signature
+                .type_parameters
+                .iter()
+                .map(|p| p.name.position)
+                .zip(
+                    imp.rule.head.iter().cloned().chain(
+                        actual
+                            .type_parameters
+                            .iter()
+                            .map(|p| Term::Variable(p.name.position)),
+                    ),
+                )
+                .collect();
+            let declared = self.requirements(
+                &signature.type_parameters,
+                &signature.predicates,
+                types,
+                sources,
+            )?;
+            let assumptions: Vec<_> = declared
+                .iter()
+                .map(|req| Requirement {
+                    at: req.at,
+                    goal: req.apply(&bindings),
+                })
+                .chain(imp.conditions.iter().map(|req| Requirement {
+                    at: req.at,
+                    goal: req.goal.clone(),
+                }))
+                .collect();
+            let mut params = block.parameters.clone();
+            params.extend(actual.type_parameters.iter().cloned());
+            for required in self.requirements(&params, &actual.predicates, types, sources)? {
+                self.prove(required.goal, &mut vec![], &assumptions, sources)
+                    .map_err(|why| {
+                        format!(
+                            "{}\n{}\n{why}",
+                            error(
+                                sources,
+                                required.at,
+                                format!(
+                                    "implementation of '{}' adds requirement '{}'",
+                                    actual.name.text, required.at.text
+                                )
+                            ),
+                            error(sources, &expected.name, "trait method declared here")
+                        )
+                    })?;
+            }
+        }
+        Ok(())
     }
 }

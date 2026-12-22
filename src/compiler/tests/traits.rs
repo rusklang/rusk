@@ -952,3 +952,22 @@ fn abstract_methods_infer_their_own_parameters_and_enforce_bounds() {
     let ok = "fn good<T:Pick,U:Mark>(t:T,u:U)->U {return t.pick(t.marked(u), u);}";
     transpile(&format!("{defs} {ok}"), Path::new("member.rusk")).unwrap();
 }
+
+#[test]
+fn implementation_methods_cannot_strengthen_generic_requirements() {
+    let decl = "trait Transform { fn id<U:PartialEq>(self, x:U) -> U; }";
+    for bound in ["<V:Ord>(self,x:V) -> V", "<V>(self,x:V) -> V where V: Ord"] {
+        let src = format!("{decl} impl Transform for Int {{ fn id{bound} {{ return x; }} }}");
+        let err = transpile(&src, Path::new("stronger.rusk")).unwrap_err();
+        assert!(err.contains("adds requirement 'Ord'"), "{err}");
+        assert!(err.contains("trait method declared here"), "{err}");
+    }
+    let src = format!(
+        "{decl} impl Transform for Int {{ fn id<V>(self,x:V) -> V where V: PartialEq {{ return x; }} }}"
+    );
+    transpile(&src, Path::new("same.rusk")).unwrap();
+    let src = "trait Tag { fn tag<N:Int>(self); }
+        impl Tag for Int { fn tag<N:Bool>(self) {} }";
+    let err = transpile(src, Path::new("kind.rusk")).unwrap_err();
+    assert!(err.contains("incompatible declaration"), "{err}");
+}

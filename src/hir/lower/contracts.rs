@@ -175,8 +175,15 @@ impl<'a> Contracts<'a> {
         }
         // Report the original derive request before any generated parent impl.
         obligations.sort_unstable_by_key(|(order, ..)| *order);
-        for (_, id, i, required) in obligations {
-            index.check_obligations(&index.implementations[&id][i], required, sources)?;
+        for (order, id, i, required) in obligations {
+            let imp = &index.implementations[&id][i];
+            index.check_obligations(imp, required, sources)?;
+            let types = if sources.is_standard_definition(imp.name.position.file) {
+                library_types
+            } else {
+                user_types
+            };
+            index.check_method_bounds(&program.contracts[order], imp, types, sources)?;
         }
         for ty in program
             .type_declarations

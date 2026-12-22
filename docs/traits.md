@@ -99,3 +99,5 @@ wt read_width(row, a), Row::<3>::N;
 ### メソッド固有の型引数
 
 `trait Pick { fn pick<U: PartialEq>(self, first: U, *, second: U) -> U; }` の `U` は呼び出しごとに決まります。同じ実装で文字列と整数の両方を扱えます。たとえば `fn choose<T: Pick, V: PartialEq>(t: T, x: V, y: V) -> V { return t.pick(x, second: y); }` では、両方の引数から `U` が `V` と決まります。`V: PartialEq` を省略したり、`second` に別の型の値を渡したりすると、`choose` を呼び出していなくても定義時にエラーになります。
+
+実装側で型引数の名前を変えたり、制約を `where` 句に移したりできます。トレイトが `PartialEq` だけを要求しているとき、実装側で `Ord` まで要求すると、すべての呼び出しに対応できないためエラーです。定数引数の型も宣言と一致させます。
