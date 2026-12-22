@@ -242,10 +242,7 @@ fn checks_returns_and_calls_without_values() {
             "fn f() { return 1; }",
             "this function does not return a value",
         ),
-        (
-            "let x={}; wt x == x;",
-            "Unit values do not support equality",
-        ),
+        ("let x={}; wt x == 1;", "requires operands of the same type"),
         ("let x={}; wt Bool(x);", "no truth conversion for Unit"),
         ("let x={}; wt Int(x);", "cannot convert Unit to Int"),
         ("missing();", "undefined function 'missing'"),

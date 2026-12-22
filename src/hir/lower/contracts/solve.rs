@@ -10,7 +10,7 @@ type Bindings = HashMap<Position, Term>;
 pub(super) struct Goal {
     pub(super) trait_id: Position,
     pub(super) arguments: Vec<Term>,
-    associated: Vec<(String, Term)>,
+    pub(super) associated: Vec<(String, Term)>,
 }
 
 pub(in crate::hir::lower) struct Requirement<'a> {

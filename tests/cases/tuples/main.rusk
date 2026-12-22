@@ -28,7 +28,11 @@ fn classify(x: (Bool, Option<Int>)) -> Int {
 }
 wt classify((true, Some(0))), classify((true, Some(5))), classify((false,None::<Int>())), classify((false,Some(9)));
 struct Digit { value: Int; }
-fn __eq__(a: Digit, b: Digit) -> Bool { return a.value % 10 == b.value % 10; }
+impl PartialEq for Digit {
+    fn eq(self, b: Self) -> Bool {
+        return self.value % 10 == b.value % 10;
+    }
+}
 fn __lt__(a: Digit, b: Digit) -> Bool { return a.value % 10 < b.value % 10; }
 fn __write__(a: Digit) { wr a.value % 10; }
 let a = Digit {value: 13};

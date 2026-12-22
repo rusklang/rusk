@@ -1,8 +1,10 @@
 struct Row {
     key: Int;
 }
-fn __eq__(a: Row, b: Row) -> Bool {
-    return a.key == b.key;
+impl PartialEq for Row {
+    fn eq(self, b: Self) -> Bool {
+        return self.key == b.key;
+    }
 }
 fn __cmp__(a: Row, b: Row) -> Ordering {
     return a.key <=> b.key;

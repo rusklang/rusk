@@ -106,12 +106,12 @@ fn __mul__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
 fn __neg__<M: Int>(x: ModInt<M>) -> ModInt<M> {
     return ModInt::<M>(-x.residue);
 }
-fn __eq__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> Bool {
-    return a.residue == b.residue;
+impl<M: Int> PartialEq for ModInt<M> {
+    fn eq(self, b: Self) -> Bool {
+        return self.residue == b.residue;
+    }
 }
-fn __ne__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> Bool {
-    return a.residue != b.residue;
-}
+impl<M: Int> Eq for ModInt<M> {}
 /// x の exponent 乗を M を法として計算します。
 fn pow<M: Int>(x: ModInt<M>, exponent: Int) -> ModInt<M> {
     return ModInt::<M> {

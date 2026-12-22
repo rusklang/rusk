@@ -9,6 +9,11 @@ trait PartialEq {
 /// 等値判定が反射律・対称律・推移律を満たすことを表します。
 trait Eq: PartialEq {}
 
+impl PartialEq for Unit {
+    fn eq(self, other: Self) -> Bool {
+        return true;
+    }
+}
 impl PartialEq for Bool {}
 impl PartialEq for Char {}
 impl PartialEq for Int {}
@@ -19,6 +24,7 @@ impl PartialEq for Ordering {}
 impl<T: PartialEq> PartialEq for Vec<T> {}
 impl<T: PartialEq> PartialEq for Option<T> {}
 
+impl Eq for Unit {}
 impl Eq for Bool {}
 impl Eq for Char {}
 impl Eq for Int {}

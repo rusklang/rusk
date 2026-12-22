@@ -1,3 +1,4 @@
+#[derive(PartialEq)]
 struct Summary { size:Int; distance_sum:Int128; }
 fn combine(a:(Int,Int128), b:(Int,Int128))->(Int,Int128) {
     return (a[0]+b[0],a[1]+b[1]);

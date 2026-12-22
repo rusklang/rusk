@@ -21,14 +21,24 @@ fn rejects_inconsistent_iterator_constraints() {
 }
 #[test]
 fn reports_the_element_comparison_result_type() {
-    let source = "struct Key{value:Int;} fn __eq__(a:Key,b:Key)->Int{return 1;} wt [Key{value:1}]==[Key{value:1}];";
+    let source = "struct Key{value:Int;} impl PartialEq for Key {fn eq(self,b:Self)->Int{return 1;}} wt [Key{value:1}]==[Key{value:1}];";
     let error = transpile(source, Path::new("comparison.rusk")).unwrap_err();
     assert!(
         error.contains("comparison.rusk:1:")
-            && error.contains("expects Bool from '__eq__', got Int"),
+            && error.contains("trait 'PartialEq' expects Bool, got Int"),
         "{error}"
     );
 }
+#[test]
+fn free_equality_hook_does_not_satisfy_trait_bounds() {
+    let source = "struct Key{value:Int;} fn __eq__(a:Key,b:Key)->Bool{return true;} wt [Key{value:1}]==[Key{value:1}];";
+    let e = transpile(source, Path::new("comparison.rusk")).unwrap_err();
+    assert!(
+        e.contains("trait requirement 'PartialEq'") && e.contains("Key"),
+        "{e}"
+    );
+}
+
 #[test]
 fn diagnoses_incomplete_iterator_protocols() {
     let path = Path::new("cursor.rusk");
@@ -117,7 +127,8 @@ fn reports_invalid_aggregations_and_captured_sequence_writes() {
 #[test]
 fn empty_hash_containers_validate_custom_key_equality() {
     let path = Path::new("key.rusk");
-    let declaration = "struct Key{x:Int;} fn __eq__(a:Key,b:Key)->Bool{return true;}";
+    let declaration =
+        "struct Key{x:Int;} impl PartialEq for Key {fn eq(self,b:Self)->Bool{return true;}}";
     for constructor in ["Set::<Key>()", "Dict::<Key, Int>()", "Set::<(Key, Int)>()"] {
         let source = format!("{declaration} let values={constructor};");
         let message = transpile(&source, path).unwrap_err();

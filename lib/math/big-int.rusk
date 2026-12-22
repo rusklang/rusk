@@ -154,12 +154,12 @@ fn __lt__(a: BigInt, b: BigInt) -> Bool {
         cmp < 0
     };
 }
-fn __eq__(a: BigInt, b: BigInt) -> Bool {
-    return a.negative == b.negative && a.words == b.words;
+impl PartialEq for BigInt {
+    fn eq(self, b: Self) -> Bool {
+        return self.negative == b.negative && self.words == b.words;
+    }
 }
-fn __ne__(a: BigInt, b: BigInt) -> Bool {
-    return !(a == b);
-}
+impl Eq for BigInt {}
 fn __gt__(a: BigInt, b: BigInt) -> Bool {
     return b < a;
 }

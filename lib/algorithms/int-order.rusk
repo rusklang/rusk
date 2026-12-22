@@ -121,7 +121,7 @@ fn bisect_right<T>(ref values: Vec<T>, target: T) -> Int {
 }
 
 /// 隣接する同じ値を一つにまとめ、変更後の長さを返します。
-fn unique<T>(ref values: Vec<T>) -> Int {
+fn unique<T: PartialEq>(ref values: Vec<T>) -> Int {
     let size = 0;
     for i in 0 .. values.len() {
         if size == 0 || !(values[size - 1] == values[i]) {

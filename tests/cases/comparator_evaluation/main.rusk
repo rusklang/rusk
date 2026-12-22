@@ -40,7 +40,11 @@ fn __gt__(a: Meter, n: Int) -> Bool { return rank(a) > n; }
 wt a > 1;
 
 enum Tie { First, Last }
-fn __eq__(a: Tie, b: Tie) -> Bool { return true; }
+impl PartialEq for Tie {
+    fn eq(self, b: Self) -> Bool {
+        return true;
+    }
+}
 fn __ne__(a: Tie, b: Tie) -> Bool { return false; }
 fn __cmp__(a: Tie, b: Tie) -> Ordering {
     return (match a { First => 0, Last => 1, }) <=> (match b { First => 0, Last => 1, });

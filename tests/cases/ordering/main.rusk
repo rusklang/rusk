@@ -46,7 +46,11 @@ fn __lt__(a: Bucket, b: Bucket) -> Bool { return a != Bucket::C && b == Bucket::
 let buckets = [Bucket::A, Bucket::B, Bucket::C];
 wt buckets.bisect_left(Bucket::A), buckets.bisect_right(Bucket::A);
 enum Group { X, Y }
-fn __eq__(a: Group, b: Group) -> Bool { return true; }
+impl PartialEq for Group {
+    fn eq(self, b: Self) -> Bool {
+        return true;
+    }
+}
 fn __ne__(a: Group, b: Group) -> Bool { return true; }
 let same = [Group::X, Group::Y];
 wt same.unique(), same.len();

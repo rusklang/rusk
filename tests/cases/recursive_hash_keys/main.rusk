@@ -1,4 +1,5 @@
 enum Side { Left, Right }
+#[derive(Eq)]
 struct Node { label: Int; children: Vec<Node>; }
 struct Holder<T> { value: T; }
 enum Key<T> { Single(T), Pair(T, T), Missing }

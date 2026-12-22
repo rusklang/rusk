@@ -3,6 +3,8 @@
     "signatures": [
       "trait PartialEq",
       "PartialEq::fn eq(self, other: Self) -> Bool",
+      "impl PartialEq for Unit",
+      "Unit::impl PartialEq for Unit { fn eq(self, other: Self) -> Bool }",
       "impl PartialEq for Bool",
       "impl PartialEq for Char",
       "impl PartialEq for Int",
@@ -28,6 +30,7 @@
   {
     "signatures": [
       "trait Eq: PartialEq",
+      "impl Eq for Unit",
       "impl Eq for Bool",
       "impl Eq for Char",
       "impl Eq for Int",
@@ -126,7 +129,7 @@
   },
   {
     "signatures": [
-      "fn find<T>(values: Vec<T>, target: T) -> Option<Int>"
+      "fn find<T: PartialEq>(values: Vec<T>, target: T) -> Option<Int>"
     ],
     "requires": "要素と検索値が等値比較できること。見つからない場合は None。",
     "cost": "長さ n に対して最大 n 回の比較。",
@@ -198,7 +201,7 @@
   },
   {
     "signatures": [
-      "fn unique<T>(ref values: Vec<T>) -> Int"
+      "fn unique<T: PartialEq>(ref values: Vec<T>) -> Int"
     ],
     "requires": "等値比較できる要素を使う。離れた重複も除く場合は先に整列する。",
     "cost": "要素数 n に対して O(n)。",
@@ -750,7 +753,7 @@
   },
   {
     "signatures": [
-      "fn contains<T>(a: Vec<T>, needle: T) -> Bool"
+      "fn contains<T: PartialEq>(a: Vec<T>, needle: T) -> Bool"
     ],
     "requires": "要素同士が等値比較できること。",
     "cost": "長さ n に対し最大 n 回の比較。",
@@ -1939,12 +1942,12 @@
   },
   {
     "signatures": [
-      "fn longest_increasing_subsequence<T>(values: Vec<T>, *, strict: Bool = true) -> Int",
-      "fn longest_increasing_subsequence<T>(values: Vec<T>, strict: Bool) -> Int",
-      "fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
-      "fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, strict: Bool) -> Vec<Int>",
-      "fn longest_increasing_subsequence_restore<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
-      "fn longest_increasing_subsequence_restore<T>(values: Vec<T>, strict: Bool) -> Vec<Int>"
+      "fn longest_increasing_subsequence<T: PartialEq>(values: Vec<T>, *, strict: Bool = true) -> Int",
+      "fn longest_increasing_subsequence<T: PartialEq>(values: Vec<T>, strict: Bool) -> Int",
+      "fn longest_increasing_subsequence_lengths<T: PartialEq>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
+      "fn longest_increasing_subsequence_lengths<T: PartialEq>(values: Vec<T>, strict: Bool) -> Vec<Int>",
+      "fn longest_increasing_subsequence_restore<T: PartialEq>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>",
+      "fn longest_increasing_subsequence_restore<T: PartialEq>(values: Vec<T>, strict: Bool) -> Vec<Int>"
     ],
     "requires": "全順序で比較できる要素を使う。strict が真なら狭義増加、偽なら同値も許す。",
     "cost": "要素数 n に対して O(n log n)。補助領域 O(n)。",

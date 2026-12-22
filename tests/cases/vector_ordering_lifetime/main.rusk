@@ -7,9 +7,11 @@ fn __cmp__(a: Letter, b: Letter) -> Ordering {
     a.calls[0] += 1;
     return a.key <=> b.key;
 }
-fn __eq__(a: Letter, b: Letter) -> Bool {
-    a.calls[0] += 1;
-    return a.key == b.key;
+impl PartialEq for Letter {
+    fn eq(self, b: Self) -> Bool {
+        self.calls[0] += 1;
+        return self.key == b.key;
+    }
 }
 let text = "baba";
 let calls = [0];

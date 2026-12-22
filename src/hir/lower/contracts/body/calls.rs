@@ -160,3 +160,54 @@ impl Body<'_> {
         Ok(result)
     }
 }
+
+impl Body<'_> {
+    pub(super) fn check_comparison(
+        &self,
+        left: Option<&Term>,
+        part: &ast::Comparison,
+        right: Option<&Term>,
+    ) -> Result<(), String> {
+        let (Some(ty), Some(other)) = (left, right) else {
+            return Ok(());
+        };
+        if ty != other || ty.bound_by(&HashMap::new()) {
+            return Ok(());
+        }
+        let provider = match part.op {
+            ast::ComparisonOp::Equal | ast::ComparisonOp::NotEqual => "PartialEq",
+            _ => return Ok(()),
+        };
+        let owner = self.owner_name(ty);
+        if owner
+            .as_ref()
+            .and_then(|s| self.bounds.get(s))
+            .is_some_and(|bounds| bounds.iter().any(|def| trait_name(def).text == provider))
+        {
+            return Ok(());
+        }
+        let contracts = &self.signatures.contracts;
+        let Some(trait_id) = contracts.trait_id(provider) else {
+            return Ok(());
+        };
+        let goal = solve::Goal {
+            trait_id,
+            arguments: vec![ty.clone()],
+            associated: vec![],
+        };
+        contracts
+            .prove(goal, &mut Vec::new(), &self.decl.requirements, self.sources)
+            .map_err(|reason| {
+                let required =
+                    owner.map_or(provider.to_owned(), |name| format!("{name}: {provider}"));
+                let description = format!(
+                    "operator '{}' requires '{}' in generic function '{}'",
+                    part.operator.text, required, self.decl.function.name.text
+                );
+                format!(
+                    "{}\n{reason}",
+                    error(self.sources, &part.operator, description)
+                )
+            })
+    }
+}

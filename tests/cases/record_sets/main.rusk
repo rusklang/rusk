@@ -1,6 +1,10 @@
 struct Entry { key: Int; id: Char; }
 fn __cmp__(a: Entry, b: Entry) -> Ordering { return a.key <=> b.key; }
-fn __eq__(a: Entry, b: Entry) -> Bool { return a.key == b.key; }
+impl PartialEq for Entry {
+    fn eq(self, b: Self) -> Bool {
+        return self.key == b.key;
+    }
+}
 fn item(key: Int, id: Char) -> Entry { return Entry {key: key, id: id}; }
 fn show(rows: Vec<Entry>) {
     for row in rows { wr row.id; }

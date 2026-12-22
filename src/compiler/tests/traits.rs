@@ -552,3 +552,24 @@ fn structural_equality_uses_field_bounds_and_separates_float() {
         assert!(e.contains(reason), "{body}: {e}");
     }
 }
+
+#[test]
+fn equality_requires_declared_bounds_in_unused_bodies() {
+    let path = Path::new("generic_eq.rusk");
+    for bad in [
+        "fn bad<T>(a:T,b:T)->Bool {return a==b;}",
+        "fn bad<T>(a:T,b:T)->Bool {return [a]!=[b];}",
+        "fn bad<T>(xs:Vec<T>)->Bool {return xs[0]==xs[1];}",
+        "fn bad<T>(xs:Vec<T>,x:T)->Bool {return contains(xs,x);}",
+    ] {
+        let e = transpile(bad, path).unwrap_err();
+        assert!(e.contains("PartialEq") && e.contains("bad"), "{bad}: {e}");
+    }
+    transpile(
+        "fn same<T:Eq>(a:T,b:T)->Bool {return a==b;}
+        fn diff<T:PartialEq>(a:T,b:T)->Bool {return [a]!=[b];}
+        wt same(1,2),diff(1.5,2.5);",
+        path,
+    )
+    .unwrap();
+}

@@ -1,8 +1,10 @@
 struct Key {
     value: Int;
 }
-fn __eq__(a: Key, b: Key) -> Bool {
-    return a.value == b.value;
+impl PartialEq for Key {
+    fn eq(self, b: Self) -> Bool {
+        return self.value == b.value;
+    }
 }
 fn compare(a: Vec<Key>, b: Vec<Key>) -> Bool {
     return a == b;
@@ -23,9 +25,11 @@ wt compare(
 struct Changed {
     value: Int;
 }
-fn __eq__(a: Changed, b: Changed) -> Bool {
-    a.value = 2;
-    return a.value == b.value;
+impl PartialEq for Changed {
+    fn eq(self, b: Self) -> Bool {
+        self.value = 2;
+        return self.value == b.value;
+    }
 }
 let values = [
     Changed {

@@ -1,6 +1,10 @@
 struct Key { id: Int; tag: Str; }
 fn __hash__(key: Key) -> Int { return -1; }
-fn __eq__(a: Key, b: Key) -> Bool { return a.id == b.id; }
+impl PartialEq for Key {
+    fn eq(self, b: Self) -> Bool {
+        return self.id == b.id;
+    }
+}
 let d = Dict::<Key, Vec<Int>>();
 let s = Set::<Key>();
 for i in 0 .. 128 {

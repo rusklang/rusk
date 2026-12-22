@@ -1,4 +1,5 @@
 type Flag = State;
+#[derive(PartialEq)]
 enum State { Off, Ready, Done, }
 enum Request { Ready, Done }
 fn code(value: State) -> Int {

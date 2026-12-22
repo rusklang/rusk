@@ -13,7 +13,7 @@ let line: Vec<Str> = [empty(); 2];
 line[0] = read_one();
 wt word, line.len(), line[0], flags(empty());
 wt contains::<Char>([], 'x'), pass::<Vec<Vec<Bool>>>([[true]])[0][0];
-fn equal<T>(a: T, b: T) -> Bool { return a == b; }
+fn equal<T: PartialEq>(a: T, b: T) -> Bool { return a == b; }
 fn depth<T>(x: Vec<Vec<T>>) -> Int { return x.len(); }
 let b: Bool = false || pass(1);
 wt b, equal([], [[]]), equal([[]], []), depth([]);

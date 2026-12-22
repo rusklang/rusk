@@ -1,6 +1,10 @@
 struct Row{key:Int;id:Int;visits:Vec<Int>;}
 fn __cmp__(a:Row,b:Row)->Ordering{a.visits[0]+=1;return a.key<=>b.key;}
-fn __eq__(a:Row,b:Row)->Bool{a.visits[0]+=1;return a.key==b.key;}
+impl PartialEq for Row {
+    fn eq(self, b: Self) -> Bool {
+        self.visits[0]+=1;return self.key==b.key;
+    }
+}
 let visits=[0];
 let rows=[Row{key:1,id:0,visits:visits},Row{key:0,id:1,visits:visits},Row{key:1,id:2,visits:visits}];
 let ordered=sorted(rows);for row in ordered{wt row.id;}

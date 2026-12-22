@@ -10,6 +10,10 @@ pub(super) fn declarations(arity: usize) -> String {
         .join(",");
     let pair = format!("a: ({params}), b: ({params})");
     let mut code = String::new();
+    let eq_params = (0..arity)
+        .map(|i| format!("T{i}: PartialEq"))
+        .collect::<Vec<_>>()
+        .join(",");
     for contract in ["PartialEq", "Eq"] {
         let bounded = (0..arity)
             .map(|i| format!("T{i}: {contract}"))
@@ -17,7 +21,7 @@ pub(super) fn declarations(arity: usize) -> String {
             .join(",");
         writeln!(code, "impl<{bounded}> {contract} for ({params}) {{}}").unwrap();
     }
-    writeln!(code, "fn __eq__<{params}>({pair}) -> Bool {{").unwrap();
+    writeln!(code, "fn __eq__<{eq_params}>({pair}) -> Bool {{").unwrap();
     for i in 0..arity {
         writeln!(code, "if !(a[{i}] == b[{i}]) {{ return false; }}").unwrap();
     }
@@ -38,6 +42,11 @@ pub(super) fn declarations(arity: usize) -> String {
         ("__gt__", "b < a"),
         ("__ge__", "!(a < b)"),
     ] {
+        let params = if name == "__ne__" {
+            &eq_params
+        } else {
+            &params
+        };
         writeln!(
             code,
             "fn {name}<{params}>({pair}) -> Bool {{ return {body}; }}"

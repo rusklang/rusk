@@ -391,6 +391,19 @@ def check_grammar_boundaries(rusk, old, work):
 
 
 def check_type_operations(rusk, reference_root, work):
+    # Unit acquired standard equality in 0.3.0. Retain the old rejection
+    # and execute both forms with the current compiler.
+    for value in ("{}", "Some({})"):
+        source = work / "unit-equality.rusk"
+        source.write_text(f"wt {value}=={value};")
+        old = reference_root / "target/release/rusk"
+        result = subprocess.run([old, "compile", source, "-o", work / "unit-equality.cpp"],
+                                text=True, capture_output=True, timeout=30)
+        if result.returncode != 1 or f"{source}:1:" not in result.stderr or "__eq__" not in result.stderr:
+            raise RuntimeError(f"expected old Unit equality diagnostic: {result.stderr}")
+        program = work / "unit-equality"
+        command(rusk, "compile", source, "-o", program)
+        compare_result(str(source), execute(program, b""), (0, b"Yes\n", b""))
     for code, old_message, message in [
         ('wt "あ";', "ASCII", "ASCII"),
         ("wt 1+2.0;", "__add__", "unsupported operand types"),
@@ -404,7 +417,7 @@ def check_type_operations(rusk, reference_root, work):
         *((f"wt {x};", "__write__", "no output writer")
           for x in ("Some(1)", "Dict::<Int,Int>()", "Set::<Int>()", "{}")),
         *((f"wt {x}=={x};", "__eq__", "do not support equality")
-          for x in ("{}", "Some({})", "Dict::<Int,Int>()", "Set::<Int>()", "Some(Set::<Int>())")),
+          for x in ("Dict::<Int,Int>()", "Set::<Int>()", "Some(Set::<Int>())")),
         ("struct R{d:Dict<Int,Int>;}let v:=R{d:Dict::<Int,Int>()};wt v==v;", "__eq__", "do not support equality"),
         ("let s:=Set::<Int>();wt s!=s;", "__ne__", "do not support equality"),
     ]:

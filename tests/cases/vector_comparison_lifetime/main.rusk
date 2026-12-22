@@ -2,9 +2,11 @@ struct Mark {
     ch: Char;
     calls: Vec<Int>;
 }
-fn __eq__(a: Mark, b: Mark) -> Bool {
-    a.calls[0] += 1;
-    return a.ch == b.ch;
+impl PartialEq for Mark {
+    fn eq(self, b: Self) -> Bool {
+        self.calls[0] += 1;
+        return self.ch == b.ch;
+    }
 }
 fn __lt__(a: Mark, b: Mark) -> Bool {
     a.calls[0] += 1;

@@ -1,9 +1,11 @@
 struct Leaf {
     n: Int;
 }
-fn __eq__(a: Leaf, b: Leaf) -> Bool {
-    wt a.n, b.n;
-    return a.n % 10 == b.n % 10;
+impl PartialEq for Leaf {
+    fn eq(self, b: Self) -> Bool {
+        wt self.n, b.n;
+        return self.n % 10 == b.n % 10;
+    }
 }
 struct Pair {
     first: Leaf;
@@ -71,6 +73,7 @@ wt Some(
         n: 1
     }
 ) == None::<Leaf>(), None::<Leaf>() == None::<Leaf>();
+#[derive(PartialEq)]
 enum ValueTree {
     Node(Leaf, Vec<ValueTree>),
     Empty

@@ -392,11 +392,13 @@ impl Body<'_> {
                 self.expr(right, scope)?;
             }
             E::Compare { left, first, rest } => {
-                self.expr(left, scope)?;
-                self.expr(&first.right, scope)?;
-                for p in rest {
-                    self.expr(&p.right, scope)?;
+                let mut prev = self.expr(left, scope)?;
+                for part in std::iter::once(first.as_ref()).chain(rest) {
+                    let next = self.expr(&part.right, scope)?;
+                    self.check_comparison(prev.as_ref(), part, next.as_ref())?;
+                    prev = next;
                 }
+                return Ok(Some(Term::Atom(crate::hir::Type::Bool)));
             }
             E::Unit(_)
             | E::Number(_)

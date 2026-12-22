@@ -1,4 +1,4 @@
-fn __eq__<T>(a: Vec<T>, b: Vec<T>) -> Bool {
+fn __eq__<T: PartialEq>(a: Vec<T>, b: Vec<T>) -> Bool {
     if a.len() != b.len() {
         return false;
     }
@@ -9,7 +9,7 @@ fn __eq__<T>(a: Vec<T>, b: Vec<T>) -> Bool {
     }
     return true;
 }
-fn __ne__<T>(a: Vec<T>, b: Vec<T>) -> Bool {
+fn __ne__<T: PartialEq>(a: Vec<T>, b: Vec<T>) -> Bool {
     return !(a == b);
 }
 
@@ -37,7 +37,7 @@ fn __ge__<T>(a: Vec<T>, b: Vec<T>) -> Bool {
 }
 
 /// 配列に needle が含まれていれば真を返します。
-fn contains<T>(a: Vec<T>, needle: T) -> Bool {
+fn contains<T: PartialEq>(a: Vec<T>, needle: T) -> Bool {
     rep i, a.len() {
         if a[i] == needle {
             return true;

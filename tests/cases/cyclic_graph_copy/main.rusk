@@ -1,4 +1,5 @@
 // An edge stores a node index, so a cycle remains finite when the graph is copied.
+#[derive(PartialEq)]
 struct Node { id:Int; next:Vec<Int>; }
 let nodes = [Node{id:1,next:[]}, Node{id:2,next:[]}];
 nodes[0].next.push_back(1);

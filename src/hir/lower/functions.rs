@@ -193,6 +193,7 @@ pub(super) fn collect_signatures<'ast>(
             sources,
         )?);
     }
+    let mut errors = Vec::new();
     for decl in &signatures.declarations {
         let method = signatures.method_info.get(&decl.index).copied();
         let aliases = if decl.function.origin == ast::FunctionOrigin::User {
@@ -200,11 +201,21 @@ pub(super) fn collect_signatures<'ast>(
         } else {
             library_types
         };
-        let dispatch =
-            signatures
-                .contracts
-                .check_body(decl, method, &signatures, aliases, sources)?;
-        signatures.dispatch.push(dispatch);
+        match signatures
+            .contracts
+            .check_body(decl, method, &signatures, aliases, sources)
+        {
+            Ok(dispatch) => signatures.dispatch.push(dispatch),
+            Err(e) => {
+                errors.push(e);
+                if errors.len() >= 16 {
+                    break;
+                }
+            }
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors.join("\n"));
     }
     for decl in &signatures.declarations {
         if decl.concrete() && decl.function.origin == ast::FunctionOrigin::User {

@@ -132,12 +132,12 @@ fn Str(a: BitVec) -> Str {
 fn __write__(a: BitVec) {
     __write__(Str(a));
 }
-fn __eq__(a: BitVec, b: BitVec) -> Bool {
-    return a.size == b.size && a.words == b.words;
+impl PartialEq for BitVec {
+    fn eq(self, b: Self) -> Bool {
+        return self.size == b.size && self.words == b.words;
+    }
 }
-fn __ne__(a: BitVec, b: BitVec) -> Bool {
-    return !(a == b);
-}
+impl Eq for BitVec {}
 fn __hash__(a: BitVec) -> Int {
     return __hash__(a.words) ^ a.size;
 }
@@ -313,12 +313,12 @@ fn __setitem__<N: Int>(ref a: Bits<N>, i: Int, value: Bool) -> Bool {
     a.set(i, value);
     return value;
 }
-fn __eq__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bool {
-    return a.data == b.data;
+impl<N: Int> PartialEq for Bits<N> {
+    fn eq(self, b: Self) -> Bool {
+        return self.data == b.data;
+    }
 }
-fn __ne__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bool {
-    return a.data != b.data;
-}
+impl<N: Int> Eq for Bits<N> {}
 fn __bitand__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bits<N> {
     return Bits::<N> {
         data: a.data & b.data

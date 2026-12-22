@@ -53,6 +53,21 @@ pub(super) fn derive(
         ArgumentType::known(ty.clone()),
         ArgumentType::known(ty.clone()),
     ];
+    let method = Lexeme {
+        text: "eq".into(),
+        position,
+    };
+    if context
+        .signatures
+        .explicit_method("PartialEq", &method, &args, context.sources)?
+        .is_some()
+    {
+        return Err(error(
+            context.sources,
+            site,
+            format!("custom PartialEq for {ty:?} requires __hash__"),
+        ));
+    }
     if resolve_overload(&eq, &args, &[], Some(Type::Bool), context)?.is_some() {
         return Err(error(
             context.sources,

@@ -2,9 +2,11 @@ struct Key {
     value: Int;
     log: Vec<Int>;
 }
-fn __eq__(a: Key, b: Key) -> Bool {
-    a.log.push_back(1);
-    return a.value == b.value;
+impl PartialEq for Key {
+    fn eq(self, b: Self) -> Bool {
+        self.log.push_back(1);
+        return self.value == b.value;
+    }
 }
 fn __lt__(a: Key, b: Key) -> Bool {
     a.log.push_back(2);

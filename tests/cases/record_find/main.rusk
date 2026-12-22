@@ -1,5 +1,9 @@
 struct Item { key: Int; calls: Int; }
-fn __eq__(a: Item, b: Item) -> Bool { wr "x"; return a.key == b.key; }
+impl PartialEq for Item {
+    fn eq(self, b: Self) -> Bool {
+        wr "x"; return self.key == b.key;
+    }
+}
 let calls = 0;
 let a = [Item { key: 3, calls: calls }, Item { key: 7, calls: calls }, Item { key: 7, calls: calls }];
 wt find(a, Item { key: 7, calls: 0 }) ?? -1, calls;
