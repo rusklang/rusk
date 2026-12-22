@@ -40,6 +40,7 @@ pub(super) struct Entry {
     pub kind: &'static str,
     pub signature: String,
     pub owner: Option<String>,
+    pub implemented: Option<String>,
     pub scope: Vec<String>,
     pub description: Option<String>,
     pub position: Span,
@@ -226,6 +227,7 @@ fn entry(
         kind,
         signature,
         owner,
+        implemented: None,
         scope: vec![],
         description: None,
         position: Span {

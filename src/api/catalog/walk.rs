@@ -31,12 +31,21 @@ impl<'a> Declarations<'a> {
                         ast::ContractHead::Trait { name, .. } => name.text.clone(),
                         ast::ContractHead::Impl { target, .. } => type_text(target),
                     };
-                    let header = contracts::header(self.origin, self.file, decl);
+                    let mut header = contracts::header(self.origin, self.file, decl);
+                    if let ast::ContractHead::Impl {
+                        implemented: Some(t),
+                        ..
+                    } = &decl.head
+                    {
+                        header.implemented = Some(t.name.text.clone());
+                    }
+                    let implemented = header.implemented.clone();
                     let implementation = (header.kind == "impl").then(|| header.signature.clone());
                     self.emit(header);
                     for item in &decl.items {
                         let mut entry = contracts::member(self.origin, self.file, &owner, item);
                         if let Some(parent) = &implementation {
+                            entry.implemented = implemented.clone();
                             entry.signature = format!("{parent} {{ {} }}", entry.signature);
                         }
                         let signature = format!("{} / {}", entry.qualified_name(), entry.signature);

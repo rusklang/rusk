@@ -34,9 +34,29 @@ impl Guide {
     }
 }
 
+// Resolve inherited documentation before appending examples. The declaration
+// may appear later in a different module. An explicit impl comment wins.
+fn inherit_contracts(entries: &mut [Entry]) {
+    let notes: BTreeMap<_, _> = entries
+        .iter()
+        .filter(|e| e.implemented.is_none() && !e.internal)
+        .filter_map(|e| Some((e.qualified_name(), e.description.clone()?)))
+        .collect();
+    for e in entries.iter_mut().filter(|e| e.description.is_none()) {
+        let Some(name) = &e.implemented else { continue };
+        let key = if e.kind == "impl" {
+            name.clone()
+        } else {
+            format!("{name}::{}", e.name)
+        };
+        e.description = notes.get(&key).cloned();
+    }
+}
+
 // Use the public signature, including the enclosing type of fields and variants.
 // Line numbers change when documentation comments are edited.
 pub(super) fn attach(entries: &mut [Entry]) -> Result<(), String> {
+    inherit_contracts(entries);
     let guides: Vec<Guide> = serde_json::from_str(include_str!("../../lib/api-guide.json"))
         .map_err(|e| format!("invalid API guide: {e}"))?;
     let mut declarations = BTreeMap::new();

@@ -1,5 +1,6 @@
 /// モノイドに値を変えない作用を付けます。
 struct TrivialAction<T, M> {
+    /// 集約に使う元のモノイドです。
     base: M;
 }
 impl<T, M: Monoid<Value = T>> Monoid for TrivialAction<T, M> {

@@ -28,6 +28,7 @@ fn Tree(n: Int, edges: Vec<(Int, Int)>) -> Tree {
     return Tree(graph);
 }
 
+/// 辺の重みと頂点番号の補正を指定して標準入力から読み取ります。
 impl Tree {
     /// 指定した引数で標準入力から読み取ります。
     fn read(n: Int, padding: Int, weighted: Bool) -> Self {

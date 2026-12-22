@@ -35,6 +35,7 @@ fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, *, directed: Bool = false) -> Grap
     return Graph(n, edges, directed);
 }
 
+/// 辺の重みと頂点番号の補正を指定して標準入力から読み取ります。
 impl Graph {
     /// 指定した引数で標準入力から読み取ります。
     fn read(n: Int, m: Int, padding: Int, weighted: Bool, directed: Bool) -> Self {
