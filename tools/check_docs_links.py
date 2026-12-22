@@ -4,6 +4,7 @@ from collections import defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import subprocess
 from urllib.parse import unquote, urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,10 +27,29 @@ class Page(HTMLParser):
                 self.links.add(link)
 
 
+def source_length(revision, path):
+    """Return a file's line count, zero for a directory, or None if missing."""
+    if revision == "main":
+        target = ROOT / path
+        if not target.exists():
+            return None
+        return len(target.read_bytes().splitlines()) if target.is_file() else 0
+    # Release pages point into a particular commit. A file can be renamed,
+    # deleted or shortened in the working tree after that release.
+    obj = f"{revision}:{path}"
+    kind = subprocess.run(["git", "cat-file", "-t", obj], cwd=ROOT, capture_output=True)
+    if kind.returncode:
+        return None
+    if kind.stdout.strip() == b"tree":
+        return 0
+    data = subprocess.check_output(["git", "cat-file", "blob", obj], cwd=ROOT)
+    return len(data.splitlines())
+
+
 def check(site):
     pages = {}
     problems = defaultdict(set)
-    sources = set()
+    sources = {}
     for path in site.rglob("*.html"):
         name = path.relative_to(site).as_posix()
         if path.name == "404.html":
@@ -42,16 +62,16 @@ def check(site):
         for href in page.links:
             url = urlsplit(urljoin(BASE + name, href))
             path, anchor = unquote(url.path), unquote(url.fragment)
-            if url.netloc == "github.com" and not re.match(r"v0\.[01]\.", name):
-                match = re.fullmatch(r"/rusklang/rusk/(blob|tree)/(?:main|[a-f0-9]{40})/(.+)", path)
+            if url.netloc == "github.com":
+                match = re.fullmatch(r"/rusklang/rusk/(?:blob|tree)/(main|[a-f0-9]{40})/(.+)", path)
                 if match:
-                    target = ROOT / match[2]
-                    sources.add(target)
-                    if not target.exists():
+                    key = match.groups()
+                    if key not in sources:
+                        sources[key] = source_length(*key)
+                    lines = sources[key]
+                    if lines is None or (re.fullmatch(r"L\d+", anchor)
+                                         and not 1 <= int(anchor[1:]) <= lines):
                         problems[name].add(href)
-                    elif target.is_file() and re.fullmatch(r"L\d+", anchor):
-                        if not 1 <= int(anchor[1:]) <= len(target.read_bytes().splitlines()):
-                            problems[name].add(href)
             if url.netloc != "rusklang.github.io" or not path.startswith("/rusk/"):
                 continue
             target = path[len("/rusk/"):]

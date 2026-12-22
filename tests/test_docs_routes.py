@@ -7,11 +7,24 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from build_versioned_docs import assemble
+from build_versioned_docs import archived_function_links, assemble
 from documentation_inventory import ARCHIVED, ROUTES
 
 
 class ReleaseRoutes(unittest.TestCase):
+    def test_archived_source_links_follow_overloads_in_declaration_order(self):
+        def entry(n):
+            return (f'<pre><code class="language-text">fn get(x)</code></pre>'
+                    f'<a href="/lib/tree.rusk#L{n}">定義 <code>tree.rusk:{n}</code></a></section>')
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "lib").mkdir()
+            (root / "lib/tree.rusk").write_text(
+                "// old\nfn get(x:Int){}\n\nextern fn get(x:Bool){}\n")
+            html = archived_function_links(entry(3) + entry(6), root)
+            self.assertEqual(html, entry(2) + entry(4))
+
     def test_original_links_prefer_current_guides_and_preserve_archives(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
