@@ -1,0 +1,41 @@
+# 0.2.4 から 0.3.0 への移行
+
+0.3.0 では型に必要な操作をトレイトで宣言します。旧名との互換期間はありません。まず型名と更新方法を直し、次に独自型の実装とジェネリック関数の制約を確認してください。
+
+## 配列と区間集約
+
+| 0.2.4 | 0.3.0 | 移行時の注意 |
+|---|---|---|
+| `Array<T, N>` | `StaticArray<T, N>` または `[T; N]` | 新しい `Array<T>` は構築時に長さを決定 |
+| `ArrayIter` | `StaticArrayIter` | 通常は `for` で走査 |
+| `SegTree` | `FoldableArray` | モノイドか、単位元と二項関数を渡す |
+| `SumSegTree` | `RSumQ(values, zero)` | 戻り値の型は `FoldableArray<T, SumMonoid<T>>` |
+| `LazySegTree` | `LazyFoldableArray` | `apply_range` を `apply` に変更 |
+| `PersistentSegTree` | `PersistentFoldableArray` | `updated` を `set` に変更し、戻り値を保存 |
+
+以前の `PersistentSegTreeNode` と木の内部フィールドは公開しません。長さには `len()`、要素の参照には `get(i)`、列の取り出しには `to_vec()` を使います。木の容量、遅延フラグ、根の配置には依存できません。演算や単位元を再利用する場合は構築に渡したモノイドを保持してください。
+
+```rusk
+let a = PersistentFoldableArray([2, 3, 5], SumMonoid(0));
+let b = a.set(1, 7);
+wt a.prod(0, 3), b.all_prod();
+```
+
+出力は `10 14` です。通常版では `a.set(1, 7);` が元の列を更新します。疎な列、動的な列、反転や遅延作用の使い方は[コレクションとデータ構造](collections.md)を参照してください。
+
+## 独自型とジェネリック関数
+
+演算用の特殊関数を定義していた場合は、対応するトレイトの `impl` に移します。たとえば合計には加算を定義し、初期値を省く場合は `Default` も実装します。明示した初期値から計算する関数では加算だけで足ります。
+
+```rusk
+fn twice<T: Add<T, Output = T>>(x: T) -> T {
+    return x + x;
+}
+wt twice(6), twice("ab");
+```
+
+出力は `12 abab` です。ジェネリック関数の定義にも必要な制約を書きます。入力には `Readable`、出力には `Writable`、走査には `IntoIterator` と `Iterator` を使います。辞書のキーには `Eq + Hash` が必要です。コピー渡しが基本で、引数を変更する関数の定義側にだけ `ref` を書く規則は従来どおりです。
+
+## 公開 API の対応表
+
+[0.2.4 の全 691 宣言と移行先の一覧](../compatibility/0.2.4/stdlib.tsv)にはオーバーロードごとに旧モジュール、旧シグネチャ、新しい名前と API の見出し ID を記録しています。「同一宣言」は宣言の文字列が一致することを表します。内部で呼ぶ演算やエラーの条件も確認してください。「非公開」の項目は内部構造への直接アクセスをやめ、上記の公開操作に置き換えてください。

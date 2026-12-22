@@ -51,6 +51,10 @@ def searchable_reference(markdown):
                 output.append('\n</section>\n')
             output.append('\n<section class="rusk-api-entry" markdown="1">\n')
             entry_open = True
+        # md_in_html parses <? as a processing instruction before Markdown
+        # sees inline code. Preserve the operator and the following sections.
+        if fence is None:
+            line = re.sub(r"`<([?]=?)`", r"<code>&lt;\1</code>", line)
         output.append(line)
     if entry_open:
         output.append('\n</section>\n')
@@ -82,8 +86,8 @@ def on_page_markdown(markdown, page, config, files):
     if page.file.src_uri in ("grammar.md", "operators.md", "semantics.md", "patterns.md"):
         # GitHub needs escaped pipes inside table code spans. Python-Markdown
         # treats them as ordinary code and would show the backslash.
-        return re.sub(r"^\|.*$", lambda line: line[0].replace(r"\|", "|"), markdown, flags=re.M)
-    if page.file.src_uri not in {"migration-0.2.md", "practice.md", "release-candidate.md"}:
+        markdown = re.sub(r"^\|.*$", lambda line: line[0].replace(r"\|", "|"), markdown, flags=re.M)
+    if "/" in page.file.src_uri:
         return markdown
     revision = os.environ.get('GITHUB_SHA', 'main')
     base = config.repo_url.rstrip('/')

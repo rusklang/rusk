@@ -122,7 +122,7 @@ wt a.all_prod(), b.all_prod();  // 3000000000 3000000002
 wt b.prod(0, 0), b.prod(0, 2); // 0 6
 ```
 
-独自の型では、たとえば `impl Mul<Int> for Box` の中に `type Output = Box;` と `fn mul(self, rhs: Int) -> Box` を定義すると、`Box` と `Int` の乗算ができます。単項の符号、ビット演算、シフトについても [独自型の演算](operators.md#独自型の演算) を参照してください。
+独自の型では、たとえば `impl Mul<Int> for Box` の中に `type Output = Box;` と `fn mul(self, rhs: Int) -> Box` を定義すると、`Box` と `Int` の乗算ができます。単項の符号、ビット演算、シフトについても [独自型の演算](operators.md#custom-operators) を参照してください。
 
 `Vec` は空のとき偽です。要素ごとの真偽値は `[0, 3].map((x: Int) => x.truth()).to_vec()` で取得できます。独自型の条件判定は `Truth`、否定演算は `Not` で定義できます。
 

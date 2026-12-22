@@ -82,15 +82,19 @@ wt n;  // 4
 
 0.2.0 では型の手がかりがない `let a = [];` の型は `Vec<Int>` です。`let a = [[], [1]];` は `Vec<Vec<Int>>` と推論します。ほかの型を意図した空配列には `let flags: Vec<Bool> = [];` のように型を書きます。
 
-独自の `__getitem__` で取り出した値もコピーです。入れ子の添字を更新するとき、キーの式に副作用があれば、読み取りと書き戻しで同じキーを使えるように変数に保存します。[書き戻しの例](../tests/cases/index_writeback/main.rusk) では、対象・キー・右辺をこの順で一度ずつ評価します。
+0.2 の `__getitem__` は 0.3 で `Index` に、`__setitem__` は `IndexSet` に移りました。添字で取り出した値もコピーです。入れ子の添字を更新するとき、キーの式に副作用があれば、読み取りと書き戻しで同じキーを使えるように変数に保存します。[書き戻しの例](../tests/cases/index_writeback/main.rusk) では、対象・キー・右辺をこの順で一度ずつ評価します。
 
 ```rusk
 struct Table { rows: Vec<Vec<Int>>; }
 fn counted(t: Table, ref log: Vec<Int>) -> Table { log.push_back(1); return t; }
 fn key(ref log: Vec<Int>) -> Int { log.push_back(2); return 0; }
 fn rhs(ref log: Vec<Int>) -> Int { log.push_back(3); return 5; }
-fn __getitem__(t: Table, i: Int) -> Vec<Int> { return t.rows[i]; }
-fn __setitem__(ref t: Table, i: Int, value: Vec<Int>) { t.rows[i] = value; }
+impl Index<Int, Vec<Int>> for Table {
+    fn index(self, i: Int) -> Vec<Int> { return self.rows[i]; }
+}
+impl IndexSet<Int, Vec<Int>> for Table {
+    fn index_set(ref self, i: Int, value: Vec<Int>) { self.rows[i] = value; }
+}
 let table = Table { rows: [[7]] };
 let log: Vec<Int> = [];
 let target = counted(table, log);

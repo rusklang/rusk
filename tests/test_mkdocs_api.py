@@ -89,7 +89,7 @@ class ApiSearchMarkup(unittest.TestCase):
 extern fn Int() -> Int
 ```
 
-0を返します。
+0を返します。演算子 `<?` と `<?=`。
 
 ### `Int` { #api-stdlib-int-value }
 
@@ -116,6 +116,8 @@ extern fn Int(x: Int) -> Int
             self.assertEqual(parsed.headings[anchor], ('rusk-api-file', 'rusk-api-entry'))
         self.assertIn('整数の操作。', rendered)
         self.assertIn('0を返します。', rendered)
+        self.assertIn('<code>&lt;?</code>', rendered)
+        self.assertIn('<code>&lt;?=</code>', rendered)
 
     def test_headings_in_code_examples_do_not_create_sections(self):
         source = '''# APIリファレンス

@@ -33,6 +33,7 @@ nav:
       - コレクションとデータ構造: collections.md
       - アルゴリズム: algorithms.md
   - API リファレンス: library/api.md
+  - 0.2.4 からの移行: migration-0.3.md
   - 0.1.1 からの移行: migration-0.2.md
   - 開発者向け:
       - コンパイラの構成: compiler.md

@@ -69,14 +69,14 @@ COMPONENTS = {
 }
 # Standalone native regression groups without a counterpart in the old evidence.
 NATIVE = {
-    "types": "array_literals array_length_error slice_copy slice_bounds inclusive_range",
+    "types": "derive_default trait_default trait_copy trait_assign trait_conversion trait_conversion_table array_literals array_length_error slice_copy slice_bounds inclusive_range",
     "compiler": "optional_shared_record inline_record_vectors", "collections": "dynamic_sequence dynamic_sequence_errors persistent_dynamic lazy_foldable sparse_foldable foldable_array foldable_length_error monoid_laws sequence_traits sparse_array sparse_array_errors persistent_array persistent_array_errors persistent_array_versions iterator_reduce iterator_dispatch modint_product_boundary collection_sizes readonly_subslice",
     "algorithms": "binary_search coin_change gcd longest_common_subsequence floor_sum bit_operations two_sat",
     "semantics": "borrowed_arguments deferred_initialization library_type_shadow nested_order nested_updates sequence_iteration_copy",
-    "functions": "lambda_inference call_statements read_into_ref",
+    "functions": "trait_methods trait_result_inference lambda_inference call_statements read_into_ref",
     "errors": "caller_locations failure_cleanup ref_index_error value_array_error",
-    "io": "readable_dispatch integer_input interactive_io vector_input write_bool write_character write_escaped_character write_integer",
-    "operators": "scalar_updates wide_overloads integer_overflow_modes checked_arithmetic", "patterns": "pattern_forms", "control-flow": "conditionals",
+    "io": "trait_output readable_dispatch integer_input interactive_io vector_input write_bool write_character write_escaped_character write_integer",
+    "operators": "derive_order trait_add_sub trait_bits trait_equality trait_extrema trait_hash trait_index trait_mul_div trait_order trait_pow_rem trait_truth trait_unary scalar_updates wide_overloads integer_overflow_modes checked_arithmetic", "patterns": "pattern_forms", "control-flow": "conditionals",
     "modules": "dijkstra int_dictionary", "tutorial": "static_range_sum",
 }
 
@@ -132,19 +132,37 @@ def inventory(binary, history):
                             name=entry["qualified_name"], page="library/api#" + key)
         by_name[entry["qualified_name"]].append(key)
     require(len(current) == len(entries), "duplicate API identifier")
+    # Match every overload separately, even if a new type reuses an old name.
+    migration = {}
+    with (ROOT / "compatibility/0.2.4/stdlib.tsv").open() as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            old_id, new_id = row["id"], row["target_id"]
+            require(old_id not in migration, row)
+            if row["change"] == "非公開":
+                require(new_id == row["target"] == "-" and
+                        row["name"].split(".")[0] in docs["migration-0.3"], row)
+            else:
+                require(new_id in current and current[new_id]["name"] == row["target"], row)
+                if row["change"] == "同一宣言":
+                    require(old_id == new_id and row["signature"] == current[new_id]["signature"], row)
+            migration[old_id] = row
+    require(len(migration) == 691, "incomplete 0.2.4 public API")
+    renamed = {r["name"] for r in migration.values()} - by_name.keys()
     prior = {}
     for row in table("stdlib"):
         key, name = row["id"], row["name"]
         ids = by_name.get(name, [])
         public = row["visibility"] == "public"
-        if public and not ids:
+        migrated = public and name in renamed
+        if public and not ids and not migrated:
             removed = name if name == "Slice.version" else name.split(".")[0]
             require(removed in {"Slice.version", "ValueArray", "IntArray", "ValueArrayIter",
                                 "IntArrayIter", "IntSegTree", "ValueSegTree", "IntLazySegTree",
                                 "ValueLazySegTree"} and removed in docs["migration-0.2"], row)
         prior[key] = dict(name=name, signature=row["signature"], public=public,
                           same_name=ids if public else [],
-                          pages=["library/api"] if public and ids else ["migration-0.2", "collections"])
+                          pages=["library/api"] if public and ids else
+                          ["migration-0.3", "collections"] if migrated else ["migration-0.2", "collections"])
     require(set(prior) == set(evidence["stdlib"]), "missing library evidence")
     for group, records in evidence.items():
         for key, item in records.items():
@@ -197,7 +215,7 @@ def inventory(binary, history):
         flags = re.findall(r"(?<!\S)(--[a-z][a-z-]*|-[a-zA-Z])\b", text.split("Options:")[1])
         require(all(f in docs["cli"] for f in flags), cmd)
         cli[cmd or "rusk"] = flags
-    return dict(pages=routes, sections=features, legacy_api=prior, public_api=current,
+    return dict(pages=routes, sections=features, legacy_api=prior, migration_api=migration, public_api=current,
                 grammar=rules, operators=operators, commands=cli, compiler=src,
                 library=library, tests={k: sorted(v) for k, v in cases.items()})
 
