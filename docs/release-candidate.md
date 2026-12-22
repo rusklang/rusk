@@ -81,7 +81,7 @@ python3 tests/benchmark_stages.py
 - `python3 tests/verify.py benchmark --baseline target/published-0.2.3/rusk` とすると、同じソースを指定した比較用コンパイラでも LLVM と C++20 の `-O2` で実行します。
 - 記録には入力規模、リビジョン、CPU、Clang と C++ コンパイラの版も添えます。異なるマシンの数値を直接比べず、同じ環境で再測定してください。
 
-`python3 tests/benchmark_affine.py --check --repeats 5` は Library Checker の `range_affine_range_sum` の最大ランダム入力（N = Q = 500,000、seed 0〜2）を生成し、公式解と全出力を照合します。LLVM と C++20 の各 `-O2` について、入力ごとに実時間の中央値が 3 秒以内、全試行のピーク RSS が 80 MiB 以内かを調べます。確保回数は seed 0 の初期化のみと先頭 1,000 クエリを追加した場合を別プロセスで比較し、差が 0 か確認します。キャッシュの場所は `--problems`、比較する処理系は `--rusk` で変更できます。
+`python3 tests/benchmark_affine.py --check --repeats 5` は Library Checker の `range_affine_range_sum` の最大ランダム入力（N = Q = 500,000、seed 0〜2）を生成し、公式解と全出力を照合します。LLVM と C++20 の各 `-O2` について、入力ごとに実時間の中央値が 3 秒以内、全試行のピーク RSS が 80 MiB 以内かを調べます。確保回数は各入力で初期化のみと先頭 1,000 クエリを追加した場合を別プロセスで比較し、差が 0 か確認します。キャッシュの場所は `--problems`、比較する処理系は `--rusk` で変更できます。
 
 ## 文書を公開前に検証する
 
