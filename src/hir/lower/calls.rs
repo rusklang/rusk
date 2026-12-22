@@ -15,7 +15,6 @@ use super::functions::Signature;
 use super::generics::ArgumentType;
 use super::{Lowering, error, lower_expected, require_type, truth};
 use crate::hir::types::GenericArgument;
-use crate::types::BitCount;
 use crate::{
     hir::{Argument, Call, ComparisonOp, LocalId, Type, Value},
     source::SourceFiles,

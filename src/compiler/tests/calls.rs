@@ -379,3 +379,36 @@ fn a_matching_keyword_shape_takes_priority_over_another_candidates_error() {
         assert_eq!(error, format!("keyword.rusk:2:{expected}"));
     }
 }
+
+#[test]
+fn library_intrinsics_do_not_override_user_declarations() {
+    let path = Path::new("intrinsics.rusk");
+    for (name, arguments) in [
+        ("__compiler_version__", ""),
+        ("__popcount__", "7"),
+        ("__float_bits__", "1.0"),
+        ("__float_from_integer__", "1"),
+    ] {
+        let source = format!("wt {name}({arguments});");
+        let diagnostic = transpile(&source, path).unwrap_err();
+        assert_eq!(
+            diagnostic.trim_end(),
+            format!("intrinsics.rusk:1:4: undefined function '{name}'")
+        );
+    }
+    let source = r#"
+        fn __popcount__(x: Int) -> Str { return "user"; }
+        fn as_type<T>(n: Int) -> T { return T(n); }
+        let s: Str = __popcount__(1);
+        let f: Float = as_type::<Float>(1);
+        wt s, f;
+    "#;
+    transpile(source, path).unwrap();
+    transpile("wt popcount(7);", path).unwrap();
+    // In 0.2.3 the user overload also participates inside the library wrapper.
+    let collision = format!("{source} wt popcount(7);");
+    assert_eq!(
+        transpile(&collision, path).unwrap_err().trim_end(),
+        "<stdlib/algorithms/scalar.rusk>:19:12: return expects Int, got Str"
+    );
+}

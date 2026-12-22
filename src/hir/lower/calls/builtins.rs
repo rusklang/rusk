@@ -1,4 +1,7 @@
 //! Built-in fallback after user overload and constructor lookup.
+mod conversion;
+mod intrinsics;
+
 use super::*;
 use crate::hooks;
 
@@ -264,89 +267,12 @@ pub(super) fn resolve(
         };
         return Ok(ResolvedCall::BuiltinValue(result));
     }
+    if context.standard_library
+        && let Some(value) = intrinsics::lower(builtin, expression, &mut lowered, locals, sources)?
+    {
+        return Ok(ResolvedCall::BuiltinValue(value));
+    }
     match (builtin, arguments.as_slice()) {
-        ("__compiler_version__" | "__compiler_source_url__" | "__compiler_revision__", [])
-            if context.standard_library =>
-        {
-            let text = match builtin {
-                "__compiler_version__" => crate::metadata::VERSION,
-                "__compiler_source_url__" => crate::metadata::SOURCE_URL,
-                _ => crate::metadata::REVISION,
-            };
-            return Ok(ResolvedCall::BuiltinValue(Value::Str {
-                bytes: text.as_bytes().to_vec(),
-                position: name.position,
-            }));
-        }
-        ("__compiler_modified__", []) if context.standard_library => {
-            return Ok(ResolvedCall::BuiltinValue(Value::Bool(
-                crate::metadata::MODIFIED,
-            )));
-        }
-        ("__float_bits__" | "__float_from_bits__", [_]) if context.standard_library => {
-            let value = lowered.next().expect("arity checked");
-            let (input, result) = if builtin == "__float_bits__" {
-                (Type::Float, Type::Int)
-            } else {
-                (Type::Int, Type::Float)
-            };
-            if value.ty(locals) != input {
-                return Err(error(sources, name, format!("expected {input:?}")));
-            }
-            return Ok(ResolvedCall::BuiltinValue(Value::FloatBits {
-                value: Box::new(value),
-                result,
-            }));
-        }
-        ("__overflowing_add__" | "__overflowing_sub__" | "__overflowing_mul__", [_, _])
-            if context.standard_library =>
-        {
-            use crate::types::CheckedOp;
-            let left = lowered.next().expect("arity checked");
-            let right = lowered.next().expect("arity checked");
-            let ty = left.ty(locals);
-            if !matches!(ty, Type::Int | Type::Int128) || right.ty(locals) != ty {
-                return Err(error(
-                    sources,
-                    name,
-                    "expected two integers of the same type",
-                ));
-            }
-            let op = match builtin {
-                "__overflowing_add__" => CheckedOp::Add,
-                "__overflowing_sub__" => CheckedOp::Subtract,
-                "__overflowing_mul__" => CheckedOp::Multiply,
-                _ => unreachable!(),
-            };
-            return Ok(ResolvedCall::BuiltinValue(Value::Overflowing {
-                op,
-                left: Box::new(left),
-                right: Box::new(right),
-                result: Type::Tuple(vec![ty, Type::Bool].into()),
-            }));
-        }
-        ("__popcount__" | "__trailing_zeros__" | "__leading_zeros__", [argument])
-            if context.standard_library =>
-        {
-            let value = require_type(
-                lowered.next().unwrap(),
-                Type::Int,
-                locals,
-                argument.position(),
-                sources,
-                "bit count expects an Int",
-            )?;
-            let op = match builtin {
-                "__popcount__" => BitCount::Ones,
-                "__trailing_zeros__" => BitCount::TrailingZeros,
-                "__leading_zeros__" => BitCount::LeadingZeros,
-                _ => unreachable!(),
-            };
-            return Ok(ResolvedCall::BuiltinValue(Value::CountBits(
-                op,
-                Box::new(value),
-            )));
-        }
         ("contains", [sequence, needle]) => {
             let mut collection = lowered.next().expect("arity checked");
             let mut sought = lowered.next().expect("arity checked");
@@ -404,115 +330,9 @@ pub(super) fn resolve(
         ("read_line", _) => {
             return Err(error(sources, name, "'read_line' expects no arguments"));
         }
-        ("__float_from_integer__", [_]) if context.standard_library => {
-            let value = lowered.next().expect("arity checked");
-            if !matches!(value.ty(locals), Type::Int | Type::Int128) {
-                return Err(error(sources, name, "expected an integer"));
-            }
-            return Ok(ResolvedCall::BuiltinValue(Value::Convert {
-                value: Box::new(value),
-                result: Type::Float,
-                position: name.position,
-            }));
-        }
-        ("Float", []) => return Ok(ResolvedCall::BuiltinValue(Value::Float(0.0))),
-        ("Int128", []) => return Ok(ResolvedCall::BuiltinValue(Value::Int128(0))),
-        ("Int", []) => return Ok(ResolvedCall::BuiltinValue(Value::Int(0))),
-        ("Bool", []) => return Ok(ResolvedCall::BuiltinValue(Value::Bool(false))),
-        ("Char", []) => return Ok(ResolvedCall::BuiltinValue(Value::Char(0))),
-        ("Str", []) => {
-            return Ok(ResolvedCall::BuiltinValue(Value::Str {
-                bytes: Vec::new(),
-                position: name.position,
-            }));
-        }
-        ("Float" | "Int128" | "Int" | "Char" | "Bool" | "Str", [_]) => {
-            let mut value = lowered.next().expect("arity checked");
-            if builtin == "Str" {
-                value.infer_vector_type(Type::vector_of(Type::Char));
-            }
-            let source = value.ty(locals);
-            if builtin == "Bool"
-                && matches!(source, Type::Unit | Type::Record { .. } | Type::Enum(_))
-            {
-                return Ok(ResolvedCall::BuiltinValue(truth(
-                    value,
-                    locals,
-                    &arguments[0],
-                    context,
-                )?));
-            }
-            if matches!(
-                source,
-                Type::Unit | Type::Tuple(_) | Type::Record { .. } | Type::Enum(_) | Type::Option(_)
-            ) {
-                return Err(error(
-                    sources,
-                    name,
-                    format!("cannot convert {source:?} to {builtin}"),
-                ));
-            }
-            let result = match builtin {
-                "Bool" => {
-                    return Ok(ResolvedCall::BuiltinValue(truth(
-                        value,
-                        locals,
-                        &arguments[0],
-                        context,
-                    )?));
-                }
-                "Float" if matches!(source, Type::Int | Type::Int128 | Type::Float) => Type::Float,
-                "Int128"
-                    if matches!(
-                        source,
-                        Type::Int128 | Type::Int | Type::Bool | Type::Str | Type::Float
-                    ) =>
-                {
-                    Type::Int128
-                }
-                "Int" if !source.is_vector() => Type::Int,
-                "Str" if !source.is_vector() || source == Type::vector_of(Type::Char) => Type::Str,
-                "Char" if !source.is_vector() && !matches!(source, Type::Int128 | Type::Float) => {
-                    Type::Char
-                }
-                _ => {
-                    return Err(error(
-                        sources,
-                        name,
-                        format!("cannot convert {source:?} to {}", name.text),
-                    ));
-                }
-            };
-            let converted = if source == result {
-                value
-            } else if source == Type::Bool && result == Type::Str {
-                let string = |text: &[u8]| {
-                    Box::new(Value::Str {
-                        bytes: text.to_vec(),
-                        position: name.position,
-                    })
-                };
-                Value::If {
-                    condition: Box::new(value),
-                    then_value: string(b"Yes"),
-                    else_value: string(b"No"),
-                    result,
-                }
-            } else {
-                Value::Convert {
-                    value: Box::new(value),
-                    result,
-                    position: name.position,
-                }
-            };
-            return Ok(ResolvedCall::BuiltinValue(converted));
-        }
         ("Float" | "Int128" | "Int" | "Char" | "Bool" | "Str", _) => {
-            return Err(error(
-                sources,
-                name,
-                format!("'{}' expects zero or one argument", name.text),
-            ));
+            return conversion::lower(builtin, expression, lowered, locals, context)
+                .map(ResolvedCall::BuiltinValue);
         }
         ("push" | "push_back", [target, value]) => {
             let vector = sequence_target(target, lowered.next().unwrap(), locals, context, true)?;
