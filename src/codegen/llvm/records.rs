@@ -246,6 +246,19 @@ destroy:"
         }
         ir.push_str("  call void @free(ptr %src)\n  br label %done\ndone:\n  ret void\n}\n");
         writeln!(ir, "define internal i1 @eq.record.{id}(ptr %a, ptr %b) {{").unwrap();
+        if record.immutable {
+            ir.push_str(
+                "  %na = icmp eq ptr %a, null
+  %nb = icmp eq ptr %b, null
+  %absent = or i1 %na, %nb
+  br i1 %absent, label %compare_null, label %compare_fields
+compare_null:
+  %same = icmp eq ptr %a, %b
+  ret i1 %same
+compare_fields:
+",
+            );
+        }
         for (i, &ty) in fields.iter().enumerate() {
             let kind = llvm_type(inline, ty);
             writeln!(ir,"  %pa{i} = getelementptr %record.{id}, ptr %a, i32 0, i32 {i}\n  %pb{i} = getelementptr %record.{id}, ptr %b, i32 0, i32 {i}\n  %a{i} = load {kind}, ptr %pa{i}\n  %b{i} = load {kind}, ptr %pb{i}\n  %ok{i} = {}\n  br i1 %ok{i}, label %next{i}, label %no\nnext{i}:",equal(inline, ty,&format!("%a{i}"),&format!("%b{i}"))).unwrap();

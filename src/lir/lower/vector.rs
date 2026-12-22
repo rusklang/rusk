@@ -241,7 +241,15 @@ impl FunctionLowering<'_> {
 
     pub(super) fn path_length(&mut self, path: &SequencePath) -> Operand {
         // An inline Option stores its presence flag in field zero.
-        if matches!(path.ty(&self.locals), Type::Record(_)) {
+        if let Type::Record(id) = path.ty(&self.locals) {
+            if self.storage.nullable_payload(id) {
+                let destination = self.local(Type::Int);
+                self.operations.push(Operation::RecordPresence {
+                    destination,
+                    record: path.clone(),
+                });
+                return Operand::Local(destination);
+            }
             return self.field_load(path.clone(), 0, Type::Int);
         }
         let destination = self.local(Type::Int);

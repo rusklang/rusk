@@ -1,0 +1,24 @@
+fn maybe(flag: Bool) -> Option<PersistentArray<Str>> {
+    if flag {
+        return Some(PersistentArray(["x", "y"]));
+    }
+    return None;
+}
+let x = maybe(true);
+let y = maybe(false);
+let both = [x, y, x];
+x = None;
+assert(x.is_none() && y.is_none());
+assert(both[0].is_some() && both[1].is_none());
+let p = both[0]?!;
+let q = p.set(0, "z");
+assert(p[0] == "x" && q[0] == "z");
+let nested: Option<Option<PersistentArray<Str>>> = Some(y);
+assert(nested.is_some());
+assert(nested?!.is_none());
+nested = Some(both[2]);
+if let Some(Some(a)) = nested {
+    wt a[0], a[-1];
+}
+nested = None;
+assert(nested.is_none());

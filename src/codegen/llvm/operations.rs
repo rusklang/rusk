@@ -3,6 +3,18 @@ use super::*;
 impl FunctionEmitter<'_, '_> {
     pub(super) fn operation(&mut self, operation: &Operation) {
         match *operation {
+            Operation::AbsentRecord { destination } => {
+                self.store(destination, self.locals[destination.0], "null");
+            }
+            Operation::RecordPresence {
+                destination,
+                ref record,
+            } => {
+                let (ptr, _) = self.sequence_path(record);
+                let flag = self.temporary(format_args!("icmp ne ptr {ptr}, null"));
+                let value = self.temporary(format_args!("zext i1 {flag} to i64"));
+                self.store(destination, Type::Int, &value);
+            }
             Operation::Record {
                 destination,
                 ref fields,

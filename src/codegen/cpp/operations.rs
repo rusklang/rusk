@@ -9,6 +9,17 @@ pub(super) fn emit_operation(
 ) {
     let locals = &owner.locals;
     match operation {
+        Operation::AbsentRecord {
+            destination: LocalId(dst),
+        } => writeln!(output, "    v{dst} = {{}};"),
+        Operation::RecordPresence {
+            destination: LocalId(dst),
+            record,
+        } => writeln!(
+            output,
+            "    v{dst} = {}.value != nullptr;",
+            sequence_path(record)
+        ),
         Operation::Record {
             destination: LocalId(dst),
             fields,

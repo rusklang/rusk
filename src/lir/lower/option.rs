@@ -41,6 +41,16 @@ impl FunctionLowering<'_> {
     ) {
         let length = Operand::Int(i64::from(payload.is_some()));
         if let Type::Record(id) = self.locals[dest.0] {
+            if self.storage.nullable_payload(id) {
+                self.operations.push(match payload {
+                    Some(value) => Operation::Assign {
+                        destination: dest,
+                        value,
+                    },
+                    None => Operation::AbsentRecord { destination: dest },
+                });
+                return;
+            }
             let value = payload.unwrap_or_else(|| self.inactive_value(self.storage.fields(id)[1]));
             self.operations.push(Operation::Record {
                 destination: dest,

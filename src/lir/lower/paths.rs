@@ -49,6 +49,14 @@ impl FunctionLowering<'_> {
     pub(super) fn vector_load(&mut self, vector: Operand, index: Operand) -> Operand {
         if let Type::Record(id) = vector.ty(&self.locals) {
             assert!(matches!(index, Operand::Int(0)));
+            if self.storage.nullable_payload(id) {
+                let destination = self.local(Type::Record(id));
+                self.operations.push(Operation::Assign {
+                    destination,
+                    value: vector,
+                });
+                return Operand::Local(destination);
+            }
             return self.field_load(vector.into(), 1, self.storage.fields(id)[1]);
         }
         self.path_load(&vector.into(), index)

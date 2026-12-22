@@ -26,6 +26,7 @@ impl InlineRecords {
             program
                 .records
                 .iter()
+                .filter(|(_, r)| !r.immutable)
                 .map(|(&id, r)| (id, r.fields.as_slice())),
         )
     }

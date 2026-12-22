@@ -57,7 +57,9 @@ impl Operation {
                 visit(if_false);
             }
             VectorAllocate { length, .. } => visit(length),
-            VectorLength { vector, .. } => path(vector, &mut visit),
+            RecordPresence { record: vector, .. } | VectorLength { vector, .. } => {
+                path(vector, &mut visit)
+            }
             VectorPush { vector, value, .. }
             | VectorSetLength {
                 vector,
@@ -82,6 +84,7 @@ impl Operation {
             Write(CharOperand::Local(id)) => visit(&mut Operand::Local(*id)),
             Write(_)
             | FlushOutput
+            | AbsentRecord { .. }
             | HasToken { .. }
             | ReadNonspaceByte { .. }
             | ReadStr { .. }
@@ -101,8 +104,10 @@ impl Operation {
             | BitCast { destination, .. }
             | TruncateToChar { destination, .. }
             | Select { destination, .. }
+            | RecordPresence { destination, .. }
             | VectorLength { destination, .. } => (Some(*destination), None, Effect::Pure),
-            Record { destination, .. }
+            AbsentRecord { destination }
+            | Record { destination, .. }
             | FieldLoad { destination, .. }
             | VectorLoad { destination, .. } => (Some(*destination), None, Effect::Aggregate),
             NumericCast { destination, .. } => (Some(*destination), None, Effect::Conversion),

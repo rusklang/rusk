@@ -124,6 +124,14 @@ impl SequencePath {
 }
 
 pub(crate) enum Operation {
+    // A shared immutable record doubles as its optional representation.
+    AbsentRecord {
+        destination: LocalId,
+    },
+    RecordPresence {
+        destination: LocalId,
+        record: SequencePath,
+    },
     Record {
         destination: LocalId,
         fields: Vec<Operand>,
