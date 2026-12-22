@@ -2,11 +2,11 @@
 
 in n, q: Int;
 in values(n): Vec<Int>;
-let seg = SumSegTree(values, 0);
+let seg = RSumQ(values);
 for query in 0 .. q {
     in kind, l, r: Int;
     if kind == 0 {
-        seg.set(l, seg.prod(l, l + 1) + r);
+        seg[l] += r;
     } else {
         wt seg.prod(l, r);
     }

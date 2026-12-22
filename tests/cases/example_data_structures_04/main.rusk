@@ -1,8 +1,8 @@
-let seg = SumSegTree([1, 2, 3, 4], 0);
+let seg = RSumQ([1, 2, 3, 4], 0);
 wt seg.prod(1, 4); // 9
 seg.set(2, 10);
 wt seg.prod(0, 4); // 17
-let words = SumSegTree(["ab", "cd", "ef"], "");
+let words = RSumQ(["ab", "cd", "ef"], "");
 wt words.prod(0, 3); // abcdef
 words.set(1, "X");
 wt words.prod(0, 3); // abXef

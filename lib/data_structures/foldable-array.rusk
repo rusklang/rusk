@@ -198,3 +198,12 @@ impl<T, M> Assign for FoldableArray<T, M> {
         self.monoid = other.monoid;
     }
 }
+
+/// 加算の単位元を指定して区間和を持つ配列を構築します。
+fn RSumQ<T: Add<T, Output = T>>(values: Vec<T>, zero: T) -> FoldableArray<T, SumMonoid<T>> {
+    return FoldableArray(values, SumMonoid(zero));
+}
+/// 既定値が加算の単位元となる型の区間和を構築します。
+fn RSumQ<T: Add<T, Output = T> + Default>(values: Vec<T>) -> FoldableArray<T, SumMonoid<T>> {
+    return RSumQ(values, T::default());
+}

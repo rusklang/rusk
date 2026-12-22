@@ -83,7 +83,7 @@ wt twice(SumMonoid(""), "ab"); // abab
 
 `composition(f, g)` は **g を先に、f を後に** 適用します。各要素に 3 を足してから 2 倍して 1 を足す場合、合成した作用は `2*x + 7` です。逆順なら `2*x + 4` になります。区間和に `a*x + b` を適用する式は `a*sum + b*len` です。
 
-区間和には `FenwickTree(values, zero)` と `SumSegTree(values, zero)` を使えます。`fw.apply(i, delta)` は一点加算、`seg.set(i, value)` は一点更新です。どちらも `prod(left, right)` で半開区間の集計を返します。`SumSegTree` は結合順を保つため、文字列の連結も扱えます。要素型 `T` には `Add<T, Output = T>` が必要です。Fenwick 木で区間和を求めるときは `Sub<T, Output = T>` も必要です。前方和だけを求める場合は減算を使いません。木のコピーを更新しても、元の木には影響しません。
+区間和には `FenwickTree(values, zero)` と `RSumQ(values, zero)` を使えます。`fw.apply(i, delta)` は一点加算、`seg.set(i, value)` は一点更新です。どちらも `prod(left, right)` で半開区間の集計を返します。`RSumQ(values, zero)` は `FoldableArray(values, SumMonoid(zero))` と同じ型を返します。既定値が加算の単位元なら `RSumQ(values)` と書けます。結合順を保つため、文字列の連結も扱えます。要素型 `T` には `Add<T, Output = T>` が必要です。Fenwick 木で区間和を求めるときは `Sub<T, Output = T>` も必要です。前方和だけを求める場合は減算を使いません。木のコピーを更新しても、元の木には影響しません。
 
 ### 点更新と区間の集約
 

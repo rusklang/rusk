@@ -1,6 +1,22 @@
 [
   {
     "signatures": [
+      "fn RSumQ<T: Add<T, Output = T>>(values: Vec<T>, zero: T) -> FoldableArray<T, SumMonoid<T>>",
+      "fn RSumQ<T: Add<T, Output = T> + Default>(values: Vec<T>) -> FoldableArray<T, SumMonoid<T>>"
+    ],
+    "requires": "加算は結合的で、zero はその両側単位元。省略時は Default の値が単位元になること。",
+    "cost": "加算と要素コピーが定数時間なら構築は O(n)。",
+    "example": [
+      "let a: FoldableArray<Int, SumMonoid<Int>> = RSumQ([1, 2]);",
+      "a.set(0, 3);",
+      "wt a.prod(0, 2), a.len(), a.prod(1, 1);"
+    ],
+    "output": [
+      "5 2 0"
+    ]
+  },
+  {
+    "signatures": [
       "trait Foldable<T>: Sequence<Item = T>",
       "Foldable::fn prod(self, l: Int, r: Int) -> T",
       "Foldable::fn all_prod(self) -> T",
@@ -4188,28 +4204,6 @@
       "Yes Yes 2",
       "Yes",
       "No"
-    ]
-  },
-  {
-    "signatures": [
-      "#[derive(Copy)] struct SumSegTree<T>",
-      "SumSegTree::length: Int",
-      "SumSegTree::size: Int",
-      "SumSegTree::tree: Vec<T>",
-      "SumSegTree::zero: T",
-      "fn SumSegTree<T: Add<T, Output = T>>(values: Vec<T>, zero: T) -> SumSegTree<T>",
-      "fn set<T: Add<T, Output = T>>(ref seg: SumSegTree<T>, position: Int, value: T) -> Unit",
-      "fn prod<T: Add<T, Output = T>>(seg: SumSegTree<T>, left: Int, right: Int) -> T"
-    ],
-    "requires": "結合的な加算とゼロ元が必要。0 以上 n 未満の位置と 0 ≤ left ≤ right ≤ n の区間を使う。",
-    "cost": "構築 O(n)、フィールド参照 O(1)、代入・区間和 O(log(n + 1))。",
-    "example": [
-      "let a: SumSegTree<Int> = SumSegTree([1, 2], 0);",
-      "a.set(0, 3);",
-      "wt a.prod(0, 2), a.length, a.zero;"
-    ],
-    "output": [
-      "5 2 0"
     ]
   },
   {

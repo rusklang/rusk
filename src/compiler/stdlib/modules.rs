@@ -211,7 +211,6 @@ pub(super) const MODULES: &[Module] = &[
         "__accumulate_grid__",
         "__check_rectangle__"
     ),
-    module!("data_structures/sum-segtree.rusk"),
     Module {
         opaque: &["FoldableArray"],
         ..module!("data_structures/foldable-array.rusk", "foldable_index")
