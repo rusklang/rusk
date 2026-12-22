@@ -1,6 +1,35 @@
 [
   {
     "signatures": [
+      "fn reduce<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, callback: F) -> Option<T>"
+    ],
+    "requires": "callback は要素型の値を二つ受け取り、同じ型を返す。空なら None。要素が一つならその値を Some に包む。",
+    "cost": "n 要素を 1 回走査し、空でなければ callback を n − 1 回呼ぶ。",
+    "example": [
+      "wt [10, 3, 2].reduce((a, b) => a - b)?!;",
+      "let empty: Vec<Int> = [];",
+      "wt empty.reduce((a, b) => a + b).is_none();"
+    ],
+    "output": [
+      "5",
+      "Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "fn collect<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S) -> Vec<T>"
+    ],
+    "requires": "走査元が IntoIterator を実装する。走査元のコピーを使うため、元のカーソルの位置は変わらない。",
+    "cost": "n 要素を 1 回走査し、結果の配列に O(n) の領域を使う。",
+    "example": [
+      "wt (1..5).map(x => x * x).collect();"
+    ],
+    "output": [
+      "1 4 9 16"
+    ]
+  },
+  {
+    "signatures": [
       "trait Iterator",
       "Iterator::type Item",
       "Iterator::fn has_next(ref self) -> Bool",

@@ -93,7 +93,8 @@ pub(super) fn callback_parameters(
         }
         ("fold" | "scan", [_, seed]) => Some(vec![seed.ty(locals), item()?]),
         (
-            "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp" | "sort_by_comp",
+            "reduce" | "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp"
+            | "sort_by_comp",
             [_],
         ) => Some(vec![item()?; 2]),
         ("first_true", [_, _]) => Some(vec![Type::Int]),

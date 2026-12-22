@@ -2,12 +2,12 @@ use super::*;
 
 #[test]
 fn rejects_inconsistent_iterator_constraints() {
-    let collect = "fn collect<S:IntoIterator<IntoIter=I>,I:Iterator<Item=T>,T>(s:S)->Vec<T>{let c:I=s.into_iter();let t:T=c.next();return [t];}";
+    let gather = "fn gather<S:IntoIterator<IntoIter=I>,I:Iterator<Item=T>,T>(s:S)->Vec<T>{let c:I=s.into_iter();let t:T=c.next();return [t];}";
     for (source, expected) in [
-        (format!("{collect} let x:Vec<Str>=collect([1]);"),"associated type 'Item' does not match"),
-        (format!("{collect} wt collect(1);"),"no matching overload of 'collect'"),
-        ("fn collect<S:IntoIterator<IntoIter=I>,I,T>(s:S)->Vec<T>{let c:I=s.into_iter();return [];} wt collect([1]);".into(),"no matching overload of 'collect'"),
-        ("fn collect<L:IntoIterator<IntoIter=I>,R:IntoIterator<IntoIter=J>,I:Iterator<Item=T>,J:Iterator<Item=T>,T>(l:L,r:R)->Vec<T>{let a:I=l.into_iter();let b:J=r.into_iter();let x:T=a.next();let y:T=b.next();return [x,y];} wt collect([1],[true]);".into(),"associated type 'Item' does not match"),
+        (format!("{gather} let x:Vec<Str>=gather([1]);"),"associated type 'Item' does not match"),
+        (format!("{gather} wt gather(1);"),"no matching overload of 'gather'"),
+        ("fn gather<S:IntoIterator<IntoIter=I>,I,T>(s:S)->Vec<T>{let c:I=s.into_iter();return [];} wt gather([1]);".into(),"no matching overload of 'gather'"),
+        ("fn gather<L:IntoIterator<IntoIter=I>,R:IntoIterator<IntoIter=J>,I:Iterator<Item=T>,J:Iterator<Item=T>,T>(l:L,r:R)->Vec<T>{let a:I=l.into_iter();let b:J=r.into_iter();let x:T=a.next();let y:T=b.next();return [x,y];} wt gather([1],[true]);".into(),"associated type 'Item' does not match"),
         ("fn bad<S>(s:S){for x in s{}}".into(),"S: IntoIterator"),
         ("fn bad<S:IntoIterator<IntoIter=I>,I:Iterator<Item=T>,T>(s:S){for x in s{wt x;}}".into(),"T: Writable"),
     ] {
@@ -357,5 +357,23 @@ fn checks_generic_index_reads_and_writes_independently() {
     ] {
         let diagnostic = transpile(source, Path::new("index.rusk")).unwrap_err();
         assert!(diagnostic.contains(reason), "{source}: {diagnostic}");
+    }
+}
+
+#[test]
+fn reduce_checks_the_callback_even_for_an_empty_source() {
+    for (source, message) in [
+        (
+            "let xs:Vec<Int>=[]; wt xs.reduce((x,y)=>true).is_none();",
+            "cannot assign Bool to 'accumulator' of type Int",
+        ),
+        (
+            "wt [1].reduce(x=>x).is_none();",
+            "expected 2 lambda parameter(s), got 1",
+        ),
+        ("wt [1].collect(1);", "no matching overload of 'collect'"),
+    ] {
+        let error = transpile(source, Path::new("reduce.rusk")).unwrap_err();
+        assert!(error.contains(message), "{error}");
     }
 }

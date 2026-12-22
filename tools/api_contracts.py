@@ -17,7 +17,7 @@ FAMILIES = {
     "algorithms/permutation": "順列の前後移動は全順序または比較関数。argsort は三方比較。同順位では添字順。反転は交換のみ。",
     "algorithms/search": "述語 Int -> Bool は探索範囲で偽から真に単調。",
     "algorithms/selection": "選択・併合は全順序。partition は要素に対する述語。rotate は交換のみ。",
-    "algorithms/sequence": "反復可能。all/any は述語、fold/scan は (累積値, 要素) -> 累積値。",
+    "algorithms/sequence": "反復可能。all/any は述語、fold/scan は (累積値, 要素) -> 累積値。reduce は (要素, 要素) -> 要素。",
     "collections/hash": "キー探索には等値と整合するハッシュ。hash はハッシュのみ。Dict の添字読み取りは不在なら V::default() を挿入。get は挿入しない。",
     "collections/slice": "所有元をコピー。区間検査に len、要素の読み取りに添字が必要。",
     "collections/vec-comparison": "contains は等値比較。",

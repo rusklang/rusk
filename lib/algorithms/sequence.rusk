@@ -39,3 +39,16 @@ fn scan<S: IntoIterator, A, F>(source: S, seed: A, callback: F) -> Vec<A> {
     }
     return results;
 }
+
+/// 先頭要素を初期値に左から畳み込みます。空なら None を返します。
+fn reduce<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, callback: F) -> Option<T> {
+    let it: I = source.into_iter();
+    if !it.has_next() {
+        return None;
+    }
+    let accumulator: T = it.next();
+    while it.has_next() {
+        accumulator = callback(accumulator, it.next());
+    }
+    return Some(accumulator);
+}

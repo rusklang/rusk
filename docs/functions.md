@@ -71,7 +71,7 @@ let squares = values.filter(x => x % 2 == 0).map(x => x * x);
 wt squares.fold(0, (sum, x) => sum + x); // 20
 ```
 
-`sort_by_key` と `partition` では要素型を一つ、`sort_by_comp`、`min_by_comp`、`max_by_comp`、`argmin_by_comp`、`argmax_by_comp` では二つ受け取ります。`first_true` の判定関数は `Int` を受け取ります。単独で変数に保存するラムダや、ユーザー定義の関数に渡すラムダは `(x: Int) => x + 1` のように型を書きます。
+`sort_by_key` と `partition` では要素型を一つ、`reduce`、`sort_by_comp`、`min_by_comp`、`max_by_comp`、`argmin_by_comp`、`argmax_by_comp` では二つ受け取ります。`first_true` の判定関数は `Int` を受け取ります。単独で変数に保存するラムダや、ユーザー定義の関数に渡すラムダは `(x: Int) => x + 1` のように型を書きます。
 
 ## ブロック式と戻り値
 

@@ -1,0 +1,32 @@
+fn subtract(a: Int, b: Int) -> Int {
+    wt a, b;
+    return a - b;
+}
+let empty: Vec<Int> = [];
+wt empty.reduce(subtract).is_none();
+wt [7].reduce(subtract)?!;
+let it = [2, 10, 3, 4].into_iter();
+wt it.next();
+let value = it.reduce(subtract);
+wt value?!;
+let snapshot = it.collect();
+snapshot[0] = 100;
+wt it.next(), snapshot;
+struct Score {
+    x: Int;
+}
+let scores = (0 .. 5).filter(i => i % 2 == 0).map(
+    i => Score {
+        x: i
+    }
+);
+let best = scores.reduce(
+    (a, b) => if a.x > b.x {
+        a
+    } else {
+        b
+    }
+);
+wt best.unwrap().x;
+wt scores.map(s => s.x).collect();
+wt (0 .. 0).collect().len();
