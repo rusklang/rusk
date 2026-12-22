@@ -31,3 +31,12 @@ let q = Pair::<Parity> {
 };
 wt x == y, x != y, same(x, y), same(p, q), p == q, same([p], [q]);
 wt same((x, true), (y, true));
+// 同名の自由関数は比較演算子の解決に参加しない。
+fn __eq__(a: Parity, b: Parity) -> Bool {
+    return false;
+}
+fn __ne__(a: Parity, b: Parity) -> Bool {
+    return true;
+}
+assert(!__eq__(x, y) && __ne__(x, y));
+assert(x == y && !(x != y));

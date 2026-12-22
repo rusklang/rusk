@@ -10,22 +10,23 @@ pub(super) fn declarations(arity: usize) -> String {
         .join(",");
     let pair = format!("a: ({params}), b: ({params})");
     let mut code = String::new();
-    let eq_params = (0..arity)
-        .map(|i| format!("T{i}: PartialEq"))
-        .collect::<Vec<_>>()
-        .join(",");
-    for contract in ["PartialEq", "Eq"] {
-        let bounded = (0..arity)
+    let bounded = |contract: &str| {
+        (0..arity)
             .map(|i| format!("T{i}: {contract}"))
             .collect::<Vec<_>>()
-            .join(",");
-        writeln!(code, "impl<{bounded}> {contract} for ({params}) {{}}").unwrap();
-    }
-    writeln!(code, "fn __eq__<{eq_params}>({pair}) -> Bool {{").unwrap();
+            .join(",")
+    };
+    writeln!(code, "impl<{}> Eq for ({params}) {{}}", bounded("Eq")).unwrap();
+    writeln!(
+        code,
+        "impl<{}> PartialEq for ({params}) {{ fn eq(self,other:Self) -> Bool {{",
+        bounded("PartialEq")
+    )
+    .unwrap();
     for i in 0..arity {
-        writeln!(code, "if !(a[{i}] == b[{i}]) {{ return false; }}").unwrap();
+        writeln!(code, "if !(self[{i}] == other[{i}]) {{ return false; }}").unwrap();
     }
-    code.push_str("return true; }\n");
+    code.push_str("return true; } }\n");
     writeln!(code, "fn __lt__<{params}>({pair}) -> Bool {{").unwrap();
     for i in 0..arity {
         writeln!(code, "let x{i} = a[{i}]; let y{i} = b[{i}];").unwrap();
@@ -37,16 +38,10 @@ pub(super) fn declarations(arity: usize) -> String {
     }
     code.push_str("return false; }\n");
     for (name, body) in [
-        ("__ne__", "!(a == b)"),
         ("__le__", "!(b < a)"),
         ("__gt__", "b < a"),
         ("__ge__", "!(a < b)"),
     ] {
-        let params = if name == "__ne__" {
-            &eq_params
-        } else {
-            &params
-        };
         writeln!(
             code,
             "fn {name}<{params}>({pair}) -> Bool {{ return {body}; }}"

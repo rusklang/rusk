@@ -304,3 +304,34 @@ impl<'a> Contracts<'a> {
 mod normalize;
 mod obligations;
 mod parents;
+
+impl Contracts<'_> {
+    pub(in crate::hir::lower) fn require(
+        &self,
+        provider: &str,
+        ty: &crate::hir::Type,
+        site: &Lexeme,
+        sources: &SourceFiles,
+    ) -> Result<(), String> {
+        let trait_id = self.trait_id(provider).ok_or_else(|| {
+            error(
+                sources,
+                site,
+                format!("missing standard trait '{provider}'"),
+            )
+        })?;
+        let goal = Goal {
+            trait_id,
+            arguments: vec![Term::concrete(ty)],
+            associated: vec![],
+        };
+        self.prove(goal, &mut Vec::new(), &[], sources)
+            .map_err(|why| {
+                let message = format!(
+                    "trait requirement '{provider}' not satisfied for {ty:?} at '{}'",
+                    site.text
+                );
+                format!("{}\n{why}", error(sources, site, message))
+            })
+    }
+}

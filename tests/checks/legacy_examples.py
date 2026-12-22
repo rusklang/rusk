@@ -416,10 +416,10 @@ def check_type_operations(rusk, reference_root, work):
         *((f"if {x} {{}}", "__bool__", "no truth conversion") for x in ("1.0", "(1,2)", "{}")),
         *((f"wt {x};", "__write__", "no output writer")
           for x in ("Some(1)", "Dict::<Int,Int>()", "Set::<Int>()", "{}")),
-        *((f"wt {x}=={x};", "__eq__", "do not support equality")
+        *((f"wt {x}=={x};", "__eq__", "trait requirement 'PartialEq' not satisfied")
           for x in ("Dict::<Int,Int>()", "Set::<Int>()", "Some(Set::<Int>())")),
-        ("struct R{d:Dict<Int,Int>;}let v:=R{d:Dict::<Int,Int>()};wt v==v;", "__eq__", "do not support equality"),
-        ("let s:=Set::<Int>();wt s!=s;", "__ne__", "do not support equality"),
+        ("struct R{d:Dict<Int,Int>;}let v:=R{d:Dict::<Int,Int>()};wt v==v;", "__eq__", "trait requirement 'PartialEq' not satisfied"),
+        ("let s:=Set::<Int>();wt s!=s;", "__ne__", "trait requirement 'PartialEq' not satisfied"),
     ]:
         compare_migrated_diagnostic(rusk, reference_root, work / "type-operation.rusk",
                                     code, code.replace(":=", "="), old_message, message)

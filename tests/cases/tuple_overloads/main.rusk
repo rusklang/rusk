@@ -4,8 +4,13 @@ struct Row {
 fn __lt__(a: (Row, Row), b: (Row, Row)) -> Bool {
     return a[1].value > b[1].value;
 }
-fn __eq__<T>(a: (T, Row), b: (T, Row)) -> Bool {
-    return a[1].value == b[1].value;
+struct BySecond<T> {
+    pair: (T, Row);
+}
+impl<T> PartialEq for BySecond<T> {
+    fn eq(self, other: Self) -> Bool {
+        return self.pair[1].value == other.pair[1].value;
+    }
 }
 wt (
     Row {
@@ -22,14 +27,18 @@ wt (
         value: 2
     }
 );
-wt (
-    1,
-    Row {
-        value: 2
-    }
-) == (
-    7,
-    Row {
-        value: 2
-    }
-);
+wt BySecond::<Int> {
+    pair: (
+        1,
+        Row {
+            value: 2
+        }
+    )
+} == BySecond::<Int> {
+    pair: (
+        7,
+        Row {
+            value: 2
+        }
+    )
+};

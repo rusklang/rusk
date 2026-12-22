@@ -29,6 +29,7 @@ text += "!";
 wt text, target.text;
 target = target;
 wt alias.text, target.text;
+#[derive(PartialEq)]
 enum State {
     Empty,
     Present(Char, Unit),

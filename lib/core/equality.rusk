@@ -21,7 +21,19 @@ impl PartialEq for Int128 {}
 impl PartialEq for Float {}
 impl PartialEq for Str {}
 impl PartialEq for Ordering {}
-impl<T: PartialEq> PartialEq for Vec<T> {}
+impl<T: PartialEq> PartialEq for Vec<T> {
+    fn eq(self, other: Self) -> Bool {
+        if self.len() != other.len() {
+            return false;
+        }
+        rep i, self.len() {
+            if !(self[i] == other[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
 impl<T: PartialEq> PartialEq for Option<T> {}
 
 impl Eq for Unit {}

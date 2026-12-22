@@ -13,6 +13,7 @@
       "impl PartialEq for Ordering",
       "impl PartialEq for Float",
       "impl<T: PartialEq> PartialEq for Vec<T>",
+      "Vec<T>::impl<T: PartialEq> PartialEq for Vec<T> { fn eq(self, other: Self) -> Bool }",
       "impl<T: PartialEq> PartialEq for Option<T>"
     ],
     "requires": "等値を定義する型に実装する。Float の NaN は自分自身とも等しくない。Vec と Option は要素に PartialEq を要求する。",
@@ -567,7 +568,7 @@
   },
   {
     "signatures": [
-      "enum PotentialMerge",
+      "#[derive(Eq)] enum PotentialMerge",
       "PotentialMerge::Merged",
       "PotentialMerge::AlreadyConsistent",
       "PotentialMerge::Contradiction",

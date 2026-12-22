@@ -75,12 +75,11 @@ fn resolve(
 ) -> Result<Relation, String> {
     use ComparisonOp::*;
     let direct = match op {
-        Equal => hooks::EQUAL,
-        NotEqual => "__ne__",
-        Less => "__lt__",
-        LessEqual => "__le__",
-        Greater => "__gt__",
-        GreaterEqual => "__ge__",
+        Equal | NotEqual => None,
+        Less => Some("__lt__"),
+        LessEqual => Some("__le__"),
+        Greater => Some("__gt__"),
+        GreaterEqual => Some("__ge__"),
     };
     let name = |text: &str| ast::Lexeme {
         text: text.into(),
@@ -92,6 +91,12 @@ fn resolve(
         ArgumentType::known(right.clone()),
     ];
     let equality = matches!(op, Equal | NotEqual);
+    if equality && left == right {
+        context
+            .signatures
+            .contracts
+            .require("PartialEq", &left, operator, context.sources)?;
+    }
     let (signature, hook, result) = if equality
         && left == right
         && let Some(signature) = context.signatures.explicit_method(
@@ -109,26 +114,16 @@ fn resolve(
                 ComparisonResult::NegatedPredicate
             },
         )
-    } else if let Some(signature) = resolve_overload(
-        &name(direct),
-        &argument_types,
-        &[],
-        Some(Type::Bool),
-        context,
-    )? {
-        (signature, direct, ComparisonResult::Predicate)
-    } else if matches!(op, NotEqual)
-        && matches!(left, Type::Unit | Type::Record { .. })
-        && left == right
+    } else if let Some(direct) = direct
         && let Some(signature) = resolve_overload(
-            &name(hooks::EQUAL),
+            &name(direct),
             &argument_types,
             &[],
             Some(Type::Bool),
             context,
         )?
     {
-        (signature, hooks::EQUAL, ComparisonResult::NegatedPredicate)
+        (signature, direct, ComparisonResult::Predicate)
     } else if equality && left == right && aggregate::derived(&left) {
         return Ok(Relation::Hook {
             position: operator.position,

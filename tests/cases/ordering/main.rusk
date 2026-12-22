@@ -8,6 +8,7 @@ sort(orders);
 wt orders, is_equal(orders[1]), is_greater(orders[-1]);
 wt orders[0] < orders[1] < orders[2], is_greater(orders[1] <=> orders[0]);
 wt Str(Ordering::Greater), match (5 <=> 2) { Less => 0, Equal => 1, Greater => 2, };
+#[derive(PartialEq)]
 enum Shade { Light, Dark }
 fn __cmp__(left: Shade, right: Shade) -> Ordering {
     if left == right { return Ordering::Equal; }
@@ -41,6 +42,7 @@ let right = [Shade::Dark];
 wt merge_sorted(left, right), set_intersection(left, right), set_union(left, right);
 wt set_difference(left, right), set_symmetric_difference(left, right);
 
+#[derive(PartialEq)]
 enum Bucket { A, B, C }
 fn __lt__(a: Bucket, b: Bucket) -> Bool { return a != Bucket::C && b == Bucket::C; }
 let buckets = [Bucket::A, Bucket::B, Bucket::C];
@@ -51,6 +53,5 @@ impl PartialEq for Group {
         return true;
     }
 }
-fn __ne__(a: Group, b: Group) -> Bool { return true; }
 let same = [Group::X, Group::Y];
 wt same.unique(), same.len();

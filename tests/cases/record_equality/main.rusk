@@ -1,4 +1,6 @@
+#[derive(PartialEq)]
 struct Tag{}
+#[derive(PartialEq)]
 struct Pair{first:Int;second:Str;}
 wt Tag()==Tag(),Tag()!=Tag();
 wt Pair{first:1,second:"a"}==Pair{first:1,second:"a"};

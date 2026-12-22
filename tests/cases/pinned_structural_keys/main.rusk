@@ -5,6 +5,7 @@ let entries=Dict::<Key,Int>();entries.set(original,7);original.value=2;
 wt entries.get(Key{value:1,label:"one"})?!,entries.contains(original);
 let tuples=Set::<(Key,Int)>();tuples.insert((Key{value:1,label:"a"},2));
 wt tuples.contains((Key{value:1,label:"a"},2));
+#[derive(Eq)]
 enum Kind{Value(Int),Other(Int),Empty}
 let kinds=Set::<Kind>();kinds.insert(Kind::Value(1));
 wt kinds.contains(Kind::Value(1)),kinds.contains(Kind::Other(1));
@@ -18,5 +19,6 @@ impl PartialEq for Custom {
 fn __hash__(a:Custom)->Int{return hash(a.value%10);}
 let custom=Set::<Custom>();custom.insert(Custom{value:1});
 wt custom.contains(Custom{value:11});
+#[derive(Eq)]
 struct Empty{}
 let empty=Set::<Empty>();empty.insert(Empty());wt empty.contains(Empty());

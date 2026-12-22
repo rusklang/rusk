@@ -8,11 +8,13 @@ wt take(state) <=> take(state), state;
 let high = 9223372036854775807;
 let low = -9223372036854775808;
 wt low <=> high, high <=> low;
+#[derive(PartialEq)]
 enum Mark { Clear, Seen }
 fn __write__(ref mark: Mark) { wr "seen"; mark = Mark::Seen; }
 let mark = Mark::Clear;
 wt mark, mark == Mark::Seen;
 
+#[derive(PartialEq)]
 enum Meter { Low, Mid, High }
 fn rank(v: Meter) -> Int { return match v { Low => 0, Mid => 1, High => 2, }; }
 fn __cmp__(ref a: Meter, b: Meter) -> Ordering {
@@ -45,7 +47,6 @@ impl PartialEq for Tie {
         return true;
     }
 }
-fn __ne__(a: Tie, b: Tie) -> Bool { return false; }
 fn __cmp__(a: Tie, b: Tie) -> Ordering {
     return (match a { First => 0, Last => 1, }) <=> (match b { First => 0, Last => 1, });
 }

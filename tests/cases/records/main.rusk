@@ -4,6 +4,7 @@ struct Node {
     children: Vec<Node>;
 }
 type Tree = Node;
+#[derive(PartialEq)]
 struct Empty {}
 fn rename(ref node: Tree, label: Str) { node.label = label; }
 fn renamed(node: Node) -> Node {

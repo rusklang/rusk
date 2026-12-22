@@ -1,7 +1,9 @@
+#[derive(PartialEq)]
 struct Token {
     mark: Unit;
     n: Int;
 }
+#[derive(PartialEq)]
 enum Event {
     Flag(Unit),
     Pair(Unit, Int),

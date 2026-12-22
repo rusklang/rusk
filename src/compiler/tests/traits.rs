@@ -573,3 +573,25 @@ fn equality_requires_declared_bounds_in_unused_bodies() {
     )
     .unwrap();
 }
+
+#[test]
+fn concrete_equality_checks_explicit_implementations() {
+    let path = Path::new("explicit_eq.rusk");
+    for source in [
+        "struct Token {} wt Token() == Token();",
+        "struct Token {} fn __eq__(a: Token,b: Token)->Bool{return true;} wt Token() != Token();",
+        "struct Token {} wt Some(Token()) == Some(Token());",
+        "struct Token {} wt (Token(),1) == (Token(),2);",
+    ] {
+        let e = transpile(source, path).unwrap_err();
+        assert!(
+            e.contains("trait requirement 'PartialEq'") && e.contains("Token"),
+            "{source}: {e}"
+        );
+    }
+    let source = "struct Token {} impl PartialEq for Token {fn eq(self,b:Self)->Bool{return true;}}
+        fn __eq__(a: Token,b: Token)->Bool{return false;}
+        fn __ne__(a: Token,b: Token)->Bool{return true;}
+        wt Token()==Token(), Token()!=Token();";
+    transpile(source, path).unwrap();
+}

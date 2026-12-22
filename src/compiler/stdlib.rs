@@ -120,7 +120,14 @@ pub(super) fn append(
         let source = tuples::declarations(arity);
         for item in parse_library_file(sources, &path, &source)?.items {
             match item {
-                ast::Item::Contract(c) => program.contracts.push(*c),
+                ast::Item::Contract(mut c) => {
+                    for item in &mut c.items {
+                        if let ast::AssociatedItem::Function { declaration, .. } = item {
+                            declaration.origin = ast::FunctionOrigin::Derived;
+                        }
+                    }
+                    program.contracts.push(*c);
+                }
                 ast::Item::Function(mut function) => {
                     function.origin = ast::FunctionOrigin::Derived;
                     program.functions.push(function);

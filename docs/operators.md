@@ -117,6 +117,47 @@ wt first, second, a[0];
 
 結果は `8 12 13` です。右辺が配列を置き換える場合や分解代入の順序は [変数と演算](language.md) を参照してください。
 
+## 等値比較
+
+`==` と `!=` は同じ型の値を比較し、`Bool` を返します。ジェネリック関数でこの比較を使うときは、型引数に `PartialEq` を要求します。`Eq` はその親である `PartialEq` の操作に加えて、反射律・対称律・推移律を満たすことを表します。`Float` は NaN が自分自身と等しくないので、`PartialEq` だけを実装します。
+
+```rusk
+#[derive(Eq)]
+struct Point {
+    x: Int;
+    y: Int;
+}
+
+fn same<T: PartialEq>(a: T, b: T) -> Bool {
+    return a == b;
+}
+
+let p = Point { x: 2, y: 3 };
+wt same(p, p), p != Point { x: 2, y: 4 };
+```
+
+出力は `Yes Yes` です。`#[derive(Eq)]` は必要な `PartialEq` も生成します。構造体はフィールドを宣言順に比較し、違いが見つかるとそこで終了します。列挙型は同じバリアントのときだけ中身を比較します。`Vec<T>`、`Option<T>`、タプルの比較にも各要素の等値判定を使います。
+
+特定のフィールドだけを比較する場合は、等値判定を手書きできます。
+
+```rusk
+struct Entry {
+    id: Int;
+    label: Str;
+}
+impl PartialEq for Entry {
+    fn eq(self, other: Self) -> Bool {
+        return self.id == other.id;
+    }
+}
+impl Eq for Entry {}
+let a = Entry { id: 1, label: "first" };
+let b = Entry { id: 1, label: "second" };
+wt a == b, a != b;
+```
+
+出力は `Yes No` です。`!=` は `eq` の結果を反転します。0.3.0 からは `__eq__` や `__ne__` という名前の自由関数を定義しても、演算子の動作は変わりません。
+
 ## 独自型の演算
 
 演算子に対応する関数を定義できます。たとえば二項の `+` は `__add__`、単項の `+` は `__pos__` を使います。
@@ -127,7 +168,8 @@ wt first, second, a[0];
 | `+`、`-`、`*`、`/`、`%`、`**` | `__add__`、`__sub__`、`__mul__`、`__div__`、`__mod__`、`__pow__` |
 | `&`、`\|`、`^`、`<<`、`>>` | `__bitand__`、`__bitor__`、`__bitxor__`、`__shl__`、`__shr__` |
 | `<?`、`>?` | `__min__`、`__max__` |
-| `==`、`!=`、`<`、`<=`、`>`、`>=` | `__eq__`、`__ne__`、`__lt__`、`__le__`、`__gt__`、`__ge__` |
+| `==`、`!=` | `PartialEq` の `eq` とその否定 |
+| `<`、`<=`、`>`、`>=` | `__lt__`、`__le__`、`__gt__`、`__ge__` |
 | `<=>`、条件への変換 | `__cmp__`、`__bool__` |
 | 代入、添字の読み書き | `__assign__`、`__getitem__`、`__setitem__` |
 | `??` の有無の判定と値の取得、`?!` | `__coalesce_test__`、`__coalesce_value__`、`__unwrap__` |

@@ -1,5 +1,4 @@
 use super::{ArgumentType, Lowering, error, resolve_overload};
-use crate::hooks;
 use crate::{
     hir::{Argument, Call, FunctionId, LocalId, Match, MatchArm, Pattern, Statement, Type, Value},
     syntax::ast::Lexeme,
@@ -45,10 +44,6 @@ pub(super) fn derive(
 ) -> Result<Value, String> {
     let ty = value.ty(locals);
     let position = site.position;
-    let eq = Lexeme {
-        text: hooks::EQUAL.into(),
-        position,
-    };
     let args = [
         ArgumentType::known(ty.clone()),
         ArgumentType::known(ty.clone()),
@@ -66,13 +61,6 @@ pub(super) fn derive(
             context.sources,
             site,
             format!("custom PartialEq for {ty:?} requires __hash__"),
-        ));
-    }
-    if resolve_overload(&eq, &args, &[], Some(Type::Bool), context)?.is_some() {
-        return Err(error(
-            context.sources,
-            site,
-            format!("custom __eq__ for {ty:?} requires __hash__"),
         ));
     }
     if let Type::Enum(kind) = &ty {
