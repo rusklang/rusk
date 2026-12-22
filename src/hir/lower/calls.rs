@@ -23,7 +23,7 @@ use std::collections::{HashMap, HashSet};
 
 use arguments::bind_call;
 pub(super) use arguments::{bind_arguments, reference_argument, sequence_target};
-use diagnostics::argument_type_names;
+
 pub(super) use indexing::{bind_index_hook, index_hook};
 use inference::{accepts_hint, parameter_hints};
 pub(super) use inference::{argument_hints, known_argument_type};
@@ -240,10 +240,13 @@ pub(super) fn lower_call(
     }
     builtins::resolve(
         expression,
-        explicit,
+        builtins::CallTypes {
+            explicit: &explicit,
+            arguments: &types,
+            expected,
+            element_hint,
+        },
         values,
-        expected,
-        element_hint,
         locals,
         context,
     )

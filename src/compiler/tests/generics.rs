@@ -310,3 +310,22 @@ fn specializations_distinguish_argument_order_but_share_default_evaluators() {
         2
     );
 }
+
+#[test]
+fn unresolved_parameters_and_concrete_arguments_are_explained_at_the_call() {
+    let path = Path::new("candidate.rusk");
+    let error = transpile("fn empty<T>() -> T {return T();} empty();", path).unwrap_err();
+    assert_eq!(
+        error,
+        "candidate.rusk:1:34: no matching overload of 'empty' for ()\n\
+        candidate.rusk:1:34: candidate at candidate.rusk:1:4: cannot infer generic parameter 'T'"
+    );
+    let source =
+        "fn pick(x:Int){} fn pick(x:Str){} fn pick(x:Char){} fn pick(x:Float){}\npick(true);";
+    let error = transpile(source, path).unwrap_err();
+    assert_eq!(error.lines().count(), 4, "{error}");
+    for (line, ty) in error.lines().skip(1).zip(["Int", "Str", "Char"]) {
+        assert!(line.starts_with("candidate.rusk:2:6: candidate at candidate.rusk:1:"));
+        assert!(line.ends_with(&format!("parameter 'x' expects {ty}, got Bool")));
+    }
+}

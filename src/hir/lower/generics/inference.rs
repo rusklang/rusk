@@ -26,8 +26,17 @@ impl ArgumentType {
     }
 }
 
+pub(in crate::hir::lower) enum InferenceFailure {
+    Argument(usize),
+    Result,
+    Unbound,
+}
+
 impl Declaration<'_> {
-    fn initial_types(&self, explicit: &[GenericArgument]) -> Option<Vec<Option<GenericArgument>>> {
+    pub(in crate::hir::lower) fn initial_types(
+        &self,
+        explicit: &[GenericArgument],
+    ) -> Option<Vec<Option<GenericArgument>>> {
         let count = self.function.type_parameters.len();
         if explicit.is_empty() {
             Some(vec![None; count])
@@ -101,35 +110,48 @@ impl Declaration<'_> {
         mut types: Vec<Option<GenericArgument>>,
         expected: Option<Type>,
     ) -> Option<Vec<GenericArgument>> {
+        self.infer_into(values, order, &mut types, expected).ok()?;
+        types.into_iter().collect()
+    }
+
+    // Retain partial bindings on rejection so diagnostics can reconstruct the
+    // expected type without formatting strings during successful resolution.
+    pub(in crate::hir::lower) fn infer_into(
+        &self,
+        values: &[ArgumentType],
+        order: &[usize],
+        types: &mut [Option<GenericArgument>],
+        expected: Option<Type>,
+    ) -> Result<(), InferenceFailure> {
         debug_assert_eq!(types.len(), self.function.type_parameters.len());
         debug_assert_eq!(values.len(), order.len());
-        for (&i, value) in order.iter().zip(values) {
+        for (index, (&i, value)) in order.iter().zip(values).enumerate() {
             let pattern = &self.parameters[i].0;
-            if value.inferable_depth.is_none() && !pattern.infer(value.ty.clone(), &mut types) {
-                return None;
+            if value.inferable_depth.is_none() && !pattern.infer(value.ty.clone(), types) {
+                return Err(InferenceFailure::Argument(index));
             }
         }
         // Result context fills missing parameters. Once the arguments determine
         // a specialization, its return type must not break an overload tie.
         if let (Some(pattern), Some(expected)) = (self.result.as_ref(), expected)
             && (self.result_directed() || types.iter().any(Option::is_none))
-            && !pattern.infer(expected, &mut types)
+            && !pattern.infer(expected, types)
         {
-            return None;
+            return Err(InferenceFailure::Result);
         }
-        self.default_empty_vectors(values, order, &mut types);
-        for (&i, value) in order.iter().zip(values) {
+        self.default_empty_vectors(values, order, types);
+        for (index, (&i, value)) in order.iter().zip(values).enumerate() {
             let pattern = &self.parameters[i].0;
-            let ty = pattern.substitute(&types)?;
+            let ty = pattern.substitute(types).ok_or(InferenceFailure::Unbound)?;
             if ty != value.ty
                 && !value
                     .inferable_depth
                     .is_some_and(|min| ty.vector_depth() >= min)
             {
-                return None;
+                return Err(InferenceFailure::Argument(index));
             }
         }
-        types.into_iter().collect()
+        Ok(())
     }
 
     fn default_empty_vectors(

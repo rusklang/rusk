@@ -1,12 +1,17 @@
 //! Built-in fallback after user overload and constructor lookup.
 use super::*;
 
+pub(super) struct CallTypes<'a> {
+    pub(super) explicit: &'a [GenericArgument],
+    pub(super) arguments: &'a [ArgumentType],
+    pub(super) expected: Option<Type>,
+    pub(super) element_hint: Option<Type>,
+}
+
 pub(super) fn resolve(
     expression: &ast::Call,
-    explicit: Vec<GenericArgument>,
+    types: CallTypes<'_>,
     mut values: Vec<Value>,
-    expected: Option<Type>,
-    element_hint: Option<Type>,
     locals: &mut Vec<Type>,
     context: &Lowering<'_, '_>,
 ) -> Result<ResolvedCall, String> {
@@ -14,20 +19,32 @@ pub(super) fn resolve(
         name, arguments, ..
     } = expression;
     let sources = context.sources;
+    let CallTypes {
+        explicit,
+        arguments: argument_types,
+        expected,
+        element_hint,
+    } = types;
+    let no_match = |message| {
+        diagnostics::no_match(
+            expression,
+            argument_types,
+            explicit,
+            expected.as_ref(),
+            context,
+            message,
+        )
+    };
     let option_constructor = matches!(name.text.as_str(), "Some" | "None" | "Option" | "try_read");
     if !expression.keywords.is_empty() {
-        return Err(error(
-            sources,
-            name,
-            format!(
-                "no matching overload of '{}' for named arguments",
-                name.text
-            ),
-        ));
+        return Err(no_match(format!(
+            "no matching overload of '{}' for named arguments",
+            name.text
+        )));
     }
     if context.standard_library
         && name.text == "__check_hash_key__"
-        && let [GenericArgument::Type(key)] = explicit.as_slice()
+        && let [GenericArgument::Type(key)] = explicit
         && values.is_empty()
     {
         hashing::field_function(key, name, context)?;
@@ -53,7 +70,7 @@ pub(super) fn resolve(
     if name.text == "__read__"
         && values.is_empty()
         && explicit.is_empty()
-        && let Some(ty) = expected
+        && let Some(ty) = expected.clone()
     {
         let reader = super::super::readers::resolve(&ty, name.position, context)?;
         return Ok(ResolvedCall::BuiltinValue(Value::Read {
@@ -63,7 +80,7 @@ pub(super) fn resolve(
         }));
     }
     if values.is_empty()
-        && let Some(ty) = super::super::records::record_type(name, &explicit, context)?
+        && let Some(ty) = super::super::records::record_type(name, explicit, context)?
         && let Type::Record { definition, .. } = &ty
     {
         if !context.records.borrow()[definition.id].is_empty() {
@@ -190,11 +207,10 @@ pub(super) fn resolve(
                 ));
             }
         } else {
-            return Err(error(
-                sources,
-                name,
-                format!("no matching specialization of '{}'", name.text),
-            ));
+            return Err(no_match(format!(
+                "no matching specialization of '{}'",
+                name.text
+            )));
         }
     }
     let builtin = match context
@@ -576,10 +592,10 @@ pub(super) fn resolve(
                 .instantiate(first, vec![], order, name.position, sources)?;
         return bind_call(expression, &signature, lowered.collect(), locals, context);
     }
-    let types = argument_type_names(lowered.map(|value| value.ty(locals)), sources);
-    Err(error(
-        sources,
-        name,
-        format!("no matching overload of '{}' for ({types})", name.text),
-    ))
+    let types =
+        diagnostics::argument_type_names(argument_types.iter().map(|arg| arg.ty.clone()), sources);
+    Err(no_match(format!(
+        "no matching overload of '{}' for ({types})",
+        name.text
+    )))
 }

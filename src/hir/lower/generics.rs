@@ -5,7 +5,7 @@ mod inference;
 pub(super) use binding::bind;
 pub(super) use declaration::{ArgumentShapeError, Declaration};
 
-pub(super) use inference::ArgumentType;
+pub(super) use inference::{ArgumentType, InferenceFailure};
 
 use super::error;
 use crate::hir::types::{Constant, ConstantKind, GenericArgument};

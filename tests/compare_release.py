@@ -50,6 +50,22 @@ INVALID = [
     'wt true + 1;', 'wt 1[0];', 'let x = BigInt(1); wt x.words;',
     'let d=Dict::<Int,Int>(); wt d.buckets;', 'let s=Set::<Int>(); wt s.entries;',
 ]
+# Keep the published primary diagnostic byte-for-byte. For these rejected user
+# calls only, check the extra candidate line including both source locations.
+CANDIDATE_NOTES = {
+    'fn id<T>(a:T)->T{return a;} wt id::<Int>("s");':
+        "{path}:1:42: candidate at {path}:1:4: parameter 'a' expects Int, got Str",
+    'fn same<T>(a:T,b:T){} same(1,true);':
+        "{path}:1:30: candidate at {path}:1:4: parameter 'b' expects Int, got Bool",
+    'fn empty<T>() -> T {return T();} empty();':
+        "{path}:1:34: candidate at {path}:1:4: cannot infer generic parameter 'T'",
+    'fn choose(x:Int, *, a:Str) {} fn choose<T>(x:T, *, y:T) {}\nchoose(1, y:true);':
+        "{path}:2:13: candidate at {path}:1:34: parameter 'y' expects Int, got Bool",
+    'fn pick(x: Vec<Int>) {} fn pick(x: Vec<Bool>) {}\npick(false);':
+        "{path}:2:6: candidate at {path}:1:4: parameter 'x' expects Vec<Int>, got Bool\n"
+        "{path}:2:6: candidate at {path}:1:28: parameter 'x' expects Vec<Bool>, got Bool",
+}
+INVALID.extend(source for source in CANDIDATE_NOTES if source not in INVALID)
 TARGETS = {"llvm": ["--target", "llvm-ir"], "cpp": ["--target", "cpp"],
            "llvm-compact": ["--target", "llvm-ir", "--compact"],
            "cpp-compact": ["--target", "cpp", "--compact"]}
@@ -140,7 +156,10 @@ def main():
             path.write_text(source)
             for flags in TARGETS.values():
                 a, b = (run(binary, "transpile", path, *flags) for binary in binaries)
-                if not (a.returncode == b.returncode == 1 and a.stderr == b.stderr
+                expected = a.stderr
+                if source in CANDIDATE_NOTES:
+                    expected += (CANDIDATE_NOTES[source].format(path=path) + "\n").encode()
+                if not (a.returncode == b.returncode == 1 and expected == b.stderr
                         and re.search(rb"\.rusk:\d+:\d+:", a.stderr)
                         and not a.stdout and not b.stdout):
                     raise ValueError((source, a.stderr, b.stderr))
@@ -156,6 +175,7 @@ def main():
             "candidate_sha256": hashlib.sha256(binaries[1].read_bytes()).hexdigest(),
             "api_count": len(before),
             "diagnostics": len(INVALID),
+            "candidate_notes": CANDIDATE_NOTES,
             "jobs": args.jobs,
             "columns": ["baseline_seconds", "candidate_seconds", "baseline_bytes", "candidate_bytes"],
             "programs": {str(path): row for path, row in zip(sources, rows, strict=True)},

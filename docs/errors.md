@@ -77,6 +77,22 @@ main.rusk:1:5: expected Bool, got Int
 
 `expected` の後が必要な型、`got` の後が渡した値の型です。条件の真偽変換は通常の代入には適用されません。`true` または `1 != 0` を使います。
 
+### ジェネリック関数の引数が一致しない場合
+
+```rusk
+fn same<T>(a: T, b: T) {}
+same(1, true);
+```
+
+```text
+main.rusk:2:1: no matching overload of 'same' for (Int, Bool)
+main.rusk:2:9: candidate at main.rusk:1:4: parameter 'b' expects Int, got Bool
+```
+
+1 行目は呼び出し位置を示します。2 行目の先頭は型が合わない `true` の位置で、`candidate at` の後は関数の宣言位置です。第 1 引数の `1` から `T` が `Int` に決まるため、`b` にも整数が必要です。
+
+ユーザー定義の候補について、引数の型の違いや推論できない型・定数パラメーターを説明できる場合は最大 3 件を宣言順に表示します。
+
 ### ref に式を渡した場合
 
 ```rusk

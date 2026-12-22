@@ -77,3 +77,78 @@ impl KeywordError<'_> {
         )
     }
 }
+
+// Run only after ordinary inference, iterator inference, and builtin lookup
+// failed. Never instantiate a candidate or lower an expression a second time.
+#[cold]
+pub(super) fn no_match(
+    call: &ast::Call,
+    arguments: &[ArgumentType],
+    explicit: &[GenericArgument],
+    expected: Option<&Type>,
+    context: &Lowering<'_, '_>,
+    message: String,
+) -> String {
+    use super::super::generics::InferenceFailure;
+    let sources = context.sources;
+    let mut diagnostic = error(sources, &call.name, message);
+    let mut notes = 0;
+    for decl in context.signatures.named(&call.name) {
+        let function = decl.function;
+        if function.origin != ast::FunctionOrigin::User {
+            continue;
+        }
+        let Ok(order) = decl.argument_order(arguments.len(), &call.keywords) else {
+            continue;
+        };
+        let Some(mut bindings) = decl.initial_types(explicit) else {
+            continue;
+        };
+        let failure = decl.infer_into(arguments, &order, &mut bindings, expected.cloned());
+        let (where_, reason) = match failure {
+            Err(InferenceFailure::Argument(index)) => {
+                let parameter = order[index];
+                let Some(ty) = decl.parameters[parameter].0.substitute(&bindings) else {
+                    continue;
+                };
+                let actual = &arguments[index].ty;
+                if format!("{ty:?}") == format!("{actual:?}") {
+                    continue;
+                }
+                (
+                    call.arguments[index].position(),
+                    format!(
+                        "parameter '{}' expects {ty:?}, got {actual:?}",
+                        function.parameters[parameter].name.text
+                    ),
+                )
+            }
+            Err(InferenceFailure::Result) => continue,
+            Err(InferenceFailure::Unbound) | Ok(()) => {
+                let Some(index) = bindings.iter().position(Option::is_none) else {
+                    continue;
+                };
+                let parameter = &function.type_parameters[index];
+                (
+                    call.name.position,
+                    format!("cannot infer generic parameter '{}'", parameter.name.text),
+                )
+            }
+        };
+        let position = function.name.position;
+        let location = format!(
+            "{}:{}:{}",
+            sources.path(position.file).display(),
+            position.line,
+            position.column
+        );
+        diagnostic.push('\n');
+        diagnostic
+            .push_str(&where_.diagnostic(sources, format!("candidate at {location}: {reason}")));
+        notes += 1;
+        if notes == 3 {
+            break;
+        }
+    }
+    diagnostic
+}

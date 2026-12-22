@@ -141,13 +141,16 @@ fn checks_local_function_scope_and_capture_readiness() {
 }
 #[test]
 fn checks_overload_selection_at_the_call() {
-    for functions in [
-        "fn pick(x: Vec<Bool>) {} fn pick(x: Vec<Int>) {}",
-        "fn pick(x: Vec<Int>) {} fn pick(x: Vec<Bool>) {}",
-    ] {
+    for (first, second, column) in [("Bool", "Int", 29), ("Int", "Bool", 28)] {
+        let functions = format!("fn pick(x: Vec<{first}>) {{}} fn pick(x: Vec<{second}>) {{}}");
+        let mismatch = format!(
+            "no matching overload of 'pick' for (Bool)\n\
+            example.rusk:2:6: candidate at example.rusk:1:4: parameter 'x' expects Vec<{first}>, got Bool\n\
+            example.rusk:2:6: candidate at example.rusk:1:{column}: parameter 'x' expects Vec<{second}>, got Bool"
+        );
         for (call, expected) in [
             ("pick([]);", "ambiguous call to 'pick'"),
-            ("pick(false);", "no matching overload of 'pick' for (Bool)"),
+            ("pick(false);", mismatch.as_str()),
             ("pick();", "no matching overload of 'pick' for ()"),
         ] {
             let error =
@@ -366,7 +369,8 @@ fn a_matching_keyword_shape_takes_priority_over_another_candidates_error() {
     for (call, expected) in [
         (
             "choose(1, y:true);",
-            "1: no matching overload of 'choose' for named arguments",
+            "1: no matching overload of 'choose' for named arguments\n\
+             keyword.rusk:2:13: candidate at keyword.rusk:1:34: parameter 'y' expects Int, got Bool",
         ),
         ("choose(1, z:3);", "11: unknown named argument 'z'"),
         ("choose(1);", "1: missing required named argument 'a'"),
