@@ -19,20 +19,35 @@ fn __mod__(a: Number, b: Int) -> Int {
 fn __pow__(a: Number, b: Int) -> Int {
     return a.n ** b;
 }
-fn __bitand__(a: Number, b: Int) -> Int {
-    return a.n & b;
+impl BitAnd<Int> for Number {
+    type Output = Int;
+    fn bitand(self, rhs: Int) -> Int {
+        return self.n & rhs;
+    }
 }
-fn __bitor__(a: Number, b: Int) -> Int {
-    return a.n | b;
+impl BitOr<Int> for Number {
+    type Output = Int;
+    fn bitor(self, rhs: Int) -> Int {
+        return self.n | rhs;
+    }
 }
-fn __bitxor__(a: Number, b: Int) -> Int {
-    return a.n ^ b;
+impl BitXor<Int> for Number {
+    type Output = Int;
+    fn bitxor(self, rhs: Int) -> Int {
+        return self.n ^ rhs;
+    }
 }
-fn __shl__(a: Number, b: Int) -> Int {
-    return a.n << b;
+impl Shl<Int> for Number {
+    type Output = Int;
+    fn shl(self, rhs: Int) -> Int {
+        return self.n << rhs;
+    }
 }
-fn __shr__(a: Number, b: Int) -> Int {
-    return a.n >> b;
+impl Shr<Int> for Number {
+    type Output = Int;
+    fn shr(self, rhs: Int) -> Int {
+        return self.n >> rhs;
+    }
 }
 fn __min__(a: Number, b: Int) -> Int {
     return a.n <? b;

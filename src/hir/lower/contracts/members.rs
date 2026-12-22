@@ -104,7 +104,6 @@ pub(super) fn compare(
             ) => {
                 let same_shape = a.type_parameters.len() == b.type_parameters.len()
                     && a.parameters.len() == b.parameters.len()
-                    && a.result.is_some() == b.result.is_some()
                     && a.parameters.iter().zip(&b.parameters).all(|(x, y)| {
                         x.by_ref == y.by_ref
                             && x.named == y.named
@@ -114,16 +113,21 @@ pub(super) fn compare(
                 if same_shape {
                     let mut params = implementation.parameters.clone();
                     params.extend(b.type_parameters.iter().cloned());
-                    for (want, got) in a
-                        .parameters
-                        .iter()
-                        .map(|p| &p.ty)
-                        .chain(&a.result)
-                        .zip(b.parameters.iter().map(|p| &p.ty).chain(&b.result))
-                    {
-                        let mut want = want.clone();
+                    let check = |expected: &TypeName, actual: &TypeName| {
+                        let mut want = expected.clone();
                         rename(&mut want, &a.type_parameters, &b.type_parameters);
-                        compare_type(&want, got, &params)?;
+                        compare_type(&want, actual, &params)
+                    };
+                    for (want, got) in a.parameters.iter().zip(&b.parameters) {
+                        check(&want.ty, &got.ty)?;
+                    }
+                    // An omitted result is Unit, including when the other side
+                    // spells it through an alias or an associated type.
+                    match (&a.result, &b.result) {
+                        (None, None) => {}
+                        (Some(want), Some(got)) => check(want, got)?,
+                        (None, Some(got)) => check(&unit(a.name.position), got)?,
+                        (Some(want), None) => check(want, &unit(b.name.position))?,
                     }
                 }
                 same_shape
@@ -193,4 +197,14 @@ fn display(ty: &TypeName) -> String {
             .collect::<Vec<_>>()
             .join(", ")
     )
+}
+
+fn unit(position: Position) -> TypeName {
+    TypeName {
+        name: Lexeme {
+            text: "Unit".into(),
+            position,
+        },
+        arguments: vec![],
+    }
 }

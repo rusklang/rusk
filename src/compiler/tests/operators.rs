@@ -71,7 +71,7 @@ fn checks_assignment_expressions_and_mutating_hooks() {
         ),
         (
             "struct A{n:Int;} impl Assign for A {fn assign(ref self,b:Self)->Int{return 1;}} let a=A{n:0};a=a;",
-            "incompatible declaration of 'assign' for trait 'Assign'",
+            "example.rusk:1:65: trait 'Assign' expects Unit, got Int",
         ),
         (
             "struct A{n:Int;} impl Assign for A {fn assign(self,b:Self){}}",

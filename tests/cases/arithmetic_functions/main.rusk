@@ -1,9 +1,9 @@
 wt __add__(7, 3), __sub__(7, 3), __mul__(7, 3), __div__(-7, 3), __mod__(-7, 3);
-wt (7).neg(), (-7).pos(), __pow__(2, 5), __shl__(3, 2), __shr__(-7, 1);
-wt __bitand__(5, 3), __bitor__(5, 3), __bitxor__(5, 3), (5).bitnot();
+wt (7).neg(), (-7).pos(), __pow__(2, 5), (3).shl(2), (-7).shr(1);
+wt (5).bitand(3), (5).bitor(3), (5).bitxor(3), (5).bitnot();
 wt __add__(7i128, 3i128), __sub__(7i128, 3i128), __mul__(7i128, 3i128), __div__(-7i128, 3i128), __mod__(-7i128, 3i128);
-wt (7i128).neg(), (-7i128).pos(), __pow__(2i128, 5), __shl__(3i128, 2), __shr__(-7i128, 1);
-wt __bitand__(5i128, 3i128), __bitor__(5i128, 3i128), __bitxor__(5i128, 3i128), (5i128).bitnot();
+wt (7i128).neg(), (-7i128).pos(), __pow__(2i128, 5), (3i128).shl(2), (-7i128).shr(1);
+wt (5i128).bitand(3i128), (5i128).bitor(3i128), (5i128).bitxor(3i128), (5i128).bitnot();
 wt Int(__add__(3.5, 2.5)), Int(__sub__(5.5, 2.5)), Int(__mul__(2.5, 2.0)), Int(__div__(9.0, 3.0));
 wt Int((3.0).neg()), Int((-2.0).pos()), Int(__pow__(2.0, 3.0));
 wt __add__('a', 2), __sub__('c', 2), __sub__('c', 'a'), __add__("ru", "sk");

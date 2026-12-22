@@ -714,3 +714,60 @@ fn explicit_copy_requires_a_matching_trait_impl() {
         );
     }
 }
+
+#[test]
+fn binary_operator_bounds_include_the_rhs_and_update_kind() {
+    let path = Path::new("bits.rusk");
+    for (source, reason) in [
+        (
+            "fn unused<T: Shl<Int>>(x:T){ wt x << true; }",
+            "operator '<<' requires 'T: Shl<Bool>'",
+        ),
+        (
+            "fn unused<T: Shl<Int>,U>(x:T,y:U){ wt x << y; }",
+            "operator '<<' requires 'T: Shl<U>'",
+        ),
+        (
+            "fn unused<T: Shl<Int>>(x:T){ wt (x << 1) >> 2; }",
+            "operator '>>' requires 'T::Output: Shr<Int>'",
+        ),
+        (
+            "fn unused<T: Shl<Int>>(x:Vec<T>){ x[0] <<= 1; }",
+            "operator '<<=' requires 'T: ShlAssign<Int>'",
+        ),
+        (
+            "fn unused<T: BitAndAssign<T>>(x:T,y:T){ wt x & y; }",
+            "operator '&' requires 'T: BitAnd<T>'",
+        ),
+        (
+            "struct Word{x:Int;} fn __shl__(a:Word,b:Int)->Int{return 0;} let x=Word{x:1}; wt x << 1;",
+            "trait requirement 'Shl<Int>' not satisfied for Word",
+        ),
+        (
+            "struct Word{x:Int;} fn __ishl__(ref a:Word,b:Int){} let x=Word{x:1}; x <<= 1;",
+            "trait requirement 'ShlAssign<Int>' not satisfied for Word",
+        ),
+    ] {
+        let message = transpile(source, path).unwrap_err();
+        assert!(
+            message.contains("bits.rusk:1:") && message.contains(reason),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn trait_method_returning_unit_can_omit_the_result_type_on_either_side() {
+    let path = Path::new("unit.rusk");
+    transpile(
+        "trait A{fn f(self); fn g(self)->Unit;} impl A for Int{fn f(self)->Unit{} fn g(self){}}",
+        path,
+    )
+    .unwrap();
+    let message = transpile(
+        "trait A{fn f(self)->Int;} impl A for Int{fn f(self){}}",
+        path,
+    )
+    .unwrap_err();
+    assert!(message.contains("expects Int, got Unit"), "{message}");
+}

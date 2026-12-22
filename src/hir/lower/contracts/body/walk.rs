@@ -1,6 +1,8 @@
 //! Track abstract receiver types through lexical scopes, including aliases
 //! and shadowing. Concrete expressions are typed by ordinary HIR lowering.
 use super::*;
+use crate::hir::Type;
+use crate::hir::lower::lower_integer_op;
 use ast::{Expression as E, Pattern as P, Statement as S};
 // An unknown binding still shadows a type parameter or free function.
 type Scope = HashMap<String, Option<Term>>;
@@ -146,7 +148,9 @@ impl Body<'_> {
                 S::Block(body) => {
                     self.block(body, scope.clone(), None)?;
                 }
-                S::Assign(a) => self.assignment(a, &scope)?,
+                S::Assign(a) => {
+                    self.assignment(a, &scope)?;
+                }
                 S::Call(c) => {
                     self.call(c, &scope)?;
                 }
@@ -230,14 +234,24 @@ impl Body<'_> {
         }
     }
 
-    fn assignment(&mut self, a: &ast::Assignment, scope: &Scope) -> Result<(), String> {
+    fn assignment(&mut self, a: &ast::Assignment, scope: &Scope) -> ResultType {
+        let mut target = scope.get(&a.name.text).cloned().flatten();
         for i in &a.indices {
-            if let ast::Projection::Index(_, e) = i {
+            target = if let ast::Projection::Index(_, e) = i {
                 self.expr(e, scope)?;
-            }
+                match target {
+                    Some(Term::Composite(terms::Constructor::Vector, mut args)) => args.pop(),
+                    _ => None,
+                }
+            } else {
+                None
+            };
         }
-        self.expr(&a.value, scope)?;
-        Ok(())
+        let value = self.expr(&a.value, scope)?;
+        if let Some((op, position)) = a.compound {
+            self.binary(lower_integer_op(op), position, true, target.clone(), value)?;
+        }
+        Ok(target)
     }
 
     fn call(&mut self, c: &ast::Call, scope: &Scope) -> ResultType {
@@ -350,7 +364,7 @@ impl Body<'_> {
                     .expr(then_value, &inner)?
                     .or(self.expr(else_value, scope)?));
             }
-            E::Assignment { target, .. } => self.assignment(target, scope)?,
+            E::Assignment { target, .. } => return self.assignment(target, scope),
             E::Tuple { elements, .. } | E::Vector { elements, .. } => {
                 let fields = elements
                     .iter()
@@ -413,10 +427,19 @@ impl Body<'_> {
                 option: left,
                 fallback: right,
                 ..
-            }
-            | E::Binary { left, right, .. } => {
+            } => {
                 self.expr(left, scope)?;
                 self.expr(right, scope)?;
+            }
+            E::Binary {
+                op,
+                operator,
+                left,
+                right,
+            } => {
+                let left = self.expr(left, scope)?;
+                let right = self.expr(right, scope)?;
+                return self.binary(lower_integer_op(*op), operator.position, false, left, right);
             }
             E::Compare { left, first, rest } => {
                 let mut prev = self.expr(left, scope)?;
@@ -431,12 +454,19 @@ impl Body<'_> {
                 }
                 return Ok(Some(Term::Atom(crate::hir::Type::Bool)));
             }
-            E::Unit(_)
-            | E::Number(_)
-            | E::Char(_)
-            | E::Str(_)
-            | E::Bool { .. }
-            | E::SpecializedFunction(..) => {}
+            E::Unit(_) | E::SpecializedFunction(..) => {}
+            E::Number(token) => {
+                return Ok(Some(Term::Atom(if token.text.ends_with("i128") {
+                    Type::Int128
+                } else if token.text.contains(['.', 'e', 'E']) {
+                    Type::Float
+                } else {
+                    Type::Int
+                })));
+            }
+            E::Char(_) => return Ok(Some(Term::Atom(Type::Char))),
+            E::Str(_) => return Ok(Some(Term::Atom(Type::Str))),
+            E::Bool { .. } => return Ok(Some(Term::Atom(Type::Bool))),
         }
         Ok(None)
     }

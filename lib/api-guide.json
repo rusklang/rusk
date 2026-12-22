@@ -1,6 +1,291 @@
 [
   {
     "signatures": [
+      "trait BitXorAssign<Rhs>",
+      "BitXorAssign::fn bitxor_assign(ref self, rhs: Rhs) -> Unit",
+      "impl BitXorAssign<Int> for Int",
+      "Int::impl BitXorAssign<Int> for Int { fn bitxor_assign(ref self, rhs: Int) -> Unit }",
+      "impl BitXorAssign<Int128> for Int128",
+      "Int128::impl BitXorAssign<Int128> for Int128 { fn bitxor_assign(ref self, rhs: Int128) -> Unit }",
+      "impl BitXorAssign<BigInt> for BigInt",
+      "BigInt::impl BitXorAssign<BigInt> for BigInt { fn bitxor_assign(ref self, rhs: BigInt) -> Unit }",
+      "impl BitXorAssign<BitVec> for BitVec",
+      "BitVec::impl BitXorAssign<BitVec> for BitVec { fn bitxor_assign(ref self, rhs: BitVec) -> Unit }",
+      "impl<N: Int> BitXorAssign<Bits<N>> for Bits<N>",
+      "Bits<N>::impl<N: Int> BitXorAssign<Bits<N>> for Bits<N> { fn bitxor_assign(ref self, rhs: Bits<N>) -> Unit }"
+    ],
+    "requires": "左辺の型に BitXorAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "x ^= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "trait BitXor<Rhs>",
+      "BitXor::type Output",
+      "BitXor::fn bitxor(self, rhs: Rhs) -> Self::Output",
+      "impl BitXor<Int> for Int",
+      "Int::impl BitXor<Int> for Int { type Output = Int }",
+      "Int::impl BitXor<Int> for Int { fn bitxor(self, rhs: Int) -> Int }",
+      "impl BitXor<Int128> for Int128",
+      "Int128::impl BitXor<Int128> for Int128 { type Output = Int128 }",
+      "Int128::impl BitXor<Int128> for Int128 { fn bitxor(self, rhs: Int128) -> Int128 }",
+      "impl BitXor<BigInt> for BigInt",
+      "BigInt::impl BitXor<BigInt> for BigInt { type Output = BigInt }",
+      "BigInt::impl BitXor<BigInt> for BigInt { fn bitxor(self, rhs: BigInt) -> BigInt }",
+      "impl BitXor<BitVec> for BitVec",
+      "BitVec::impl BitXor<BitVec> for BitVec { type Output = BitVec }",
+      "BitVec::impl BitXor<BitVec> for BitVec { fn bitxor(self, rhs: BitVec) -> BitVec }",
+      "impl<N: Int> BitXor<Bits<N>> for Bits<N>",
+      "Bits<N>::impl<N: Int> BitXor<Bits<N>> for Bits<N> { type Output = Bits<N> }",
+      "Bits<N>::impl<N: Int> BitXor<Bits<N>> for Bits<N> { fn bitxor(self, rhs: Bits<N>) -> Bits<N> }"
+    ],
+    "requires": "左辺の型に BitXor<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "wt x ^ 2;"
+    ],
+    "output": [
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "trait BitOrAssign<Rhs>",
+      "BitOrAssign::fn bitor_assign(ref self, rhs: Rhs) -> Unit",
+      "impl BitOrAssign<Int> for Int",
+      "Int::impl BitOrAssign<Int> for Int { fn bitor_assign(ref self, rhs: Int) -> Unit }",
+      "impl BitOrAssign<Int128> for Int128",
+      "Int128::impl BitOrAssign<Int128> for Int128 { fn bitor_assign(ref self, rhs: Int128) -> Unit }",
+      "impl BitOrAssign<BigInt> for BigInt",
+      "BigInt::impl BitOrAssign<BigInt> for BigInt { fn bitor_assign(ref self, rhs: BigInt) -> Unit }",
+      "impl BitOrAssign<BitVec> for BitVec",
+      "BitVec::impl BitOrAssign<BitVec> for BitVec { fn bitor_assign(ref self, rhs: BitVec) -> Unit }",
+      "impl<N: Int> BitOrAssign<Bits<N>> for Bits<N>",
+      "Bits<N>::impl<N: Int> BitOrAssign<Bits<N>> for Bits<N> { fn bitor_assign(ref self, rhs: Bits<N>) -> Unit }"
+    ],
+    "requires": "左辺の型に BitOrAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "x |= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "trait BitOr<Rhs>",
+      "BitOr::type Output",
+      "BitOr::fn bitor(self, rhs: Rhs) -> Self::Output",
+      "impl BitOr<Int> for Int",
+      "Int::impl BitOr<Int> for Int { type Output = Int }",
+      "Int::impl BitOr<Int> for Int { fn bitor(self, rhs: Int) -> Int }",
+      "impl BitOr<Int128> for Int128",
+      "Int128::impl BitOr<Int128> for Int128 { type Output = Int128 }",
+      "Int128::impl BitOr<Int128> for Int128 { fn bitor(self, rhs: Int128) -> Int128 }",
+      "impl BitOr<BigInt> for BigInt",
+      "BigInt::impl BitOr<BigInt> for BigInt { type Output = BigInt }",
+      "BigInt::impl BitOr<BigInt> for BigInt { fn bitor(self, rhs: BigInt) -> BigInt }",
+      "impl BitOr<BitVec> for BitVec",
+      "BitVec::impl BitOr<BitVec> for BitVec { type Output = BitVec }",
+      "BitVec::impl BitOr<BitVec> for BitVec { fn bitor(self, rhs: BitVec) -> BitVec }",
+      "impl<N: Int> BitOr<Bits<N>> for Bits<N>",
+      "Bits<N>::impl<N: Int> BitOr<Bits<N>> for Bits<N> { type Output = Bits<N> }",
+      "Bits<N>::impl<N: Int> BitOr<Bits<N>> for Bits<N> { fn bitor(self, rhs: Bits<N>) -> Bits<N> }"
+    ],
+    "requires": "左辺の型に BitOr<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "wt x | 2;"
+    ],
+    "output": [
+      "3"
+    ]
+  },
+  {
+    "signatures": [
+      "trait BitAndAssign<Rhs>",
+      "BitAndAssign::fn bitand_assign(ref self, rhs: Rhs) -> Unit",
+      "impl BitAndAssign<Int> for Int",
+      "Int::impl BitAndAssign<Int> for Int { fn bitand_assign(ref self, rhs: Int) -> Unit }",
+      "impl BitAndAssign<Int128> for Int128",
+      "Int128::impl BitAndAssign<Int128> for Int128 { fn bitand_assign(ref self, rhs: Int128) -> Unit }",
+      "impl BitAndAssign<BigInt> for BigInt",
+      "BigInt::impl BitAndAssign<BigInt> for BigInt { fn bitand_assign(ref self, rhs: BigInt) -> Unit }",
+      "impl BitAndAssign<BitVec> for BitVec",
+      "BitVec::impl BitAndAssign<BitVec> for BitVec { fn bitand_assign(ref self, rhs: BitVec) -> Unit }",
+      "impl<N: Int> BitAndAssign<Bits<N>> for Bits<N>",
+      "Bits<N>::impl<N: Int> BitAndAssign<Bits<N>> for Bits<N> { fn bitand_assign(ref self, rhs: Bits<N>) -> Unit }"
+    ],
+    "requires": "左辺の型に BitAndAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "x &= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "trait BitAnd<Rhs>",
+      "BitAnd::type Output",
+      "BitAnd::fn bitand(self, rhs: Rhs) -> Self::Output",
+      "impl BitAnd<Int> for Int",
+      "Int::impl BitAnd<Int> for Int { type Output = Int }",
+      "Int::impl BitAnd<Int> for Int { fn bitand(self, rhs: Int) -> Int }",
+      "impl BitAnd<Int128> for Int128",
+      "Int128::impl BitAnd<Int128> for Int128 { type Output = Int128 }",
+      "Int128::impl BitAnd<Int128> for Int128 { fn bitand(self, rhs: Int128) -> Int128 }",
+      "impl BitAnd<BigInt> for BigInt",
+      "BigInt::impl BitAnd<BigInt> for BigInt { type Output = BigInt }",
+      "BigInt::impl BitAnd<BigInt> for BigInt { fn bitand(self, rhs: BigInt) -> BigInt }",
+      "impl BitAnd<BitVec> for BitVec",
+      "BitVec::impl BitAnd<BitVec> for BitVec { type Output = BitVec }",
+      "BitVec::impl BitAnd<BitVec> for BitVec { fn bitand(self, rhs: BitVec) -> BitVec }",
+      "impl<N: Int> BitAnd<Bits<N>> for Bits<N>",
+      "Bits<N>::impl<N: Int> BitAnd<Bits<N>> for Bits<N> { type Output = Bits<N> }",
+      "Bits<N>::impl<N: Int> BitAnd<Bits<N>> for Bits<N> { fn bitand(self, rhs: Bits<N>) -> Bits<N> }"
+    ],
+    "requires": "左辺の型に BitAnd<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "wt x & 2;"
+    ],
+    "output": [
+      "2"
+    ]
+  },
+  {
+    "signatures": [
+      "trait ShrAssign<Rhs>",
+      "ShrAssign::fn shr_assign(ref self, rhs: Rhs) -> Unit",
+      "impl ShrAssign<Int> for Int",
+      "Int::impl ShrAssign<Int> for Int { fn shr_assign(ref self, rhs: Int) -> Unit }",
+      "impl ShrAssign<Int> for Int128",
+      "Int128::impl ShrAssign<Int> for Int128 { fn shr_assign(ref self, rhs: Int) -> Unit }",
+      "impl ShrAssign<Int> for BigInt",
+      "BigInt::impl ShrAssign<Int> for BigInt { fn shr_assign(ref self, rhs: Int) -> Unit }",
+      "impl ShrAssign<Int> for BitVec",
+      "BitVec::impl ShrAssign<Int> for BitVec { fn shr_assign(ref self, rhs: Int) -> Unit }",
+      "impl<N: Int> ShrAssign<Int> for Bits<N>",
+      "Bits<N>::impl<N: Int> ShrAssign<Int> for Bits<N> { fn shr_assign(ref self, rhs: Int) -> Unit }"
+    ],
+    "requires": "左辺の型に ShrAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "x >>= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "0"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Shr<Rhs>",
+      "Shr::type Output",
+      "Shr::fn shr(self, rhs: Rhs) -> Self::Output",
+      "impl Shr<Int> for Int",
+      "Int::impl Shr<Int> for Int { type Output = Int }",
+      "Int::impl Shr<Int> for Int { fn shr(self, rhs: Int) -> Int }",
+      "impl Shr<Int> for Int128",
+      "Int128::impl Shr<Int> for Int128 { type Output = Int128 }",
+      "Int128::impl Shr<Int> for Int128 { fn shr(self, rhs: Int) -> Int128 }",
+      "impl Shr<Int> for BigInt",
+      "BigInt::impl Shr<Int> for BigInt { type Output = BigInt }",
+      "BigInt::impl Shr<Int> for BigInt { fn shr(self, rhs: Int) -> BigInt }",
+      "impl Shr<Int> for BitVec",
+      "BitVec::impl Shr<Int> for BitVec { type Output = BitVec }",
+      "BitVec::impl Shr<Int> for BitVec { fn shr(self, rhs: Int) -> BitVec }",
+      "impl<N: Int> Shr<Int> for Bits<N>",
+      "Bits<N>::impl<N: Int> Shr<Int> for Bits<N> { type Output = Bits<N> }",
+      "Bits<N>::impl<N: Int> Shr<Int> for Bits<N> { fn shr(self, rhs: Int) -> Bits<N> }"
+    ],
+    "requires": "左辺の型に Shr<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "wt x >> 2;"
+    ],
+    "output": [
+      "0"
+    ]
+  },
+  {
+    "signatures": [
+      "trait ShlAssign<Rhs>",
+      "ShlAssign::fn shl_assign(ref self, rhs: Rhs) -> Unit",
+      "impl ShlAssign<Int> for Int",
+      "Int::impl ShlAssign<Int> for Int { fn shl_assign(ref self, rhs: Int) -> Unit }",
+      "impl ShlAssign<Int> for Int128",
+      "Int128::impl ShlAssign<Int> for Int128 { fn shl_assign(ref self, rhs: Int) -> Unit }",
+      "impl ShlAssign<Int> for BigInt",
+      "BigInt::impl ShlAssign<Int> for BigInt { fn shl_assign(ref self, rhs: Int) -> Unit }",
+      "impl ShlAssign<Int> for BitVec",
+      "BitVec::impl ShlAssign<Int> for BitVec { fn shl_assign(ref self, rhs: Int) -> Unit }",
+      "impl<N: Int> ShlAssign<Int> for Bits<N>",
+      "Bits<N>::impl<N: Int> ShlAssign<Int> for Bits<N> { fn shl_assign(ref self, rhs: Int) -> Unit }"
+    ],
+    "requires": "左辺の型に ShlAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "x <<= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "12"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Shl<Rhs>",
+      "Shl::type Output",
+      "Shl::fn shl(self, rhs: Rhs) -> Self::Output",
+      "impl Shl<Int> for Int",
+      "Int::impl Shl<Int> for Int { type Output = Int }",
+      "Int::impl Shl<Int> for Int { fn shl(self, rhs: Int) -> Int }",
+      "impl Shl<Int> for Int128",
+      "Int128::impl Shl<Int> for Int128 { type Output = Int128 }",
+      "Int128::impl Shl<Int> for Int128 { fn shl(self, rhs: Int) -> Int128 }",
+      "impl Shl<Int> for BigInt",
+      "BigInt::impl Shl<Int> for BigInt { type Output = BigInt }",
+      "BigInt::impl Shl<Int> for BigInt { fn shl(self, rhs: Int) -> BigInt }",
+      "impl Shl<Int> for BitVec",
+      "BitVec::impl Shl<Int> for BitVec { type Output = BitVec }",
+      "BitVec::impl Shl<Int> for BitVec { fn shl(self, rhs: Int) -> BitVec }",
+      "impl<N: Int> Shl<Int> for Bits<N>",
+      "Bits<N>::impl<N: Int> Shl<Int> for Bits<N> { type Output = Bits<N> }",
+      "Bits<N>::impl<N: Int> Shl<Int> for Bits<N> { fn shl(self, rhs: Int) -> Bits<N> }"
+    ],
+    "requires": "左辺の型に Shl<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅整数は O(1)。BigInt とビット列は入力と出力のワード数の合計に比例。",
+    "example": [
+      "let x = 3;",
+      "wt x << 2;"
+    ],
+    "output": [
+      "12"
+    ]
+  },
+  {
+    "signatures": [
       "trait BitNot",
       "BitNot::type Output",
       "BitNot::fn bitnot(self) -> Self::Output",

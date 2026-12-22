@@ -68,8 +68,14 @@ fn checks_integer_operator_types_and_precedence() {
             "struct A {} let x=[Some(A())] <? [Some(A())];",
             "trait requirement 'PartialOrd'",
         ),
-        ("wt 1 << false;", "'<<' requires Int operands"),
-        ("wt 1 < 2 & 3;", "'&' requires Int operands"),
+        (
+            "wt 1 << false;",
+            "trait requirement 'Shl<Bool>' not satisfied for Int at '<<'",
+        ),
+        (
+            "wt 1 < 2 & 3;",
+            "trait requirement 'BitAnd<Int>' not satisfied for Bool at '&'",
+        ),
     ] {
         let error = transpile(source, path).unwrap_err();
         assert!(error.contains(message), "{error}");

@@ -160,14 +160,38 @@ fn bit_combine(a: BitVec, b: BitVec, op: Char) -> BitVec {
     }
     return a;
 }
-fn __bitand__(a: BitVec, b: BitVec) -> BitVec {
-    return bit_combine(a, b, '&');
+impl BitAnd<BitVec> for BitVec {
+    type Output = BitVec;
+    fn bitand(self, rhs: BitVec) -> BitVec {
+        return bit_combine(self, rhs, '&');
+    }
 }
-fn __bitor__(a: BitVec, b: BitVec) -> BitVec {
-    return bit_combine(a, b, '|');
+impl BitAndAssign<BitVec> for BitVec {
+    fn bitand_assign(ref self, rhs: BitVec) -> Unit {
+        self = self & rhs;
+    }
 }
-fn __bitxor__(a: BitVec, b: BitVec) -> BitVec {
-    return bit_combine(a, b, '^');
+impl BitOr<BitVec> for BitVec {
+    type Output = BitVec;
+    fn bitor(self, rhs: BitVec) -> BitVec {
+        return bit_combine(self, rhs, '|');
+    }
+}
+impl BitOrAssign<BitVec> for BitVec {
+    fn bitor_assign(ref self, rhs: BitVec) -> Unit {
+        self = self | rhs;
+    }
+}
+impl BitXor<BitVec> for BitVec {
+    type Output = BitVec;
+    fn bitxor(self, rhs: BitVec) -> BitVec {
+        return bit_combine(self, rhs, '^');
+    }
+}
+impl BitXorAssign<BitVec> for BitVec {
+    fn bitxor_assign(ref self, rhs: BitVec) -> Unit {
+        self = self ^ rhs;
+    }
 }
 impl BitNot for BitVec {
     type Output = BitVec;
@@ -215,11 +239,27 @@ fn bit_shift(a: BitVec, shift: Int, left: Bool) -> BitVec {
     bit_trim(result);
     return result;
 }
-fn __shl__(a: BitVec, shift: Int) -> BitVec {
-    return bit_shift(a, shift, true);
+impl Shl<Int> for BitVec {
+    type Output = BitVec;
+    fn shl(self, rhs: Int) -> BitVec {
+        return bit_shift(self, rhs, true);
+    }
 }
-fn __shr__(a: BitVec, shift: Int) -> BitVec {
-    return bit_shift(a, shift, false);
+impl ShlAssign<Int> for BitVec {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl Shr<Int> for BitVec {
+    type Output = BitVec;
+    fn shr(self, rhs: Int) -> BitVec {
+        return bit_shift(self, rhs, false);
+    }
+}
+impl ShrAssign<Int> for BitVec {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
 }
 /// ビット列から真偽値を順に取り出します。
 #[derive(Copy)]
@@ -329,30 +369,70 @@ impl<N: Int> PartialEq for Bits<N> {
     }
 }
 impl<N: Int> Eq for Bits<N> {}
-fn __bitand__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data & b.data
-    };
+impl<N: Int> BitAnd<Bits<N>> for Bits<N> {
+    type Output = Bits<N>;
+    fn bitand(self, rhs: Bits<N>) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data & rhs.data
+        };
+    }
 }
-fn __bitor__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data | b.data
-    };
+impl<N: Int> BitAndAssign<Bits<N>> for Bits<N> {
+    fn bitand_assign(ref self, rhs: Bits<N>) -> Unit {
+        self = self & rhs;
+    }
 }
-fn __bitxor__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data ^ b.data
-    };
+impl<N: Int> BitOr<Bits<N>> for Bits<N> {
+    type Output = Bits<N>;
+    fn bitor(self, rhs: Bits<N>) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data | rhs.data
+        };
+    }
 }
-fn __shl__<N: Int>(a: Bits<N>, amount: Int) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data << amount
-    };
+impl<N: Int> BitOrAssign<Bits<N>> for Bits<N> {
+    fn bitor_assign(ref self, rhs: Bits<N>) -> Unit {
+        self = self | rhs;
+    }
 }
-fn __shr__<N: Int>(a: Bits<N>, amount: Int) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data >> amount
-    };
+impl<N: Int> BitXor<Bits<N>> for Bits<N> {
+    type Output = Bits<N>;
+    fn bitxor(self, rhs: Bits<N>) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data ^ rhs.data
+        };
+    }
+}
+impl<N: Int> BitXorAssign<Bits<N>> for Bits<N> {
+    fn bitxor_assign(ref self, rhs: Bits<N>) -> Unit {
+        self = self ^ rhs;
+    }
+}
+impl<N: Int> Shl<Int> for Bits<N> {
+    type Output = Bits<N>;
+    fn shl(self, rhs: Int) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data << rhs
+        };
+    }
+}
+impl<N: Int> ShlAssign<Int> for Bits<N> {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl<N: Int> Shr<Int> for Bits<N> {
+    type Output = Bits<N>;
+    fn shr(self, rhs: Int) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data >> rhs
+        };
+    }
+}
+impl<N: Int> ShrAssign<Int> for Bits<N> {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
 }
 impl<N: Int> BitNot for Bits<N> {
     type Output = Bits<N>;

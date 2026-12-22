@@ -313,6 +313,17 @@ impl Contracts<'_> {
         site: &Lexeme,
         sources: &SourceFiles,
     ) -> Result<(), String> {
+        self.require_operation(provider, ty, None, site, sources)
+    }
+
+    pub(in crate::hir::lower) fn require_operation(
+        &self,
+        provider: &str,
+        ty: &crate::hir::Type,
+        rhs: Option<&crate::hir::Type>,
+        site: &Lexeme,
+        sources: &SourceFiles,
+    ) -> Result<(), String> {
         let trait_id = self.trait_id(provider).ok_or_else(|| {
             error(
                 sources,
@@ -322,13 +333,14 @@ impl Contracts<'_> {
         })?;
         let goal = Goal {
             trait_id,
-            arguments: vec![Term::concrete(ty)],
+            arguments: std::iter::once(ty).chain(rhs).map(Term::concrete).collect(),
             associated: vec![],
         };
         self.prove(goal, &mut Vec::new(), &[], sources)
             .map_err(|why| {
+                let argument = rhs.map(|r| format!("<{r:?}>")).unwrap_or_default();
                 let message = format!(
-                    "trait requirement '{provider}' not satisfied for {ty:?} at '{}'",
+                    "trait requirement '{provider}{argument}' not satisfied for {ty:?} at '{}'",
                     site.text
                 );
                 format!("{}\n{why}", error(sources, site, message))

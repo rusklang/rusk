@@ -546,6 +546,23 @@ pub(super) fn lower_expected(
             }
             let Some(result) = op.result(left.ty(locals), right.ty(locals), context.ordering)
             else {
+                if let Some(contract) = op.contract() {
+                    context.signatures.contracts.require_operation(
+                        contract.binary.0,
+                        &left.ty(locals),
+                        Some(&right.ty(locals)),
+                        operator,
+                        sources,
+                    )?;
+                    return calls::trait_operator(
+                        contract.binary,
+                        operator,
+                        [left_expr.as_ref(), right_expr.as_ref()],
+                        [left, right],
+                        locals,
+                        context,
+                    );
+                }
                 let message = match op {
                     IntegerOp::Minimum | IntegerOp::Maximum => format!(
                         "'{}' requires ordered operands of the same type",

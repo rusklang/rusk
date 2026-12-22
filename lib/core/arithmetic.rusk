@@ -1,3 +1,73 @@
+/// 左シフトを定義します。
+trait Shl<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `<<` の結果を返します。
+    fn shl(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 左シフトによる複合代入を定義します。
+trait ShlAssign<Rhs> {
+    /// 演算子 `<<=` で左辺を更新します。
+    fn shl_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 右シフトを定義します。
+trait Shr<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `>>` の結果を返します。
+    fn shr(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 右シフトによる複合代入を定義します。
+trait ShrAssign<Rhs> {
+    /// 演算子 `>>=` で左辺を更新します。
+    fn shr_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// ビットごとの論理積を定義します。
+trait BitAnd<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `&` の結果を返します。
+    fn bitand(self, rhs: Rhs) -> Self::Output;
+}
+
+/// ビットごとの論理積による複合代入を定義します。
+trait BitAndAssign<Rhs> {
+    /// 演算子 `&=` で左辺を更新します。
+    fn bitand_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// ビットごとの論理和を定義します。
+trait BitOr<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `|` の結果を返します。
+    fn bitor(self, rhs: Rhs) -> Self::Output;
+}
+
+/// ビットごとの論理和による複合代入を定義します。
+trait BitOrAssign<Rhs> {
+    /// 演算子 `|=` で左辺を更新します。
+    fn bitor_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// ビットごとの排他的論理和を定義します。
+trait BitXor<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `^` の結果を返します。
+    fn bitxor(self, rhs: Rhs) -> Self::Output;
+}
+
+/// ビットごとの排他的論理和による複合代入を定義します。
+trait BitXorAssign<Rhs> {
+    /// 演算子 `^=` で左辺を更新します。
+    fn bitxor_assign(ref self, rhs: Rhs) -> Unit;
+}
+
 /// 単項の正号を定義します。
 trait Pos {
     /// 演算結果の型です。
@@ -24,14 +94,38 @@ trait BitNot {
 
 //! 演算子を関数名で呼び出す場合と、関数値として渡す場合に使います。
 
-fn __bitand__(a: Int, b: Int) -> Int {
-    return a & b;
+impl BitAnd<Int> for Int {
+    type Output = Int;
+    fn bitand(self, rhs: Int) -> Int {
+        return self & rhs;
+    }
 }
-fn __bitor__(a: Int, b: Int) -> Int {
-    return a | b;
+impl BitAndAssign<Int> for Int {
+    fn bitand_assign(ref self, rhs: Int) -> Unit {
+        self = self & rhs;
+    }
 }
-fn __bitxor__(a: Int, b: Int) -> Int {
-    return a ^ b;
+impl BitOr<Int> for Int {
+    type Output = Int;
+    fn bitor(self, rhs: Int) -> Int {
+        return self | rhs;
+    }
+}
+impl BitOrAssign<Int> for Int {
+    fn bitor_assign(ref self, rhs: Int) -> Unit {
+        self = self | rhs;
+    }
+}
+impl BitXor<Int> for Int {
+    type Output = Int;
+    fn bitxor(self, rhs: Int) -> Int {
+        return self ^ rhs;
+    }
+}
+impl BitXorAssign<Int> for Int {
+    fn bitxor_assign(ref self, rhs: Int) -> Unit {
+        self = self ^ rhs;
+    }
 }
 fn __add__(a: Int, b: Int) -> Int {
     return a + b;
@@ -63,11 +157,27 @@ impl Pos for Int {
 fn __pow__(x: Int, amount: Int) -> Int {
     return x ** amount;
 }
-fn __shl__(x: Int, amount: Int) -> Int {
-    return x << amount;
+impl Shl<Int> for Int {
+    type Output = Int;
+    fn shl(self, rhs: Int) -> Int {
+        return self << rhs;
+    }
 }
-fn __shr__(x: Int, amount: Int) -> Int {
-    return x >> amount;
+impl ShlAssign<Int> for Int {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl Shr<Int> for Int {
+    type Output = Int;
+    fn shr(self, rhs: Int) -> Int {
+        return self >> rhs;
+    }
+}
+impl ShrAssign<Int> for Int {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
 }
 impl BitNot for Int {
     type Output = Int;
@@ -103,23 +213,63 @@ impl Pos for Int128 {
         return +self;
     }
 }
-fn __bitand__(a: Int128, b: Int128) -> Int128 {
-    return a & b;
+impl BitAnd<Int128> for Int128 {
+    type Output = Int128;
+    fn bitand(self, rhs: Int128) -> Int128 {
+        return self & rhs;
+    }
 }
-fn __bitor__(a: Int128, b: Int128) -> Int128 {
-    return a | b;
+impl BitAndAssign<Int128> for Int128 {
+    fn bitand_assign(ref self, rhs: Int128) -> Unit {
+        self = self & rhs;
+    }
 }
-fn __bitxor__(a: Int128, b: Int128) -> Int128 {
-    return a ^ b;
+impl BitOr<Int128> for Int128 {
+    type Output = Int128;
+    fn bitor(self, rhs: Int128) -> Int128 {
+        return self | rhs;
+    }
+}
+impl BitOrAssign<Int128> for Int128 {
+    fn bitor_assign(ref self, rhs: Int128) -> Unit {
+        self = self | rhs;
+    }
+}
+impl BitXor<Int128> for Int128 {
+    type Output = Int128;
+    fn bitxor(self, rhs: Int128) -> Int128 {
+        return self ^ rhs;
+    }
+}
+impl BitXorAssign<Int128> for Int128 {
+    fn bitxor_assign(ref self, rhs: Int128) -> Unit {
+        self = self ^ rhs;
+    }
 }
 fn __pow__(x: Int128, amount: Int) -> Int128 {
     return x ** amount;
 }
-fn __shl__(x: Int128, amount: Int) -> Int128 {
-    return x << amount;
+impl Shl<Int> for Int128 {
+    type Output = Int128;
+    fn shl(self, rhs: Int) -> Int128 {
+        return self << rhs;
+    }
 }
-fn __shr__(x: Int128, amount: Int) -> Int128 {
-    return x >> amount;
+impl ShlAssign<Int> for Int128 {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl Shr<Int> for Int128 {
+    type Output = Int128;
+    fn shr(self, rhs: Int) -> Int128 {
+        return self >> rhs;
+    }
+}
+impl ShrAssign<Int> for Int128 {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
 }
 impl BitNot for Int128 {
     type Output = Int128;

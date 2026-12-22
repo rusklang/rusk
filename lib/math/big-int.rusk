@@ -425,14 +425,38 @@ fn big_bitwise(a: BigInt, b: BigInt, op: Char) -> BigInt {
     big_trim(a);
     return a;
 }
-fn __bitand__(a: BigInt, b: BigInt) -> BigInt {
-    return big_bitwise(a, b, '&');
+impl BitAnd<BigInt> for BigInt {
+    type Output = BigInt;
+    fn bitand(self, rhs: BigInt) -> BigInt {
+        return big_bitwise(self, rhs, '&');
+    }
 }
-fn __bitor__(a: BigInt, b: BigInt) -> BigInt {
-    return big_bitwise(a, b, '|');
+impl BitAndAssign<BigInt> for BigInt {
+    fn bitand_assign(ref self, rhs: BigInt) -> Unit {
+        self = self & rhs;
+    }
 }
-fn __bitxor__(a: BigInt, b: BigInt) -> BigInt {
-    return big_bitwise(a, b, '^');
+impl BitOr<BigInt> for BigInt {
+    type Output = BigInt;
+    fn bitor(self, rhs: BigInt) -> BigInt {
+        return big_bitwise(self, rhs, '|');
+    }
+}
+impl BitOrAssign<BigInt> for BigInt {
+    fn bitor_assign(ref self, rhs: BigInt) -> Unit {
+        self = self | rhs;
+    }
+}
+impl BitXor<BigInt> for BigInt {
+    type Output = BigInt;
+    fn bitxor(self, rhs: BigInt) -> BigInt {
+        return big_bitwise(self, rhs, '^');
+    }
+}
+impl BitXorAssign<BigInt> for BigInt {
+    fn bitxor_assign(ref self, rhs: BigInt) -> Unit {
+        self = self ^ rhs;
+    }
 }
 impl BitNot for BigInt {
     type Output = BigInt;
@@ -495,9 +519,25 @@ fn big_shift(a: BigInt, amount: Int, left: Bool) -> BigInt {
     result.negative = a.negative && !result.words.is_empty();
     return result;
 }
-fn __shl__(a: BigInt, n: Int) -> BigInt {
-    return big_shift(a, n, true);
+impl Shl<Int> for BigInt {
+    type Output = BigInt;
+    fn shl(self, rhs: Int) -> BigInt {
+        return big_shift(self, rhs, true);
+    }
 }
-fn __shr__(a: BigInt, n: Int) -> BigInt {
-    return big_shift(a, n, false);
+impl ShlAssign<Int> for BigInt {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl Shr<Int> for BigInt {
+    type Output = BigInt;
+    fn shr(self, rhs: Int) -> BigInt {
+        return big_shift(self, rhs, false);
+    }
+}
+impl ShrAssign<Int> for BigInt {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
 }

@@ -163,7 +163,7 @@ pub(in crate::hir::lower) fn builtin_update(
     }
     // An explicit in-place overload can override primitive updates in user code.
     // Library loops must keep their own arithmetic even when Int is overloaded.
-    if context.standard_library {
+    if context.standard_library || op.contract().is_some() {
         return true;
     }
     let name = compound_name(op, position);
@@ -188,6 +188,39 @@ pub(in crate::hir::lower) fn compound_hook(
 ) -> Result<Value, String> {
     let expected = locals[left.0].clone();
     let message = "invalid operand types for compound assignment";
+    if let Some(contract) = op.contract() {
+        let (provider, method) = contract.update;
+        let site = ast::Lexeme {
+            text: format!("{}=", contract.symbol),
+            position,
+        };
+        context.signatures.contracts.require_operation(
+            provider,
+            &expected,
+            Some(&right.ty(locals)),
+            &site,
+            context.sources,
+        )?;
+        let name = ast::Lexeme {
+            text: method.into(),
+            position,
+        };
+        let args = [
+            ArgumentType::known(expected),
+            ArgumentType::from_value(&right, locals),
+        ];
+        let signature = context
+            .signatures
+            .trait_method(provider, true, &name, &args, context.sources)?
+            .ok_or_else(|| {
+                error(
+                    context.sources,
+                    &site,
+                    format!("missing {provider}::{method}"),
+                )
+            })?;
+        return MutationHook { name, signature }.apply((lhs, rhs), left, right, locals, context);
+    }
     let name = compound_name(op, position);
     if let Some(hook) = MutationHook::resolve(name, &expected, &right, locals, context)? {
         return hook.apply((lhs, rhs), left, right, locals, context);

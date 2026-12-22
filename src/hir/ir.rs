@@ -349,7 +349,29 @@ pub(crate) enum IntegerOp {
     Maximum,
 }
 
+pub(super) struct BinaryContract {
+    pub(super) symbol: &'static str,
+    pub(super) binary: (&'static str, &'static str),
+    pub(super) update: (&'static str, &'static str),
+}
+
 impl IntegerOp {
+    pub(super) fn contract(self) -> Option<BinaryContract> {
+        let (symbol, binary, update) = match self {
+            Self::ShiftLeft => ("<<", ("Shl", "shl"), ("ShlAssign", "shl_assign")),
+            Self::ShiftRight => (">>", ("Shr", "shr"), ("ShrAssign", "shr_assign")),
+            Self::BitAnd => ("&", ("BitAnd", "bitand"), ("BitAndAssign", "bitand_assign")),
+            Self::BitOr => ("|", ("BitOr", "bitor"), ("BitOrAssign", "bitor_assign")),
+            Self::BitXor => ("^", ("BitXor", "bitxor"), ("BitXorAssign", "bitxor_assign")),
+            _ => return None,
+        };
+        Some(BinaryContract {
+            symbol,
+            binary,
+            update,
+        })
+    }
+
     pub(super) fn hook(self) -> &'static str {
         match self {
             Self::Add => "__add__",
@@ -358,11 +380,9 @@ impl IntegerOp {
             Self::Divide => "__div__",
             Self::Remainder => "__mod__",
             Self::Power => "__pow__",
-            Self::BitAnd => "__bitand__",
-            Self::BitOr => "__bitor__",
-            Self::BitXor => "__bitxor__",
-            Self::ShiftLeft => "__shl__",
-            Self::ShiftRight => "__shr__",
+            Self::BitAnd | Self::BitOr | Self::BitXor | Self::ShiftLeft | Self::ShiftRight => {
+                unreachable!("trait operator")
+            }
             Self::Minimum => "__min__",
             Self::Maximum => "__max__",
         }

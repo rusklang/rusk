@@ -1,5 +1,5 @@
 fn signs<T: Pos + Neg>(a:T) { wt +a, -a; }
-fn masks<T: BitNot>(a:T,b:T,n:Int) { wt a&b, a|b, a^b, ~a, a<<n, a>>n; }
+fn masks<T: BitNot + BitAnd<T> + BitOr<T> + BitXor<T> + Shl<Int> + Shr<Int>>(a:T,b:T,n:Int) { wt a&b, a|b, a^b, ~a, a<<n, a>>n; }
 fn power<T,E>(a:T,b:E) { wt a**b; }
 signs(19); signs(-170141183460469231731687303715884105727i128);
 signs(BigInt("1234567890123456789012345678901234567890")); signs(-0.0);

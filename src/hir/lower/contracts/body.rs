@@ -1,6 +1,7 @@
 //! Resolve calls on abstract receivers before specialization. A concrete
 //! type's additional methods must not change the meaning of a generic body.
 mod calls;
+mod operators;
 mod walk;
 use super::super::Signatures;
 use super::*;

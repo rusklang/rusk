@@ -2,7 +2,7 @@ fn arithmetic<T: Copy,U>(value:T,rhs:U) {
     let x=copy(value);
     wt copy((x+=rhs)), copy((x-=rhs)), copy((x*=rhs)), copy((x/=rhs));
 }
-fn bits<T: Copy>(value:T,rhs:T,n:Int) {
+fn bits<T: Copy + BitAndAssign<T> + BitOrAssign<T> + BitXorAssign<T> + ShlAssign<Int> + ShrAssign<Int>>(value:T,rhs:T,n:Int) {
     let x=copy(value);
     wt copy((x&=rhs)), copy((x|=value)), copy((x^=rhs)), copy((x<<=n)), copy((x>>=n));
 }

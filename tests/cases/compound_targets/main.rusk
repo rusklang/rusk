@@ -6,8 +6,17 @@ let result = (items[index(order)] <<= { order = 10 * order + 2; items[0] = 7; 2 
 result ^= 1;
 wt order, items, held, result;
 struct Mask { bits: Int; }
-fn __bitor__(a: Mask, b: Int) -> Mask { return Mask { bits: a.bits | b }; }
-fn __ibitor__(ref a: Mask, b: Int) { a.bits = 100 + b; }
+impl BitOr<Int> for Mask {
+    type Output = Mask;
+    fn bitor(self, rhs: Int) -> Mask {
+        return Mask { bits: self.bits | rhs };
+    }
+}
+impl BitOrAssign<Int> for Mask {
+    fn bitor_assign(ref self, rhs: Int) -> Unit {
+        self.bits = 100 + rhs;
+    }
+}
 let custom = Mask { bits: 2 };
 wt (custom | 1).bits;
 custom |= 1;
