@@ -1,0 +1,73 @@
+struct AffineSum {}
+impl Monoid for AffineSum {
+    type Value = Int;
+    fn op(self, a: Int, b: Int) -> Int {
+        return a + b;
+    }
+    fn e(self) -> Int {
+        return 0;
+    }
+}
+impl ActedMonoid<Int> for AffineSum {
+    type Action = (Int, Int);
+    fn mapping(self, f: Self::Action, x: Int, len: Int) -> Int {
+        let (a, b) = f;
+        return a * x + b * len;
+    }
+    fn composition(self, f: Self::Action, g: Self::Action) -> Self::Action {
+        let (a, b) = f;
+        let (c, d) = g;
+        return (a * c, a * d + b);
+    }
+    fn id(self) -> Self::Action {
+        return (1, 0);
+    }
+}
+fn monoid_laws<M: Monoid<Value = T>, T: PartialEq>(m: M, xs: Vec<T>) -> Bool {
+    for a in xs {
+        if m.op(a, m.e()) != a || m.op(m.e(), a) != a {
+            return false;
+        }
+        for b in xs {
+            for c in xs {
+                if m.op(m.op(a, b), c) != m.op(a, m.op(b, c)) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+fn action_laws<M: ActedMonoid<T, Action = F>, T: PartialEq, F: PartialEq>(m: M, xs: Vec<T>, fs: Vec<F>) -> Bool {
+    for f in fs {
+        if m.composition(f, m.id()) != f || m.composition(m.id(), f) != f {
+            return false;
+        }
+        for g in fs {
+            for h in fs {
+                if m.composition(m.composition(f, g), h) != m.composition(f, m.composition(g, h)) {
+                    return false;
+                }
+            }
+            for x in xs {
+                if m.mapping(m.id(), x, 2) != x {
+                    return false;
+                }
+                if m.mapping(m.composition(f, g), x, 2) != m.mapping(f, m.mapping(g, x, 2), 2) {
+                    return false;
+                }
+                for y in xs {
+                    if m.mapping(f, m.op(x, y), 3) != m.op(m.mapping(f, x, 1), m.mapping(f, y, 2)) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    return true;
+}
+let m = AffineSum();
+let xs = [-3, 0, 1, 5];
+wt monoid_laws(SumMonoid(0), xs), monoid_laws(SumMonoid(""), ["a", "bc", "d"]);
+wt action_laws(m, xs, [(0, 5), (1, 0), (1, -2), (-1, 3), (2, 1)]);
+wt m.composition((2, 1), (1, 3)), m.composition((1, 3), (2, 1));

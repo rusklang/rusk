@@ -1,0 +1,43 @@
+//! 列を左から右に集約する演算と、その区間に対する作用を定義します。
+/// 結合的な演算と両側単位元を提供します。交換法則は要求しません。
+trait Monoid {
+    /// 区間の集約値です。
+    type Value;
+    /// 左の区間 a の後に右の区間 b をつなげます。
+    fn op(self, a: Self::Value, b: Self::Value) -> Self::Value;
+    /// 空区間の値を返します。
+    fn e(self) -> Self::Value;
+}
+
+/// 区間に一括適用する作用を持つモノイドです。
+trait ActedMonoid<T>: Monoid<Value = T> {
+    /// 作用素の型です。
+    type Action;
+    /// 長さ len の区間の集約値 x に作用 f を適用します。
+    fn mapping(self, f: Self::Action, x: T, len: Int) -> T;
+    /// g を適用してから f を適用する作用を返します。
+    fn composition(self, f: Self::Action, g: Self::Action) -> Self::Action;
+    /// 値を変更しない恒等作用を返します。
+    fn id(self) -> Self::Action;
+}
+
+/// 加算と明示したゼロ元で区間和を計算します。
+#[derive(Copy)]
+struct SumMonoid<T> {
+    zero: T;
+}
+/// 加算の両側単位元を指定します。
+fn SumMonoid<T: Add<T, Output = T>>(zero: T) -> SumMonoid<T> {
+    return SumMonoid::<T> {
+        zero: zero
+    };
+}
+impl<T: Add<T, Output = T>> Monoid for SumMonoid<T> {
+    type Value = T;
+    fn op(self, a: T, b: T) -> T {
+        return a + b;
+    }
+    fn e(self) -> T {
+        return self.zero;
+    }
+}

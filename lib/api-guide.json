@@ -1,6 +1,58 @@
 [
   {
     "signatures": [
+      "trait Monoid",
+      "Monoid::type Value",
+      "Monoid::fn op(self, a: Self::Value, b: Self::Value) -> Self::Value",
+      "Monoid::fn e(self) -> Self::Value",
+      "#[derive(Copy)] struct SumMonoid<T>",
+      "fn SumMonoid<T: Add<T, Output = T>>(zero: T) -> SumMonoid<T>",
+      "impl<T: Add<T, Output = T>> Monoid for SumMonoid<T>",
+      "SumMonoid<T>::impl<T: Add<T, Output = T>> Monoid for SumMonoid<T> { type Value = T }",
+      "SumMonoid<T>::impl<T: Add<T, Output = T>> Monoid for SumMonoid<T> { fn op(self, a: T, b: T) -> T }",
+      "SumMonoid<T>::impl<T: Add<T, Output = T>> Monoid for SumMonoid<T> { fn e(self) -> T }"
+    ],
+    "requires": "op は結合的で、e は両側単位元。SumMonoid の引数は加算の両側単位元。",
+    "cost": "SumMonoid の op は加算1回、e は単位元のコピー1回。",
+    "example": [
+      "fn twice<M: Monoid>(m: M, x: M::Value) -> M::Value { return m.op(x, x); }",
+      "wt twice(SumMonoid(0), 7), twice(SumMonoid(\"\"), \"ab\");"
+    ],
+    "output": [
+      "14 abab"
+    ]
+  },
+  {
+    "signatures": [
+      "trait ActedMonoid<T>: Monoid<Value = T>",
+      "ActedMonoid::type Action",
+      "ActedMonoid::fn mapping(self, f: Self::Action, x: T, len: Int) -> T",
+      "ActedMonoid::fn composition(self, f: Self::Action, g: Self::Action) -> Self::Action",
+      "ActedMonoid::fn id(self) -> Self::Action"
+    ],
+    "requires": "mapping は区間の結合と両立し、composition(f, g) は g の後に f を適用する。id は恒等作用。",
+    "cost": "各操作の計算量は実装に依存。例はすべて O(1)。",
+    "example": [
+      "struct AddSum {}",
+      "impl Monoid for AddSum {",
+      "    type Value = Int;",
+      "    fn op(self, a: Int, b: Int) -> Int { return a + b; }",
+      "    fn e(self) -> Int { return 0; }",
+      "}",
+      "impl ActedMonoid<Int> for AddSum {",
+      "    type Action = Int;",
+      "    fn mapping(self, f: Int, x: Int, len: Int) -> Int { return x + f * len; }",
+      "    fn composition(self, f: Int, g: Int) -> Int { return f + g; }",
+      "    fn id(self) -> Int { return 0; }",
+      "}",
+      "wt AddSum().mapping(3, 5, 2);"
+    ],
+    "output": [
+      "11"
+    ]
+  },
+  {
+    "signatures": [
       "trait HasLen",
       "HasLen::fn len(self) -> Int",
       "HasLen::fn empty(self) -> Bool",

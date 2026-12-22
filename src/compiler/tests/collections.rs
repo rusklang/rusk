@@ -470,3 +470,24 @@ fn checks_sequence_requirements_before_use() {
         );
     }
 }
+
+#[test]
+fn rejects_incompatible_monoid_requirements() {
+    for (source, expected) in [
+        (
+            "fn f<M: Monoid<Value=Bool>>(m:M){} f(SumMonoid(0));",
+            "associated type 'Value' does not match",
+        ),
+        (
+            "fn f<M: ActedMonoid<Int>>(m:M){} f(SumMonoid(0));",
+            "trait requirement 'ActedMonoid'",
+        ),
+        ("let a = SumMonoid(true);", "trait requirement 'Add'"),
+    ] {
+        let error = transpile(source, Path::new("monoid.rusk")).unwrap_err();
+        assert!(
+            error.contains("monoid.rusk:1:") && error.contains(expected),
+            "{source}: {error}"
+        );
+    }
+}

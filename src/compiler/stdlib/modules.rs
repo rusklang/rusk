@@ -29,6 +29,10 @@ pub(super) const MODULES: &[Module] = &[
     module!("core/logic.rusk"),
     module!("core/conversion.rusk"),
     module!("core/indexing.rusk"),
+    Module {
+        opaque: &["SumMonoid"],
+        ..module!("algebra/monoid.rusk")
+    },
     module!("core/int128.rusk"),
     module!(
         "core/float.rusk",

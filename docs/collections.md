@@ -67,6 +67,22 @@ wt b.copy(c, 0, 2);    // 5 2 7
 
 ## 区間集計
 
+### モノイドと作用の順序
+
+`Monoid` は区間の値を表す関連型 `Value`、左と右を順にまとめる `op(a, b)`、空区間の値 `e()` を持ちます。分割の仕方によらず同じ結果になるように `op(op(a, b), c) == op(a, op(b, c))` が必要です。空区間を左右どちらにつないでも値は変わりません。左右の交換は不要なので文字列の連結にも使えます。
+
+```rusk
+fn twice<M: Monoid>(m: M, x: M::Value) -> M::Value {
+    return m.op(x, x);
+}
+wt twice(SumMonoid(0), 7);     // 14
+wt twice(SumMonoid(""), "ab"); // abab
+```
+
+`ActedMonoid<T>` は `Monoid<Value=T>` に作用の型 `Action` を加えます。`mapping(f, x, len)` は長さ `len` の区間の集約値を更新します。左右別々に更新して結合しても、結合してから全体を更新しても値が一致するようにします。`id()` は何も変更しない作用です。
+
+`composition(f, g)` は **g を先に、f を後に** 適用します。各要素に 3 を足してから 2 倍して 1 を足す場合、合成した作用は `2*x + 7` です。逆順なら `2*x + 4` になります。区間和に `a*x + b` を適用する式は `a*sum + b*len` です。
+
 区間和には `FenwickTree(values, zero)` と `SumSegTree(values, zero)` を使えます。`fw.apply(i, delta)` は一点加算、`seg.set(i, value)` は一点更新です。どちらも `prod(left, right)` で半開区間の集計を返します。`SumSegTree` は結合順を保つため、文字列の連結も扱えます。要素型 `T` には `Add<T, Output = T>` が必要です。Fenwick 木で区間和を求めるときは `Sub<T, Output = T>` も必要です。前方和だけを求める場合は減算を使いません。木のコピーを更新しても、元の木には影響しません。
 
 `SegTree(values, identity, operation)` は結合的な演算を受け取り、半開区間の集計と `max_right`・`min_left` による境界探索に使えます。`PriorityQueue(values, compare)` は `compare(a, b)` が真のとき `a` を優先します。例えば整数の最小値から取り出すには `PriorityQueue(values, (a: Int, b: Int) => a < b)` と書きます。
