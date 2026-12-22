@@ -57,20 +57,24 @@ pub(super) fn record_type(
 
 impl crate::hir::Program {
     pub(crate) fn record_layout(&self, ty: &Type) -> Vec<Type> {
-        match ty {
-            Type::Tuple(items) => items.to_vec(),
-            Type::Record {
-                definition,
-                arguments,
-            } => {
-                let bindings: Vec<_> = arguments.iter().cloned().map(Some).collect();
-                self.records[definition.id]
-                    .iter()
-                    .map(|(_, p)| p.substitute(&bindings).expect("concrete record layout"))
-                    .collect()
-            }
-            _ => unreachable!("expected aggregate type"),
+        concrete_layout(&self.records, ty)
+    }
+}
+
+pub(super) fn concrete_layout(records: &[RecordFields], ty: &Type) -> Vec<Type> {
+    match ty {
+        Type::Tuple(items) => items.to_vec(),
+        Type::Record {
+            definition,
+            arguments,
+        } => {
+            let bindings: Vec<_> = arguments.iter().cloned().map(Some).collect();
+            records[definition.id]
+                .iter()
+                .map(|(_, p)| p.substitute(&bindings).expect("concrete record layout"))
+                .collect()
         }
+        _ => unreachable!("expected aggregate type"),
     }
 }
 

@@ -1,4 +1,5 @@
 mod aggregate;
+mod derive_order;
 use super::generics::ArgumentType;
 use super::{Lowering, error, lower_expression};
 use crate::{
@@ -6,6 +7,7 @@ use crate::{
     syntax::ast,
 };
 pub(super) use aggregate::derive;
+pub(super) use derive_order::derive_order;
 use std::collections::HashMap;
 
 pub(super) fn lower(

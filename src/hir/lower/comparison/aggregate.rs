@@ -22,11 +22,11 @@ pub(super) fn native(ty: &Type) -> bool {
             if definition.access == RecordAccess::Private && matches!(definition.name.as_str(), "Dict" | "Set"))
 }
 
-fn local(index: usize) -> Value {
+pub(super) fn local(index: usize) -> Value {
     Value::Local(LocalId(index), None)
 }
 
-fn arm(pattern: Pattern, body: Value) -> MatchArm<Value> {
+pub(super) fn arm(pattern: Pattern, body: Value) -> MatchArm<Value> {
     MatchArm {
         pattern,
         guard: None,
@@ -34,13 +34,13 @@ fn arm(pattern: Pattern, body: Value) -> MatchArm<Value> {
     }
 }
 
-fn branch(index: usize, arms: Vec<MatchArm<Value>>) -> Value {
+pub(super) fn branch(index: usize, arms: Vec<MatchArm<Value>>, result: Type) -> Value {
     Value::Match {
         branches: Match {
             subject: Box::new(local(index)),
             arms,
         },
-        result: Type::Bool,
+        result,
     }
 }
 
@@ -66,6 +66,7 @@ pub(in crate::hir::lower) fn derive(
             rest: Vec::new(),
         })
     };
+    let branch = |index, arms| branch(index, arms, Type::Bool);
     let mut locals = vec![ty.clone(), ty.clone()];
     let mut statements = Vec::new();
     let mut payload = |element: &Type, variant: Option<usize>| -> Result<MatchArm<Value>, String> {
@@ -108,15 +109,8 @@ pub(in crate::hir::lower) fn derive(
                 payload(element, None)?,
             ],
         ),
-        Type::Record {
-            definition,
-            arguments,
-        } => {
-            let bindings: Vec<_> = arguments.iter().cloned().map(Some).collect();
-            let fields: Vec<_> = context.records.borrow()[definition.id]
-                .iter()
-                .map(|(_, field)| field.substitute(&bindings).expect("concrete field"))
-                .collect();
+        Type::Record { definition, .. } => {
+            let fields = super::super::records::concrete_layout(&context.records.borrow(), &ty);
             if definition.variants.is_empty() {
                 for (index, field) in fields.iter().enumerate() {
                     let get = |id| Value::Field {

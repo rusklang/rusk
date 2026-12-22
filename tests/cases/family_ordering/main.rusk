@@ -1,16 +1,6 @@
-#[derive(Eq)]
+#[derive(Ord)]
 struct Key<T> {
     value: T;
-}
-impl<T: Ord> PartialOrd for Key<T> {
-    fn partial_cmp(self, other: Self) -> Option<Ordering> {
-        return Some(self.cmp(other));
-    }
-}
-impl<T: Ord> Ord for Key<T> {
-    fn cmp(self, b: Self) -> Ordering {
-        return self.value <=> b.value;
-    }
 }
 fn via<T: PartialOrd>(a: T, b: T) -> Bool {
     return a < b;

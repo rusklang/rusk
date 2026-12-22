@@ -630,3 +630,32 @@ fn ordering_requires_declared_bounds_in_unused_bodies() {
     )
     .unwrap();
 }
+
+#[test]
+fn derived_order_checks_fields_and_manual_parent_contracts() {
+    let path = Path::new("derive_order.rusk");
+    for (source, reason) in [
+        (
+            "#[derive(Ord)] struct Bad{x:Float;}",
+            "unsatisfied concrete requirement 'Ord'",
+        ),
+        (
+            "#[derive(Ord)] struct Key<T>{x:T;} let k=Key::<Float>{x:1.0};wt k<=>k;",
+            "implementation requires 'Ord'",
+        ),
+        (
+            "#[derive(PartialOrd)] struct Key<T>{x:T;} impl<T> PartialEq for Key<T>{fn eq(self,b:Self)->Bool{return true;}}",
+            "requires a handwritten PartialOrd",
+        ),
+        (
+            "#[derive(Ord)] struct Key{x:Int;} impl PartialOrd for Key{fn partial_cmp(self,b:Self)->Option<Ordering>{return None;}}",
+            "requires a handwritten Ord",
+        ),
+    ] {
+        let message = transpile(source, path).unwrap_err();
+        assert!(
+            message.contains("derive_order.rusk:1:") && message.contains(reason),
+            "{message}"
+        );
+    }
+}

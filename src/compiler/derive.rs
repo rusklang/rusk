@@ -125,16 +125,37 @@ impl Index<'_> {
                 arguments: vec![],
             };
             let predicates = match name {
-                "PartialEq" | "Eq" | "Hash" => field_bounds(decl, &implemented.name),
+                "PartialEq" | "Eq" | "Hash" | "PartialOrd" | "Ord" => {
+                    field_bounds(decl, &implemented.name)
+                }
                 _ => Vec::new(),
             };
             let mut items = Vec::new();
-            if name == "Hash" {
+            let generated_method = match name {
+                "Hash" => Some(("hash", FunctionOrigin::DerivedHash)),
+                "PartialOrd" => Some(("partial_cmp", FunctionOrigin::DerivedOrder)),
+                "Ord" => Some(("cmp", FunctionOrigin::DerivedOrder)),
+                _ => None,
+            };
+            if let Some((method, origin)) = generated_method {
                 if self.custom_equality.contains(decl.name.text.as_str()) {
                     return Err(position.diagnostic(
                         sources,
                         format!(
-                            "custom PartialEq for {} requires a handwritten Hash implementation",
+                            "custom PartialEq for {} requires a handwritten {name} implementation",
+                            decl.name.text
+                        ),
+                    ));
+                }
+                if name == "Ord"
+                    && self
+                        .handwritten
+                        .contains(&(decl.name.text.as_str(), "PartialOrd"))
+                {
+                    return Err(position.diagnostic(
+                        sources,
+                        format!(
+                            "custom PartialOrd for {} requires a handwritten Ord implementation",
                             decl.name.text
                         ),
                     ));
@@ -143,10 +164,10 @@ impl Index<'_> {
                 // No user-callable helper or reserved spelling is necessary.
                 for item in &def.items {
                     if let AssociatedItem::Function { declaration, .. } = item
-                        && declaration.name.text == "hash"
+                        && declaration.name.text == method
                     {
                         let mut declaration = declaration.clone();
-                        declaration.origin = FunctionOrigin::DerivedHash;
+                        declaration.origin = origin;
                         declaration.name.position = position;
                         items.push(AssociatedItem::Function {
                             declaration,

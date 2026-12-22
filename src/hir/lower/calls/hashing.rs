@@ -76,11 +76,7 @@ pub(in crate::hir::lower) fn derive(
             result: Type::Int,
         });
     }
-    let Type::Record {
-        definition,
-        arguments,
-    } = &ty
-    else {
+    let Type::Record { definition, .. } = &ty else {
         unreachable!()
     };
     if definition.access != RecordAccess::Public {
@@ -90,11 +86,7 @@ pub(in crate::hir::lower) fn derive(
             format!("cannot derive Hash for {ty:?}"),
         ));
     }
-    let bindings: Vec<_> = arguments.iter().cloned().map(Some).collect();
-    let fields: Vec<_> = context.records.borrow()[definition.id]
-        .iter()
-        .map(|(_, pattern)| pattern.substitute(&bindings).expect("concrete field type"))
-        .collect();
+    let fields = super::super::records::concrete_layout(&context.records.borrow(), &ty);
     let combine = |state: Value, item: Value, field: &Type| -> Result<Value, String> {
         Ok(Value::Call {
             call: Call {

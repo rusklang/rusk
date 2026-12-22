@@ -355,6 +355,8 @@ fn lower_named<'ast>(
         let receiver = crate::hir::Value::Local(crate::hir::LocalId(0), None);
         super::calls::derive_hash(receiver, &function.name, &mut locals, &context)
             .map(|value| vec![crate::hir::Statement::Return(Some(value))])
+    } else if function.origin == ast::FunctionOrigin::DerivedOrder {
+        super::comparison::derive_order(&function.name, &mut locals, &context)
     } else {
         lower_block(&function.body, &mut bindings, &mut locals, &context)
     }
