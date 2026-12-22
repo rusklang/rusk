@@ -491,3 +491,19 @@ fn rejects_incompatible_monoid_requirements() {
         );
     }
 }
+
+#[test]
+fn immutable_foldable_storage_is_private() {
+    for (operation, expected) in [
+        (
+            "wt t.root;",
+            "fields of 'PersistentFoldableArray' are private",
+        ),
+        ("t[0] = 1;", "indexed assignment requires IndexSet"),
+        ("wt pf_leaf(1);", "undefined function 'pf_leaf'"),
+    ] {
+        let source = format!("let t=PersistentFoldableArray([1],SumMonoid(0)); {operation}");
+        let error = transpile(&source, Path::new("tree.rusk")).unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    }
+}

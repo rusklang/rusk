@@ -20,9 +20,9 @@ let uf_copy = uf;
 uf.rollback(checkpoint);
 wt uf.size(0), uf.same(0, 2), uf_copy.size(0);
 
-let base = PersistentSegTree(numbers, 0, sum);
-let changed = base.updated(1, 20);
-let branched = base.updated(2, 30);
+let base = PersistentFoldableArray(numbers, 0, sum);
+let changed = base.set(1, 20);
+let branched = base.set(2, 30);
 let handle = changed;
 wt base.prod(0, 4), handle.prod(0, 4), branched.prod(0, 4);
 

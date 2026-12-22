@@ -1,6 +1,74 @@
 [
   {
     "signatures": [
+      "#[derive(Copy)] struct PersistentFoldableArrayNode<T>",
+      "#[derive(Copy)] struct PersistentFoldableArray<T, M>",
+      "fn PersistentFoldableArray<T, M: Monoid<Value = T>>(values: Vec<T>, m: M) -> PersistentFoldableArray<T, M>",
+      "fn PersistentFoldableArray<T, F>(values: Vec<T>, identity: T, op: F) -> PersistentFoldableArray<T, BinaryMonoid<T, F>>",
+      "fn PersistentFoldableArray<T, M: Monoid<Value = T>>(n: Int, value: T, m: M) -> PersistentFoldableArray<T, M>",
+      "fn copy<T, M: Monoid<Value = T>>(a: PersistentFoldableArray<T, M>, other: PersistentFoldableArray<T, M>, l: Int, r: Int) -> PersistentFoldableArray<T, M>",
+      "impl<T, M> HasLen for PersistentFoldableArray<T, M>",
+      "PersistentFoldableArray<T, M>::impl<T, M> HasLen for PersistentFoldableArray<T, M> { fn len(self) -> Int }",
+      "impl<T, M> Sequence for PersistentFoldableArray<T, M>",
+      "PersistentFoldableArray<T, M>::impl<T, M> Sequence for PersistentFoldableArray<T, M> { type Item = T }",
+      "PersistentFoldableArray<T, M>::impl<T, M> Sequence for PersistentFoldableArray<T, M> { fn get(self, i: Int) -> T }",
+      "PersistentFoldableArray<T, M>::impl<T, M> Sequence for PersistentFoldableArray<T, M> { fn to_vec(self) -> Vec<T> }",
+      "impl<T, M> Index<Int, T> for PersistentFoldableArray<T, M>",
+      "PersistentFoldableArray<T, M>::impl<T, M> Index<Int, T> for PersistentFoldableArray<T, M> { fn index(self, key: Int) -> T }",
+      "impl<T, M: Monoid<Value = T>> PersistentSequence<T> for PersistentFoldableArray<T, M>",
+      "PersistentFoldableArray<T, M>::impl<T, M: Monoid<Value = T>> PersistentSequence<T> for PersistentFoldableArray<T, M> { fn set(self, i: Int, value: T) -> Self }",
+      "impl<T, M: Monoid<Value = T>> Foldable<T> for PersistentFoldableArray<T, M>",
+      "PersistentFoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for PersistentFoldableArray<T, M> { fn prod(self, l: Int, r: Int) -> T }",
+      "PersistentFoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for PersistentFoldableArray<T, M> { fn all_prod(self) -> T }"
+    ],
+    "requires": "モノイドを指定。区間コピーは同じ長さ・同じ演算の版同士に限る。区間は 0 ≤ l ≤ r ≤ n。",
+    "cost": "結合と要素のコピーが定数時間なら、要素列からの構築・全列化は O(n)、同値初期化・点参照・点更新・区間集約・区間コピーは O(log(n+1))。長さ・全体集約・版の複製は O(1)。",
+    "example": [
+      "let m = SumMonoid(0);",
+      "let a = PersistentFoldableArray([1, 2, 3], m);",
+      "let b = a.set(0, 7);",
+      "let c = b.copy(PersistentFoldableArray(3, 5, m), 1, 3);",
+      "wt a.all_prod(), b.all_prod(), c.all_prod();"
+    ],
+    "output": [
+      "6 12 17"
+    ]
+  },
+  {
+    "signatures": [
+      "#[derive(Copy)] struct SparseFoldableArray<T, M>",
+      "fn SparseFoldableArray<T, M: Monoid<Value = T>>(n: Int, value: T, m: M) -> SparseFoldableArray<T, M>",
+      "impl<T, M> Assign for SparseFoldableArray<T, M>",
+      "SparseFoldableArray<T, M>::impl<T, M> Assign for SparseFoldableArray<T, M> { fn assign(ref self, other: Self) -> Unit }",
+      "impl<T, M> HasLen for SparseFoldableArray<T, M>",
+      "SparseFoldableArray<T, M>::impl<T, M> HasLen for SparseFoldableArray<T, M> { fn len(self) -> Int }",
+      "impl<T, M> Sequence for SparseFoldableArray<T, M>",
+      "SparseFoldableArray<T, M>::impl<T, M> Sequence for SparseFoldableArray<T, M> { type Item = T }",
+      "SparseFoldableArray<T, M>::impl<T, M> Sequence for SparseFoldableArray<T, M> { fn get(self, i: Int) -> T }",
+      "SparseFoldableArray<T, M>::impl<T, M> Sequence for SparseFoldableArray<T, M> { fn to_vec(self) -> Vec<T> }",
+      "impl<T, M: Monoid<Value = T>> SequenceMut<T> for SparseFoldableArray<T, M>",
+      "SparseFoldableArray<T, M>::impl<T, M: Monoid<Value = T>> SequenceMut<T> for SparseFoldableArray<T, M> { fn set(ref self, i: Int, value: T) -> Unit }",
+      "impl<T, M> Index<Int, T> for SparseFoldableArray<T, M>",
+      "SparseFoldableArray<T, M>::impl<T, M> Index<Int, T> for SparseFoldableArray<T, M> { fn index(self, key: Int) -> T }",
+      "impl<T, M: Monoid<Value = T>> IndexSet<Int, T> for SparseFoldableArray<T, M>",
+      "SparseFoldableArray<T, M>::impl<T, M: Monoid<Value = T>> IndexSet<Int, T> for SparseFoldableArray<T, M> { fn index_set(ref self, key: Int, value: T) -> Unit }",
+      "impl<T, M: Monoid<Value = T>> Foldable<T> for SparseFoldableArray<T, M>",
+      "SparseFoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for SparseFoldableArray<T, M> { fn prod(self, l: Int, r: Int) -> T }",
+      "SparseFoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for SparseFoldableArray<T, M> { fn all_prod(self) -> T }"
+    ],
+    "requires": "長さは非負。初期値はモノイドの単位元と異なってもよい。代入は同じ長さに限る。",
+    "cost": "結合と要素のコピーが定数時間なら、構築・点更新・点参照・区間集約は O(log(n+1))。全体集約は O(1)、全列化は O(n)。",
+    "example": [
+      "let a = SparseFoldableArray(1000000000, 3, SumMonoid(0));",
+      "a[-1] = 5;",
+      "wt a.prod(0, 2), a.all_prod();"
+    ],
+    "output": [
+      "6 3000000002"
+    ]
+  },
+  {
+    "signatures": [
       "fn RSumQ<T: Add<T, Output = T>>(values: Vec<T>, zero: T) -> FoldableArray<T, SumMonoid<T>>",
       "fn RSumQ<T: Add<T, Output = T> + Default>(values: Vec<T>) -> FoldableArray<T, SumMonoid<T>>"
     ],
@@ -4038,34 +4106,6 @@
       "1 3",
       "1 3",
       "1 3"
-    ]
-  },
-  {
-    "signatures": [
-      "#[derive(Copy)] struct PersistentSegTreeNode<T>",
-      "#[derive(Copy)] struct PersistentSegTree<T, Op>",
-      "PersistentSegTree::length: Int",
-      "PersistentSegTree::root: PersistentSegTreeNode<T>",
-      "PersistentSegTree::identity: T",
-      "PersistentSegTree::operation: Op",
-      "fn PersistentSegTree<T, Op>(values: Vec<T>, identity: T, operation: Op) -> PersistentSegTree<T, Op>",
-      "fn updated<T, Op>(tree: PersistentSegTree<T, Op>, index: Int, value: T) -> PersistentSegTree<T, Op>",
-      "fn prod<T, Op>(tree: PersistentSegTree<T, Op>, left: Int, right: Int) -> T",
-      "fn get<T, Op>(tree: PersistentSegTree<T, Op>, index: Int) -> T"
-    ],
-    "requires": "結合的な演算と単位元が必要。節の内部は非公開。0 以上 n 未満の位置を指定して更新版を受け取る。区間は 0 ≤ left ≤ right ≤ n。",
-    "cost": "構築は O(n)、木のフィールド参照は O(1)。一点取得・更新・区間積は O(log(n + 1))。更新で新しく作る節も O(log(n + 1)) 個。",
-    "example": [
-      "fn plus(x: Int, y: Int) -> Int { return x + y; }",
-      "let a = PersistentSegTree([1, 2], 0, plus);",
-      "let b = a.updated(0, 9);",
-      "wt a.get(0), b.get(0), b.prod(0, 2);",
-      "let root: PersistentSegTreeNode<Int> = a.root;",
-      "wt a.length, a.identity;"
-    ],
-    "output": [
-      "1 9 11",
-      "2 0"
     ]
   },
   {

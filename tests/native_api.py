@@ -237,9 +237,9 @@ def check_standard(run, main):
     def search(query, *args):
         return json.loads(run("search", query, *args, "--json"))["entries"]
 
-    assert not any(e["owner"] == "PersistentSegTreeNode" for e in entries)
-    fields = [e for e in search("PersistentSegTreeNode", "--all")
-              if e["owner"] == "PersistentSegTreeNode" and e["internal"]]
+    assert not any(e["owner"] == "PersistentFoldableArrayNode" for e in entries)
+    fields = [e for e in search("PersistentFoldableArrayNode", "--all")
+              if e["owner"] == "PersistentFoldableArrayNode" and e["internal"]]
     assert {e["name"] for e in fields} == {"value", "children"}
     assert search("__range__", "--all")[0]["internal"]
     assert not search("__range__")

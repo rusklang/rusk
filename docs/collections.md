@@ -103,7 +103,18 @@ wt a.prod(1, 3), a.all_prod();  // 8 9
 
 区間加算と区間和なら、集計値も作用も `Int` で表せます。作用の適用は `total + delta * length`、合成は加算です。中間値が型の範囲に収まることを確認し、提出する形式で最大規模の入力を試してください。
 
-`PersistentSegTree(values, identity, operation)` は各版を保持できるセグメント木です。`let next = base.updated(i, value);` は根から更新位置までのノードだけを新しく作り、残りを元の版と共有します。各版を `get(i)` や `prod(l, r)` で読み取れます。要素と演算が定数時間なら、初期構築は O(n)、一点更新・区間クエリは O(log n) です。
+### 過去の版を保持する区間集約
+
+`PersistentFoldableArray(values, m)` は要素列から O(n) で構築します。`m` はモノイドで、代わりに単位元と二項関数を渡すこともできます。`a.set(i, x)` は元の版を残し、点更新した版を返します。`a.copy(b, l, r)` は長さと集約演算が同じ版の間で半開区間を差し替えます。単位元や演算が外部の値に依存するときは、両方の版で同じ値を使ってください。
+
+巨大な長さには `PersistentFoldableArray(n, x, m)` を使います。疎な永続版を兼ねており、未更新の区間の値は初期値 x を区間長だけ結合した結果です。直接更新する場合は `SparseFoldableArray(n, x, m)` を使います。要素コピーと結合が定数時間なら、同値初期化、点更新、区間集約、区間コピーは O(log(n+1))、全体集約は O(1) です。
+
+```rusk
+let a = PersistentFoldableArray(1000000000, 3, SumMonoid(0));
+let b = a.set(-1, 5);
+wt a.all_prod(), b.all_prod();  // 3000000000 3000000002
+wt b.prod(0, 0), b.prod(0, 2); // 0 6
+```
 
 独自の型では、たとえば `impl Mul<Int> for Box` の中に `type Output = Box;` と `fn mul(self, rhs: Int) -> Box` を定義すると、`Box` と `Int` の乗算ができます。単項の符号、ビット演算、シフトについても [独自型の演算](operators.md#独自型の演算) を参照してください。
 

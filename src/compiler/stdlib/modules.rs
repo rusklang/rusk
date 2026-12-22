@@ -89,14 +89,24 @@ pub(super) const MODULES: &[Module] = &[
     },
     module!("core/ordering.rusk", "ordering_rank", "compare_values"),
     Module {
-        immutable: &["PersistentSegTreeNode"],
+        immutable: &["PersistentFoldableArrayNode"],
+        opaque: &["PersistentFoldableArray"],
         ..module!(
-            "data_structures/persistent-segtree.rusk",
-            "__persistent_segtree_build__",
-            "__persistent_segtree_update__",
-            "__persistent_segtree_prod__",
-            "__persistent_segtree_branch__"
+            "data_structures/persistent-foldable-array.rusk",
+            "pf_leaf",
+            "pf_branch",
+            "pf_width",
+            "pf_build",
+            "pf_set",
+            "pf_prod",
+            "pf_append",
+            "pf_copy",
+            "pf_index"
         )
+    },
+    Module {
+        opaque: &["SparseFoldableArray"],
+        ..module!("data_structures/sparse-foldable-array.rusk")
     },
     Module {
         immutable: &["PersistentArray"],
