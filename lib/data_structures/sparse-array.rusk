@@ -1,0 +1,47 @@
+//! 同じ初期値を持つ区間を共有し、更新した経路だけを確保します。
+/// 長さを変えずに点更新できる疎配列です。
+#[derive(Copy)]
+struct SparseArray<T> {
+    root: PersistentArray<T>;
+}
+
+/// 長さ n の疎配列を value で初期化します。
+fn SparseArray<T>(n: Int, value: T) -> SparseArray<T> {
+    return SparseArray::<T> { root: PersistentArray(n, value) };
+}
+impl<T> Assign for SparseArray<T> {
+    fn assign(ref self, other: Self) {
+        __require__(self.len() == other.len(), "array length mismatch");
+        self.root = other.root;
+    }
+}
+/// 要素数を返します。
+fn len<T>(a: SparseArray<T>) -> Int {
+    return a.root.len();
+}
+/// 空の配列か調べます。
+fn is_empty<T>(a: SparseArray<T>) -> Bool {
+    return a.root.is_empty();
+}
+/// 未更新の添字では初期値を返します。
+fn get<T>(a: SparseArray<T>, i: Int) -> T {
+    return a.root.get(i);
+}
+/// 指定した位置だけを更新します。
+fn set<T>(ref a: SparseArray<T>, i: Int, value: T) {
+    a.root = a.root.set(i, value);
+}
+impl<T> Index<Int, T> for SparseArray<T> {
+    fn index(self, i: Int) -> T {
+        return self.get(i);
+    }
+}
+impl<T> IndexSet<Int, T> for SparseArray<T> {
+    fn index_set(ref self, i: Int, value: T) {
+        self.set(i, value);
+    }
+}
+/// 未更新の位置も含めて全要素を展開します。
+fn to_vec<T>(a: SparseArray<T>) -> Vec<T> {
+    return a.root.to_vec();
+}

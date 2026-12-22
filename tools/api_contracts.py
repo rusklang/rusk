@@ -42,6 +42,7 @@ FAMILIES = {
     "data_structures/multiset": "順序付きキー。等価なキーの重複を管理。",
     "data_structures/ordered-dict": "キーの全順序。値の大小は比較しない。",
     "data_structures/ordered-set": "キーの全順序。",
+    "data_structures/sparse-array": "長さと初期値を指定。未更新の区間を共有。",
     "data_structures/persistent-array": "要素列または長さと初期値を指定。set と区間コピーは旧版を保持。",
     "data_structures/persistent-segtree": "集約モノイド。updated は元の版を保持。",
     "data_structures/potentialized-unionfind": "群の積・単位元・逆元。制約の整合判定には等値。",

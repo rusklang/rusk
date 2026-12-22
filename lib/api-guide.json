@@ -1,6 +1,34 @@
 [
   {
     "signatures": [
+      "#[derive(Copy)] struct SparseArray<T>",
+      "fn SparseArray<T>(n: Int, value: T) -> SparseArray<T>",
+      "impl<T> Assign for SparseArray<T>",
+      "SparseArray<T>::impl<T> Assign for SparseArray<T> { fn assign(ref self, other: Self) -> Unit }",
+      "fn len<T>(a: SparseArray<T>) -> Int",
+      "fn is_empty<T>(a: SparseArray<T>) -> Bool",
+      "fn get<T>(a: SparseArray<T>, i: Int) -> T",
+      "fn set<T>(ref a: SparseArray<T>, i: Int, value: T) -> Unit",
+      "impl<T> Index<Int, T> for SparseArray<T>",
+      "SparseArray<T>::impl<T> Index<Int, T> for SparseArray<T> { fn index(self, i: Int) -> T }",
+      "impl<T> IndexSet<Int, T> for SparseArray<T>",
+      "SparseArray<T>::impl<T> IndexSet<Int, T> for SparseArray<T> { fn index_set(ref self, i: Int, value: T) -> Unit }",
+      "fn to_vec<T>(a: SparseArray<T>) -> Vec<T>"
+    ],
+    "requires": "長さ n は非負。添字は -n 以上 n 未満。代入は同じ長さに限る。",
+    "cost": "要素のコピーを O(1) として、構築・点参照・点更新は O(log(n+1))、長さと配列の複製は O(1)。to_vec は O(n) の時間と領域を使用。",
+    "example": [
+      "let a = SparseArray(1000000000, 7);",
+      "let b = a;",
+      "a[-1] = 4;",
+      "wt a[0], a[-1], b[-1];"
+    ],
+    "output": [
+      "7 4 7"
+    ]
+  },
+  {
+    "signatures": [
       "#[derive(Copy)] struct PersistentArray<T>",
       "fn PersistentArray<T>() -> PersistentArray<T>",
       "fn PersistentArray<T>(values: Vec<T>) -> PersistentArray<T>",

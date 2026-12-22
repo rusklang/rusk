@@ -106,6 +106,10 @@ pub(super) const MODULES: &[Module] = &[
             "pa_append"
         )
     },
+    Module {
+        opaque: &["SparseArray"],
+        ..module!("data_structures/sparse-array.rusk")
+    },
     module!("core/metadata.rusk"),
     Module {
         opaque: &[
