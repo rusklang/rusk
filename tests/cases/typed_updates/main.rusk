@@ -6,7 +6,7 @@ fn bits<T: Copy + BitAndAssign<T> + BitOrAssign<T> + BitXorAssign<T> + ShlAssign
     let x=copy(value);
     wt copy((x&=rhs)), copy((x|=value)), copy((x^=rhs)), copy((x<<=n)), copy((x>>=n));
 }
-fn pow_and_mod<T: Copy,E>(a:T,e:E,m:T) {
+fn pow_and_mod<T: Copy + RemAssign<T> + PowAssign<E>,E>(a:T,e:E,m:T) {
     let x=copy(a);
     wt copy((x**=e)), copy((x%=m));
 }

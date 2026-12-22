@@ -1,3 +1,31 @@
+/// 累乗を定義します。
+trait Pow<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `**` の結果を返します。
+    fn pow(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 累乗による複合代入を定義します。
+trait PowAssign<Rhs> {
+    /// 演算子 `**=` で左辺を更新します。
+    fn pow_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 剰余を定義します。
+trait Rem<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `%` の結果を返します。
+    fn rem(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 剰余による複合代入を定義します。
+trait RemAssign<Rhs> {
+    /// 演算子 `%=` で左辺を更新します。
+    fn rem_assign(ref self, rhs: Rhs) -> Unit;
+}
+
 /// 左シフトを定義します。
 trait Shl<Rhs> {
     /// 演算結果の型です。
@@ -139,8 +167,16 @@ fn __mul__(a: Int, b: Int) -> Int {
 fn __div__(a: Int, b: Int) -> Int {
     return a / b;
 }
-fn __mod__(a: Int, b: Int) -> Int {
-    return a % b;
+impl Rem<Int> for Int {
+    type Output = Int;
+    fn rem(self, rhs: Int) -> Int {
+        return self % rhs;
+    }
+}
+impl RemAssign<Int> for Int {
+    fn rem_assign(ref self, rhs: Int) -> Unit {
+        self = self % rhs;
+    }
 }
 impl Neg for Int {
     type Output = Int;
@@ -154,8 +190,16 @@ impl Pos for Int {
         return +self;
     }
 }
-fn __pow__(x: Int, amount: Int) -> Int {
-    return x ** amount;
+impl Pow<Int> for Int {
+    type Output = Int;
+    fn pow(self, rhs: Int) -> Int {
+        return self ** rhs;
+    }
+}
+impl PowAssign<Int> for Int {
+    fn pow_assign(ref self, rhs: Int) -> Unit {
+        self = self ** rhs;
+    }
 }
 impl Shl<Int> for Int {
     type Output = Int;
@@ -198,8 +242,16 @@ fn __mul__(a: Int128, b: Int128) -> Int128 {
 fn __div__(a: Int128, b: Int128) -> Int128 {
     return a / b;
 }
-fn __mod__(a: Int128, b: Int128) -> Int128 {
-    return a % b;
+impl Rem<Int128> for Int128 {
+    type Output = Int128;
+    fn rem(self, rhs: Int128) -> Int128 {
+        return self % rhs;
+    }
+}
+impl RemAssign<Int128> for Int128 {
+    fn rem_assign(ref self, rhs: Int128) -> Unit {
+        self = self % rhs;
+    }
 }
 impl Neg for Int128 {
     type Output = Int128;
@@ -246,8 +298,16 @@ impl BitXorAssign<Int128> for Int128 {
         self = self ^ rhs;
     }
 }
-fn __pow__(x: Int128, amount: Int) -> Int128 {
-    return x ** amount;
+impl Pow<Int> for Int128 {
+    type Output = Int128;
+    fn pow(self, rhs: Int) -> Int128 {
+        return self ** rhs;
+    }
+}
+impl PowAssign<Int> for Int128 {
+    fn pow_assign(ref self, rhs: Int) -> Unit {
+        self = self ** rhs;
+    }
 }
 impl Shl<Int> for Int128 {
     type Output = Int128;
@@ -290,8 +350,16 @@ fn __mul__(a: Float, b: Float) -> Float {
 fn __div__(a: Float, b: Float) -> Float {
     return a / b;
 }
-fn __pow__(base: Float, exponent: Float) -> Float {
-    return base ** exponent;
+impl Pow<Float> for Float {
+    type Output = Float;
+    fn pow(self, rhs: Float) -> Float {
+        return self ** rhs;
+    }
+}
+impl PowAssign<Float> for Float {
+    fn pow_assign(ref self, rhs: Float) -> Unit {
+        self = self ** rhs;
+    }
 }
 
 fn __add__(c: Char, n: Int) -> Char {

@@ -10,7 +10,6 @@ fn diagnoses_bad_arithmetic_operands_and_negative_literals() {
         ),
         ("wt 'x' * 1;", "example.rusk:1:8: '*' requires Int operands"),
         ("wt 1 / 'x';", "example.rusk:1:6: '/' requires Int operands"),
-        ("wt 1 % 'x';", "example.rusk:1:6: '%' requires Int operands"),
         (
             "wt -9223372036854775809;",
             "example.rusk:1:4: integer literal out of range for Int",
@@ -55,7 +54,14 @@ fn checks_integer_operator_types_and_precedence() {
             "let a = 1; a <?= false;",
             "invalid operand types for compound assignment",
         ),
-        ("wt 1 ** false;", "'**' requires Int operands"),
+        (
+            "wt 1 % 'x';",
+            "example.rusk:1:6: trait requirement 'Rem<Char>' not satisfied for Int at '%'",
+        ),
+        (
+            "wt 1 ** false;",
+            "example.rusk:1:6: trait requirement 'Pow<Bool>' not satisfied for Int at '**'",
+        ),
         (
             "wt 1 <? false;",
             "'<?' requires ordered operands of the same type",

@@ -1,6 +1,110 @@
 [
   {
     "signatures": [
+      "trait RemAssign<Rhs>",
+      "RemAssign::fn rem_assign(ref self, rhs: Rhs) -> Unit",
+      "impl RemAssign<Int> for Int",
+      "Int::impl RemAssign<Int> for Int { fn rem_assign(ref self, rhs: Int) -> Unit }",
+      "impl RemAssign<Int128> for Int128",
+      "Int128::impl RemAssign<Int128> for Int128 { fn rem_assign(ref self, rhs: Int128) -> Unit }",
+      "impl RemAssign<BigInt> for BigInt",
+      "BigInt::impl RemAssign<BigInt> for BigInt { fn rem_assign(ref self, rhs: BigInt) -> Unit }"
+    ],
+    "requires": "左辺の型に RemAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅整数は O(1)。BigInt は多倍長除算と同じ。",
+    "example": [
+      "let x = 3;",
+      "x %= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Rem<Rhs>",
+      "Rem::type Output",
+      "Rem::fn rem(self, rhs: Rhs) -> Self::Output",
+      "impl Rem<Int> for Int",
+      "Int::impl Rem<Int> for Int { type Output = Int }",
+      "Int::impl Rem<Int> for Int { fn rem(self, rhs: Int) -> Int }",
+      "impl Rem<Int128> for Int128",
+      "Int128::impl Rem<Int128> for Int128 { type Output = Int128 }",
+      "Int128::impl Rem<Int128> for Int128 { fn rem(self, rhs: Int128) -> Int128 }",
+      "impl Rem<BigInt> for BigInt",
+      "BigInt::impl Rem<BigInt> for BigInt { type Output = BigInt }",
+      "BigInt::impl Rem<BigInt> for BigInt { fn rem(self, rhs: BigInt) -> BigInt }"
+    ],
+    "requires": "左辺の型に Rem<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅整数は O(1)。BigInt は多倍長除算と同じ。",
+    "example": [
+      "let x = 3;",
+      "wt x % 2;"
+    ],
+    "output": [
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "trait PowAssign<Rhs>",
+      "PowAssign::fn pow_assign(ref self, rhs: Rhs) -> Unit",
+      "impl PowAssign<Int> for Int",
+      "Int::impl PowAssign<Int> for Int { fn pow_assign(ref self, rhs: Int) -> Unit }",
+      "impl PowAssign<Int> for Int128",
+      "Int128::impl PowAssign<Int> for Int128 { fn pow_assign(ref self, rhs: Int) -> Unit }",
+      "impl PowAssign<Float> for Float",
+      "Float::impl PowAssign<Float> for Float { fn pow_assign(ref self, rhs: Float) -> Unit }",
+      "impl<M: Int> PowAssign<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> PowAssign<Int> for ModInt<M> { fn pow_assign(ref self, rhs: Int) -> Unit }",
+      "impl PowAssign<Int> for BigInt",
+      "BigInt::impl PowAssign<Int> for BigInt { fn pow_assign(ref self, rhs: Int) -> Unit }"
+    ],
+    "requires": "左辺の型に PowAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "非負整数指数 e では O(log(e + 2)) 回の乗算。Float は数学関数の実装に依存。",
+    "example": [
+      "let x = 3;",
+      "x **= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "9"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Pow<Rhs>",
+      "Pow::type Output",
+      "Pow::fn pow(self, rhs: Rhs) -> Self::Output",
+      "impl Pow<Int> for Int",
+      "Int::impl Pow<Int> for Int { type Output = Int }",
+      "Int::impl Pow<Int> for Int { fn pow(self, rhs: Int) -> Int }",
+      "impl Pow<Int> for Int128",
+      "Int128::impl Pow<Int> for Int128 { type Output = Int128 }",
+      "Int128::impl Pow<Int> for Int128 { fn pow(self, rhs: Int) -> Int128 }",
+      "impl Pow<Float> for Float",
+      "Float::impl Pow<Float> for Float { type Output = Float }",
+      "Float::impl Pow<Float> for Float { fn pow(self, rhs: Float) -> Float }",
+      "impl<M: Int> Pow<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Pow<Int> for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Pow<Int> for ModInt<M> { fn pow(self, rhs: Int) -> ModInt<M> }",
+      "impl Pow<Int> for BigInt",
+      "BigInt::impl Pow<Int> for BigInt { type Output = BigInt }",
+      "BigInt::impl Pow<Int> for BigInt { fn pow(self, rhs: Int) -> BigInt }"
+    ],
+    "requires": "左辺の型に Pow<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "非負整数指数 e では O(log(e + 2)) 回の乗算。Float は数学関数の実装に依存。",
+    "example": [
+      "let x = 3;",
+      "wt x ** 2;"
+    ],
+    "output": [
+      "9"
+    ]
+  },
+  {
+    "signatures": [
       "trait BitXorAssign<Rhs>",
       "BitXorAssign::fn bitxor_assign(ref self, rhs: Rhs) -> Unit",
       "impl BitXorAssign<Int> for Int",

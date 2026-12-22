@@ -13,11 +13,17 @@ fn __mul__(a: Number, b: Int) -> Int {
 fn __div__(a: Number, b: Int) -> Int {
     return a.n / b;
 }
-fn __mod__(a: Number, b: Int) -> Int {
-    return a.n % b;
+impl Rem<Int> for Number {
+    type Output = Int;
+    fn rem(self, rhs: Int) -> Int {
+        return self.n % rhs;
+    }
 }
-fn __pow__(a: Number, b: Int) -> Int {
-    return a.n ** b;
+impl Pow<Int> for Number {
+    type Output = Int;
+    fn pow(self, rhs: Int) -> Int {
+        return self.n ** rhs;
+    }
 }
 impl BitAnd<Int> for Number {
     type Output = Int;

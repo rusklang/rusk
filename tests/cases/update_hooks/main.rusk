@@ -3,8 +3,16 @@ fn __iadd__(ref t: Token, x: Int) { t.key = t.key + x + 1; }
 fn __isub__(ref t: Token, x: Int) { t.key = t.key + x + 2; }
 fn __imul__(ref t: Token, x: Int) { t.key = t.key + x + 3; }
 fn __idiv__(ref t: Token, x: Int) { t.key = t.key + x + 4; }
-fn __imod__(ref t: Token, x: Int) { t.key = t.key + x + 5; }
-fn __ipow__(ref t: Token, x: Int) { t.key = t.key + x + 6; }
+impl RemAssign<Int> for Token {
+    fn rem_assign(ref self, rhs: Int) -> Unit {
+        self.key = self.key + rhs + 5;
+    }
+}
+impl PowAssign<Int> for Token {
+    fn pow_assign(ref self, rhs: Int) -> Unit {
+        self.key = self.key + rhs + 6;
+    }
+}
 impl BitAndAssign<Int> for Token {
     fn bitand_assign(ref self, rhs: Int) -> Unit {
         self.key = self.key + rhs + 7;

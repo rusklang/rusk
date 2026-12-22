@@ -771,3 +771,22 @@ fn trait_method_returning_unit_can_omit_the_result_type_on_either_side() {
     .unwrap_err();
     assert!(message.contains("expects Int, got Unit"), "{message}");
 }
+
+#[test]
+fn power_and_remainder_check_projected_outputs_before_specialization() {
+    for (source, reason) in [
+        ("fn unused<T: Pow<Int>,U>(x:T,n:U){wt x**n;}", "T: Pow<U>"),
+        (
+            "fn unused<T: Pow<Int>>(x:T,n:Int){wt (x**n)%n;}",
+            "T::Output: Rem<Int>",
+        ),
+        ("fn unused<T: Rem<T>>(x:T,y:T){x%=y;}", "T: RemAssign<T>"),
+        ("fn unused<T: Pow<Int>>(x:T){x**=1;}", "T: PowAssign<Int>"),
+    ] {
+        let message = transpile(source, Path::new("pow.rusk")).unwrap_err();
+        assert!(
+            message.contains("pow.rusk:1:") && message.contains(reason),
+            "{message}"
+        );
+    }
+}

@@ -358,6 +358,8 @@ pub(super) struct BinaryContract {
 impl IntegerOp {
     pub(super) fn contract(self) -> Option<BinaryContract> {
         let (symbol, binary, update) = match self {
+            Self::Power => ("**", ("Pow", "pow"), ("PowAssign", "pow_assign")),
+            Self::Remainder => ("%", ("Rem", "rem"), ("RemAssign", "rem_assign")),
             Self::ShiftLeft => ("<<", ("Shl", "shl"), ("ShlAssign", "shl_assign")),
             Self::ShiftRight => (">>", ("Shr", "shr"), ("ShrAssign", "shr_assign")),
             Self::BitAnd => ("&", ("BitAnd", "bitand"), ("BitAndAssign", "bitand_assign")),
@@ -378,9 +380,13 @@ impl IntegerOp {
             Self::Subtract => "__sub__",
             Self::Multiply => "__mul__",
             Self::Divide => "__div__",
-            Self::Remainder => "__mod__",
-            Self::Power => "__pow__",
-            Self::BitAnd | Self::BitOr | Self::BitXor | Self::ShiftLeft | Self::ShiftRight => {
+            Self::Remainder
+            | Self::Power
+            | Self::BitAnd
+            | Self::BitOr
+            | Self::BitXor
+            | Self::ShiftLeft
+            | Self::ShiftRight => {
                 unreachable!("trait operator")
             }
             Self::Minimum => "__min__",

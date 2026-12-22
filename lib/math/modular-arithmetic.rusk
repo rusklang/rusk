@@ -127,8 +127,16 @@ fn pow<M: Int>(x: ModInt<M>, exponent: Int) -> ModInt<M> {
         residue: pow_mod(x.residue, exponent, M)
     };
 }
-fn __pow__<M: Int>(x: ModInt<M>, exponent: Int) -> ModInt<M> {
-    return x.pow(exponent);
+impl<M: Int> Pow<Int> for ModInt<M> {
+    type Output = ModInt<M>;
+    fn pow(self, rhs: Int) -> ModInt<M> {
+        return pow(self, rhs);
+    }
+}
+impl<M: Int> PowAssign<Int> for ModInt<M> {
+    fn pow_assign(ref self, rhs: Int) -> Unit {
+        self = self ** rhs;
+    }
 }
 /// M を法とする x の乗法逆元を返します。
 fn inv<M: Int>(x: ModInt<M>) -> ModInt<M> {

@@ -316,22 +316,38 @@ fn big_divmod(a: BigInt, b: BigInt) -> (BigInt, BigInt) {
 fn __div__(a: BigInt, b: BigInt) -> BigInt {
     return big_divmod(a, b)[0];
 }
-fn __mod__(a: BigInt, b: BigInt) -> BigInt {
-    return big_divmod(a, b)[1];
-}
-fn __pow__(a: BigInt, exponent: Int) -> BigInt {
-    __require__(exponent >= 0, "negative integer exponent");
-    let result = BigInt(1);
-    while exponent != 0 {
-        if exponent & 1 {
-            result = result * a;
-        }
-        exponent >>= 1;
-        if exponent != 0 {
-            a = a * a;
-        }
+impl Rem<BigInt> for BigInt {
+    type Output = BigInt;
+    fn rem(self, rhs: BigInt) -> BigInt {
+        return big_divmod(self, rhs)[1];
     }
-    return result;
+}
+impl RemAssign<BigInt> for BigInt {
+    fn rem_assign(ref self, rhs: BigInt) -> Unit {
+        self = self % rhs;
+    }
+}
+impl Pow<Int> for BigInt {
+    type Output = BigInt;
+    fn pow(self, rhs: Int) -> BigInt {
+        __require__(rhs >= 0, "negative integer exponent");
+        let result = BigInt(1);
+        while rhs != 0 {
+            if rhs & 1 {
+                result = result * self;
+            }
+            rhs >>= 1;
+            if rhs != 0 {
+                self = self * self;
+            }
+        }
+        return result;
+    }
+}
+impl PowAssign<Int> for BigInt {
+    fn pow_assign(ref self, rhs: Int) -> Unit {
+        self = self ** rhs;
+    }
 }
 fn big_to_wide(x: BigInt, lower: Int128, upper: Int128) -> Int128 {
     __require__(x >= BigInt(lower) && x <= BigInt(upper), "integer conversion out of range");
