@@ -12,6 +12,7 @@ pub(in crate::hir) struct Projection {
     parameters: Rc<[Position]>,
     arguments: Vec<Term>,
     member: String,
+    pub(in crate::hir::lower) constant: Option<crate::hir::types::ConstantKind>,
     candidates: Vec<Rc<Rule>>,
 }
 
@@ -74,14 +75,17 @@ impl Projection {
         )
     }
 
-    pub(in crate::hir::lower) fn resolve(&self, args: &[Option<GenericArgument>]) -> Option<Type> {
+    pub(in crate::hir::lower) fn resolve(
+        &self,
+        args: &[Option<GenericArgument>],
+    ) -> Option<GenericArgument> {
         let values = self
             .parameters
             .iter()
             .zip(args)
             .filter_map(|(id, arg)| Some((*id, Term::argument(arg.as_ref()?))))
             .collect();
-        self.project(&values)?.as_type()
+        self.project(&values)?.as_argument()
     }
 
     pub(super) fn project(&self, values: &HashMap<Position, Term>) -> Option<Term> {
@@ -117,8 +121,17 @@ impl Contracts<'_> {
             };
             let definition = self.traits[req.at.text.as_str()];
             for item in &definition.items {
-                let ast::AssociatedItem::Type { name, .. } = item else {
-                    continue;
+                let (name, constant) = match item {
+                    ast::AssociatedItem::Type { name, .. } => (name, None),
+                    ast::AssociatedItem::Constant { name, ty, .. } => (
+                        name,
+                        Some(if ty.name.text == "Int" {
+                            crate::hir::types::ConstantKind::Int
+                        } else {
+                            crate::hir::types::ConstantKind::Bool
+                        }),
+                    ),
+                    _ => continue,
                 };
                 let path = format!("{}::{}", parameter.name.text, name.text);
                 let candidate = Projection {
@@ -126,6 +139,7 @@ impl Contracts<'_> {
                     parameters: parameters.clone(),
                     arguments: req.goal.arguments.clone(),
                     member: name.text.clone(),
+                    constant,
                     candidates: self
                         .implementations
                         .get(&req.goal.trait_id)

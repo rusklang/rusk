@@ -1,5 +1,6 @@
 //! Index trait declarations before checking any references. The source
 //! position identifies a declaration independently of its spelling.
+mod constants;
 mod members;
 mod projection;
 pub(super) use projection::{Projection, Projections};
@@ -21,6 +22,7 @@ use std::collections::{HashMap, HashSet};
 pub(super) struct Contracts<'a> {
     proven: solve::Proven,
     traits: HashMap<&'a str, &'a Contract>,
+    inherent_constants: Vec<Implementation<'a>>,
     implementations: HashMap<Position, Vec<Implementation<'a>>>,
 }
 
@@ -91,8 +93,9 @@ impl<'a> Contracts<'a> {
                 members::compare(decl, definition, &tr.name, types, sources)?;
                 let conditions =
                     index.requirements(&decl.parameters, &decl.predicates, types, sources)?;
-                let (associated, required) =
+                let (mut associated, required) =
                     index.obligations(decl, definition, &head, types, sources)?;
+                associated.extend(constants::collect(decl, Some(definition), types, sources)?);
                 let family = index.implementations.entry(name.position).or_default();
                 if let Some(first) = family
                     .iter()
@@ -114,6 +117,30 @@ impl<'a> Contracts<'a> {
                     name: &tr.name,
                     conditions,
                 });
+            } else if let ContractHead::Impl {
+                implemented: None,
+                target,
+            } = &decl.head
+            {
+                let types = if sources.is_library(target.name.position.file) {
+                    library_types
+                } else {
+                    user_types
+                };
+                let head = vec![Term::parse(target, &decl.parameters, types, sources)?];
+                let associated = constants::collect(decl, None, types, sources)?;
+                if !associated.is_empty() {
+                    index.inherent_constants.push(Implementation {
+                        name: &target.name,
+                        rule: std::rc::Rc::new(projection::Rule { head, associated }),
+                        conditions: index.requirements(
+                            &decl.parameters,
+                            &decl.predicates,
+                            types,
+                            sources,
+                        )?,
+                    });
+                }
             }
         }
         for (id, i, required) in obligations {

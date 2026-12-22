@@ -153,6 +153,7 @@ fn parameter_kind(
 pub(in crate::hir) enum ArgumentPattern {
     Type(Pattern),
     Constant(Constant),
+    Projected(Rc<super::contracts::Projection>),
     Parameter(usize),
 }
 
@@ -303,6 +304,13 @@ impl Pattern {
                     "associated type does not take type arguments",
                 ));
             }
+            if projection.constant.is_some() {
+                return Err(error(
+                    sources,
+                    &ty.name,
+                    "expected a type, found an associated constant",
+                ));
+            }
             return Ok(Self::Projected { projection, layers });
         }
         if let Some(index) = params.iter().position(|p| p.name.text == ty.name.text) {
@@ -354,6 +362,13 @@ impl Pattern {
                 .enumerate()
                 .map(|(index, t)| {
                     if let Some(kind) = record.as_ref().and_then(|r| r.parameter_kinds[index]) {
+                        if let Some(Some(projection)) =
+                            projections.and_then(|p| p.get(&t.name.text))
+                            && projection.constant == Some(kind)
+                            && t.arguments.is_empty()
+                        {
+                            return Ok(ArgumentPattern::Projected(projection.clone()));
+                        }
                         if let Some(i) = params.iter().position(|p| p.name.text == t.name.text) {
                             if parameter_kind(&params[i], sources)? == Some(kind)
                                 && t.arguments.is_empty()

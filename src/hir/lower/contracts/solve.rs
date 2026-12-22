@@ -64,7 +64,7 @@ impl Term {
 }
 
 impl Requirement<'_> {
-    fn apply(&self, bindings: &Bindings) -> Goal {
+    pub(super) fn apply(&self, bindings: &Bindings) -> Goal {
         Goal {
             trait_id: self.goal.trait_id,
             associated: self
@@ -205,7 +205,7 @@ impl<'a> Contracts<'a> {
         Ok(())
     }
 
-    fn prove(
+    pub(super) fn prove(
         &self,
         mut goal: Goal,
         path: &mut Vec<Goal>,

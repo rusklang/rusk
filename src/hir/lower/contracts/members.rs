@@ -25,7 +25,9 @@ impl Contracts<'_> {
                 AssociatedItem::Function { declaration: f, .. } => {
                     self.check_parameters(&f.type_parameters, &f.predicates, sources)?
                 }
-                AssociatedItem::Constant { .. } => {}
+                AssociatedItem::Constant { ty, .. } => {
+                    constants::kind(ty, sources)?;
+                }
             }
         }
         Ok(())

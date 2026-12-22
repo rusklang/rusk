@@ -73,3 +73,20 @@ impl Point {
 }
 Point::reset(p);
 wt p.x;
+trait Width {
+    const N: Int;
+    const ENABLED: Bool = true;
+}
+impl Width for Point {
+    const N: Int = 4;
+}
+struct Block<N: Int> {
+    v: Int;
+}
+fn width<T: Width>(x: T, b: Block<T::N>) -> Int {
+    return T::N;
+}
+let block = Block::<4> {
+    v: 0
+};
+wt width(p, block), Point::N, Point::ENABLED;

@@ -197,6 +197,16 @@ pub(super) fn lower_expected(
                 if let Some(key) = keys.first() {
                     return Err(error(sources, key, "variant fields are positional"));
                 }
+            } else if let Some(value) =
+                context
+                    .signatures
+                    .contracts
+                    .constant(owner, variant, context.types, sources)?
+            {
+                return Ok(match value {
+                    crate::hir::types::Constant::Int(n) => Value::Int(n),
+                    crate::hir::types::Constant::Bool(b) => Value::Bool(b),
+                });
             }
             enums::construct(owner, variant, payload, expected, locals, bindings, context)
         }

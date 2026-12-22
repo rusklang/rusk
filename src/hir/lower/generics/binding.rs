@@ -18,12 +18,14 @@ impl ArgumentPattern {
             Self::Type(p) => p.substitute(bindings).map(GenericArgument::Type),
             Self::Constant(value) => Some(GenericArgument::Constant(*value)),
             Self::Parameter(i) => bindings[*i].clone(),
+            Self::Projected(p) => p.resolve(bindings),
         }
     }
 
     fn infer(&self, value: &GenericArgument, bindings: &mut [Option<GenericArgument>]) -> bool {
         match (self, value) {
             (Self::Type(p), GenericArgument::Type(t)) => p.infer(t.clone(), bindings),
+            (Self::Projected(_), GenericArgument::Constant(_)) => true,
             (Self::Constant(a), GenericArgument::Constant(b)) => a == b,
             (Self::Parameter(i), GenericArgument::Constant(_)) => {
                 bind(&mut bindings[*i], value.clone())
@@ -37,9 +39,10 @@ impl Pattern {
     pub(in crate::hir) fn substitute(&self, types: &[Option<GenericArgument>]) -> Option<Type> {
         match self {
             Self::Concrete(ty) => Some(ty.clone()),
-            Self::Projected { projection, layers } => {
-                Some(Layer::wrap_all(layers, projection.resolve(types)?))
-            }
+            Self::Projected { projection, layers } => Some(Layer::wrap_all(
+                layers,
+                projection.resolve(types)?.ty()?.clone(),
+            )),
             Self::Aggregate {
                 record,
                 fields,

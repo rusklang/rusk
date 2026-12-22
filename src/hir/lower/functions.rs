@@ -233,7 +233,13 @@ fn lower_named<'ast>(
         let args: Vec<_> = key.types.iter().cloned().map(Some).collect();
         for (path, projection) in projections {
             if let Some(ty) = projection.as_ref().and_then(|p| p.resolve(&args)) {
-                types.insert(path.as_str(), TypeBinding::Parameter(ty));
+                types.insert(
+                    path.as_str(),
+                    match ty {
+                        GenericArgument::Type(t) => TypeBinding::Parameter(t),
+                        GenericArgument::Constant(c) => TypeBinding::Constant(c),
+                    },
+                );
             }
         }
     }

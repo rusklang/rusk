@@ -32,7 +32,7 @@ impl Term {
         }
     }
 
-    fn concrete(ty: &Type) -> Self {
+    pub(super) fn concrete(ty: &Type) -> Self {
         match ty {
             Type::Vector(t) => Self::Composite(Constructor::Vector, vec![Self::concrete(t)]),
             Type::Option(t) => Self::Composite(Constructor::Option, vec![Self::concrete(t)]),
@@ -69,6 +69,7 @@ impl Term {
                     .iter()
                     .map(|arg| match arg {
                         ArgumentPattern::Parameter(i) => var(*i),
+                        ArgumentPattern::Projected(p) => p.symbolic(),
                         ArgumentPattern::Type(ty) => Self::pattern(ty, parameters),
                         ArgumentPattern::Constant(c) => Self::Constant(*c),
                     })

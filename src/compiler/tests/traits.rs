@@ -286,3 +286,37 @@ fn static_calls_bind_owner_arguments_and_preserve_enum_constructors() {
     let e = transpile("impl Int {fn inc(ref x:Int){x+=1;}} Int::inc(1);", path).unwrap_err();
     assert!(e.contains("ref"), "{e}");
 }
+
+#[test]
+fn associated_constants_check_value_kind_and_project_into_lengths() {
+    let path = Path::new("constant.rusk");
+    let defs = "
+        trait Length {const N:Int;}
+        struct Size<N:Int> {x:Int;}
+        impl<N:Int> Length for Size<N> {const N:Int=N;}
+        fn same<T:Length>(x:T,y:Size<T::N>) -> Int {return T::N;}
+        let a=Size::<3>{x:0};
+    ";
+    transpile(&format!("{defs} wt same(a,a),Size::<4>::N;"), path).unwrap();
+    for (code, reason) in [
+        (
+            format!("{defs} wt same(a,Size::<2>{{x:0}});"),
+            "no matching overload",
+        ),
+        (
+            "trait A {const N:Int;} impl A for Int {const N:Int=false;}".into(),
+            "expected a constant Int",
+        ),
+        (
+            "impl Int {const B:Bool=7;}".into(),
+            "expected a constant Bool",
+        ),
+        (
+            "trait A {const B:Bool;} fn f<T:A>()->T::B {}".into(),
+            "expected a type",
+        ),
+    ] {
+        let e = transpile(&code, path).unwrap_err();
+        assert!(e.contains(reason), "{e}");
+    }
+}
