@@ -7,7 +7,7 @@
 | 必要な操作 | 選択肢 | 見分け方 |
 |---|---|---|
 | 区間和 | [累積和・FenwickTree](tutorial.md) | 更新がないなら累積和、点加算を伴うなら Fenwick 木 |
-| 区間最小値・関数合成 | [SegTree](collections.md) | 結合則と単位元があり、逆演算は不要 |
+| 区間最小値・関数合成 | [FoldableArray](collections.md) | 結合則と単位元があり、逆演算は不要 |
 | 区間更新と区間集計 | [LazySegTree](collections.md) | まとめて更新する作用と、複数の作用を合成する関数が必要 |
 | 頻度・存在判定 | [Dict・Set・Counter](collections.md) | キー順の前後も必要なら順序付き辞書や集合、最頻値なら Counter |
 | 到達可能性 | [UnionFind・Graph](algorithms.md) | 無向辺の追加だけなら連結成分を併合。向きや経路が必要ならグラフを保持 |
@@ -119,7 +119,7 @@ fn compose(f: Affine, g: Affine) -> Affine {
 }
 
 let fs = [Affine { a: 2, b: 1 }, Affine { a: 3, b: 4 }];
-let seg = SegTree(fs, Affine { a: 1, b: 0 }, compose);
+let seg = FoldableArray(fs, Affine { a: 1, b: 0 }, compose);
 let h = seg.prod(0, 2);
 wt (h.a * 5 + h.b) % 998244353;
 seg.set(1, Affine { a: 1, b: 0 });

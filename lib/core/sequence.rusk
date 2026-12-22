@@ -56,3 +56,11 @@ impl<T> SequenceMut<T> for Vec<T> {
         self[i] = value;
     }
 }
+
+/// 半開区間の集約と列全体の集約を提供します。
+trait Foldable<T>: Sequence<Item = T> {
+    /// 区間 [l, r) を左から右に集約します。
+    fn prod(self, l: Int, r: Int) -> T;
+    /// 列全体を集約します。
+    fn all_prod(self) -> T;
+}

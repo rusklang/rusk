@@ -21,7 +21,7 @@ for i in 0 .. n {
         }
     );
 }
-let seg = SegTree(
+let seg = FoldableArray(
     functions,
     Affine {
         a: 1,

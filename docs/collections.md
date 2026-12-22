@@ -85,9 +85,19 @@ wt twice(SumMonoid(""), "ab"); // abab
 
 区間和には `FenwickTree(values, zero)` と `SumSegTree(values, zero)` を使えます。`fw.apply(i, delta)` は一点加算、`seg.set(i, value)` は一点更新です。どちらも `prod(left, right)` で半開区間の集計を返します。`SumSegTree` は結合順を保つため、文字列の連結も扱えます。要素型 `T` には `Add<T, Output = T>` が必要です。Fenwick 木で区間和を求めるときは `Sub<T, Output = T>` も必要です。前方和だけを求める場合は減算を使いません。木のコピーを更新しても、元の木には影響しません。
 
-`SegTree(values, identity, operation)` は結合的な演算を受け取り、半開区間の集計と `max_right`・`min_left` による境界探索に使えます。`PriorityQueue(values, compare)` は `compare(a, b)` が真のとき `a` を優先します。例えば整数の最小値から取り出すには `PriorityQueue(values, (a: Int, b: Int) => a < b)` と書きます。
+### 点更新と区間の集約
 
-`SegTree` は `Vec<T>` を受け取ります。`LazySegTree(values, identity, identity_action, operation, mapping, composition)` は半開区間に対する `apply_range(left, right, action)` を提供します。`mapping(action, total, length)` は作用後の集計値、`composition(newer, older)` は古い作用の後に新しい作用を適用した結果を返します。`get` と `prod` も遅延タグを子に伝播するため、木を変数に格納して呼び出します。
+`FoldableArray(values, monoid)` は要素列の長さを固定し、`Foldable<T>` を実装します。空区間の積は単位元です。結合と要素のコピーが定数時間なら、構築は O(n)、点更新と区間積は O(log(n+1))、全体の積の取得は O(1) です。引数のコピーにかかる時間は別途考慮してください。
+
+```rusk
+let a = FoldableArray([1, 2, 3], SumMonoid(0));
+a[-1] = 6;
+wt a.prod(1, 3), a.all_prod();  // 8 9
+```
+
+`FoldableArray(values, identity, operation)` は結合的な演算を受け取り、半開区間の集計と `max_right`・`min_left` による境界探索に使えます。`PriorityQueue(values, compare)` は `compare(a, b)` が真のとき `a` を優先します。例えば整数の最小値から取り出すには `PriorityQueue(values, (a: Int, b: Int) => a < b)` と書きます。
+
+`FoldableArray` は `Vec<T>` を受け取ります。`LazySegTree(values, identity, identity_action, operation, mapping, composition)` は半開区間に対する `apply_range(left, right, action)` を提供します。`mapping(action, total, length)` は作用後の集計値、`composition(newer, older)` は古い作用の後に新しい作用を適用した結果を返します。`get` と `prod` も遅延タグを子に伝播するため、木を変数に格納して呼び出します。
 
 0.2.4 では、例えば `ModInt998244353` と、それを 2 個持つ作用の構造体を配列に連続して格納します。`LazySegTree` でアフィン変換を合成する[実行例](https://github.com/rusklang/rusk/blob/main/tests/benchmarks/range_affine_range_sum.rusk)では、更新のたびに作用をヒープへ確保する必要がありません。文字列や配列を含む型、大きな構造体、再帰型では、値のコピーでヒープ確保が生じる場合があります。
 

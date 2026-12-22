@@ -30,7 +30,7 @@ pub(super) const MODULES: &[Module] = &[
     module!("core/conversion.rusk"),
     module!("core/indexing.rusk"),
     Module {
-        opaque: &["SumMonoid"],
+        opaque: &["SumMonoid", "BinaryMonoid"],
         ..module!("algebra/monoid.rusk")
     },
     module!("core/int128.rusk"),
@@ -212,7 +212,10 @@ pub(super) const MODULES: &[Module] = &[
         "__check_rectangle__"
     ),
     module!("data_structures/sum-segtree.rusk"),
-    module!("data_structures/segtree.rusk"),
+    Module {
+        opaque: &["FoldableArray"],
+        ..module!("data_structures/foldable-array.rusk", "foldable_index")
+    },
     module!(
         "data_structures/lazy-segtree.rusk",
         "__lazy_segtree_apply_node__",

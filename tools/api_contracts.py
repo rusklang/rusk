@@ -50,7 +50,7 @@ FAMILIES = {
     "data_structures/potentialized-unionfind": "群の積・単位元・逆元。制約の整合判定には等値。",
     "data_structures/prefix-sum-2d": "加算と減算が整合する可換群。",
     "data_structures/priority-queue": "優先度を決める比較関数 (T,T) -> Bool。",
-    "data_structures/segtree": "集約モノイド。境界探索の述語は単位元で真、区間を伸ばすと真から偽に単調。",
+    "data_structures/foldable-array": "集約モノイド。境界探索の述語は単位元で真、区間を伸ばすと真から偽に単調。",
     "data_structures/sum-segtree": "加算と零元。",
     "dp/longest-increasing-subsequence": "要素の順序と二分探索。",
     "graph/rerooting-dp": "辺の集約モノイド、辺を渡す変換、頂点での変換。",
@@ -73,7 +73,7 @@ PROTOCOLS = {
 
 TRAITS = {
     "入力": "Readable",
-    "区間集約": "Monoid ActedMonoid",
+    "区間集約": "Monoid ActedMonoid Foldable",
     "列": "HasLen Sequence SequenceMut PersistentSequence",
     "反復": "Iterator IntoIterator IntoIteratorMut",
     "出力": "Writable WritableMut",

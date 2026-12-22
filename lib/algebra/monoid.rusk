@@ -41,3 +41,26 @@ impl<T: Add<T, Output = T>> Monoid for SumMonoid<T> {
         return self.zero;
     }
 }
+
+/// 二項関数とその単位元を組にしたモノイドです。
+#[derive(Copy)]
+struct BinaryMonoid<T, F> {
+    identity: T;
+    operation: F;
+}
+/// 単位元と結合的な二項関数を指定します。
+fn BinaryMonoid<T, F>(identity: T, operation: F) -> BinaryMonoid<T, F> {
+    return BinaryMonoid::<T, F> {
+        identity: identity,
+        operation: operation
+    };
+}
+impl<T, F> Monoid for BinaryMonoid<T, F> {
+    type Value = T;
+    fn op(self, a: T, b: T) -> T {
+        return self.operation(a, b);
+    }
+    fn e(self) -> T {
+        return self.identity;
+    }
+}

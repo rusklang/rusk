@@ -70,7 +70,7 @@ COMPONENTS = {
 # Standalone native regression groups without a counterpart in the old evidence.
 NATIVE = {
     "types": "array_literals array_length_error slice_copy slice_bounds inclusive_range",
-    "compiler": "inline_record_vectors", "collections": "monoid_laws sequence_traits sparse_array sparse_array_errors persistent_array persistent_array_errors persistent_array_versions iterator_reduce iterator_dispatch modint_product_boundary collection_sizes readonly_subslice",
+    "compiler": "inline_record_vectors", "collections": "foldable_array foldable_length_error monoid_laws sequence_traits sparse_array sparse_array_errors persistent_array persistent_array_errors persistent_array_versions iterator_reduce iterator_dispatch modint_product_boundary collection_sizes readonly_subslice",
     "algorithms": "binary_search coin_change gcd longest_common_subsequence floor_sum bit_operations two_sat",
     "semantics": "borrowed_arguments deferred_initialization library_type_shadow nested_order nested_updates sequence_iteration_copy",
     "functions": "lambda_inference call_statements read_into_ref",

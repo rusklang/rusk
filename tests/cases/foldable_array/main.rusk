@@ -1,0 +1,17 @@
+fn fold<S: Foldable<T>, T>(xs: S, l: Int, r: Int) -> T {
+    return xs.prod(l, r);
+}
+let a = FoldableArray([1, 2, 3], SumMonoid(0));
+let b = a;
+a[-1] = 6;
+wt a.len(), a.empty(), a[2], a.all_prod(), b.all_prod(), fold(a, 1, 1);
+wt a.to_vec(), b.to_vec();
+let empty: Vec<Int> = [];
+let e = FoldableArray(empty, SumMonoid(0));
+wt e.empty(), e.all_prod(), e.prod(0, 0);
+let words = FoldableArray(["a", "b", "c", "d", "e"], SumMonoid(""));
+words.set(2, "X");
+wt words.all_prod(), words.prod(1, 4), words[-2];
+let m = BinaryMonoid(0, (a: Int, b: Int) => a ^ b);
+let bits = FoldableArray([3, 7, 6], m);
+wt bits.all_prod(), bits.prod(1, 3);

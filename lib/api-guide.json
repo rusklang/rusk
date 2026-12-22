@@ -1,6 +1,73 @@
 [
   {
     "signatures": [
+      "trait Foldable<T>: Sequence<Item = T>",
+      "Foldable::fn prod(self, l: Int, r: Int) -> T",
+      "Foldable::fn all_prod(self) -> T",
+      "#[derive(Copy)] struct FoldableArray<T, M>",
+      "fn FoldableArray<T, M: Monoid<Value = T>>(values: Vec<T>, monoid: M) -> FoldableArray<T, M>",
+      "fn set<T, M: Monoid<Value = T>>(ref seg: FoldableArray<T, M>, position: Int, value: T) -> Unit",
+      "fn get<T, M: Monoid<Value = T>>(seg: FoldableArray<T, M>, position: Int) -> T",
+      "fn prod<T, M: Monoid<Value = T>>(seg: FoldableArray<T, M>, left: Int, right: Int) -> T",
+      "fn max_right<T, M: Monoid<Value = T>, P>(seg: FoldableArray<T, M>, left: Int, predicate: P) -> Int",
+      "fn min_left<T, M: Monoid<Value = T>, P>(seg: FoldableArray<T, M>, right: Int, predicate: P) -> Int",
+      "fn FoldableArray<T, F>(values: Vec<T>, identity: T, operation: F) -> FoldableArray<T, BinaryMonoid<T, F>>",
+      "impl<T, M> HasLen for FoldableArray<T, M>",
+      "FoldableArray<T, M>::impl<T, M> HasLen for FoldableArray<T, M> { fn len(self) -> Int }",
+      "impl<T, M: Monoid<Value = T>> Sequence for FoldableArray<T, M>",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Sequence for FoldableArray<T, M> { type Item = T }",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Sequence for FoldableArray<T, M> { fn get(self, i: Int) -> T }",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Sequence for FoldableArray<T, M> { fn to_vec(self) -> Vec<T> }",
+      "impl<T, M: Monoid<Value = T>> SequenceMut<T> for FoldableArray<T, M>",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> SequenceMut<T> for FoldableArray<T, M> { fn set(ref self, i: Int, value: T) -> Unit }",
+      "impl<T, M: Monoid<Value = T>> Index<Int, T> for FoldableArray<T, M>",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Index<Int, T> for FoldableArray<T, M> { fn index(self, key: Int) -> T }",
+      "impl<T, M: Monoid<Value = T>> IndexSet<Int, T> for FoldableArray<T, M>",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> IndexSet<Int, T> for FoldableArray<T, M> { fn index_set(ref self, key: Int, value: T) -> Unit }",
+      "impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableArray<T, M>",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableArray<T, M> { fn prod(self, l: Int, r: Int) -> T }",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableArray<T, M> { fn all_prod(self) -> T }",
+      "impl<T, M> Assign for FoldableArray<T, M>",
+      "FoldableArray<T, M>::impl<T, M> Assign for FoldableArray<T, M> { fn assign(ref self, other: Self) -> Unit }"
+    ],
+    "requires": "モノイドを指定。境界探索の述語は単位元で真であり、区間の拡張に対して真から偽に単調。区間は 0 ≤ l ≤ r ≤ n。",
+    "cost": "結合・述語・要素コピーを定数時間とし、引数のコピーを除いて構築・全列化は O(n)、長さ・点取得・全体集約は O(1)、点更新・区間積・境界探索は O(log(n+1))。",
+    "example": [
+      "fn plus(a: Int, b: Int) -> Int { return a + b; }",
+      "fn small(x: Int) -> Bool { return x <= 3; }",
+      "let a = FoldableArray([2, 1], 0, plus);",
+      "a.set(1, 3);",
+      "wt a.get(1), a.prod(0, 2);",
+      "wt a.max_right(0, small), a.min_left(2, small);",
+      "wt a.all_prod(), a[-1];"
+    ],
+    "output": [
+      "3 5",
+      "1 1",
+      "5 3"
+    ]
+  },
+  {
+    "signatures": [
+      "#[derive(Copy)] struct BinaryMonoid<T, F>",
+      "fn BinaryMonoid<T, F>(identity: T, operation: F) -> BinaryMonoid<T, F>",
+      "impl<T, F> Monoid for BinaryMonoid<T, F>",
+      "BinaryMonoid<T, F>::impl<T, F> Monoid for BinaryMonoid<T, F> { type Value = T }",
+      "BinaryMonoid<T, F>::impl<T, F> Monoid for BinaryMonoid<T, F> { fn op(self, a: T, b: T) -> T }",
+      "BinaryMonoid<T, F>::impl<T, F> Monoid for BinaryMonoid<T, F> { fn e(self) -> T }"
+    ],
+    "requires": "二項関数は T の組を受け取って T を返す結合的な演算。identity はその両側単位元。",
+    "cost": "op は二項関数1回、e は単位元のコピー1回。",
+    "example": [
+      "let m = BinaryMonoid(0, (x: Int, y: Int) => x ^ y);",
+      "wt FoldableArray([1, 2, 4], m).all_prod();"
+    ],
+    "output": [
+      "7"
+    ]
+  },
+  {
+    "signatures": [
       "trait Monoid",
       "Monoid::type Value",
       "Monoid::fn op(self, a: Self::Value, b: Self::Value) -> Self::Value",
@@ -4121,36 +4188,6 @@
       "Yes Yes 2",
       "Yes",
       "No"
-    ]
-  },
-  {
-    "signatures": [
-      "#[derive(Copy)] struct SegTree<T, F>",
-      "SegTree::length: Int",
-      "SegTree::size: Int",
-      "SegTree::values: Vec<T>",
-      "SegTree::identity: T",
-      "SegTree::operation: F",
-      "fn SegTree<T, F>(values: Vec<T>, identity: T, operation: F) -> SegTree<T, F>",
-      "fn set<T, F>(ref seg: SegTree<T, F>, position: Int, value: T) -> Unit",
-      "fn get<T, F>(seg: SegTree<T, F>, position: Int) -> T",
-      "fn prod<T, F>(seg: SegTree<T, F>, left: Int, right: Int) -> T",
-      "fn max_right<T, F, P>(seg: SegTree<T, F>, left: Int, predicate: P) -> Int",
-      "fn min_left<T, F, P>(seg: SegTree<T, F>, right: Int, predicate: P) -> Int"
-    ],
-    "requires": "結合的な演算と単位元を指定し、0 以上 n 未満の添字、0 ≤ left ≤ right ≤ n の区間を使う。境界探索の述語は単位元で真であり、区間を広げると真から偽へのみ変わること。",
-    "cost": "構築 O(n)、要素とフィールドの取得 O(1)、代入・区間積・境界探索 O(log(n + 1))。",
-    "example": [
-      "fn plus(a: Int, b: Int) -> Int { return a + b; }",
-      "fn small(x: Int) -> Bool { return x <= 3; }",
-      "let a = SegTree([2, 1], 0, plus);",
-      "a.set(1, 3);",
-      "wt a.get(1), a.prod(0, 2);",
-      "wt a.max_right(0, small), a.min_left(2, small);"
-    ],
-    "output": [
-      "3 5",
-      "1 1"
     ]
   },
   {

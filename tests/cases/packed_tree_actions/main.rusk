@@ -18,8 +18,8 @@ let input = [ModInt998244353(1), ModInt998244353(2), ModInt998244353(3), ModInt9
 let zero = ModInt998244353(0);
 let identity = Action { scale: ModInt998244353(1), shift: zero };
 let lazy = LazySegTree(input, zero, identity, sum, map, compose);
-let point = SegTree(input, zero, sum);
-let record = SegTree([identity; 3], identity, compose);
+let point = FoldableArray(input, zero, sum);
+let record = FoldableArray([identity; 3], identity, compose);
 let effect = Action { scale: ModInt998244353(2), shift: ModInt998244353(1) };
 lazy.apply_range(1, 4, effect);
 record.set(1, effect);

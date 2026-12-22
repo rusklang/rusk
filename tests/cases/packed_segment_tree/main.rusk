@@ -3,8 +3,8 @@ fn sum_action(change:Int,acc:Int,n:Int)->Int{return change*n+acc;}
 fn small(acc:Int)->Bool{return acc<=6;}
 fn cat(a:Str,b:Str)->Str{return a+b;}
 let input=[1,2,3,4];
-let plain=SegTree(input,0,add);
-wt plain.length, plain.size, plain.values[1], plain.get(0), plain.prod(1,4);
+let plain=FoldableArray(input,0,add);
+wt plain.len(), plain.to_vec().len(), plain.all_prod(), plain.get(0), plain.prod(1,4);
 wt plain.max_right(0,small),plain.min_left(4,small);
 plain.set(2,5);
 wt plain.prod(0,4), input[0],input[1],input[2],input[3];
@@ -15,7 +15,7 @@ lazy.set(1,2);
 wt lazy.length,lazy.size,lazy.prod(0,4),lazy.get(3),detached.prod(0,4);
 wt lazy.has_lazy.len(), lazy.values.len();
 let strings=["a","b","c"];
-let order=SegTree(strings,"",cat);
+let order=FoldableArray(strings,"",cat);
 wt order.prod(0,3);
 order.set(1,"x");
 wt order.prod(0,3),strings[0],strings[1],strings[2];

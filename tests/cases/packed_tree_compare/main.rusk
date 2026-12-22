@@ -1,7 +1,7 @@
 fn sum(a: Int, b: Int) -> Int { return a + b; }
 fn add_to_sum(a: Int, v: Int, n: Int) -> Int { return v + a*n; }
 let input = [1, 2, 3, 4, 5, 6, 7];
-let point = SegTree(input, 0, sum);
+let point = FoldableArray(input, 0, sum);
 let plain = input;
 let lazy = LazySegTree(input, 0, 0, sum, add_to_sum, sum);
 let range_values = input;

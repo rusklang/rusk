@@ -1,5 +1,5 @@
 in count:Int;
-let seg=SegTree([0;23],0,(a:Int,b:Int)=>a+b);
+let seg=FoldableArray([0;23],0,(a:Int,b:Int)=>a+b);
 for step in 0..count {
     in position,value,bound,next_limit:Int;let predicate=(x:Int)=>x<=next_limit;seg.set(position,value);
     wt seg.max_right(bound,predicate),seg.min_left(bound,predicate);
