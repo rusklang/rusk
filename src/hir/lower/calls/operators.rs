@@ -161,8 +161,7 @@ pub(in crate::hir::lower) fn builtin_update(
     {
         return false;
     }
-    // An explicit in-place overload can override primitive updates in user code.
-    // Library loops must keep their own arithmetic even when Int is overloaded.
+    // Only the legacy min/max hooks can still override a primitive update.
     if context.standard_library || op.contract().is_some() {
         return true;
     }
@@ -224,14 +223,6 @@ pub(in crate::hir::lower) fn compound_hook(
     let name = compound_name(op, position);
     if let Some(hook) = MutationHook::resolve(name, &expected, &right, locals, context)? {
         return hook.apply((lhs, rhs), left, right, locals, context);
-    }
-    if !matches!(
-        op,
-        crate::hir::IntegerOp::Minimum | crate::hir::IntegerOp::Maximum
-    ) && !matches!(expected, Type::Record { .. } | Type::Enum(_))
-        && !matches!(right.ty(locals), Type::Record { .. } | Type::Enum(_))
-    {
-        return Err(position.diagnostic(context.sources, message));
     }
     let result = operator_hook(
         (op.hook(), position),

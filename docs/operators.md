@@ -165,8 +165,8 @@ wt a == b, a != b;
 | 操作 | 対応する関数名（左から順に対応） |
 |---|---|
 | 単項 `+`、`-`、`~`、`!` | `Pos::pos`、`Neg::neg`、`BitNot::bitnot`、`__not__` |
-| `+`、`-`、`*`、`/`、`%`、`**` | `__add__`、`__sub__`、`Mul::mul`、`Div::div`、`Rem::rem`、`Pow::pow` |
-| `*=`、`/=`、`%=`、`**=` | `MulAssign::mul_assign`、`DivAssign::div_assign`、`RemAssign::rem_assign`、`PowAssign::pow_assign` |
+| `+`、`-`、`*`、`/`、`%`、`**` | `Add::add`、`Sub::sub`、`Mul::mul`、`Div::div`、`Rem::rem`、`Pow::pow` |
+| `+=`、`-=`、`*=`、`/=`、`%=`、`**=` | `AddAssign::add_assign`、`SubAssign::sub_assign`、`MulAssign::mul_assign`、`DivAssign::div_assign`、`RemAssign::rem_assign`、`PowAssign::pow_assign` |
 | `&`、`\|`、`^`、`<<`、`>>` | `BitAnd::bitand`、`BitOr::bitor`、`BitXor::bitxor`、`Shl::shl`、`Shr::shr` |
 | `&=`、`\|=`、`^=`、`<<=`、`>>=` | `BitAndAssign::bitand_assign`、`BitOrAssign::bitor_assign`、`BitXorAssign::bitxor_assign`、`ShlAssign::shl_assign`、`ShrAssign::shr_assign` |
 | `<?`、`>?` | `__min__`、`__max__` |
@@ -176,6 +176,8 @@ wt a == b, a != b;
 | 代入、添字の読み書き | `Assign` の `assign`、`__getitem__`、`__setitem__` |
 | `??` の有無の判定と値の取得、`?!` | `__coalesce_test__`、`__coalesce_value__`、`__unwrap__` |
 
-乗除算、剰余、累乗、ビット演算、シフトでは、右辺の型をトレイト引数で指定します。たとえば `impl Shl<Int> for Word` は `Word << Int` に対応し、結果は関連型 `Output` で決まります。`Word <<= Int` を使うには `ShlAssign<Int>` を実装します。`shl_assign(ref self, rhs: Int)` は左辺を更新し、複合代入式の値は更新後の左辺です。[シフトの例](../tests/cases/trait_bits/main.rusk) では同じ型に対して右辺が `Int` と `Bool` の実装を使い分けています。
+四則演算、剰余、累乗、ビット演算、シフトでは、右辺の型をトレイト引数で指定します。たとえば `impl Shl<Int> for Word` は `Word << Int` に対応し、結果は関連型 `Output` で決まります。`Word <<= Int` を使うには `ShlAssign<Int>` を実装します。`shl_assign(ref self, rhs: Int)` は左辺を更新し、複合代入式の値は更新後の左辺です。[シフトの例](../tests/cases/trait_bits/main.rusk) では同じ型に対して右辺が `Int` と `Bool` の実装を使い分けています。
 
-加減算の複合代入では `__add__` に対する `__iadd__` のように、名前の先頭の二つのアンダースコアの直後に `i` を挿入した更新関数が優先されます。通常の算術演算と代入で更新できる場合は専用関数を省略できます。更新する変数は `ref` で受け取ります。比較関数の選択は [比較と短絡評価](language.md) を参照してください。
+[加減算の例](../tests/cases/trait_add_sub/main.rusk) では、`Weight + Weight` の結果は `Weight`、`Weight - Weight` の結果は `Int` です。`Weight += Int` には独立した実装を用意しています。`__add__` や `__iadd__` という自由関数を定義しても演算子の動作には影響しません。標準の型と標準のトレイトの組み合わせはユーザー側で再定義できません。
+
+比較関数の選択は [比較と短絡評価](language.md) を参照してください。

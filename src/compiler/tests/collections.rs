@@ -113,7 +113,7 @@ fn reports_invalid_aggregations_and_captured_sequence_writes() {
             "captured variable 'a' is read-only",
         ),
         (
-            "fn check(){struct Item{number:Int;}let a=[Item{number:1}];fn __add__(x:Item,y:Item)->Item{a.push_back(x);return y;}sum(a,Item{number:0});}check();",
+            "fn check(){struct Item{number:Int;}let a=[Item{number:1}];fn __add__(x:Item,y:Item)->Item{a.push_back(x);return y;}__add__(a[0],Item{number:0});}check();",
             "captured variable 'a' is read-only",
         ),
     ] {
@@ -266,12 +266,15 @@ fn diagnoses_invalid_array_operations() {
         (r#"let s = "x"; s[0] = 1;"#, "expected Char"),
         (
             r#"let s = "x"; s[0] -= 'x';"#,
-            "invalid operand types for compound assignment",
+            "trait requirement 'SubAssign<Char>' not satisfied for Char at '-='",
         ),
         ("wt Char([]);", "cannot convert Vec<Int> to Char"),
     ] {
         let error = transpile(source, path).unwrap_err();
-        assert!(error.ends_with(diagnostic), "{error}");
+        assert!(
+            error.lines().next().unwrap().ends_with(diagnostic),
+            "{error}"
+        );
     }
 }
 #[test]

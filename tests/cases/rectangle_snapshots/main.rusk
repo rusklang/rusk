@@ -19,8 +19,18 @@ let empty_rows = Imos2D(0,3);
 empty_rows.add(0,0,0,3,1);
 wt boundary.build()[0][0], empty_rows.build().len();
 struct Mod7 { value: Int; }
-fn __add__(a: Mod7, b: Mod7) -> Mod7 { return Mod7 {value: (a.value + b.value) % 7}; }
-fn __sub__(a: Mod7, b: Mod7) -> Mod7 { return Mod7 {value: (7 + a.value - b.value) % 7}; }
+impl Add<Mod7> for Mod7 {
+    type Output = Mod7;
+    fn add(self, rhs: Mod7) -> Mod7 {
+        return Mod7 {value: (self.value + rhs.value) % 7};
+    }
+}
+impl Sub<Mod7> for Mod7 {
+    type Output = Mod7;
+    fn sub(self, rhs: Mod7) -> Mod7 {
+        return Mod7 {value: (7 + self.value - rhs.value) % 7};
+    }
+}
 let zero = Mod7 {value: 0};
 let modular = PrefixSum2D([[Mod7 {value: 6}, Mod7 {value: 3}]], zero);
 wt modular.prod(0,0,1,2).value;

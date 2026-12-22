@@ -58,16 +58,16 @@ fn checks_assignment_expressions_and_mutating_hooks() {
         ("let a=[1]; wt (a[0]=false);", "expected Int"),
         ("fn f(ref n:Int){} let x=1; f((x=2));", "must be a variable"),
         (
-            "fn __iadd__(x:Int,y:Int){} let x=1; x+=2;",
-            "requires a ref receiver and must return Unit",
+            "impl AddAssign<Int> for Int {fn add_assign(ref self,y:Int){}}",
+            "cannot implement a standard trait for a foreign type",
         ),
         (
-            "fn __iadd__(ref x:Int,y:Int)->Int{return x+y;} let v=[1]; v[0]+=2;",
-            "requires a ref receiver and must return Unit",
+            "struct A{n:Int;} impl AddAssign<Int> for A{fn add_assign(ref self,y:Int)->Int{return y;}}",
+            "trait 'AddAssign' expects Unit, got Int",
         ),
         (
-            "struct A{n:Int;} fn __iadd__(a:A,n:Int){} let a=A{n:0};a+=1;",
-            "requires a ref receiver and must return Unit",
+            "struct A{n:Int;} impl AddAssign<Int> for A{fn add_assign(self,n:Int){}}",
+            "incompatible declaration of 'add_assign' for trait 'AddAssign'",
         ),
         (
             "struct A{n:Int;} impl Assign for A {fn assign(ref self,b:Self)->Int{return 1;}} let a=A{n:0};a=a;",
@@ -87,16 +87,20 @@ fn validates_arithmetic_hooks_for_record_values() {
     let path = Path::new("operator.rusk");
     for (source, message) in [
         (
-            "struct A{} fn __add__(a:A,b:A){} let x=A()+A();",
-            "'__add__' does not return a value",
+            "struct A{} impl Add<A> for A{type Output=Int;fn add(self,rhs:A){}}",
+            "trait 'Add' expects Int, got Unit",
         ),
         (
-            "struct A{} fn __sub__(ref a:A,b:Int)->Int{return b;} wt A()-1;",
-            "must be a variable",
+            "struct A{} impl Sub<Int> for A{type Output=Int;fn sub(ref self,b:Int)->Int{return b;}}",
+            "incompatible declaration of 'sub' for trait 'Sub'",
         ),
         (
-            "struct A{} fn __add__(ref a:A,ref b:A)->Int{return 1;} let x=A(); wt x+x;",
-            "more than once",
+            "struct A{} impl Add<A> for A{type Output=Int;fn add(ref self,ref b:A)->Int{return 1;}}",
+            "incompatible declaration of 'add' for trait 'Add'",
+        ),
+        (
+            "struct A{} fn __add__(a:A,b:A)->A{return a;} let x=A(); wt x+x;",
+            "trait requirement 'Add<A>' not satisfied for A",
         ),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();

@@ -162,7 +162,7 @@ fn validates_integer_parameters_and_specialization_identity() {
         ),
         (
             "wt ModInt::<7>(1) + ModInt::<11>(1);",
-            "unsupported operand",
+            "trait requirement 'Add<ModInt<11>>' not satisfied for ModInt<7>",
         ),
         (
             "fn update<N: Int>() {N = 1;} update::<2>();",

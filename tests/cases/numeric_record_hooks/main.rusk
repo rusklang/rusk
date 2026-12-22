@@ -1,6 +1,16 @@
 struct Digit { n: Int; }
-fn __add__(a:Digit, b:Digit)->Digit { return Digit{n:a.n+b.n}; }
-fn __sub__(a:Digit, b:Digit)->Digit { return Digit{n:a.n-b.n}; }
+impl Add<Digit> for Digit {
+    type Output = Digit;
+    fn add(self, rhs: Digit) -> Digit {
+        return Digit{n:self.n+rhs.n};
+    }
+}
+impl Sub<Digit> for Digit {
+    type Output = Digit;
+    fn sub(self, rhs: Digit) -> Digit {
+        return Digit{n:self.n-rhs.n};
+    }
+}
 impl Mul<Digit> for Digit {
     type Output = Digit;
     fn mul(self, rhs: Digit) -> Digit {

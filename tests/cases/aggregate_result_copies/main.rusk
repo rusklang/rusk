@@ -30,8 +30,11 @@ fn Item() -> Item {
         number: 0
     };
 }
-fn __add__(a: Item, b: Item) -> Item {
-    return b;
+impl Add<Item> for Item {
+    type Output = Item;
+    fn add(self, rhs: Item) -> Item {
+        return rhs;
+    }
 }
 let items = [
     Item {
@@ -57,9 +60,12 @@ fn Counter() -> Counter {
         number: 0
     };
 }
-fn __add__(a: Counter, b: Counter) -> Counter {
-    b.number += 1;
-    return a;
+impl Add<Counter> for Counter {
+    type Output = Counter;
+    fn add(self, rhs: Counter) -> Counter {
+        rhs.number += 1;
+        return self;
+    }
 }
 let counters = [
     Counter {

@@ -1,7 +1,7 @@
 fn apply<T, F>(value: T, operation: F) -> T { return operation(value); }
 let operation = copy;
 wt apply(3, operation), apply("abc", operation);
-fn duplicate<T>(value: T) -> T { return value + value; }
+fn duplicate<T: Add<T, Output = T>>(value: T) -> T { return value + value; }
 wt [1, 2].map(duplicate).to_vec();
 fn advance<T>(ref count: Int, unused: T) -> Int {
     count += 1;

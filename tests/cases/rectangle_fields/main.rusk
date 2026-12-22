@@ -1,6 +1,16 @@
 struct Weight { n: Int; }
-fn __add__(a: Weight, b: Weight) -> Weight { return Weight {n: a.n + b.n}; }
-fn __sub__(a: Weight, b: Weight) -> Weight { return Weight {n: a.n - b.n}; }
+impl Add<Weight> for Weight {
+    type Output = Weight;
+    fn add(self, rhs: Weight) -> Weight {
+        return Weight {n: self.n + rhs.n};
+    }
+}
+impl Sub<Weight> for Weight {
+    type Output = Weight;
+    fn sub(self, rhs: Weight) -> Weight {
+        return Weight {n: self.n - rhs.n};
+    }
+}
 let zero = Weight {n: 0};
 let table = Imos2D(2, 2, zero);
 let increment = Weight {n: 5};

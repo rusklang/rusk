@@ -77,22 +77,38 @@ fn __unwrap__<M: Int>(x: ModInt<M>) -> Int {
 fn __write__<M: Int>(x: ModInt<M>) {
     __write__(x.residue);
 }
-fn __add__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
-    return ModInt::<M> {
-        residue: if 1 < M && M <= 4611686018427387904 {
-            let sum = a.residue + b.residue;
-            if sum >= M {
-                sum - M
+impl<M: Int> Add<ModInt<M>> for ModInt<M> {
+    type Output = ModInt<M>;
+    fn add(self, rhs: ModInt<M>) -> ModInt<M> {
+        return ModInt::<M> {
+            residue: if 1 < M && M <= 4611686018427387904 {
+                let sum = self.residue + rhs.residue;
+                if sum >= M {
+                    sum - M
+                } else {
+                    sum
+                }
             } else {
-                sum
+                modular_add(self.residue, rhs.residue, M)
             }
-        } else {
-            modular_add(a.residue, b.residue, M)
-        }
-    };
+        };
+    }
 }
-fn __sub__<M: Int>(a: ModInt<M>, b: ModInt<M>) -> ModInt<M> {
-    return ModInt::<M>(a.residue - b.residue);
+impl<M: Int> AddAssign<ModInt<M>> for ModInt<M> {
+    fn add_assign(ref self, rhs: ModInt<M>) -> Unit {
+        self = self + rhs;
+    }
+}
+impl<M: Int> Sub<ModInt<M>> for ModInt<M> {
+    type Output = ModInt<M>;
+    fn sub(self, rhs: ModInt<M>) -> ModInt<M> {
+        return ModInt::<M>(self.residue - rhs.residue);
+    }
+}
+impl<M: Int> SubAssign<ModInt<M>> for ModInt<M> {
+    fn sub_assign(ref self, rhs: ModInt<M>) -> Unit {
+        self = self - rhs;
+    }
 }
 impl<M: Int> Mul<ModInt<M>> for ModInt<M> {
     type Output = ModInt<M>;
@@ -192,17 +208,39 @@ fn ModInt1000000007() -> ModInt1000000007 {
 fn ModInt1000000007(value: Int) -> ModInt1000000007 {
     return ModInt::<1000000007>(value);
 }
-fn __add__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
-    return a + ModInt::<M>(b);
+impl<M: Int> Add<Int> for ModInt<M> {
+    type Output = ModInt<M>;
+    fn add(self, rhs: Int) -> ModInt<M> {
+        return self + ModInt::<M>(rhs);
+    }
 }
-fn __add__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
-    return ModInt::<M>(a) + b;
+impl<M: Int> AddAssign<Int> for ModInt<M> {
+    fn add_assign(ref self, rhs: Int) -> Unit {
+        self = self + rhs;
+    }
 }
-fn __sub__<M: Int>(a: ModInt<M>, b: Int) -> ModInt<M> {
-    return a - ModInt::<M>(b);
+impl<M: Int> Add<ModInt<M>> for Int {
+    type Output = ModInt<M>;
+    fn add(self, rhs: ModInt<M>) -> ModInt<M> {
+        return ModInt::<M>(self) + rhs;
+    }
 }
-fn __sub__<M: Int>(a: Int, b: ModInt<M>) -> ModInt<M> {
-    return ModInt::<M>(a) - b;
+impl<M: Int> Sub<Int> for ModInt<M> {
+    type Output = ModInt<M>;
+    fn sub(self, rhs: Int) -> ModInt<M> {
+        return self - ModInt::<M>(rhs);
+    }
+}
+impl<M: Int> SubAssign<Int> for ModInt<M> {
+    fn sub_assign(ref self, rhs: Int) -> Unit {
+        self = self - rhs;
+    }
+}
+impl<M: Int> Sub<ModInt<M>> for Int {
+    type Output = ModInt<M>;
+    fn sub(self, rhs: ModInt<M>) -> ModInt<M> {
+        return ModInt::<M>(self) - rhs;
+    }
 }
 impl<M: Int> Mul<Int> for ModInt<M> {
     type Output = ModInt<M>;

@@ -563,19 +563,10 @@ pub(super) fn lower_expected(
                         context,
                     );
                 }
-                let message = match op {
-                    IntegerOp::Minimum | IntegerOp::Maximum => format!(
-                        "'{}' requires ordered operands of the same type",
-                        operator.text
-                    ),
-                    IntegerOp::Add | IntegerOp::Subtract => format!(
-                        "unsupported operand types for '{}': {:?} and {:?}",
-                        operator.text,
-                        left.ty(locals),
-                        right.ty(locals)
-                    ),
-                    _ => format!("'{}' requires Int operands", operator.text),
-                };
+                let message = format!(
+                    "'{}' requires ordered operands of the same type",
+                    operator.text
+                );
                 return calls::operator_hook(
                     (op.hook(), operator.position),
                     [left_expr.as_ref(), right_expr.as_ref()],

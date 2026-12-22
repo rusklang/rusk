@@ -250,19 +250,35 @@ fn big_subtract(ref a: BigInt, b: BigInt) {
     }
     big_trim(a);
 }
-fn __add__(a: BigInt, b: BigInt) -> BigInt {
-    if a.negative == b.negative {
-        return big_add(a, b);
+impl Add<BigInt> for BigInt {
+    type Output = BigInt;
+    fn add(self, rhs: BigInt) -> BigInt {
+        if self.negative == rhs.negative {
+            return big_add(self, rhs);
+        }
+        if big_compare(self, rhs) >= 0 {
+            big_subtract(self, rhs);
+            return self;
+        }
+        big_subtract(rhs, self);
+        return rhs;
     }
-    if big_compare(a, b) >= 0 {
-        big_subtract(a, b);
-        return a;
-    }
-    big_subtract(b, a);
-    return b;
 }
-fn __sub__(a: BigInt, b: BigInt) -> BigInt {
-    return a + (-b);
+impl AddAssign<BigInt> for BigInt {
+    fn add_assign(ref self, rhs: BigInt) -> Unit {
+        self = self + rhs;
+    }
+}
+impl Sub<BigInt> for BigInt {
+    type Output = BigInt;
+    fn sub(self, rhs: BigInt) -> BigInt {
+        return self + (-rhs);
+    }
+}
+impl SubAssign<BigInt> for BigInt {
+    fn sub_assign(ref self, rhs: BigInt) -> Unit {
+        self = self - rhs;
+    }
 }
 impl Mul<BigInt> for BigInt {
     type Output = BigInt;

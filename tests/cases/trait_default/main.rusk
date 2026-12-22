@@ -1,10 +1,13 @@
 struct NoDefault {
     value: Int;
 }
-fn __add__(a: NoDefault, b: NoDefault) -> NoDefault {
-    return NoDefault {
-        value: a.value + b.value
-    };
+impl Add<NoDefault> for NoDefault {
+    type Output = NoDefault;
+    fn add(self, rhs: NoDefault) -> NoDefault {
+        return NoDefault {
+            value: self.value + rhs.value
+        };
+    }
 }
 fn initial<T: Default>() -> T {
     return T::default();

@@ -1,4 +1,4 @@
-fn sum_values<T>(ref values: Vec<T>, total: T) -> T {
+fn sum_values<T: Add<T, Output = T>>(ref values: Vec<T>, total: T) -> T {
     for i in 0 .. values.len() {
         total = total + values[i];
     }
@@ -24,11 +24,11 @@ fn sum(values: Vec<Int>, initial: Int) -> Int {
     return sum_values(values, initial);
 }
 /// 全要素の和を返します。
-fn sum<T: Default>(values: Vec<T>) -> T {
+fn sum<T: Default + Add<T, Output = T>>(values: Vec<T>) -> T {
     return sum_values(values, T::default());
 }
 /// 初期値 initial に全要素を加算した結果を返します。
-fn sum<T>(values: Vec<T>, initial: T) -> T {
+fn sum<T: Add<T, Output = T>>(values: Vec<T>, initial: T) -> T {
     return sum_values(values, initial);
 }
 
@@ -98,7 +98,7 @@ fn max_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T> {
 }
 
 /// 初期値 initial に全要素を加算した結果を返します。
-fn sum<S, I, T>(source: S, initial: T) -> T {
+fn sum<S, I, T: Add<T, Output = T>>(source: S, initial: T) -> T {
     let total = initial;
     for value in source {
         total = total + value;
@@ -106,7 +106,7 @@ fn sum<S, I, T>(source: S, initial: T) -> T {
     return total;
 }
 /// 全要素の和を返します。
-fn sum<S, I, T: Default>(source: S) -> T {
+fn sum<S, I, T: Default + Add<T, Output = T>>(source: S) -> T {
     return sum::<S, I, T>(source, T::default());
 }
 

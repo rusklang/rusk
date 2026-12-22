@@ -1,25 +1,23 @@
 use super::*;
 
 #[test]
-fn diagnoses_bad_arithmetic_operands_and_negative_literals() {
+fn diagnoses_out_of_range_integer_literals() {
     let path = Path::new("example.rusk");
-    for (source, expected) in [
-        (
-            "wt 1 + 'x';",
-            "example.rusk:1:6: unsupported operand types for '+': Int and Char",
-        ),
-        (
-            "wt -9223372036854775809;",
-            "example.rusk:1:4: integer literal out of range for Int",
-        ),
-    ] {
-        assert_eq!(transpile(source, path).unwrap_err(), expected);
+    for source in ["wt -9223372036854775809;", "wt 9223372036854775808;"] {
+        assert_eq!(
+            transpile(source, path).unwrap_err(),
+            "example.rusk:1:4: integer literal out of range for Int"
+        );
     }
 }
 #[test]
 fn checks_integer_operator_types_and_precedence() {
     let path = Path::new("example.rusk");
     for (source, message) in [
+        (
+            "wt 1 + 'x';",
+            "example.rusk:1:6: trait requirement 'Add<Char>' not satisfied for Int at '+'",
+        ),
         (
             "wt 'x' * 1;",
             "example.rusk:1:8: trait requirement 'Mul<Int>' not satisfied for Char at '*'",
@@ -54,7 +52,7 @@ fn checks_integer_operator_types_and_precedence() {
         ),
         (
             "let a = false; a += 1;",
-            "invalid operand types for compound assignment",
+            "trait requirement 'AddAssign<Int>' not satisfied for Bool at '+='",
         ),
         (
             "let a = 1; a <?= false;",
@@ -187,7 +185,10 @@ fn checks_float_literals_and_explicit_conversions() {
         ("wt 1e400;", "Float literal out of range"),
         ("wt 1e-400;", "Float literal out of range"),
         ("let x:Float = 1;", "Float"),
-        ("wt 1.0 + 2;", "operand"),
+        (
+            "wt 1.0 + 2;",
+            "trait requirement 'Add<Int>' not satisfied for Float",
+        ),
         ("wt 1.0 <=> 2.0;", "trait requirement 'Ord'"),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();

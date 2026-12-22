@@ -1,6 +1,6 @@
 //! 長方形の区間和と一括加算です。
 
-fn __accumulate_grid__<T>(ref grid: Vec<Vec<T>>, zero: T) {
+fn __accumulate_grid__<T: Add<T, Output = T>>(ref grid: Vec<Vec<T>>, zero: T) {
     for row in 0 .. grid.len() {
         let sum = zero;
         for column in 0 .. grid[row].len() {
@@ -27,7 +27,7 @@ struct PrefixSum2D<T> {
 }
 
 /// 長方形の配列をコピーしてO(HW+H+W+1)時間・領域で表を作ります。zeroは加法の単位元です。
-fn PrefixSum2D<T>(values: Vec<Vec<T>>, zero: T) -> PrefixSum2D<T> {
+fn PrefixSum2D<T: Add<T, Output = T>>(values: Vec<Vec<T>>, zero: T) -> PrefixSum2D<T> {
     let h = values.len();
     let w = if h == 0 {
         0
@@ -53,7 +53,7 @@ fn PrefixSum2D(values: Vec<Vec<Int>>) -> PrefixSum2D<Int> {
 }
 
 /// [top,bottom)×[left,right)の和をO(1)で返します。空の長方形は単位元です。
-fn prod<T>(table: PrefixSum2D<T>, top: Int, left: Int, bottom: Int, right: Int) -> T {
+fn prod<T: Sub<T, Output = T>>(table: PrefixSum2D<T>, top: Int, left: Int, bottom: Int, right: Int) -> T {
     __check_rectangle__(table.sums.len() - 1, table.sums[0].len() - 1, top, left, bottom, right);
     if top == bottom || left == right {
         return table.sums[0][0];
@@ -90,7 +90,7 @@ fn Imos2D(height: Int, width: Int) -> Imos2D<Int> {
 }
 
 /// [top,bottom)×[left,right)にvalueをO(1)で加えます。空の長方形には何もしません。
-fn add<T>(ref table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, value: T) {
+fn add<T: Add<T, Output = T> + Sub<T, Output = T>>(ref table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, value: T) {
     let height = table.deltas.len();
     let width = table.width;
     __check_rectangle__(height, width, top, left, bottom, right);
@@ -110,7 +110,7 @@ fn add<T>(ref table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, va
 }
 
 /// 加算結果を独立した配列で返します。O(HW+H+1)時間で、加算とbuildを繰り返せます。
-fn build<T>(table: Imos2D<T>) -> Vec<Vec<T>> {
+fn build<T: Add<T, Output = T>>(table: Imos2D<T>) -> Vec<Vec<T>> {
     let result = table.deltas;
     __accumulate_grid__(result, table.zero);
     return result;

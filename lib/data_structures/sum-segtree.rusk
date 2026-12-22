@@ -13,7 +13,7 @@ struct SumSegTree<T> {
 }
 
 /// 結合的な加算と明示的なゼロ元を使う区間集計木を構築します。
-fn SumSegTree<T>(values: Vec<T>, zero: T) -> SumSegTree<T> {
+fn SumSegTree<T: Add<T, Output = T>>(values: Vec<T>, zero: T) -> SumSegTree<T> {
     let size = 1;
     while size < values.len() {
         size *= 2;
@@ -36,7 +36,7 @@ fn SumSegTree<T>(values: Vec<T>, zero: T) -> SumSegTree<T> {
 }
 
 /// 指定位置の値をコピーして置き換えます。
-fn set<T>(ref seg: SumSegTree<T>, position: Int, value: T) {
+fn set<T: Add<T, Output = T>>(ref seg: SumSegTree<T>, position: Int, value: T) {
     assert(0 <= position && position < seg.length);
     let index = seg.size + position;
     seg.tree[index] = value;
@@ -47,7 +47,7 @@ fn set<T>(ref seg: SumSegTree<T>, position: Int, value: T) {
 }
 
 /// 半開区間[left,right)の集計を独立した値として返します。
-fn prod<T>(seg: SumSegTree<T>, left: Int, right: Int) -> T {
+fn prod<T: Add<T, Output = T>>(seg: SumSegTree<T>, left: Int, right: Int) -> T {
     assert(0 <= left && left <= right && right <= seg.length);
     let l = left + seg.size;
     let r = right + seg.size;

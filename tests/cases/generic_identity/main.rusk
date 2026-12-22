@@ -1,7 +1,7 @@
 fn identity<T>(value: T) -> T {
     return value;
 }
-fn twice<T>(value: T) -> T {
+fn twice<T: Add<T, Output = T>>(value: T) -> T {
     return value + value;
 }
 fn twice(value: Int) -> Int {
@@ -13,7 +13,7 @@ fn zero<T: Default>() -> T {
 fn count<T>(values: Vec<T>) -> Int {
     return values.len();
 }
-fn repeat_add<T>(value: T, n: Int) -> T {
+fn repeat_add<T: Add<T, Output = T>>(value: T, n: Int) -> T {
     if n == 0 {
         return value;
     }

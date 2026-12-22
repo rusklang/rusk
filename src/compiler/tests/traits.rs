@@ -388,7 +388,7 @@ fn inherited_projections_distinguish_different_trait_arguments() {
 fn unused_generic_callers_must_prove_forwarded_requirements() {
     let defs = "
         trait Marker {}
-        trait Sub: Marker {}
+        trait ChildMarker: Marker {}
         trait Source { type Item; }
         impl<T: Marker> Marker for Vec<T> {}
         fn needs<U: Marker>(x: U) {}
@@ -419,7 +419,7 @@ fn unused_generic_callers_must_prove_forwarded_requirements() {
     transpile(
         &format!(
             "{defs}
-        fn good<T: Sub>(x:T) {{
+        fn good<T: ChildMarker>(x:T) {{
             needs(x);
             passthrough(x).needs();
             needs([x]);

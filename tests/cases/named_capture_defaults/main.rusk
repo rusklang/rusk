@@ -8,7 +8,7 @@ wt use(4, callback: (x: Int) => x + 4);
 fn captured(base: Int, saved: Int, *, result: Int = base + saved) -> Int {
     return result;
 }
-fn generic<T>(base: T, saved: T, *, result: T = base + saved) -> T {
+fn generic<T: Add<T, Output = T>>(base: T, saved: T, *, result: T = base + saved) -> T {
     return result;
 }
 {

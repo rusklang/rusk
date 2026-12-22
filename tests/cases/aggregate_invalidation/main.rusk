@@ -1,10 +1,13 @@
 struct Item {
     number: Int;
 }
-fn __add__(x: Item, y: Item) -> Item {
-    return Item {
-        number: x.number + y.number
-    };
+impl Add<Item> for Item {
+    type Output = Item;
+    fn add(self, rhs: Item) -> Item {
+        return Item {
+            number: self.number + rhs.number
+        };
+    }
 }
 
 // 集約中の変更と整数オーバーフローを入力別に検証する。

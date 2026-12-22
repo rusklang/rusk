@@ -1,6 +1,14 @@
 struct Token { key: Int; }
-fn __iadd__(ref t: Token, x: Int) { t.key = t.key + x + 1; }
-fn __isub__(ref t: Token, x: Int) { t.key = t.key + x + 2; }
+impl AddAssign<Int> for Token {
+    fn add_assign(ref self, rhs: Int) -> Unit {
+        self.key = self.key + rhs + 1;
+    }
+}
+impl SubAssign<Int> for Token {
+    fn sub_assign(ref self, rhs: Int) -> Unit {
+        self.key = self.key + rhs + 2;
+    }
+}
 impl MulAssign<Int> for Token {
     fn mul_assign(ref self, rhs: Int) -> Unit {
         self.key = self.key + rhs + 3;
@@ -48,7 +56,12 @@ impl ShrAssign<Int> for Token {
 }
 fn __imin__(ref t: Token, x: Int) { t.key = t.key + x + 12; }
 fn __imax__(ref t: Token, x: Int) { t.key = t.key + x + 13; }
-fn __add__(a: Token, x: Int) -> Token { return Token {key: 123}; }
+impl Add<Int> for Token {
+    type Output = Token;
+    fn add(self, rhs: Int) -> Token {
+        return Token {key: 123};
+    }
+}
 let t = Token {key: 0};
 wt (t + 5).key, (t += 1).key;
 wt (t -= 1).key;
@@ -69,6 +82,16 @@ struct Cell { n:Int; }
 impl Assign for Cell {
     fn assign(ref self, other: Self) { self.n=other.n+3; }
 }
-fn __add__(a:Cell,b:Cell)->Cell {return Cell{n:a.n+b.n};}
+impl Add<Cell> for Cell {
+    type Output = Cell;
+    fn add(self, rhs: Cell) -> Cell {
+        return Cell{n:self.n+rhs.n};
+    }
+}
+impl AddAssign<Cell> for Cell {
+    fn add_assign(ref self, rhs: Cell) -> Unit {
+        self = self + rhs;
+    }
+}
 let a=Cell{n:1}; let b=Cell{n:10};wt (a=b).n,a.n;wt (a+=b).n,a.n;
 let xs=[Cell{n:1}];wt (xs[0]=b).n,xs[0].n;

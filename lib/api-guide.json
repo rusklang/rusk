@@ -1,6 +1,159 @@
 [
   {
     "signatures": [
+      "trait SubAssign<Rhs>",
+      "SubAssign::fn sub_assign(ref self, rhs: Rhs) -> Unit",
+      "impl SubAssign<Int> for Int",
+      "Int::impl SubAssign<Int> for Int { fn sub_assign(ref self, rhs: Int) -> Unit }",
+      "impl SubAssign<Int128> for Int128",
+      "Int128::impl SubAssign<Int128> for Int128 { fn sub_assign(ref self, rhs: Int128) -> Unit }",
+      "impl SubAssign<Float> for Float",
+      "Float::impl SubAssign<Float> for Float { fn sub_assign(ref self, rhs: Float) -> Unit }",
+      "impl SubAssign<Int> for Char",
+      "Char::impl SubAssign<Int> for Char { fn sub_assign(ref self, rhs: Int) -> Unit }",
+      "impl SubAssign<BigInt> for BigInt",
+      "BigInt::impl SubAssign<BigInt> for BigInt { fn sub_assign(ref self, rhs: BigInt) -> Unit }",
+      "impl<M: Int> SubAssign<ModInt<M>> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> SubAssign<ModInt<M>> for ModInt<M> { fn sub_assign(ref self, rhs: ModInt<M>) -> Unit }",
+      "impl<M: Int> SubAssign<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> SubAssign<Int> for ModInt<M> { fn sub_assign(ref self, rhs: Int) -> Unit }"
+    ],
+    "requires": "左辺の型に SubAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅数値は O(1)。BigInt はワード数に比例。文字列や配列の連結は両辺の長さの合計に対して O(n)。",
+    "example": [
+      "let x = 3;",
+      "x -= 2;",
+      "wt x;"
+    ],
+    "output": [
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Sub<Rhs>",
+      "Sub::type Output",
+      "Sub::fn sub(self, rhs: Rhs) -> Self::Output",
+      "impl Sub<Int> for Int",
+      "Int::impl Sub<Int> for Int { type Output = Int }",
+      "Int::impl Sub<Int> for Int { fn sub(self, rhs: Int) -> Int }",
+      "impl Sub<Int128> for Int128",
+      "Int128::impl Sub<Int128> for Int128 { type Output = Int128 }",
+      "Int128::impl Sub<Int128> for Int128 { fn sub(self, rhs: Int128) -> Int128 }",
+      "impl Sub<Float> for Float",
+      "Float::impl Sub<Float> for Float { type Output = Float }",
+      "Float::impl Sub<Float> for Float { fn sub(self, rhs: Float) -> Float }",
+      "impl Sub<Int> for Char",
+      "Char::impl Sub<Int> for Char { type Output = Char }",
+      "Char::impl Sub<Int> for Char { fn sub(self, rhs: Int) -> Char }",
+      "impl Sub<Char> for Char",
+      "Char::impl Sub<Char> for Char { type Output = Int }",
+      "Char::impl Sub<Char> for Char { fn sub(self, rhs: Char) -> Int }",
+      "impl Sub<BigInt> for BigInt",
+      "BigInt::impl Sub<BigInt> for BigInt { type Output = BigInt }",
+      "BigInt::impl Sub<BigInt> for BigInt { fn sub(self, rhs: BigInt) -> BigInt }",
+      "impl<M: Int> Sub<ModInt<M>> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Sub<ModInt<M>> for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Sub<ModInt<M>> for ModInt<M> { fn sub(self, rhs: ModInt<M>) -> ModInt<M> }",
+      "impl<M: Int> Sub<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Sub<Int> for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Sub<Int> for ModInt<M> { fn sub(self, rhs: Int) -> ModInt<M> }",
+      "impl<M: Int> Sub<ModInt<M>> for Int",
+      "Int::impl<M: Int> Sub<ModInt<M>> for Int { type Output = ModInt<M> }",
+      "Int::impl<M: Int> Sub<ModInt<M>> for Int { fn sub(self, rhs: ModInt<M>) -> ModInt<M> }"
+    ],
+    "requires": "左辺の型に Sub<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅数値は O(1)。BigInt はワード数に比例。文字列や配列の連結は両辺の長さの合計に対して O(n)。",
+    "example": [
+      "let x = 3;",
+      "wt x - 2;"
+    ],
+    "output": [
+      "1"
+    ]
+  },
+  {
+    "signatures": [
+      "trait AddAssign<Rhs>",
+      "AddAssign::fn add_assign(ref self, rhs: Rhs) -> Unit",
+      "impl AddAssign<Int> for Int",
+      "Int::impl AddAssign<Int> for Int { fn add_assign(ref self, rhs: Int) -> Unit }",
+      "impl AddAssign<Int128> for Int128",
+      "Int128::impl AddAssign<Int128> for Int128 { fn add_assign(ref self, rhs: Int128) -> Unit }",
+      "impl AddAssign<Float> for Float",
+      "Float::impl AddAssign<Float> for Float { fn add_assign(ref self, rhs: Float) -> Unit }",
+      "impl AddAssign<Int> for Char",
+      "Char::impl AddAssign<Int> for Char { fn add_assign(ref self, rhs: Int) -> Unit }",
+      "impl AddAssign<Str> for Str",
+      "Str::impl AddAssign<Str> for Str { fn add_assign(ref self, rhs: Str) -> Unit }",
+      "impl<T> AddAssign<Vec<T>> for Vec<T>",
+      "Vec<T>::impl<T> AddAssign<Vec<T>> for Vec<T> { fn add_assign(ref self, rhs: Vec<T>) -> Unit }",
+      "impl AddAssign<BigInt> for BigInt",
+      "BigInt::impl AddAssign<BigInt> for BigInt { fn add_assign(ref self, rhs: BigInt) -> Unit }",
+      "impl<M: Int> AddAssign<ModInt<M>> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> AddAssign<ModInt<M>> for ModInt<M> { fn add_assign(ref self, rhs: ModInt<M>) -> Unit }",
+      "impl<M: Int> AddAssign<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> AddAssign<Int> for ModInt<M> { fn add_assign(ref self, rhs: Int) -> Unit }"
+    ],
+    "requires": "左辺の型に AddAssign<Rhs> の実装が必要。Rhs は右辺の型。左辺は更新可能な場所に限る。",
+    "cost": "固定幅数値は O(1)。BigInt はワード数に比例。文字列や配列の連結は両辺の長さの合計に対して O(n)。",
+    "example": [
+      "let x = 3;",
+      "x += 2;",
+      "wt x;"
+    ],
+    "output": [
+      "5"
+    ]
+  },
+  {
+    "signatures": [
+      "trait Add<Rhs>",
+      "Add::type Output",
+      "Add::fn add(self, rhs: Rhs) -> Self::Output",
+      "impl Add<Int> for Int",
+      "Int::impl Add<Int> for Int { type Output = Int }",
+      "Int::impl Add<Int> for Int { fn add(self, rhs: Int) -> Int }",
+      "impl Add<Int128> for Int128",
+      "Int128::impl Add<Int128> for Int128 { type Output = Int128 }",
+      "Int128::impl Add<Int128> for Int128 { fn add(self, rhs: Int128) -> Int128 }",
+      "impl Add<Float> for Float",
+      "Float::impl Add<Float> for Float { type Output = Float }",
+      "Float::impl Add<Float> for Float { fn add(self, rhs: Float) -> Float }",
+      "impl Add<Int> for Char",
+      "Char::impl Add<Int> for Char { type Output = Char }",
+      "Char::impl Add<Int> for Char { fn add(self, rhs: Int) -> Char }",
+      "impl Add<Str> for Str",
+      "Str::impl Add<Str> for Str { type Output = Str }",
+      "Str::impl Add<Str> for Str { fn add(self, rhs: Str) -> Str }",
+      "impl<T> Add<Vec<T>> for Vec<T>",
+      "Vec<T>::impl<T> Add<Vec<T>> for Vec<T> { type Output = Vec<T> }",
+      "Vec<T>::impl<T> Add<Vec<T>> for Vec<T> { fn add(self, rhs: Vec<T>) -> Vec<T> }",
+      "impl Add<BigInt> for BigInt",
+      "BigInt::impl Add<BigInt> for BigInt { type Output = BigInt }",
+      "BigInt::impl Add<BigInt> for BigInt { fn add(self, rhs: BigInt) -> BigInt }",
+      "impl<M: Int> Add<ModInt<M>> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Add<ModInt<M>> for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Add<ModInt<M>> for ModInt<M> { fn add(self, rhs: ModInt<M>) -> ModInt<M> }",
+      "impl<M: Int> Add<Int> for ModInt<M>",
+      "ModInt<M>::impl<M: Int> Add<Int> for ModInt<M> { type Output = ModInt<M> }",
+      "ModInt<M>::impl<M: Int> Add<Int> for ModInt<M> { fn add(self, rhs: Int) -> ModInt<M> }",
+      "impl<M: Int> Add<ModInt<M>> for Int",
+      "Int::impl<M: Int> Add<ModInt<M>> for Int { type Output = ModInt<M> }",
+      "Int::impl<M: Int> Add<ModInt<M>> for Int { fn add(self, rhs: ModInt<M>) -> ModInt<M> }"
+    ],
+    "requires": "左辺の型に Add<Rhs> の実装が必要。Rhs は右辺の型。結果の型は Output。",
+    "cost": "固定幅数値は O(1)。BigInt はワード数に比例。文字列や配列の連結は両辺の長さの合計に対して O(n)。",
+    "example": [
+      "let x = 3;",
+      "wt x + 2;"
+    ],
+    "output": [
+      "5"
+    ]
+  },
+  {
+    "signatures": [
       "trait DivAssign<Rhs>",
       "DivAssign::fn div_assign(ref self, rhs: Rhs) -> Unit",
       "impl DivAssign<Int> for Int",
@@ -839,10 +992,10 @@
     "signatures": [
       "fn sum(values: Vec<Int>) -> Int",
       "fn sum(values: Vec<Int>, initial: Int) -> Int",
-      "fn sum<T: Default>(values: Vec<T>) -> T",
-      "fn sum<T>(values: Vec<T>, initial: T) -> T",
-      "fn sum<S, I, T>(source: S, initial: T) -> T",
-      "fn sum<S, I, T: Default>(source: S) -> T"
+      "fn sum<T: Default + Add<T, Output = T>>(values: Vec<T>) -> T",
+      "fn sum<T: Add<T, Output = T>>(values: Vec<T>, initial: T) -> T",
+      "fn sum<S, I, T: Add<T, Output = T>>(source: S, initial: T) -> T",
+      "fn sum<S, I, T: Default + Add<T, Output = T>>(source: S) -> T"
     ],
     "requires": "加算結果が要素型に収まること。初期値を省く場合は要素型の既定値から始める。",
     "cost": "n 要素なら加算 n 回。反復可能な入力は末尾まで走査する。",
@@ -2255,10 +2408,10 @@
       "FenwickTree::tree: Vec<T>",
       "FenwickTree::zero: T",
       "fn FenwickTree<T>(n: Int, zero: T) -> FenwickTree<T>",
-      "fn apply<T>(ref fw: FenwickTree<T>, position: Int, delta: T) -> Unit",
-      "fn prefix_prod<T>(fw: FenwickTree<T>, end: Int) -> T",
-      "fn prod<T>(fw: FenwickTree<T>, left: Int, right: Int) -> T",
-      "fn FenwickTree<T>(values: Vec<T>, zero: T) -> FenwickTree<T>"
+      "fn apply<T: Add<T, Output = T>>(ref fw: FenwickTree<T>, position: Int, delta: T) -> Unit",
+      "fn prefix_prod<T: Add<T, Output = T>>(fw: FenwickTree<T>, end: Int) -> T",
+      "fn prod<T: Add<T, Output = T> + Sub<T, Output = T>>(fw: FenwickTree<T>, left: Int, right: Int) -> T",
+      "fn FenwickTree<T: Add<T, Output = T>>(values: Vec<T>, zero: T) -> FenwickTree<T>"
     ],
     "requires": "可換な加算とゼロ元を指定する。区間和には減算も必要。位置は 0 以上 n 未満、区間は 0 ≤ left ≤ right ≤ n。",
     "cost": "構築は O(n)、フィールド参照は O(1)、加算・累積和・区間和は O(log(n + 1))。",
@@ -2580,9 +2733,9 @@
     "signatures": [
       "#[derive(Copy)] struct PrefixSum2D<T>",
       "PrefixSum2D::sums: Vec<Vec<T>>",
-      "fn PrefixSum2D<T>(values: Vec<Vec<T>>, zero: T) -> PrefixSum2D<T>",
+      "fn PrefixSum2D<T: Add<T, Output = T>>(values: Vec<Vec<T>>, zero: T) -> PrefixSum2D<T>",
       "fn PrefixSum2D(values: Vec<Vec<Int>>) -> PrefixSum2D<Int>",
-      "fn prod<T>(table: PrefixSum2D<T>, top: Int, left: Int, bottom: Int, right: Int) -> T"
+      "fn prod<T: Sub<T, Output = T>>(table: PrefixSum2D<T>, top: Int, left: Int, bottom: Int, right: Int) -> T"
     ],
     "requires": "高さ h、幅 w の長方形で、0 ≤ top ≤ bottom ≤ h、0 ≤ left ≤ right ≤ w。加減算とゼロ元が必要。",
     "cost": "構築は O((h + 1)(w + 1))、区間和とフィールド参照は O(1)。",
@@ -2603,8 +2756,8 @@
       "Imos2D::zero: T",
       "fn Imos2D<T>(height: Int, width: Int, zero: T) -> Imos2D<T>",
       "fn Imos2D(height: Int, width: Int) -> Imos2D<Int>",
-      "fn add<T>(ref table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, value: T) -> Unit",
-      "fn build<T>(table: Imos2D<T>) -> Vec<Vec<T>>"
+      "fn add<T: Add<T, Output = T> + Sub<T, Output = T>>(ref table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, value: T) -> Unit",
+      "fn build<T: Add<T, Output = T>>(table: Imos2D<T>) -> Vec<Vec<T>>"
     ],
     "requires": "高さ h、幅 w の長方形で、0 ≤ top ≤ bottom ≤ h、0 ≤ left ≤ right ≤ w。加減算とゼロ元が必要。",
     "cost": "初期化・復元は O((h + 1)(w + 1))。長方形への加算とフィールド参照は O(1)。",
@@ -2717,9 +2870,9 @@
       "SumSegTree::size: Int",
       "SumSegTree::tree: Vec<T>",
       "SumSegTree::zero: T",
-      "fn SumSegTree<T>(values: Vec<T>, zero: T) -> SumSegTree<T>",
-      "fn set<T>(ref seg: SumSegTree<T>, position: Int, value: T) -> Unit",
-      "fn prod<T>(seg: SumSegTree<T>, left: Int, right: Int) -> T"
+      "fn SumSegTree<T: Add<T, Output = T>>(values: Vec<T>, zero: T) -> SumSegTree<T>",
+      "fn set<T: Add<T, Output = T>>(ref seg: SumSegTree<T>, position: Int, value: T) -> Unit",
+      "fn prod<T: Add<T, Output = T>>(seg: SumSegTree<T>, left: Int, right: Int) -> T"
     ],
     "requires": "結合的な加算とゼロ元が必要。0 以上 n 未満の位置と 0 ≤ left ≤ right ≤ n の区間を使う。",
     "cost": "構築 O(n)、フィールド参照 O(1)、代入・区間和 O(log(n + 1))。",
@@ -3351,9 +3504,9 @@
   },
   {
     "signatures": [
-      "fn partial_sum<T>(values: Vec<T>) -> Vec<T>",
-      "fn adjacent_difference<T>(values: Vec<T>) -> Vec<T>",
-      "fn inner_product<T: Mul<T, Output = T>>(left: Vec<T>, right: Vec<T>, initial: T) -> T"
+      "fn partial_sum<T: Add<T, Output = T>>(values: Vec<T>) -> Vec<T>",
+      "fn adjacent_difference<T: Sub<T, Output = T>>(values: Vec<T>) -> Vec<T>",
+      "fn inner_product<T: Mul<T, Output = T> + Add<T, Output = T>>(left: Vec<T>, right: Vec<T>, initial: T) -> T"
     ],
     "requires": "要素型に必要な加減乗算が定義され、途中の値も表現できること。内積は左右の長さをそろえる。",
     "cost": "要素数 n に対して O(n)。",

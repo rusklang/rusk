@@ -406,7 +406,7 @@ def check_type_operations(rusk, reference_root, work):
         compare_result(str(source), execute(program, b""), (0, b"Yes\n", b""))
     for code, old_message, message in [
         ('wt "あ";', "ASCII", "ASCII"),
-        ("wt 1+2.0;", "__add__", "unsupported operand types"),
+        ("wt 1+2.0;", "__add__", "trait requirement 'Add<Float>' not satisfied for Int"),
         ("let x:=None;", "None", "cannot infer"),
         ("let x:=[1];wt x[0..1];", "__getitem__", "expected Int"),
         ("wt 1<=>2<=>3;", "cannot be chained", "syntax error"),

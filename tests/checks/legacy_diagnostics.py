@@ -203,7 +203,7 @@ def compare_numeric_diagnostics(rusk, work, reference_root):
 
     source = work / "invalid-number.rusk"
     for case, reason in corpus("int128_invalid_literals", 5, 2):
-        native = "unsupported operand types" if reason == "no matching" else reason
+        native = "trait requirement 'Add<Int128>' not satisfied for Int" if reason == "no matching" else reason
         compare_migrated_diagnostic(rusk, reference_root, source, case, case.replace(":=", "="), reason, native)
     for case, in corpus("invalid_shift_spelling", 4, 1):
         compare_migrated_diagnostic(rusk, reference_root, source, case, case.replace(":=", "="),

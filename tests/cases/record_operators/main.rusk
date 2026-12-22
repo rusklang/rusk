@@ -1,11 +1,17 @@
 struct Number {
     n: Int;
 }
-fn __add__(a: Number, b: Int) -> Int {
-    return a.n + b;
+impl Add<Int> for Number {
+    type Output = Int;
+    fn add(self, rhs: Int) -> Int {
+        return self.n + rhs;
+    }
 }
-fn __sub__(a: Number, b: Int) -> Int {
-    return a.n - b;
+impl Sub<Int> for Number {
+    type Output = Int;
+    fn sub(self, rhs: Int) -> Int {
+        return self.n - rhs;
+    }
 }
 impl Mul<Int> for Number {
     type Output = Int;

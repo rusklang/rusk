@@ -11,9 +11,12 @@ fn Item() -> Item {
         number: 0
     };
 }
-fn __add__(a: Item, b: Item) -> Item {
-    b.number = 2;
-    return b;
+impl Add<Item> for Item {
+    type Output = Item;
+    fn add(self, rhs: Item) -> Item {
+        rhs.number = 2;
+        return rhs;
+    }
 }
 
 let element = 2;
