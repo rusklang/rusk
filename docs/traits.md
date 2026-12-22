@@ -95,3 +95,7 @@ wt read_width(row, a), Row::<3>::N;
 トレイトのメソッドと関連関数でも、`*` の後に名前付き引数を書けます。実装側で既定値を省略すると、トレイトで宣言した式が使われます。たとえば `fn scale(self, n: Int, *, factor: Int, offset: Int = n + factor) -> Int;` では、`x.scale(2, factor: 3)` の `offset` は 5 です。実装側で位置引数の名前を変えても、既定値の式は宣言時の `n` を参照します。
 
 呼び出しに書いた引数は左から右に一度ずつ評価します。名前付き引数を宣言順と異なる順番で渡しても評価順は変わりません。ジェネリック関数内では、宣言されたトレイトの引数名・必須の引数・型を確認します。
+
+### メソッド固有の型引数
+
+`trait Pick { fn pick<U: PartialEq>(self, first: U, *, second: U) -> U; }` の `U` は呼び出しごとに決まります。同じ実装で文字列と整数の両方を扱えます。たとえば `fn choose<T: Pick, V: PartialEq>(t: T, x: V, y: V) -> V { return t.pick(x, second: y); }` では、両方の引数から `U` が `V` と決まります。`V: PartialEq` を省略したり、`second` に別の型の値を渡したりすると、`choose` を呼び出していなくても定義時にエラーになります。

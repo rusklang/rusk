@@ -31,3 +31,19 @@ fn doubled<T: Make>(n: Int) -> T {
     return T::make(n);
 }
 wt doubled::<Int>(5);
+trait Pick {
+    fn pick<U: PartialEq>(self, first: U, *, second: U) -> U;
+}
+impl Pick for Bool {
+    fn pick<V: PartialEq>(self, left: V, *, second: V) -> V {
+        return if self || left == second {
+            left
+        } else {
+            second
+        };
+    }
+}
+fn select_pair<T: Pick, U: PartialEq>(t: T, x: U, y: U) -> U {
+    return t.pick(x, second: y);
+}
+wt select_pair(false, "A", "B"), select_pair(true, 2, 3);

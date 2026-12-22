@@ -898,3 +898,57 @@ fn associated_function_argument_types_checked_without_instantiation() {
     let message = transpile(src, Path::new("associated_call.rusk")).unwrap_err();
     assert!(message.contains("expects Int, got Bool"), "{message}");
 }
+
+#[test]
+fn abstract_methods_infer_their_own_parameters_and_enforce_bounds() {
+    let defs = "trait Mark {}
+        trait Pick {
+            fn pick<U>(self, a:U, b:U) -> U;
+            fn marked<V:Mark>(self, v:V) -> V;
+            fn nested(self, v:Vec<Self>) -> Vec<Self>;
+            fn make(x:Int) -> Int;
+        }";
+    for (body, reason) in [
+        (
+            "fn bad<T:Pick>(t:T){t.pick::<Bool>(1,2);}",
+            "expects Bool, got Int",
+        ),
+        (
+            "fn bad<T:Pick>(t:T){t.pick::<1>(1,2);}",
+            "wrong argument kind",
+        ),
+        (
+            "fn bad<T:Pick>(t:T){t.pick::<Int,Int>(1,2);}",
+            "expected 1 generic arguments",
+        ),
+        (
+            "fn bad<T:Pick>()->Bool{return T::make(1);}",
+            "expects Bool, got Int",
+        ),
+        (
+            "fn bad<T:Pick>(t:T){t.pick(1,false);}",
+            "expects Int, got Bool",
+        ),
+        (
+            "fn bad<T:Pick>(t:T)->Bool{return t.pick(1,2);}",
+            "expects Bool, got Int",
+        ),
+        (
+            "fn bad<T:Pick,U>(t:T,u:U){t.marked(u);}",
+            "requirement 'U: Mark'",
+        ),
+        (
+            "fn bad<T:Pick>(t:T){t.nested([true]);}",
+            "expects Vec<T>, got Vec<Bool>",
+        ),
+        (
+            "fn bad<T:Pick>(t:T)->Vec<Int>{return t.nested([t]);}",
+            "expects Vec<Int>, got Vec<T>",
+        ),
+    ] {
+        let err = transpile(&format!("{defs} {body}"), Path::new("member.rusk")).unwrap_err();
+        assert!(err.contains(reason), "{body}: {err}");
+    }
+    let ok = "fn good<T:Pick,U:Mark>(t:T,u:U)->U {return t.pick(t.marked(u), u);}";
+    transpile(&format!("{defs} {ok}"), Path::new("member.rusk")).unwrap();
+}

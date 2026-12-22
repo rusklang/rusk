@@ -91,6 +91,8 @@ impl Body<'_> {
             self.check_reader(&c.name, &elements[0], 0)?;
         }
         if matches!(expr, E::Index { .. })
+            || matches!(expr, E::Call(c) if self.dispatch.requirements.contains_key(&c.name.position))
+            || matches!(expr, E::Variant {variant,..} if self.dispatch.requirements.contains_key(&variant.position))
             || expected.is_some_and(projected)
             || actual.is_some_and(projected)
         {

@@ -212,7 +212,7 @@ impl<'a> Body<'a> {
         Ok(())
     }
 
-    fn resolve(&mut self, owner: &str, call: MemberCall<'_>) -> Result<Option<String>, String> {
+    fn resolve(&mut self, owner: &str, call: MemberCall<'_>) -> Result<Option<Term>, String> {
         let name = call.name;
         let dot = call.dot;
         let Some(bounds) = self.bounds.get(owner) else {
@@ -253,17 +253,7 @@ impl<'a> Body<'a> {
                 ));
             }
             self.bind_provider(owner, name, provider.position)?;
-            self.check_method_arguments(&call, f, order)?;
-            return Ok(f.result.as_ref().and_then(|t| {
-                if t.arguments.is_empty() && t.name.text == "Self" {
-                    Some(owner.to_owned())
-                } else {
-                    t.name
-                        .text
-                        .strip_prefix("Self::")
-                        .map(|item| format!("{owner}::{item}"))
-                }
-            }));
+            return self.check_method_arguments(owner, &call, f, order);
         }
         if dot
             && self.signatures.named(name).any(|decl| {

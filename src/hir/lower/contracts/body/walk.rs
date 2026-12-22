@@ -346,7 +346,7 @@ impl Body<'_> {
                 self.dispatch.fixed.get(&c.name.position),
                 Some(Target::Free)
             ) {
-                return Ok(result.and_then(|s| self.owner_term(&s)));
+                return Ok(result);
             }
         }
         self.free_call(c, &args)
@@ -384,19 +384,17 @@ impl Body<'_> {
                     .collect::<Result<Vec<_>, _>>()?;
                 if let Some(keywords) = invocation {
                     if owner.arguments.is_empty() && self.bounds.contains_key(&owner.name.text) {
-                        return Ok(self
-                            .resolve(
-                                &owner.name.text,
-                                MemberCall {
-                                    name: variant,
-                                    dot: false,
-                                    keywords,
-                                    type_arguments: &[],
-                                    expressions: payload,
-                                    args: &args,
-                                },
-                            )?
-                            .and_then(|s| self.owner_term(&s)));
+                        return self.resolve(
+                            &owner.name.text,
+                            MemberCall {
+                                name: variant,
+                                dot: false,
+                                keywords,
+                                type_arguments: &[],
+                                expressions: payload,
+                                args: &args,
+                            },
+                        );
                     }
                     return self.associated_call(owner, variant, keywords, &args);
                 }

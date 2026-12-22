@@ -62,6 +62,14 @@ impl Body<'_> {
         Some(Term::pattern(&pattern, params))
     }
 
+    pub(super) fn explicit_argument(&self, arg: &TypeName) -> Option<Term> {
+        self.annotation(arg).or_else(|| {
+            generics::resolve_argument(arg, self.aliases, self.sources)
+                .ok()
+                .map(|a| Term::argument(&a))
+        })
+    }
+
     pub(super) fn infer_call(
         &self,
         callee: &Declaration<'_>,
@@ -77,11 +85,7 @@ impl Body<'_> {
                 return None;
             }
             for (p, t) in params.iter().zip(type_arguments) {
-                let value = self.annotation(t).or_else(|| {
-                    generics::resolve_argument(t, self.aliases, self.sources)
-                        .ok()
-                        .map(|a| Term::argument(&a))
-                })?;
+                let value = self.explicit_argument(t)?;
                 bindings.insert(p.name.position, value);
             }
         }
@@ -201,47 +205,7 @@ impl Body<'_> {
                 &self.decl.requirements,
                 self.sources,
             );
-            let mut failure = None;
-            for req in &callee.requirements {
-                if !req.bound_by(&bindings) {
-                    continue;
-                }
-                let goal = req.apply(&bindings);
-                if let Err(why) = self.signatures.contracts.prove(
-                    goal.clone(),
-                    &mut Vec::new(),
-                    &self.decl.requirements,
-                    self.sources,
-                ) {
-                    let receiver = goal.arguments.first().and_then(|t| self.owner_name(t));
-                    let mut need = match receiver {
-                        Some(ty) => format!("{ty}: {}", req.at.text),
-                        None => req.at.text.clone(),
-                    };
-                    if goal.arguments.len() > 1 {
-                        let args = goal.arguments[1..]
-                            .iter()
-                            .map(|t| self.operand_name(t))
-                            .collect::<Vec<_>>()
-                            .join(", ");
-                        need.push_str(&format!("<{args}>"));
-                    }
-                    failure = Some(format!(
-                        "{}\n{}\n{why}",
-                        error(
-                            self.sources,
-                            name,
-                            format!(
-                                "cannot prove trait requirement '{need}' for '{}' in generic function '{}'",
-                                name.text, self.decl.function.name.text
-                            )
-                        ),
-                        error(self.sources, req.at, "required here")
-                    ));
-                    break;
-                }
-            }
-            if let Some(e) = failure {
+            if let Err(e) = self.check_call_bounds(name, &callee.requirements, &bindings) {
                 failures.push(e);
                 continue;
             }
@@ -260,5 +224,52 @@ impl Body<'_> {
             return Err(failures.join("\n"));
         }
         Ok((viable, result))
+    }
+
+    pub(super) fn check_call_bounds(
+        &self,
+        name: &Lexeme,
+        requirements: &[Requirement<'_>],
+        bindings: &HashMap<Position, Term>,
+    ) -> Result<(), String> {
+        for req in requirements {
+            if !req.bound_by(bindings) {
+                continue;
+            }
+            let goal = req.apply(bindings);
+            if let Err(why) = self.signatures.contracts.prove(
+                goal.clone(),
+                &mut Vec::new(),
+                &self.decl.requirements,
+                self.sources,
+            ) {
+                let receiver = goal.arguments.first().and_then(|t| self.owner_name(t));
+                let mut need = match receiver {
+                    Some(ty) => format!("{ty}: {}", req.at.text),
+                    None => req.at.text.clone(),
+                };
+                if goal.arguments.len() > 1 {
+                    let args = goal.arguments[1..]
+                        .iter()
+                        .map(|t| self.operand_name(t))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    need.push_str(&format!("<{args}>"));
+                }
+                return Err(format!(
+                    "{}\n{}\n{why}",
+                    error(
+                        self.sources,
+                        name,
+                        format!(
+                            "cannot prove trait requirement '{need}' for '{}' in generic function '{}'",
+                            name.text, self.decl.function.name.text
+                        )
+                    ),
+                    error(self.sources, req.at, "required here")
+                ));
+            }
+        }
+        Ok(())
     }
 }
