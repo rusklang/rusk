@@ -274,8 +274,8 @@ fn validates_enum_declarations_patterns_and_operations() {
         ),
         ("enum E { X } if E::X {}", "no truth conversion"),
         (
-            "enum E { X } fn zero<T>() -> T { return T(); } let x = zero::<E>();",
-            "undefined function",
+            "enum E { X } fn zero<T: Default>() -> T { return T::default(); } let x = zero::<E>();",
+            "trait requirement 'Default'",
         ),
     ] {
         let diagnostic = transpile(source, Path::new("enum.rusk")).unwrap_err();

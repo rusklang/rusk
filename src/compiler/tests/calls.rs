@@ -27,11 +27,11 @@ fn diagnoses_invalid_functions_and_calls() {
         ),
         (
             "fn zero<T>()->T{return T();} let x=zero::<Unit>();",
-            "undefined function 'T'\nexample.rusk:1:36: while instantiating 'zero'",
+            "use T::default() with T: Default",
         ),
         (
             "enum Color{Red} fn Color()->Int{return 1;}fn zero<T>()->T{return T();}let v=zero::<Color>();",
-            "undefined function 'T'\nexample.rusk:1:77: while instantiating 'zero'",
+            "use T::default() with T: Default",
         ),
         ("wt missing();", "undefined function 'missing'"),
         ("fn f() -> Other { return 1; }", "unknown type 'Other'"),

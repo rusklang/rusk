@@ -1,5 +1,5 @@
-fn zero<T>() -> T {
-    return T();
+fn zero<T: Default>() -> T {
+    return T::default();
 }
 struct Point {
     value: Int;
@@ -12,9 +12,9 @@ fn Point() -> Point {
 struct Box<T> {
     value: T;
 }
-fn Box<T>() -> Box<T> {
+fn Box<T: Default>() -> Box<T> {
     return Box::<T> {
-        value: T()
+        value: T::default()
     };
 }
 {
@@ -22,4 +22,15 @@ fn Box<T>() -> Box<T> {
     wt p.value;
     let b: Box<Int> = zero();
     wt b.value;
+}
+
+impl Default for Point {
+    fn default() -> Self {
+        return Point();
+    }
+}
+impl<T: Default> Default for Box<T> {
+    fn default() -> Self {
+        return Box::<T>();
+    }
 }

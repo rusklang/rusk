@@ -59,8 +59,8 @@ CANDIDATE_NOTES = {
         "{path}:1:42: candidate at {path}:1:4: parameter 'a' expects Int, got Str",
     'fn same<T>(a:T,b:T){} same(1,true);':
         "{path}:1:30: candidate at {path}:1:4: parameter 'b' expects Int, got Bool",
-    'fn empty<T>() -> T {return T();} empty();':
-        "{path}:1:34: candidate at {path}:1:4: cannot infer generic parameter 'T'",
+    'fn empty<T>() -> T {loop {}} empty();':
+        "{path}:1:30: candidate at {path}:1:4: cannot infer generic parameter 'T'",
     'fn choose(x:Int, *, a:Str) {} fn choose<T>(x:T, *, y:T) {}\nchoose(1, y:true);':
         "{path}:2:13: candidate at {path}:1:34: parameter 'y' expects Int, got Bool",
     'fn pick(x: Vec<Int>) {} fn pick(x: Vec<Bool>) {}\npick(false);':

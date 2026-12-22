@@ -121,7 +121,7 @@ graph/tree-queries.rusk → graph/adjacency.rusk
 `cargo build --release --locked` の後、`python3 tools/api_contracts.py` で `target/api-contracts.json` を生成できます。CI と `tools/test.py --suite checks` でも検査します。
 
 - `public` は公開宣言ごとの ID、署名、各引数のコピー渡し・参照渡し、前提条件と計算量です。フィールドと列挙子は所有型もキーに含めます。参照渡しは書き換え可能な引数を要求します。実際に書き換えるかは操作に依存します。
-- `generic_families` はモジュールで使う暗黙の要求を整理したものです。個々の宣言の `generic_family` から引けます。例えば `sum(values)` は初期値を作るために `T()` を使い、`sum(values, initial)` は呼び出し側の値を使います。モジュールの全要求を型の生成時に一括検査する仕組みはありません。
+- `generic_families` はモジュールで使う暗黙の要求を整理したものです。個々の宣言の `generic_family` から引けます。例えば `sum(values)` は`T: Default` を要求して初期値を `T::default()` で作り、`sum(values, initial)` は呼び出し側の値を使います。モジュールの全要求を型の生成時に一括検査する仕組みはありません。
 - `protocols` は言語から使う名前と処理系の内部演算の分類です。`internal_declarations` は標準ライブラリにある両端が二重アンダースコアの宣言です。`__iter_item__` のようにライブラリの補助関数として呼ばれるものもあります。
 
 新しいジェネリック宣言を含むモジュールでは `tools/api_contracts.py` の `FAMILIES` に型の要求を追加します。新しいフックは `PROTOCOLS` と呼び出し経路のテストを更新します。検査は構文処理と HIR に現れる名前の文字列リテラルを照合し、複合代入名は二項演算から組み立てます。結合則や比較の推移律など、利用者が渡す演算の性質はこの検査の対象外です。

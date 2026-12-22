@@ -1,7 +1,7 @@
 fn swap<T>(ref a: T, ref b: T) { let tmp = a; a = b; b = tmp; }
 fn first<T>(values: Vec<T>) -> T { return values[0]; }
 fn read_one<T>() -> T { in value: T; return value; }
-fn empty<T>() -> T { return T(); }
+fn empty<T: Default>() -> T { return T::default(); }
 fn pass<T>(x: T) -> T { return x; }
 fn flags(values: Vec<Bool>) -> Int { return values.len(); }
 let left = ["left"]; let right = ["right"];

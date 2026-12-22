@@ -1,7 +1,7 @@
 fn identity<T>(value: T) -> T { return value; }
 fn twice<T>(value: T) -> T { return value + value; }
 fn twice(value: Int) -> Int { return value + 100; }
-fn zero<T>() -> T { return T(); }
+fn zero<T: Default>() -> T { return T::default(); }
 fn size<T>(a: Vec<T>) -> Int { return a.len(); }
 fn repeat_add<T>(value: T, n: Int) -> T {
     if n == 0 { return value; }

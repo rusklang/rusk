@@ -12,16 +12,16 @@ fn get<T>(x: Cell<T>) -> T {
 fn put<T>(ref x: Cell<T>, v: T) {
     x.value = v;
 }
-fn empty<T>() -> Cell<T> {
-    return cell(T());
+fn empty<T: Default>() -> Cell<T> {
+    return cell(T::default());
 }
 fn same<T>(x: T) -> T {
     return x;
 }
-fn empty_from<A, T>(x: A) -> Cell<T> {
+fn empty_from<A, T: Default>(x: A) -> Cell<T> {
     return empty();
 }
-fn rusk_empty<T>() -> Cell<T> {
+fn rusk_empty<T: Default>() -> Cell<T> {
     return empty();
 }
 fn choose<A, T>(x: A, y: T) -> T {

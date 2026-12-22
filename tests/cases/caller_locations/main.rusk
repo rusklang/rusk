@@ -16,5 +16,5 @@ if mode == 4 {
     let fixed = format_fixed;
     wt fixed(parse("1.25"), 1), parse(2), parse();
 }
-fn zero<T>() -> T { return T(); }
+fn zero<T: Default>() -> T { return T::default(); }
 if mode == 4 { wt zero::<Float>(); }

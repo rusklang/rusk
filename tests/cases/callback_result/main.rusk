@@ -1,4 +1,4 @@
-fn zero<T>()->T{return T();}
+fn zero<T: Default>()->T{return T::default();}
 let construct=zero;
 let number:Int=construct();
 let text:Str=construct();

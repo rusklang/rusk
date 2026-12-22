@@ -5,7 +5,7 @@ fn direction(tag: Ascending) -> Int { return 1; }
 fn direction(tag: Descending) -> Int { return -1; }
 fn marker(tag: Marker<Int>) -> Int { return 10; }
 fn marker(tag: Marker<Str>) -> Int { return 20; }
-fn zero<T>() -> T { return T(); }
+fn zero<T: Default>() -> T { return T::default(); }
 let tag: Ascending = zero();
 let copied = tag;
 copied = tag;
@@ -19,3 +19,5 @@ wt marker(Marker::<Int>()), marker(Marker::<Str>());
     let clone = value;
     clone = value;
 }
+
+impl Default for Ascending { fn default() -> Self { return Ascending(); } }

@@ -2,15 +2,12 @@
 //! and shadowing. Concrete expressions are typed by ordinary HIR lowering.
 use super::*;
 use ast::{Expression as E, Pattern as P, Statement as S};
-type Scope = HashMap<String, Term>;
+// An unknown binding still shadows a type parameter or free function.
+type Scope = HashMap<String, Option<Term>>;
 type ResultType = Result<Option<Term>, String>;
 
 fn bind(scope: &mut Scope, name: &Lexeme, ty: Option<Term>) {
-    if let Some(t) = ty {
-        scope.insert(name.text.clone(), t);
-    } else {
-        scope.remove(&name.text);
-    }
+    scope.insert(name.text.clone(), ty);
 }
 
 fn pattern(scope: &mut Scope, p: &P, ty: Option<Term>) {
@@ -223,10 +220,8 @@ impl Body<'_> {
                     self.block(body, inner, None)?;
                     self.block(else_block, scope.clone(), None)?;
                 }
-                S::Break(..)
-                | S::Continue(..)
-                | S::TypeDeclaration(_)
-                | S::Return { value: None, .. } => {}
+                S::TypeDeclaration(decl) => bind(&mut scope, &decl.name, None),
+                S::Break(..) | S::Continue(..) | S::Return { value: None, .. } => {}
             }
         }
         match tail {
@@ -256,6 +251,12 @@ impl Body<'_> {
             .collect::<Result<Vec<_>, _>>()?;
         if c.callee.is_some() || (!c.method && scope.contains_key(&c.name.text)) {
             return Ok(None);
+        }
+        if !c.method && args.is_empty() && self.bounds.contains_key(&c.name.text) {
+            let name = &c.name.text;
+            return Err(c.name.position.diagnostic(self.sources, format!(
+                "cannot construct type parameter '{name}' with {name}(); use {name}::default() with {name}: Default"
+            )));
         }
         if c.method {
             let Some(owner) = args
@@ -289,7 +290,7 @@ impl Body<'_> {
 
     fn infer_expr(&mut self, e: &E, scope: &Scope) -> ResultType {
         match e {
-            E::Name(n) => return Ok(scope.get(&n.text).cloned()),
+            E::Name(n) => return Ok(scope.get(&n.text).cloned().flatten()),
             E::Call(c) | E::ThreeWay(c) => return self.call(c, scope),
             E::Variant {
                 owner,

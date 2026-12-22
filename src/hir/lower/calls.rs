@@ -225,8 +225,9 @@ pub(super) fn lower_call(
         );
     }
 
-    // Resolve a generic V() against user constructors using the concrete type name.
-    if !expression.method
+    // Keep explicit conversions separate from zero-argument Default construction.
+    if !values.is_empty()
+        && !expression.method
         && explicit.is_empty()
         && let Some(ty) = context
             .types

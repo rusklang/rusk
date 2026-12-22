@@ -1,8 +1,8 @@
 fn apply<F, R>(f: F) -> R {
     return f();
 }
-fn zero<T>() -> T {
-    return T();
+fn zero<T: Default>() -> T {
+    return T::default();
 }
 let number: Int = apply(zero);
 let text: Str = apply(zero);

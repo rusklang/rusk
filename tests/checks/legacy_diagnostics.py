@@ -52,7 +52,7 @@ def compare_ambiguous_calls(rusk, work, reference_root):
         ("fn f<T>(a:T) {} fn f<U>(b:U) {}", "f(1);", "ambiguous generic call"),
         ("fn f<T>(a:T) {} fn f<T>(b:Vec<T>) {}", "f([1]);", "ambiguous generic call"),
         ("fn f<T>(a:T,b:T) {} fn f<T,U>(a:T,b:U) {}", "f(1,2);", "ambiguous generic call"),
-        ("fn f()->Int{return 1;} fn f<T>()->T{return T();}", "let n: Int = f();", "ambiguous call"),
+        ("fn f()->Int{return 1;} fn f<T>()->T{loop{}}", "let n: Int = f();", "ambiguous call"),
     ]
     for declarations, call, diagnostic in cases:
         source.write_text(f"{declarations}\n{call}\n")
