@@ -1,0 +1,31 @@
+fn swap_ends<S: SequenceMut<T>, T>(ref a: S) {
+    if !a.empty() {
+        let first = a.get(0);
+        let last = a.get(-1);
+        a.set(0, last);
+        a.set(-1, first);
+    }
+}
+fn replaced<S: PersistentSequence<T>, T>(a: S, value: T) -> S {
+    return a.set(-1, value);
+}
+fn first<S: Sequence>(a: S) -> S::Item {
+    return a.get(0);
+}
+let v = [1, 2];
+let a: [Int; 2] = [3, 4];
+let b: Array<Int> = [5, 6];
+let c = SparseArray(2, 7);
+c[1] = 8;
+swap_ends(v);
+swap_ends(a);
+swap_ends(b);
+swap_ends(c);
+wt first(v), first(a), first(b), first(c);
+wt v.to_vec(), a.to_vec(), b.to_vec(), c.to_vec();
+let old = PersistentArray([10, 20]);
+let next = replaced(old, 30);
+wt old, next;
+let empty: Vec<Int> = [];
+swap_ends(empty);
+wt empty.empty();

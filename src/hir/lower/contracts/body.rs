@@ -210,7 +210,13 @@ impl<'a> Body<'a> {
         Ok(())
     }
 
-    fn resolve(&mut self, owner: &str, name: &Lexeme, dot: bool) -> Result<Option<String>, String> {
+    fn resolve(
+        &mut self,
+        owner: &str,
+        name: &Lexeme,
+        call: Option<(&ast::Call, &[Option<Term>])>,
+    ) -> Result<Option<String>, String> {
+        let dot = call.is_some();
         let Some(bounds) = self.bounds.get(owner) else {
             return Ok(None);
         };
@@ -241,6 +247,9 @@ impl<'a> Body<'a> {
                 ));
             }
             self.bind_provider(owner, name, provider.position)?;
+            if let Some((call, args)) = call {
+                self.check_method_arguments(call, args, f)?;
+            }
             return Ok(f.result.as_ref().and_then(|t| {
                 if t.arguments.is_empty() && t.name.text == "Self" {
                     Some(owner.to_owned())
@@ -252,7 +261,12 @@ impl<'a> Body<'a> {
                 }
             }));
         }
-        if dot && self.signatures.named(name).next().is_some() {
+        if let Some((call, args)) = call
+            && self.signatures.named(name).any(|decl| {
+                self.infer_call(decl, &call.keywords, &call.type_arguments, args)
+                    .is_some()
+            })
+        {
             self.dispatch.fixed.insert(name.position, Target::Free);
             return Ok(None);
         }

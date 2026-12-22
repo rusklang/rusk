@@ -22,6 +22,29 @@
 
 `Deque::<T>()` は空の両端キューを作り、`Deque(values)` は配列の要素をコピーします。`push_front`・`push_back` は償却 O(1)、`pop_front`・`pop_back`、添字での読み書きは O(1) です。負の添字は末尾から数えます。`front()` と `back()` は要素のコピーを返し、たとえば先頭の更新には `q[0] = value;` を使います。`for x in q` は走査開始時点の要素を順に返します。
 
+### 列に必要な操作を指定する
+
+| 制約 | 使える操作 |
+|---|---|
+| `HasLen` | `len()`、`empty()` |
+| `Sequence` | `HasLen` の操作、`get(i)`、`to_vec()`、要素型 `Item` |
+| `SequenceMut<T>` | `Sequence<Item=T>` の操作と、元の列を変更する `set(i, x)` |
+| `PersistentSequence<T>` | `Sequence<Item=T>` の操作と、新しい版を返す `set(i, x)` |
+
+```rusk
+fn first<S: Sequence>(a: S) -> S::Item {
+    return a.get(0);
+}
+fn replace<S: SequenceMut<T>, T>(ref a: S, x: T) {
+    a.set(0, x);
+}
+let a: [Int; 2] = [1, 2];
+replace(a, 8);
+wt first(a);  // 8
+```
+
+`Vec`、`StaticArray`、`Array`、`SparseArray` で同じ `replace` が使えます。`PersistentArray` を更新する関数は `PersistentSequence<T>` を要求し、`a.set(0, x)` の結果を返します。
+
 ### 巨大な添字範囲を使う
 
 `let a = SparseArray(1000000000, 7);` は同じ初期値を持つ区間を共有します。`a[-1] = 4;` とすると末尾だけが変わり、未更新の位置は引き続き 7 です。構築と点更新で追加する節点数はそれぞれ O(log(n+1)) です。`to_vec()` は全要素を展開するため、長さに比例するメモリが必要です。

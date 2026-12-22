@@ -441,3 +441,32 @@ fn persistent_array_only_exposes_immutable_versions() {
         assert!(error.contains(expected), "{error}");
     }
 }
+
+#[test]
+fn checks_sequence_requirements_before_use() {
+    for (source, expected) in [
+        ("fn f<A>(a:A){a.get(0);}", "A: Sequence"),
+        (
+            "fn f<A:Sequence>(a:A){a.get(true);}",
+            "expects Int, got Bool",
+        ),
+        (
+            "fn f<A:Sequence>(ref a:A,x:A::Item){a.set(0,x);}",
+            "SequenceMut",
+        ),
+        (
+            "fn f<A:SequenceMut<Int>>(ref a:A){} let a=PersistentArray([1]); f(a);",
+            "trait requirement 'SequenceMut'",
+        ),
+        (
+            "fn f<A:PersistentSequence<Int>>(a:A){} f([1]);",
+            "trait requirement 'PersistentSequence'",
+        ),
+    ] {
+        let error = transpile(source, Path::new("sequence.rusk")).unwrap_err();
+        assert!(
+            error.contains("sequence.rusk:1:") && error.contains(expected),
+            "{source}: {error}"
+        );
+    }
+}

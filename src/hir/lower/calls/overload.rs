@@ -81,6 +81,7 @@ pub(in crate::hir::lower) fn resolve_at(
         expected,
         context,
     )
+    .map(Resolution::signature)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -88,6 +89,21 @@ pub(in crate::hir::lower) enum Lookup {
     Free,
     Method,
     Library,
+}
+
+pub(in crate::hir::lower) enum Resolution {
+    Function(std::rc::Rc<Signature>),
+    NativeLength,
+    Fallback,
+}
+
+impl Resolution {
+    pub(in crate::hir::lower) fn signature(self) -> Option<std::rc::Rc<Signature>> {
+        match self {
+            Self::Function(signature) => Some(signature),
+            Self::NativeLength | Self::Fallback => None,
+        }
+    }
 }
 
 pub(in crate::hir::lower) fn resolve_call(
@@ -98,7 +114,7 @@ pub(in crate::hir::lower) fn resolve_call(
     explicit: &[GenericArgument],
     expected: Option<Type>,
     context: &Lowering<'_, '_>,
-) -> Result<Option<std::rc::Rc<Signature>>, String> {
+) -> Result<Resolution, String> {
     let method = lookup == Lookup::Method;
     let site = call_site.unwrap_or(name);
     let mut matches = candidates(
@@ -135,15 +151,25 @@ pub(in crate::hir::lower) fn resolve_call(
         decl, types, order, ..
     }) = select(matches, name, site, context.sources)?
     else {
-        return Ok(None);
+        return Ok(Resolution::Fallback);
     };
     if decl.function.origin == ast::FunctionOrigin::Intrinsic {
-        return Ok(None);
+        return Ok(Resolution::Fallback);
+    }
+    // Preserve native length access only after dispatch has selected the
+    // library method. A user trait with the same name still participates.
+    if method
+        && name.text == "len"
+        && decl.function.origin == ast::FunctionOrigin::Library
+        && context.signatures.method_trait(decl.index).is_some()
+        && matches!(values, [v] if v.ty.sequence_element().is_some())
+    {
+        return Ok(Resolution::NativeLength);
     }
     context
         .signatures
         .instantiate(decl, types, order, site.position, context.sources)
-        .map(Some)
+        .map(Resolution::Function)
 }
 
 fn candidates<'a>(

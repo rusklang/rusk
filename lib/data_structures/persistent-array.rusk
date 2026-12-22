@@ -179,3 +179,22 @@ impl<T: Writable> Writable for PersistentArray<T> {
         wr self.to_vec();
     }
 }
+impl<T> HasLen for PersistentArray<T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+impl<T> Sequence for PersistentArray<T> {
+    type Item = T;
+    fn get(self, i: Int) -> Self::Item {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<Self::Item> {
+        return to_vec(self);
+    }
+}
+impl<T> PersistentSequence<T> for PersistentArray<T> {
+    fn set(self, i: Int, value: T) -> Self {
+        return set(self, i, value);
+    }
+}

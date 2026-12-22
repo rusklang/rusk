@@ -1,6 +1,103 @@
 [
   {
     "signatures": [
+      "trait HasLen",
+      "HasLen::fn len(self) -> Int",
+      "HasLen::fn empty(self) -> Bool",
+      "impl HasLen for Str",
+      "Str::impl HasLen for Str { fn len(self) -> Int }",
+      "trait Sequence: HasLen",
+      "Sequence::type Item",
+      "Sequence::fn get(self, i: Int) -> Self::Item",
+      "Sequence::fn to_vec(self) -> Vec<Self::Item>",
+      "impl<T> HasLen for Vec<T>",
+      "Vec<T>::impl<T> HasLen for Vec<T> { fn len(self) -> Int }",
+      "impl<T> Sequence for Vec<T>",
+      "Vec<T>::impl<T> Sequence for Vec<T> { type Item = T }",
+      "Vec<T>::impl<T> Sequence for Vec<T> { fn get(self, i: Int) -> Self::Item }",
+      "Vec<T>::impl<T> Sequence for Vec<T> { fn to_vec(self) -> Vec<Self::Item> }",
+      "impl<T, N: Int> HasLen for StaticArray<T, N>",
+      "StaticArray<T, N>::impl<T, N: Int> HasLen for StaticArray<T, N> { fn len(self) -> Int }",
+      "impl<T, N: Int> Sequence for StaticArray<T, N>",
+      "StaticArray<T, N>::impl<T, N: Int> Sequence for StaticArray<T, N> { type Item = T }",
+      "StaticArray<T, N>::impl<T, N: Int> Sequence for StaticArray<T, N> { fn get(self, i: Int) -> Self::Item }",
+      "StaticArray<T, N>::impl<T, N: Int> Sequence for StaticArray<T, N> { fn to_vec(self) -> Vec<Self::Item> }",
+      "impl<T> HasLen for Array<T>",
+      "Array<T>::impl<T> HasLen for Array<T> { fn len(self) -> Int }",
+      "impl<T> Sequence for Array<T>",
+      "Array<T>::impl<T> Sequence for Array<T> { type Item = T }",
+      "Array<T>::impl<T> Sequence for Array<T> { fn get(self, i: Int) -> Self::Item }",
+      "Array<T>::impl<T> Sequence for Array<T> { fn to_vec(self) -> Vec<Self::Item> }",
+      "impl<T> HasLen for Deque<T>",
+      "Deque<T>::impl<T> HasLen for Deque<T> { fn len(self) -> Int }",
+      "impl<T> HasLen for PersistentArray<T>",
+      "PersistentArray<T>::impl<T> HasLen for PersistentArray<T> { fn len(self) -> Int }",
+      "impl<T> Sequence for PersistentArray<T>",
+      "PersistentArray<T>::impl<T> Sequence for PersistentArray<T> { type Item = T }",
+      "PersistentArray<T>::impl<T> Sequence for PersistentArray<T> { fn get(self, i: Int) -> Self::Item }",
+      "PersistentArray<T>::impl<T> Sequence for PersistentArray<T> { fn to_vec(self) -> Vec<Self::Item> }",
+      "impl<T> HasLen for SparseArray<T>",
+      "SparseArray<T>::impl<T> HasLen for SparseArray<T> { fn len(self) -> Int }",
+      "impl<T> Sequence for SparseArray<T>",
+      "SparseArray<T>::impl<T> Sequence for SparseArray<T> { type Item = T }",
+      "SparseArray<T>::impl<T> Sequence for SparseArray<T> { fn get(self, i: Int) -> Self::Item }",
+      "SparseArray<T>::impl<T> Sequence for SparseArray<T> { fn to_vec(self) -> Vec<Self::Item> }"
+    ],
+    "requires": "HasLen は要素数、Sequence はさらに関連型 Item と読み取りを提供。負の添字は末尾基準。",
+    "cost": "標準の列では長さ判定は O(1)、get は密な配列で O(1)、永続・疎配列で O(log(n+1))。全要素の取り出しは O(n)。引数のコピーを除く。",
+    "example": [
+      "fn first<S: Sequence>(a: S) -> S::Item { return a.get(0); }",
+      "wt first([4, 5]), SparseArray(0, 1).empty();"
+    ],
+    "output": [
+      "4 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "trait SequenceMut<T>: Sequence<Item = T>",
+      "SequenceMut::fn set(ref self, i: Int, value: T) -> Unit",
+      "impl<T> SequenceMut<T> for Vec<T>",
+      "Vec<T>::impl<T> SequenceMut<T> for Vec<T> { fn set(ref self, i: Int, value: T) -> Unit }",
+      "impl<T, N: Int> SequenceMut<T> for StaticArray<T, N>",
+      "StaticArray<T, N>::impl<T, N: Int> SequenceMut<T> for StaticArray<T, N> { fn set(ref self, i: Int, value: T) -> Unit }",
+      "impl<T> SequenceMut<T> for Array<T>",
+      "Array<T>::impl<T> SequenceMut<T> for Array<T> { fn set(ref self, i: Int, value: T) -> Unit }",
+      "impl<T> SequenceMut<T> for SparseArray<T>",
+      "SparseArray<T>::impl<T> SequenceMut<T> for SparseArray<T> { fn set(ref self, i: Int, value: T) -> Unit }"
+    ],
+    "requires": "Sequence の要素型が T と一致し、元の列に書き込めること。",
+    "cost": "要素コピーを除き密な配列は O(1)、疎配列は O(log(n+1))。",
+    "example": [
+      "fn replace<S: SequenceMut<T>, T>(ref a: S, x: T) { a.set(0, x); }",
+      "let a = [1, 2];",
+      "replace(a, 9);",
+      "wt a;"
+    ],
+    "output": [
+      "9 2"
+    ]
+  },
+  {
+    "signatures": [
+      "trait PersistentSequence<T>: Sequence<Item = T>",
+      "PersistentSequence::fn set(self, i: Int, value: T) -> Self",
+      "impl<T> PersistentSequence<T> for PersistentArray<T>",
+      "PersistentArray<T>::impl<T> PersistentSequence<T> for PersistentArray<T> { fn set(self, i: Int, value: T) -> Self }"
+    ],
+    "requires": "Sequence の要素型が T と一致し、更新後の版を返せること。",
+    "cost": "PersistentArray の点更新は O(log(n+1))。",
+    "example": [
+      "fn replace<S: PersistentSequence<T>, T>(a: S, x: T) -> S { return a.set(0, x); }",
+      "let a = PersistentArray([1, 2]);",
+      "wt replace(a, 9), a;"
+    ],
+    "output": [
+      "9 2 1 2"
+    ]
+  },
+  {
+    "signatures": [
       "#[derive(Copy)] struct SparseArray<T>",
       "fn SparseArray<T>(n: Int, value: T) -> SparseArray<T>",
       "impl<T> Assign for SparseArray<T>",
@@ -299,19 +396,19 @@
   },
   {
     "signatures": [
-      "impl<S: Index<Int, T>, T> IntoIterator for Slice<S, T>",
-      "Slice<S, T>::impl<S: Index<Int, T>, T> IntoIterator for Slice<S, T> { type IntoIter = SliceIter<S, T> }",
-      "Slice<S, T>::impl<S: Index<Int, T>, T> IntoIterator for Slice<S, T> { fn into_iter(self) -> Self::IntoIter }",
-      "impl<S: Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T>",
-      "ReadonlySlice<S, T>::impl<S: Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T> { type IntoIter = SliceIter<S, T> }",
-      "ReadonlySlice<S, T>::impl<S: Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T> { fn into_iter(self) -> Self::IntoIter }",
-      "impl<S: Index<Int, T>, T> IntoIterator for SliceIter<S, T>",
-      "SliceIter<S, T>::impl<S: Index<Int, T>, T> IntoIterator for SliceIter<S, T> { type IntoIter = SliceIter<S, T> }",
-      "SliceIter<S, T>::impl<S: Index<Int, T>, T> IntoIterator for SliceIter<S, T> { fn into_iter(self) -> Self::IntoIter }",
-      "impl<S: Index<Int, T>, T> Iterator for SliceIter<S, T>",
-      "SliceIter<S, T>::impl<S: Index<Int, T>, T> Iterator for SliceIter<S, T> { type Item = T }",
-      "SliceIter<S, T>::impl<S: Index<Int, T>, T> Iterator for SliceIter<S, T> { fn has_next(ref self) -> Bool }",
-      "SliceIter<S, T>::impl<S: Index<Int, T>, T> Iterator for SliceIter<S, T> { fn next(ref self) -> Self::Item }"
+      "impl<S: HasLen + Index<Int, T>, T> IntoIterator for Slice<S, T>",
+      "Slice<S, T>::impl<S: HasLen + Index<Int, T>, T> IntoIterator for Slice<S, T> { type IntoIter = SliceIter<S, T> }",
+      "Slice<S, T>::impl<S: HasLen + Index<Int, T>, T> IntoIterator for Slice<S, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<S: HasLen + Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T>",
+      "ReadonlySlice<S, T>::impl<S: HasLen + Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T> { type IntoIter = SliceIter<S, T> }",
+      "ReadonlySlice<S, T>::impl<S: HasLen + Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<S: HasLen + Index<Int, T>, T> IntoIterator for SliceIter<S, T>",
+      "SliceIter<S, T>::impl<S: HasLen + Index<Int, T>, T> IntoIterator for SliceIter<S, T> { type IntoIter = SliceIter<S, T> }",
+      "SliceIter<S, T>::impl<S: HasLen + Index<Int, T>, T> IntoIterator for SliceIter<S, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<S: HasLen + Index<Int, T>, T> Iterator for SliceIter<S, T>",
+      "SliceIter<S, T>::impl<S: HasLen + Index<Int, T>, T> Iterator for SliceIter<S, T> { type Item = T }",
+      "SliceIter<S, T>::impl<S: HasLen + Index<Int, T>, T> Iterator for SliceIter<S, T> { fn has_next(ref self) -> Bool }",
+      "SliceIter<S, T>::impl<S: HasLen + Index<Int, T>, T> Iterator for SliceIter<S, T> { fn next(ref self) -> Self::Item }"
     ],
     "requires": "所有元が Index<Int, T> を実装し、次の要素があること。",
     "cost": "has_next は O(1)。next は所有元の添字アクセス 1 回。",
@@ -774,10 +871,10 @@
       "StaticArray<T, N>::impl<T, N: Int> Index<Int, T> for StaticArray<T, N> { fn index(self, i: Int) -> T }",
       "impl<T> Index<Int, T> for Compress<T>",
       "Compress<T>::impl<T> Index<Int, T> for Compress<T> { fn index(self, index: Int) -> T }",
-      "impl<S: Index<Int, T>, T> Index<Int, T> for Slice<S, T>",
-      "Slice<S, T>::impl<S: Index<Int, T>, T> Index<Int, T> for Slice<S, T> { fn index(self, index: Int) -> T }",
-      "impl<S: Index<Int, T>, T> Index<Int, T> for ReadonlySlice<S, T>",
-      "ReadonlySlice<S, T>::impl<S: Index<Int, T>, T> Index<Int, T> for ReadonlySlice<S, T> { fn index(self, index: Int) -> T }"
+      "impl<S: HasLen + Index<Int, T>, T> Index<Int, T> for Slice<S, T>",
+      "Slice<S, T>::impl<S: HasLen + Index<Int, T>, T> Index<Int, T> for Slice<S, T> { fn index(self, index: Int) -> T }",
+      "impl<S: HasLen + Index<Int, T>, T> Index<Int, T> for ReadonlySlice<S, T>",
+      "ReadonlySlice<S, T>::impl<S: HasLen + Index<Int, T>, T> Index<Int, T> for ReadonlySlice<S, T> { fn index(self, index: Int) -> T }"
     ],
     "requires": "元の値を変更せず、キーに対応する要素を返します。",
     "cost": "Vec・Str・StaticArray・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
@@ -825,8 +922,8 @@
       "StaticArray<T, N>::impl<T, N: Int> IndexSet<Int, T> for StaticArray<T, N> { fn index_set(ref self, i: Int, value: T) -> Unit }",
       "impl<K: Ord, V> IndexSet<K, V> for OrderedDict<K, V>",
       "OrderedDict<K, V>::impl<K: Ord, V> IndexSet<K, V> for OrderedDict<K, V> { fn index_set(ref self, key: K, value: V) -> Unit }",
-      "impl<S: IndexSet<Int, T>, T> IndexSet<Int, T> for Slice<S, T>",
-      "Slice<S, T>::impl<S: IndexSet<Int, T>, T> IndexSet<Int, T> for Slice<S, T> { fn index_set(ref self, index: Int, value: T) -> Unit }",
+      "impl<S: HasLen + IndexSet<Int, T>, T> IndexSet<Int, T> for Slice<S, T>",
+      "Slice<S, T>::impl<S: HasLen + IndexSet<Int, T>, T> IndexSet<Int, T> for Slice<S, T> { fn index_set(ref self, index: Int, value: T) -> Unit }",
       "impl<K: Eq + Hash, V> IndexSet<K, V> for Dict<K, V>",
       "Dict<K, V>::impl<K: Eq + Hash, V> IndexSet<K, V> for Dict<K, V> { fn index_set(ref self, key: K, value: V) -> Unit }"
     ],
@@ -2712,10 +2809,10 @@
       "#[derive(Copy)] struct SliceIter<S, T>",
       "SliceIter::view: Slice<S, T>",
       "SliceIter::index: Int",
-      "fn len<S, T>(view: Slice<S, T>) -> Int",
-      "fn is_empty<S, T>(view: Slice<S, T>) -> Bool",
-      "fn get<S: Index<Int, T>, T>(view: Slice<S, T>, index: Int) -> T",
-      "fn slice<S, T>(view: Slice<S, T>, left: Int, right: Int) -> Slice<S, T>",
+      "fn len<S: HasLen, T>(view: Slice<S, T>) -> Int",
+      "fn is_empty<S: HasLen, T>(view: Slice<S, T>) -> Bool",
+      "fn get<S: HasLen + Index<Int, T>, T>(view: Slice<S, T>, index: Int) -> T",
+      "fn slice<S: HasLen, T>(view: Slice<S, T>, left: Int, right: Int) -> Slice<S, T>",
       "fn readonly_slice<S, T>(view: Slice<S, T>) -> ReadonlySlice<S, T>"
     ],
     "requires": "半開区間は 0 ≤ left ≤ right ≤ 長さ。get は長さ n に対し −n 以上 n 未満。所有元のコピーを保持し、走査位置は先頭からの相対位置。",
@@ -2738,10 +2835,10 @@
   {
     "signatures": [
       "#[derive(Copy)] struct ReadonlySlice<S, T>",
-      "fn len<S, T>(view: ReadonlySlice<S, T>) -> Int",
-      "fn is_empty<S, T>(view: ReadonlySlice<S, T>) -> Bool",
-      "fn get<S: Index<Int, T>, T>(view: ReadonlySlice<S, T>, index: Int) -> T",
-      "fn slice<S, T>(view: ReadonlySlice<S, T>, left: Int, right: Int) -> ReadonlySlice<S, T>",
+      "fn len<S: HasLen, T>(view: ReadonlySlice<S, T>) -> Int",
+      "fn is_empty<S: HasLen, T>(view: ReadonlySlice<S, T>) -> Bool",
+      "fn get<S: HasLen + Index<Int, T>, T>(view: ReadonlySlice<S, T>, index: Int) -> T",
+      "fn slice<S: HasLen, T>(view: ReadonlySlice<S, T>, left: Int, right: Int) -> ReadonlySlice<S, T>",
       "fn readonly_slice<S, T>(view: ReadonlySlice<S, T>) -> ReadonlySlice<S, T>"
     ],
     "requires": "長さ n に対し −n ≤ index < n。部分区間は 0 ≤ left ≤ right ≤ n に限る。読み取り専用のため代入はできない。",
@@ -2758,10 +2855,10 @@
   },
   {
     "signatures": [
-      "fn copy_to_vec<S: Index<Int, T>, T>(view: Slice<S, T>) -> Vec<T>",
-      "fn copy_to_vec<S: Index<Int, T>, T>(view: ReadonlySlice<S, T>) -> Vec<T>",
-      "fn to_vec<S: Index<Int, T>, T>(view: Slice<S, T>) -> Vec<T>",
-      "fn to_vec<S: Index<Int, T>, T>(view: ReadonlySlice<S, T>) -> Vec<T>"
+      "fn copy_to_vec<S: HasLen + Index<Int, T>, T>(view: Slice<S, T>) -> Vec<T>",
+      "fn copy_to_vec<S: HasLen + Index<Int, T>, T>(view: ReadonlySlice<S, T>) -> Vec<T>",
+      "fn to_vec<S: HasLen + Index<Int, T>, T>(view: Slice<S, T>) -> Vec<T>",
+      "fn to_vec<S: HasLen + Index<Int, T>, T>(view: ReadonlySlice<S, T>) -> Vec<T>"
     ],
     "requires": "有効な区間を渡す。結果は対象区間をコピーした独立の配列。",
     "cost": "区間長 k に対して O(k)。",

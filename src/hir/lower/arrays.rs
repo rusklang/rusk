@@ -75,6 +75,7 @@ pub(super) fn literal(
         Some(expected.clone()),
         context,
     )?
+    .signature()
     .ok_or_else(|| {
         position.diagnostic(
             context.sources,

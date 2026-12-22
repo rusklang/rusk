@@ -317,7 +317,7 @@ impl Body<'_> {
                 }
                 return self.free_call(c, &args);
             };
-            let result = self.resolve(&owner, &c.name, true)?;
+            let result = self.resolve(&owner, &c.name, Some((c, &args)))?;
             if !matches!(
                 self.dispatch.fixed.get(&c.name.position),
                 Some(Target::Free)
@@ -361,7 +361,7 @@ impl Body<'_> {
                 if let Some(keywords) = invocation {
                     if owner.arguments.is_empty() && self.bounds.contains_key(&owner.name.text) {
                         return Ok(self
-                            .resolve(&owner.name.text, variant, false)?
+                            .resolve(&owner.name.text, variant, None)?
                             .and_then(|s| self.owner_term(&s)));
                     }
                     return self.associated_call(owner, variant, keywords, &args);

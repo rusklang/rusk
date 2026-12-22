@@ -219,7 +219,7 @@ pub(super) fn lower_call(
         .iter()
         .map(|value| ArgumentType::from_value(value, locals))
         .collect();
-    if let Some(signature) = overload::resolve_call(
+    match overload::resolve_call(
         (
             name,
             if expression.method {
@@ -235,7 +235,15 @@ pub(super) fn lower_call(
         expected.clone(),
         context,
     )? {
-        return bind_call(expression, &signature, values, locals, context);
+        overload::Resolution::Function(signature) => {
+            return bind_call(expression, &signature, values, locals, context);
+        }
+        overload::Resolution::NativeLength => {
+            return Ok(ResolvedCall::BuiltinValue(Value::Length(Box::new(
+                values.remove(0),
+            ))));
+        }
+        overload::Resolution::Fallback => {}
     }
 
     // A same-named method on another type must not hide a local callback.

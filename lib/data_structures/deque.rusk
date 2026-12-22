@@ -207,3 +207,8 @@ impl<T> Assign for DequeIter<T> {
         self.pos = other.pos;
     }
 }
+impl<T> HasLen for Deque<T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}

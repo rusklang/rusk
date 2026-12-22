@@ -171,3 +171,41 @@ impl<T> Index<RangeFrom, Vec<T>> for Array<T> {
         return self.values[key];
     }
 }
+impl<T, N: Int> HasLen for StaticArray<T, N> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+impl<T, N: Int> Sequence for StaticArray<T, N> {
+    type Item = T;
+    fn get(self, i: Int) -> Self::Item {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<Self::Item> {
+        return to_vec(self);
+    }
+}
+impl<T, N: Int> SequenceMut<T> for StaticArray<T, N> {
+    fn set(ref self, i: Int, value: T) {
+        set(self, i, value);
+    }
+}
+impl<T> HasLen for Array<T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+impl<T> Sequence for Array<T> {
+    type Item = T;
+    fn get(self, i: Int) -> Self::Item {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<Self::Item> {
+        return to_vec(self);
+    }
+}
+impl<T> SequenceMut<T> for Array<T> {
+    fn set(ref self, i: Int, value: T) {
+        set(self, i, value);
+    }
+}

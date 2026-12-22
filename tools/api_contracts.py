@@ -27,6 +27,7 @@ FAMILIES = {
     "core/conversion": "Into の型引数は変換先、From の型引数は変換元。",
     "core/default": "初期値を生成する要素に Default が必要。",
     "core/equality": "要素の PartialEq と Eq に応じて列の等値比較を提供。",
+    "core/sequence": "HasLen と Sequence で読み取り、SequenceMut と PersistentSequence で更新方式を指定。",
     "core/indexing": "読み取りの副作用と書き込みの有無に応じて Index・IndexMut・IndexSet を指定。",
     "core/logic": "空かどうかによる真偽判定は要素の Truth を要求しない。",
     "core/output": "要素を順に出力するには各要素の Writable が必要。",
@@ -71,6 +72,7 @@ PROTOCOLS = {
 
 TRAITS = {
     "入力": "Readable",
+    "列": "HasLen Sequence SequenceMut PersistentSequence",
     "反復": "Iterator IntoIterator IntoIteratorMut",
     "出力": "Writable WritableMut",
     "既定値・コピー・代入": "Default Copy Assign",

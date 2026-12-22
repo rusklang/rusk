@@ -83,6 +83,7 @@ pub(in crate::hir::lower) fn bind_index_method<const N: usize>(
             ..context.clone()
         },
     )?
+    .signature()
     .ok_or_else(|| {
         let (operation, provider) = if name.text == "index" {
             ("indexing", "Index or IndexMut")

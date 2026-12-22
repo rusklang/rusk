@@ -62,7 +62,52 @@ impl Body<'_> {
         Some(Term::pattern(&pattern, params))
     }
 
-    fn infer_call(
+    pub(super) fn check_method_arguments(
+        &self,
+        call: &ast::Call,
+        args: &[Option<Term>],
+        function: &ast::Function,
+    ) -> Result<(), String> {
+        let Some(index) = self.dispatch.requirements.get(&call.name.position) else {
+            return Ok(());
+        };
+        let req = &self.decl.requirements[*index];
+        let def = self.signatures.contracts.traits[req.at.text.as_str()];
+        let bindings = def
+            .parameters
+            .iter()
+            .zip(&req.goal.arguments[1..])
+            .map(|(p, t)| (p.name.position, t.clone()))
+            .collect();
+        for ((param, expr), actual) in function
+            .parameters
+            .iter()
+            .zip(&call.arguments)
+            .zip(args)
+            .skip(1)
+        {
+            if param.named || !function.type_parameters.is_empty() {
+                continue;
+            }
+            let ty = &param.ty;
+            let want = if ty.name.text == "Self" {
+                req.goal.arguments[0].clone()
+            } else if let Some(member) = ty.name.text.strip_prefix("Self::") {
+                Term::Composite(
+                    terms::Constructor::Associated(req.goal.trait_id, member.to_owned()),
+                    req.goal.arguments.clone(),
+                )
+            } else if let Ok(t) = Term::parse(ty, &def.parameters, self.aliases, self.sources) {
+                t.substitute(&bindings)
+            } else {
+                continue;
+            };
+            self.check_known_type(expr, Some(&want), actual.as_ref())?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn infer_call(
         &self,
         callee: &Declaration<'_>,
         keywords: &[Lexeme],
