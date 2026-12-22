@@ -187,6 +187,32 @@ mod tests {
     }
 
     #[test]
+    fn truncated_sources_keep_diagnostics_and_do_not_panic() {
+        let path = Path::new("partial.rusk");
+        for source in [
+            "fn f<T, N:Int>(a:Vec<Vec<T>>)->T { return a[N][0]; }",
+            "wt match Some(1) { Some(x) => x, None => 0, };",
+            "// 日本語\r\nlet a = \"abc\\n\"; wt a[0];",
+            "let f = (x:Int) => if x < 0 { -x } else { x };",
+        ] {
+            let mut files = crate::source::SourceFiles::default();
+            let file = files.add(path.into(), Some(source.to_owned()));
+            crate::syntax::parse_file(source, file, &files).unwrap();
+            for (offset, _) in source.char_indices() {
+                let prefix = &source[..offset];
+                let parsed = crate::syntax::parse_file(prefix, file, &files);
+                if let Err(diagnostic) = parsed {
+                    assert!(
+                        diagnostic.starts_with("partial.rusk:"),
+                        "{prefix:?}: {diagnostic}"
+                    );
+                    assert!(!diagnostic.contains("panicked"), "{diagnostic}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn preserves_punctuation_and_trivia_in_source_ranges() {
         let source = " \t// first\r\nlet x = (1 + // 加算\r\n 2); // end\n  ";
         with_cst(source, Path::new("example.rusk"), check_trivia).unwrap();
