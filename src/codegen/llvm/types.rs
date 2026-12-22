@@ -1,4 +1,5 @@
 use super::{InlineRecords, Type};
+use crate::codegen::layout::scalar_width;
 
 pub(super) fn llvm_type(inline: &InlineRecords, ty: Type) -> String {
     match ty {
@@ -14,14 +15,15 @@ pub(super) fn llvm_type(inline: &InlineRecords, ty: Type) -> String {
 }
 
 pub(super) fn sequence_width(inline: &InlineRecords, ty: Type) -> String {
-    match ty.sequence_element() {
-        Some(Type::Float | Type::Int) => 8.to_string(),
-        Some(Type::Int128) => 16.to_string(),
-        Some(Type::Char | Type::Bool) => 1.to_string(),
-        Some(Type::Record(id)) if inline.contains(id) => record_width(id),
-        Some(_) => size_of::<usize>().to_string(),
-        None => unreachable!("expected a sequence type"),
+    let element = ty.sequence_element().expect("expected a sequence type");
+    if let Type::Record(id) = element
+        && inline.contains(id)
+    {
+        return record_width(id);
     }
+    scalar_width(element)
+        .unwrap_or(size_of::<usize>())
+        .to_string()
 }
 
 // Ask LLVM for the actual stride, including target-specific padding.
