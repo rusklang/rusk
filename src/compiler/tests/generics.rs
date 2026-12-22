@@ -287,3 +287,26 @@ fn empty_literal_bounds_are_merged_before_defaulting_generic_arguments() {
         assert!(error.contains("no matching overload of 'pair'"), "{error}");
     }
 }
+
+#[test]
+fn specializations_distinguish_argument_order_but_share_default_evaluators() {
+    let source = r#"
+        fn first<T>(x:T, *, a:T, b:T, c:T=x)->T {return c;}
+        wt first(1, a:2, b:3), first(2, b:3, a:4), first(3, a:4, b:5);
+        wt first("x", a:"y", b:"z");
+    "#;
+    let program = load(source, Path::new("order.rusk"))
+        .unwrap()
+        .checked_hir()
+        .unwrap();
+    // Two Int call orders and one Str order, plus a default evaluator per type.
+    assert_eq!(program.functions.len(), 5);
+    assert_eq!(
+        program
+            .functions
+            .iter()
+            .filter(|f| f.ref_parameters == [true; 3])
+            .count(),
+        2
+    );
+}
