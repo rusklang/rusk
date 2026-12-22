@@ -1,3 +1,5 @@
+//! Reserve nominal identities, resolve alias dependencies, then fill layouts.
+//! Every phase keeps source order for stable IDs and first-error diagnostics.
 use super::error;
 use super::generics::{Pattern, TypeBinding, TypeBindings, builtin_type, resolve_type};
 use crate::hir::{
@@ -17,8 +19,7 @@ pub(super) fn scope<'ast>(
     let mut types = parent.clone();
     let mut names = HashSet::new();
     let mut structs = Vec::new();
-    let mut aliases = HashMap::new();
-    let mut ordered = Vec::new();
+    let mut aliases = Vec::new();
     for declaration in declarations {
         let name = declaration.name.text.as_str();
         if name.starts_with("__Rusk") {
@@ -78,18 +79,7 @@ pub(super) fn scope<'ast>(
                         continue;
                     }
                 }
-                let mut seen = HashSet::new();
-                let mut parameter_kinds = Vec::new();
-                for parameter in parameters {
-                    parameter_kinds.push(super::generics::parameter_kind(parameter, sources)?);
-                    if !seen.insert(&parameter.name.text) {
-                        return Err(error(
-                            sources,
-                            &parameter.name,
-                            format!("duplicate type parameter '{}'", parameter.name.text),
-                        ));
-                    }
-                }
+                let parameter_kinds = super::generics::parameter_kinds(parameters, sources)?;
                 let id = records.borrow().len();
                 records.borrow_mut().push(Vec::new());
                 let definition = Rc::new(RecordType {
@@ -114,21 +104,38 @@ pub(super) fn scope<'ast>(
             ast::TypeDefinition::Alias(target) => {
                 let alias = (&declaration.name, target);
                 types.remove(name);
-                aliases.insert(name, alias);
-                ordered.push(alias);
+                aliases.push(alias);
             }
         }
     }
+    resolve_aliases(&aliases, &mut types, sources)?;
+    for (id, parameters, definition) in structs {
+        records.borrow_mut()[id] = layout(definition, parameters, &types, sources)?;
+    }
+    Ok(types)
+}
+
+type Alias<'a> = (&'a ast::Lexeme, &'a ast::TypeName);
+
+fn resolve_aliases<'ast>(
+    ordered: &[Alias<'ast>],
+    types: &mut TypeBindings<'ast>,
+    sources: &SourceFiles,
+) -> Result<(), String> {
+    let aliases: HashMap<_, _> = ordered
+        .iter()
+        .map(|&alias| (alias.0.text.as_str(), alias))
+        .collect();
     // Resolve forward references in every component before constructing an alias.
     let mut visiting = HashSet::new();
-    for alias in ordered {
+    for &alias in ordered {
         let mut pending = vec![(alias, false)];
         while let Some(((name, target), finish)) = pending.pop() {
             if types.contains_key(name.text.as_str()) {
                 continue;
             }
             if finish {
-                let ty = resolve_type(target, &types, sources)?;
+                let ty = resolve_type(target, types, sources)?;
                 types.insert(name.text.as_str(), TypeBinding::Declared(ty));
                 visiting.remove(name.text.as_str());
                 continue;
@@ -146,46 +153,51 @@ pub(super) fn scope<'ast>(
             }
         }
     }
-    for (id, parameters, definition) in structs {
-        let fields = match definition {
-            ast::TypeDefinition::Record { fields, .. } => fields,
-            ast::TypeDefinition::Enum { variants, .. } => {
-                let mut layout = Vec::new();
-                for (name, fields) in variants {
-                    let mut payload = fields
-                        .iter()
-                        .map(|ty| Pattern::parse(ty, parameters, &types, sources))
-                        .collect::<Result<Vec<_>, _>>()?;
-                    let inner = match payload.len() {
-                        0 => Pattern::Concrete(Type::Unit),
-                        1 => payload.pop().unwrap(),
-                        _ => Pattern::tuple(payload),
-                    };
-                    layout.push((format!("${}", name.text), inner.optional()));
-                }
-                records.borrow_mut()[id] = layout;
-                continue;
+    Ok(())
+}
+
+fn layout(
+    definition: &ast::TypeDefinition,
+    parameters: &[ast::GenericParameter],
+    types: &TypeBindings<'_>,
+    sources: &SourceFiles,
+) -> Result<super::records::RecordFields, String> {
+    let fields = match definition {
+        ast::TypeDefinition::Record { fields, .. } => fields,
+        ast::TypeDefinition::Enum { variants, .. } => {
+            let mut layout = Vec::new();
+            for (name, fields) in variants {
+                let mut payload = fields
+                    .iter()
+                    .map(|ty| Pattern::parse(ty, parameters, types, sources))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let inner = match payload.len() {
+                    0 => Pattern::Concrete(Type::Unit),
+                    1 => payload.pop().unwrap(),
+                    _ => Pattern::tuple(payload),
+                };
+                layout.push((format!("${}", name.text), inner.optional()));
             }
-            ast::TypeDefinition::Alias(_) => unreachable!(),
-        };
-        let mut layout = Vec::new();
-        let mut seen = HashSet::new();
-        for (field, annotation) in fields {
-            if !seen.insert(&field.text) {
-                return Err(error(
-                    sources,
-                    field,
-                    format!("duplicate field '{}'", field.text),
-                ));
-            }
-            layout.push((
-                field.text.clone(),
-                Pattern::parse(annotation, parameters, &types, sources)?,
+            return Ok(layout);
+        }
+        ast::TypeDefinition::Alias(_) => unreachable!(),
+    };
+    let mut layout = Vec::new();
+    let mut seen = HashSet::new();
+    for (field, annotation) in fields {
+        if !seen.insert(&field.text) {
+            return Err(error(
+                sources,
+                field,
+                format!("duplicate field '{}'", field.text),
             ));
         }
-        records.borrow_mut()[id] = layout;
+        layout.push((
+            field.text.clone(),
+            Pattern::parse(annotation, parameters, types, sources)?,
+        ));
     }
-    Ok(types)
+    Ok(layout)
 }
 
 pub(super) fn check_qualifier(

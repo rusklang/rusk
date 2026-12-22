@@ -105,7 +105,26 @@ fn constant(
     Ok(None)
 }
 
-pub(super) fn parameter_kind(
+pub(super) fn parameter_kinds(
+    parameters: &[ast::GenericParameter],
+    sources: &SourceFiles,
+) -> Result<Vec<Option<ConstantKind>>, String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut kinds = Vec::with_capacity(parameters.len());
+    for param in parameters {
+        kinds.push(parameter_kind(param, sources)?);
+        if !seen.insert(&param.name.text) {
+            return Err(error(
+                sources,
+                &param.name,
+                format!("duplicate type parameter '{}'", param.name.text),
+            ));
+        }
+    }
+    Ok(kinds)
+}
+
+fn parameter_kind(
     param: &ast::GenericParameter,
     sources: &SourceFiles,
 ) -> Result<Option<ConstantKind>, String> {

@@ -158,3 +158,33 @@ fn validates_unused_aliases_and_lexical_scope() {
         assert!(diagnostic.contains(message), "{program}: {diagnostic}");
     }
 }
+
+#[test]
+fn alias_dependencies_resolve_before_fields_and_respect_shadowing() {
+    let path = Path::new("alias.rusk");
+    let source = "
+        type Pair = (A, B);
+        struct Boxed { v: Next; }
+        type Next = Pair;
+        type A = Leaf;
+        type B = Leaf;
+        type Leaf = Int;
+        let b = Boxed {v: (1, 2)};
+        wt b.v;
+    ";
+    transpile(source, path).unwrap();
+    for (source, expected) in [
+        (
+            "type A = Bool; {type A = Vec<B>; type B = A;}",
+            "22: cyclic type alias",
+        ),
+        ("struct S<T,T>{}", "12: duplicate type parameter 'T'"),
+        ("enum E<T,T>{A(T)}", "10: duplicate type parameter 'T'"),
+        ("fn f<T,T>(){}", "8: duplicate type parameter 'T'"),
+    ] {
+        assert_eq!(
+            transpile(source, path).unwrap_err(),
+            format!("alias.rusk:1:{expected}")
+        );
+    }
+}

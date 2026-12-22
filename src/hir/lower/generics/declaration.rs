@@ -2,7 +2,7 @@
 use super::iteration::IterationConstraint;
 use super::{
     ConstantKind, GenericArgument, Layer, Pattern, SourceFiles, TypeBindings, ast, error,
-    parameter_kind,
+    parameter_kinds,
 };
 use std::{cell::OnceCell, collections::HashSet};
 
@@ -29,19 +29,8 @@ impl<'ast> Declaration<'ast> {
         aliases: &TypeBindings<'_>,
         sources: &SourceFiles,
     ) -> Result<Self, String> {
+        let kinds = parameter_kinds(&function.type_parameters, sources)?;
         let mut names = HashSet::new();
-        let mut kinds = Vec::new();
-        for param in &function.type_parameters {
-            kinds.push(parameter_kind(param, sources)?);
-            if !names.insert(&param.name.text) {
-                return Err(error(
-                    sources,
-                    &param.name,
-                    format!("duplicate type parameter '{}'", param.name.text),
-                ));
-            }
-        }
-        names.clear();
         for param in &function.parameters {
             if function
                 .type_parameters
