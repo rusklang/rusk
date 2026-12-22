@@ -36,8 +36,35 @@ pub(super) fn compare(
     implementation: &Contract,
     definition: &Contract,
     name: &Lexeme,
+    types: &TypeBindings<'_>,
     sources: &SourceFiles,
 ) -> Result<(), String> {
+    let subst = substitution::Substitution::new(implementation, Some(definition));
+    let compare_type = |expected: &TypeName,
+                        actual: &TypeName,
+                        params: &[ast::GenericParameter]|
+     -> Result<(), String> {
+        let want = subst.apply(expected, true, sources)?;
+        let got = subst.apply(actual, false, sources)?;
+        if Term::parse(&want, params, types, sources)? != Term::parse(&got, params, types, sources)?
+        {
+            return Err(format!(
+                "{}\n{}",
+                error(
+                    sources,
+                    &actual.name,
+                    format!(
+                        "trait '{}' expects {}, got {}",
+                        name.text,
+                        display(&want),
+                        display(&got)
+                    )
+                ),
+                error(sources, &expected.name, "required here")
+            ));
+        }
+        Ok(())
+    };
     for item in &implementation.items {
         let Some(required) = definition
             .items
@@ -55,20 +82,25 @@ pub(super) fn compare(
             ));
         };
         let compatible = match (required, item) {
-            (AssociatedItem::Type { .. }, AssociatedItem::Type { .. }) => true,
+            (
+                AssociatedItem::Type { .. },
+                AssociatedItem::Type {
+                    value: Some(value), ..
+                },
+            ) => {
+                let ty = subst.apply(value, false, sources)?;
+                Term::parse(&ty, &implementation.parameters, types, sources)?;
+                true
+            }
             (AssociatedItem::Constant { ty, .. }, AssociatedItem::Constant { ty: actual, .. }) => {
-                ty.name.text == actual.name.text
-                    || ty.name.text.starts_with("Self")
-                    || definition
-                        .parameters
-                        .iter()
-                        .any(|p| p.name.text == ty.name.text)
+                compare_type(ty, actual, &implementation.parameters)?;
+                true
             }
             (
                 AssociatedItem::Function { declaration: a, .. },
                 AssociatedItem::Function { declaration: b, .. },
             ) => {
-                a.type_parameters.len() == b.type_parameters.len()
+                let same_shape = a.type_parameters.len() == b.type_parameters.len()
                     && a.parameters.len() == b.parameters.len()
                     && a.result.is_some() == b.result.is_some()
                     && a.parameters.iter().zip(&b.parameters).all(|(x, y)| {
@@ -76,7 +108,23 @@ pub(super) fn compare(
                             && x.named == y.named
                             && (!x.named || x.name.text == y.name.text)
                             && (x.name.text == "self") == (y.name.text == "self")
-                    })
+                    });
+                if same_shape {
+                    let mut params = implementation.parameters.clone();
+                    params.extend(b.type_parameters.iter().cloned());
+                    for (want, got) in a
+                        .parameters
+                        .iter()
+                        .map(|p| &p.ty)
+                        .chain(&a.result)
+                        .zip(b.parameters.iter().map(|p| &p.ty).chain(&b.result))
+                    {
+                        let mut want = want.clone();
+                        rename(&mut want, &a.type_parameters, &b.type_parameters);
+                        compare_type(&want, got, &params)?;
+                    }
+                }
+                same_shape
             }
             _ => false,
         };
@@ -119,4 +167,28 @@ pub(super) fn compare(
         }
     }
     Ok(())
+}
+
+fn rename(ty: &mut TypeName, from: &[ast::GenericParameter], to: &[ast::GenericParameter]) {
+    if let Some(i) = from.iter().position(|p| p.name.text == ty.name.text) {
+        ty.name.text.clone_from(&to[i].name.text);
+    }
+    for t in &mut ty.arguments {
+        rename(t, from, to);
+    }
+}
+
+fn display(ty: &TypeName) -> String {
+    if ty.arguments.is_empty() {
+        return ty.name.text.clone();
+    }
+    format!(
+        "{}<{}>",
+        ty.name.text,
+        ty.arguments
+            .iter()
+            .map(display)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
 }

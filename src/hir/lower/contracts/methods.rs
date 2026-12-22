@@ -40,23 +40,7 @@ pub(in crate::hir::lower) fn methods(
                 item.has_definition()
                     && !imp.items.iter().any(|i| i.name().text == item.name().text)
             });
-        let mut substitutions = HashMap::from([("Self".to_owned(), target)]);
-        for i in imp
-            .items
-            .iter()
-            .chain(definition.into_iter().flat_map(|d| &d.items))
-        {
-            if let AssociatedItem::Type {
-                name,
-                value: Some(ty),
-                ..
-            } = i
-            {
-                substitutions
-                    .entry(format!("Self::{}", name.text))
-                    .or_insert(ty);
-            }
-        }
+        let subst = substitution::Substitution::new(imp, definition);
         for (item, default) in imp
             .items
             .iter()
@@ -67,17 +51,11 @@ pub(in crate::hir::lower) fn methods(
                 continue;
             };
             let mut f = declaration.as_ref().clone();
-            let mut bindings = substitutions.clone();
-            if default && let (Some(tr), Some(def)) = (implemented, definition) {
-                for (p, v) in def.parameters.iter().zip(&tr.arguments) {
-                    bindings.insert(p.name.text.clone(), v);
-                }
-            }
             for p in &mut f.parameters {
-                p.ty = replace(&p.ty, &bindings, sources)?;
+                p.ty = subst.apply(&p.ty, default, sources)?;
             }
             if let Some(t) = &mut f.result {
-                *t = replace(t, &bindings, sources)?;
+                *t = subst.apply(t, default, sources)?;
             }
             f.type_parameters
                 .splice(0..0, imp.parameters.iter().cloned());
@@ -90,30 +68,4 @@ pub(in crate::hir::lower) fn methods(
         }
     }
     Ok(methods)
-}
-
-fn replace(
-    ty: &TypeName,
-    bindings: &HashMap<String, &TypeName>,
-    sources: &SourceFiles,
-) -> Result<TypeName, String> {
-    if let Some(value) = bindings.get(&ty.name.text) {
-        if !ty.arguments.is_empty() {
-            return Err(error(
-                sources,
-                &ty.name,
-                "associated type does not take type arguments",
-            ));
-        }
-        return Ok((*value).clone());
-    }
-    let arguments = ty
-        .arguments
-        .iter()
-        .map(|arg| replace(arg, bindings, sources))
-        .collect::<Result<_, _>>()?;
-    Ok(TypeName {
-        name: ty.name.clone(),
-        arguments,
-    })
 }

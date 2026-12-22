@@ -137,3 +137,30 @@ fn recursive_trait_requirements_terminate() {
         "{err}"
     );
 }
+
+#[test]
+fn associated_signatures_are_checked_before_use() {
+    let path = Path::new("associated.rusk");
+    for (program, reason) in [
+        (
+            "trait A {type X;fn f(self)->Vec<Self::X>;} impl A for Int{type X=Int;fn f(self)->Vec<Bool>{return [true];}}",
+            "expects Vec<Int>, got Vec<Bool>",
+        ),
+        (
+            "trait A<T>{fn f(self,x:T);} impl A<Int> for Int{fn f(self,x:Bool){}}",
+            "expects Int, got Bool",
+        ),
+        (
+            "trait A {type X; type Y;} impl A for Int{type X=Self::Y;type Y=Self::X;}",
+            "cyclic associated type",
+        ),
+        (
+            "trait A {const N:Int;} impl A for Int{const N:Bool=true;}",
+            "expects Int, got Bool",
+        ),
+    ] {
+        let e = transpile(program, path).unwrap_err();
+        assert!(e.contains(reason), "{e}");
+    }
+    transpile("trait A {type X;type Y;fn f(self)->Self::X;} impl A for Int{type X=Self::Y;type Y=Int;fn f(self)->Int{return self;}} wt 1.f();",path).unwrap();
+}

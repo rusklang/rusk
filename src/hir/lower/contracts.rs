@@ -2,6 +2,7 @@
 //! position identifies a declaration independently of its spelling.
 mod members;
 mod methods;
+mod substitution;
 pub(super) use methods::{Method, methods};
 mod solve;
 mod terms;
@@ -84,7 +85,7 @@ impl<'a> Contracts<'a> {
                     types,
                     sources,
                 )?);
-                members::compare(decl, definition, &tr.name, sources)?;
+                members::compare(decl, definition, &tr.name, types, sources)?;
                 let conditions =
                     index.requirements(&decl.parameters, &decl.predicates, types, sources)?;
                 let family = index.implementations.entry(name.position).or_default();
