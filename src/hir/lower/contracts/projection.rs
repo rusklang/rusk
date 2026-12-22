@@ -111,7 +111,7 @@ impl Contracts<'_> {
         if requirements.is_empty() {
             return available;
         }
-        let parameters: Rc<[_]> = params.iter().map(|p| p.name.position).collect();
+        let mut parameters: Option<Rc<[_]>> = None;
         for req in requirements {
             let Some(Term::Variable(receiver)) = req.goal.arguments.first() else {
                 continue;
@@ -136,7 +136,9 @@ impl Contracts<'_> {
                 let path = format!("{}::{}", parameter.name.text, name.text);
                 let candidate = Projection {
                     trait_id: req.goal.trait_id,
-                    parameters: parameters.clone(),
+                    parameters: parameters
+                        .get_or_insert_with(|| params.iter().map(|p| p.name.position).collect())
+                        .clone(),
                     arguments: req.goal.arguments.clone(),
                     member: name.text.clone(),
                     constant,

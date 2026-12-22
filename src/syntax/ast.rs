@@ -71,7 +71,9 @@ pub(crate) struct Function {
     pub(crate) type_parameters: Vec<GenericParameter>,
     pub(crate) parameters: Vec<TypedBinding>,
     pub(crate) result: Option<TypeName>,
-    pub(crate) body: Vec<Statement>,
+    // Trait defaults can be instantiated by many impls. Only the signature
+    // changes during substitution; the body is immutable.
+    pub(crate) body: std::sync::Arc<[Statement]>,
 }
 
 #[derive(Clone, Copy)]

@@ -70,7 +70,7 @@ impl Lowering<'_, '_> {
                 .function_declaration_opt1
                 .as_ref()
                 .map(|part| self.lower_type_name(&part.function_result.type_name)),
-            body: self.lower_block(&function.body),
+            body: self.lower_block(&function.body).into(),
         }
     }
 

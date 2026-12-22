@@ -51,7 +51,9 @@ impl<'a> Contracts<'a> {
         types: &TypeBindings<'_>,
         sources: &SourceFiles,
     ) -> Result<(), String> {
-        let mut seen: HashSet<_> = requirements.iter().map(|r| r.goal.clone()).collect();
+        // Most bounds have no parents. Avoid cloning their arguments unless
+        // expansion actually needs a set to deduplicate inherited facts.
+        let mut seen: Option<HashSet<Goal>> = None;
         let mut budget = 16384;
         while next < requirements.len() {
             let req = &requirements[next];
@@ -88,6 +90,8 @@ impl<'a> Contracts<'a> {
             if implied.is_empty() {
                 continue;
             }
+            let seen =
+                seen.get_or_insert_with(|| requirements.iter().map(|r| r.goal.clone()).collect());
             // Self is a rigid variable in parent argument expressions.
             let mut params = def.parameters.clone();
             let mut receiver = name.clone();

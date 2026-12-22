@@ -134,6 +134,6 @@ pub(super) fn signature(def: &Contract, f: &ast::Function) -> ast::Function {
         predicates: f.predicates.clone(),
         parameters: f.parameters.clone(),
         result: f.result.clone(),
-        body: vec![],
+        body: f.body.clone(),
     }
 }

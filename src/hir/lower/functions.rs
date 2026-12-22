@@ -170,7 +170,11 @@ pub(super) fn collect_signatures<'ast>(
 ) -> Result<Signatures<'ast>, String> {
     #[cfg(all(test, feature = "profile-hir"))]
     let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Signatures);
+    let count = functions.len() + methods.len();
     let mut signatures = Signatures {
+        declarations: Vec::with_capacity(count),
+        dispatch: Vec::with_capacity(count),
+        method_info: HashMap::with_capacity(methods.len()),
         contracts,
         ..Default::default()
     };
@@ -270,7 +274,7 @@ pub(super) fn check_local_names(
     function: &ast::Function,
     sources: &SourceFiles,
 ) -> Result<(), String> {
-    for statement in &function.body {
+    for statement in function.body.iter() {
         if let ast::Statement::Function(local) = statement
             && function
                 .parameters

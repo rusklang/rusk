@@ -193,7 +193,7 @@ impl Lowering<'_, '_> {
                             .associated_function_opt2
                             .as_ref()
                             .map_or_else(Vec::new, |p| self.predicates(&p.where_clause)),
-                        body: body.unwrap_or_default(),
+                        body: body.unwrap_or_default().into(),
                     }),
                 }
             }
