@@ -1,0 +1,212 @@
+//! Index trait declarations before checking any references. The source
+//! position identifies a declaration independently of its spelling.
+mod members;
+
+use super::{error, generics};
+use crate::source::{Position, SourceFiles};
+use crate::syntax::ast::{self, Contract, ContractHead, Lexeme, TraitBound, TypeName};
+use std::collections::{HashMap, HashSet};
+
+#[derive(Default)]
+pub(super) struct Contracts<'a> {
+    traits: HashMap<&'a str, &'a Contract>,
+    implementations: HashMap<Position, Vec<&'a Contract>>,
+}
+
+impl<'a> Contracts<'a> {
+    pub(super) fn collect(
+        program: &'a ast::Program,
+        sources: &SourceFiles,
+    ) -> Result<Self, String> {
+        let mut index = Self::default();
+        for decl in &program.contracts {
+            if let ContractHead::Trait { name, .. } = &decl.head
+                && let Some(first) = index.traits.insert(&name.text, decl)
+            {
+                return Err(duplicate(sources, "trait", name, trait_name(first)));
+            }
+        }
+        let mut finished = HashSet::new();
+        for decl in &program.contracts {
+            if matches!(decl.head, ContractHead::Trait { .. }) {
+                index.check_parents(decl, &mut finished, &mut Vec::new(), sources)?;
+            }
+            index.check_parameters(&decl.parameters, &decl.predicates, sources)?;
+            index.check_members(decl, sources)?;
+        }
+        for decl in &program.contracts {
+            if let ContractHead::Impl {
+                implemented: Some(tr),
+                target,
+            } = &decl.head
+            {
+                let definition = index.lookup(&tr.name, &tr.arguments, sources)?;
+                let name = trait_name(definition);
+                if !sources.is_library(tr.name.position.file)
+                    && sources.is_library(name.position.file)
+                    && !program.type_declarations.iter().any(|d| {
+                        d.name.text == target.name.text
+                            && !matches!(d.definition, ast::TypeDefinition::Alias(_))
+                    })
+                {
+                    return Err(error(
+                        sources,
+                        &tr.name,
+                        "cannot implement a standard trait for a foreign type",
+                    ));
+                }
+                members::compare(decl, definition, &tr.name, sources)?;
+                index
+                    .implementations
+                    .entry(name.position)
+                    .or_default()
+                    .push(decl);
+            }
+        }
+        for f in &program.functions {
+            if !f.predicates.is_empty() || f.type_parameters.iter().any(|p| !p.bounds.is_empty()) {
+                index.check_parameters(&f.type_parameters, &f.predicates, sources)?;
+            }
+        }
+        for ty in program
+            .type_declarations
+            .iter()
+            .chain(&program.library_types)
+        {
+            if let ast::TypeDefinition::Record { parameters, .. }
+            | ast::TypeDefinition::Enum { parameters, .. } = &ty.definition
+            {
+                index.check_parameters(parameters, &[], sources)?;
+            }
+        }
+        Ok(index)
+    }
+
+    fn lookup(
+        &self,
+        name: &Lexeme,
+        args: &[TypeName],
+        sources: &SourceFiles,
+    ) -> Result<&'a Contract, String> {
+        let Some(&definition) = self.traits.get(name.text.as_str()) else {
+            if generics::builtin_type(&name.text).is_some() {
+                return Err(error(
+                    sources,
+                    name,
+                    "constant parameter requires Int or Bool",
+                ));
+            }
+            return Err(error(
+                sources,
+                name,
+                format!("unknown trait '{}'", name.text),
+            ));
+        };
+        if definition.parameters.len() != args.len() {
+            return Err(error(
+                sources,
+                name,
+                format!(
+                    "trait '{}' expects {} arguments, got {}",
+                    name.text,
+                    definition.parameters.len(),
+                    args.len()
+                ),
+            ));
+        }
+        Ok(definition)
+    }
+
+    fn check_parameters(
+        &self,
+        parameters: &[ast::GenericParameter],
+        predicates: &[ast::Predicate],
+        sources: &SourceFiles,
+    ) -> Result<(), String> {
+        generics::parameter_kinds(parameters, sources)?;
+        for p in parameters {
+            self.check_bounds(&p.bounds, sources)?;
+        }
+        for predicate in predicates {
+            if predicate.subject.name.text.starts_with("__Rusk") {
+                return Err(error(
+                    sources,
+                    &predicate.subject.name,
+                    "reserved internal type name",
+                ));
+            }
+            self.check_bounds(&predicate.bounds, sources)?;
+        }
+        Ok(())
+    }
+
+    fn check_bounds(&self, bounds: &[TraitBound], sources: &SourceFiles) -> Result<(), String> {
+        for bound in bounds {
+            self.lookup(&bound.name, &bound.arguments, sources)?;
+            let mut bindings = HashMap::new();
+            for (name, _) in &bound.bindings {
+                if let Some(first) = bindings.insert(&name.text, name) {
+                    return Err(duplicate(sources, "associated binding", name, first));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn check_parents(
+        &self,
+        decl: &'a Contract,
+        finished: &mut HashSet<Position>,
+        path: &mut Vec<&'a str>,
+        sources: &SourceFiles,
+    ) -> Result<(), String> {
+        let ContractHead::Trait { name, parents } = &decl.head else {
+            unreachable!()
+        };
+        if finished.contains(&name.position) {
+            return Ok(());
+        }
+        if path.len() >= 128 {
+            return Err(error(
+                sources,
+                name,
+                "trait inheritance depth limit exceeded",
+            ));
+        }
+        path.push(&name.text);
+        self.check_bounds(parents, sources)?;
+        for parent in parents {
+            let next = self.lookup(&parent.name, &parent.arguments, sources)?;
+            if let Some(start) = path.iter().position(|&n| n == parent.name.text) {
+                return Err(error(
+                    sources,
+                    &parent.name,
+                    format!(
+                        "trait inheritance cycle: {} -> {}",
+                        path[start..].join(" -> "),
+                        parent.name.text
+                    ),
+                ));
+            }
+            self.check_parents(next, finished, path, sources)?;
+        }
+        path.pop();
+        finished.insert(name.position);
+        Ok(())
+    }
+}
+
+fn trait_name(decl: &Contract) -> &Lexeme {
+    let ContractHead::Trait { name, .. } = &decl.head else {
+        unreachable!()
+    };
+    name
+}
+
+fn duplicate(sources: &SourceFiles, kind: &str, name: &Lexeme, first: &Lexeme) -> String {
+    format!(
+        "{}\n{}",
+        error(sources, name, format!("duplicate {kind} '{}'", name.text)),
+        error(sources, first, "first declared here")
+    )
+}
