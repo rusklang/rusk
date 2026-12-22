@@ -173,13 +173,19 @@ fn candidates<'a>(
         }
         match decl.argument_order(values.len(), keywords) {
             Ok(order) => {
-                let Some(initial) =
+                let Some(mut initial) =
                     decl.call_bindings(explicit, context.dispatch.get(&name.position))
                 else {
                     continue;
                 };
-                if let Some(types) =
-                    decl.infer_with_bindings(values, &order, initial, expected.cloned())
+                if decl
+                    .infer_into(values, &order, &mut initial, expected.cloned())
+                    .is_ok()
+                    && let Some(types) = context.signatures.contracts.complete_arguments(
+                        decl,
+                        initial,
+                        context.sources,
+                    )
                 {
                     matches.push(Candidate { decl, types, order });
                 } else {

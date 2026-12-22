@@ -8,10 +8,13 @@ impl Goal {
         assumptions.iter().any(|a| {
             a.goal.trait_id == self.trait_id
                 && a.goal.arguments == self.arguments
-                && self
-                    .associated
-                    .iter()
-                    .all(|p| a.goal.associated.contains(p))
+                && self.associated.iter().all(|p| {
+                    // Inferring U = T::Item in a call requiring T: Source<Item = U>
+                    // adds no obligation beyond the caller's T: Source bound.
+                    a.goal.associated.contains(p)
+                        || matches!(&p.1, Term::Composite(Constructor::Associated(id,name),args)
+                                if *id==self.trait_id && name==&p.0 && *args==self.arguments)
+                })
         })
     }
 }

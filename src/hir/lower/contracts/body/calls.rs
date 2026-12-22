@@ -184,6 +184,12 @@ impl Body<'_> {
             {
                 continue;
             }
+            self.signatures.contracts.infer_equalities(
+                callee,
+                &mut bindings,
+                &self.decl.requirements,
+                self.sources,
+            );
             let mut failure = None;
             for req in &callee.requirements {
                 if !req.bound_by(&bindings) {

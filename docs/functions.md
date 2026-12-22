@@ -87,3 +87,7 @@ wt x, y;
 同一トレイトの複数の実装が引数だけでは区別できない場合、戻り値の期待型で絞り込めます。たとえば `Bool` が `Render<Int>` と `Render<Str>` を実装し、`Render<T>` が `fn render(self) -> T` を宣言するとします。`let n: Int = true.render();` は `Render<Int>` を選びます。`wt true.render();` は戻り値の型が決まらずコンパイルエラーになります。別々のトレイトが同名のメソッドを提供する場合、期待型だけでは選べません。
 
 ジェネリック関数の型パラメーターに同じトレイトを異なる型引数で複数要求した場合は、定義時にメソッドが曖昧になります。上の例では、必要な変換ごとに `fn show<S: Render<T>, T>(x: S) -> T { return x.render(); }` のように制約を一つにまとめられます。
+
+### 関連型から引数を推論する
+
+`fn first<S: Unpack<Item = Vec<T>>, T>(x: S) -> T` を呼び出すと、引数から `S` が決まり、その型の `Unpack::Item` が `Vec<Str>` なら `T` は `Str` になります。結果の型を書かずに `wt first(packet);` と呼べます。複数の制約が連鎖する場合は、型が判明した順に解決します。[関連型の推論例](../tests/cases/trait_result_inference/main.rusk) の `twice` は内側の型を二段階で求めます。結果型だけを手掛かりに変換元の実装を逆引きすることはできません。

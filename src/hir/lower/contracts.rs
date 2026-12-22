@@ -3,6 +3,7 @@
 mod body;
 pub(super) use body::{Dispatch, DispatchPlan, Target};
 mod constants;
+mod inference;
 mod members;
 mod projection;
 pub(super) use projection::{Projection, Projections};

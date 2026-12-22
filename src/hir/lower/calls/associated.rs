@@ -65,8 +65,18 @@ pub(in crate::hir::lower) fn qualified(
         .collect();
     let mut matches = Vec::new();
     let mut failure = None;
-    for (decl, initial, order) in choices {
-        let Some(types) = decl.infer_with_bindings(&actual, &order, initial, expected.clone())
+    for (decl, mut initial, order) in choices {
+        if decl
+            .infer_into(&actual, &order, &mut initial, expected.clone())
+            .is_err()
+        {
+            continue;
+        }
+        let Some(types) =
+            context
+                .signatures
+                .contracts
+                .complete_arguments(decl, initial, context.sources)
         else {
             continue;
         };

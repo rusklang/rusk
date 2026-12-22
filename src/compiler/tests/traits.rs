@@ -785,3 +785,29 @@ fn conversions_check_the_destination_before_instantiation() {
         assert!(message.contains(reason), "{source}: {message}");
     }
 }
+
+#[test]
+fn inferred_associated_arguments_retain_the_callers_requirements() {
+    let path = Path::new("associated.rusk");
+    let defs = "
+        trait Source {type Item; fn get(self)->Self::Item;}
+        trait Allowed {}
+        fn take<S:Source<Item=T>, T:Allowed>(s:S)->T{return s.get();}
+    ";
+    transpile(
+        &format!("{defs} fn outer<S:Source>(x:S) where S::Item:Allowed {{take(x);}}"),
+        path,
+    )
+    .unwrap();
+    for (source, reason) in [
+        ("fn outer<S:Source<Item=T>,T>(x:S){take(x);}", "T: Allowed"),
+        ("fn outer<S:Source>(x:S){take(x);}", "S::Item: Allowed"),
+        (
+            "fn outer<S:Source<Item=Bool>>(x:S){take::<S,Int>(x);}",
+            "cannot prove trait requirement",
+        ),
+    ] {
+        let msg = transpile(&format!("{defs}{source}"), path).unwrap_err();
+        assert!(msg.contains(reason), "{msg}");
+    }
+}

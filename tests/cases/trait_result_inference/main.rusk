@@ -1,0 +1,33 @@
+trait Unpack {
+    type Item;
+    fn unpack(self) -> Self::Item;
+}
+struct Packet<T> {
+    data: T;
+}
+impl<T> Unpack for Packet<T> {
+    type Item = T;
+    fn unpack(self) -> T {
+        return self.data;
+    }
+}
+fn twice<T: Unpack<Item = R>, S: Unpack<Item = T>, R>(x: S) -> R {
+    let inner: T = x.unpack();
+    return inner.unpack();
+}
+fn first<S: Unpack<Item = Vec<T>>, T>(x: S) -> T {
+    let items: Vec<T> = x.unpack();
+    return items[0];
+}
+let item = Packet::<Int> {
+    data: 17
+};
+let nested = Packet::<Packet<Int>> {
+    data: item
+};
+wt twice(nested);
+wt first(
+    Packet::<Vec<Str>> {
+        data: ["ok", "unused"]
+    }
+);
