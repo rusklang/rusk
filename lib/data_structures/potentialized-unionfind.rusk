@@ -1,6 +1,7 @@
 //! 群の演算を指定するポテンシャル付きUnion-Findです。
 
 /// 頂点の連結と相対ポテンシャルを管理します。
+#[derive(Copy)]
 struct PotentializedUnionFind<T, Combine, Inverse> {
     /// 親または負の成分サイズの内部表です。直接変更しないでください。
     parents: Vec<Int>;
@@ -25,7 +26,7 @@ fn PotentializedUnionFind<T, Combine, Inverse>(
     return PotentializedUnionFind::<T, Combine, Inverse> {
         parents: [-1; n],
         weights: [identity; n],
-        identity: copy(identity),
+        identity: identity,
         combine: combine,
         inverse: inverse
     };
@@ -38,7 +39,7 @@ fn __potential_find__<T, Combine, Inverse>(
     // Union by size bounds recursion depth, even before path compression.
     let parent = uf.parents[vertex];
     if parent < 0 {
-        return (copy(vertex), copy(uf.identity));
+        return (vertex, uf.identity);
     }
     let (root, prefix) = __potential_find__(uf, parent);
     let weight = uf.combine(prefix, uf.weights[vertex]);

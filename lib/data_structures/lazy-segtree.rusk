@@ -1,4 +1,5 @@
 /// 単位元・結合演算と、区間作用・作用合成を指定する遅延セグメント木です。
+#[derive(Copy)]
 struct LazySegTree<S, F, Op, Map, Compose> {
     /// 元の配列の要素数です。
     length: Int;
@@ -50,7 +51,7 @@ fn LazySegTree<S, F, Op, Map, Compose>(
         values: tree,
         lazy: [identity_action; size],
         has_lazy: [false; size],
-        identity: copy(identity),
+        identity: identity,
         identity_action: identity_action,
         operation: operation,
         mapping: mapping,
@@ -138,10 +139,10 @@ fn __lazy_segtree_prod__<S, F, Op, Map, Compose>(
     right: Int
 ) -> S {
     if right <= node_left || node_right <= left {
-        return copy(seg.identity);
+        return seg.identity;
     }
     if left <= node_left && node_right <= right {
-        return copy(seg.values[node]);
+        return seg.values[node];
     }
     __lazy_segtree_push__(seg, node, node_right - node_left);
     let middle = (node_left + node_right) / 2;
@@ -149,12 +150,12 @@ fn __lazy_segtree_prod__<S, F, Op, Map, Compose>(
     let a = if left < middle {
         __lazy_segtree_prod__(seg, 2 * node, node_left, middle, left, right)
     } else {
-        copy(seg.identity)
+        seg.identity
     };
     let b = if right > middle {
         __lazy_segtree_prod__(seg, 2 * node + 1, middle, node_right, left, right)
     } else {
-        copy(seg.identity)
+        seg.identity
     };
     return seg.operation(a, b);
 }
@@ -163,7 +164,7 @@ fn __lazy_segtree_prod__<S, F, Op, Map, Compose>(
 fn prod<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int) -> S {
     assert(0 <= left && left <= right && right <= seg.length);
     if left == right {
-        return copy(seg.identity);
+        return seg.identity;
     }
     return __lazy_segtree_prod__(seg, 1, 0, seg.size, left, right);
 }

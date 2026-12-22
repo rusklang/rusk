@@ -1,14 +1,17 @@
 /// start..end は end を含まない整数範囲です。
+#[derive(Copy)]
 struct Range {
     start: Int;
     end: Int;
 }
 /// 範囲内の整数を小さい順に走査します。
+#[derive(Copy)]
 struct RangeIter {
     next: Int;
     end: Int;
 }
 /// 範囲内の整数を大きい順に走査します。
+#[derive(Copy)]
 struct ReverseRangeIter {
     start: Int;
     end: Int;
@@ -59,6 +62,7 @@ fn __iter_next__(ref it: ReverseRangeIter) -> Int {
 }
 
 /// 一定の間隔で整数を取り出す範囲です。
+#[derive(Copy)]
 struct SteppedRange {
     first: Int;
     last: Int;
@@ -66,6 +70,7 @@ struct SteppedRange {
     empty: Bool;
 }
 /// 指定した間隔で範囲を走査します。
+#[derive(Copy)]
 struct SteppedRangeIter {
     remaining: SteppedRange;
 }
@@ -117,17 +122,4 @@ fn __iter_next__(ref it: SteppedRangeIter) -> Int {
         it.remaining.first += it.remaining.step;
     }
     return value;
-}
-
-fn __copy__(it: RangeIter) -> RangeIter {
-    return it;
-}
-fn __copy__(it: ReverseRangeIter) -> ReverseRangeIter {
-    return it;
-}
-fn __copy__(range: SteppedRange) -> SteppedRange {
-    return range;
-}
-fn __copy__(it: SteppedRangeIter) -> SteppedRangeIter {
-    return it;
 }

@@ -1,4 +1,5 @@
 /// 巻き戻しに必要な併合前の親と成分サイズです。
+#[derive(Copy)]
 struct RollbackUnionFindChange {
     /// 併合先の根です。
     root: Int;
@@ -11,6 +12,7 @@ struct RollbackUnionFindChange {
 }
 
 /// 現在の枝のスナップショットへ巻き戻せるUnion-Findです。
+#[derive(Copy)]
 struct RollbackUnionFind {
     /// 根では負の成分サイズ、それ以外では親頂点を保持します。
     parents: Vec<Int>;

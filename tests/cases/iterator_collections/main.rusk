@@ -7,7 +7,7 @@ s.insert(7);
 let keys: Iter<Set<Int>> = __iter__(s);
 wt __iter_next__(keys), __iter_has_next__(keys);
 let packed: Iter<Vec<Bool>> = __iter__([false, true]);
-let fresh = __copy__(packed);
+let fresh = copy(packed);
 wt __iter_next__(packed);
 packed = fresh;
 wt packed.to_vec();

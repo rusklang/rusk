@@ -6,7 +6,7 @@ fn redirect(value: Int) -> Int {
     value = 9;
     return value;
 }
-fn detached<T>(value: T) -> T {
+fn detached<T: Copy>(value: T) -> T {
     return copy(value);
 }
 fn choose<T>(value: T, other: T) -> T {

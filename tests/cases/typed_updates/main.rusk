@@ -1,12 +1,12 @@
-fn arithmetic<T,U>(value:T,rhs:U) {
+fn arithmetic<T: Copy,U>(value:T,rhs:U) {
     let x=copy(value);
     wt copy((x+=rhs)), copy((x-=rhs)), copy((x*=rhs)), copy((x/=rhs));
 }
-fn bits<T>(value:T,rhs:T,n:Int) {
+fn bits<T: Copy>(value:T,rhs:T,n:Int) {
     let x=copy(value);
     wt copy((x&=rhs)), copy((x|=value)), copy((x^=rhs)), copy((x<<=n)), copy((x>>=n));
 }
-fn pow_and_mod<T,E>(a:T,e:E,m:T) {
+fn pow_and_mod<T: Copy,E>(a:T,e:E,m:T) {
     let x=copy(a);
     wt copy((x**=e)), copy((x%=m));
 }

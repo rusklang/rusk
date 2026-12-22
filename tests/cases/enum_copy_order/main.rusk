@@ -6,9 +6,11 @@ fn score(n: Int) -> Score {
         n: n
     };
 }
-fn __copy__(x: Score) -> Score {
-    wt x.n;
-    return score(x.n);
+impl Copy for Score {
+    fn copy(self) -> Self {
+        wt self.n;
+        return score(self.n);
+    }
 }
 enum Scores {
     Pair(Score, Int, Score),

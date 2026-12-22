@@ -46,15 +46,6 @@ pub(super) fn resolve(
             name.text
         )));
     }
-    // The argument to the library's copy<T> already has value semantics.
-    // Fall back only after trying concrete and generic __copy__ overloads.
-    if context.standard_library
-        && name.text == "__copy__"
-        && explicit.is_empty()
-        && values.len() == 1
-    {
-        return Ok(ResolvedCall::BuiltinValue(values.remove(0)));
-    }
     if name.text == hooks::READ
         && values.is_empty()
         && explicit.is_empty()

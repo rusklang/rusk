@@ -1,5 +1,6 @@
 //! N は型の一部。構築後に要素数を変える操作は公開しない。
 /// 要素型 T と長さ N を型に持つ固定長配列です。
+#[derive(Copy)]
 struct Array<T, N: Int> {
     values: Vec<T>;
 }
@@ -47,6 +48,7 @@ fn to_vec<T, N: Int>(a: Array<T, N>) -> Vec<T> {
 }
 
 /// 固定長配列を添字順に走査します。
+#[derive(Copy)]
 struct ArrayIter<T, N: Int> {
     owner: Array<T, N>;
     index: Int;

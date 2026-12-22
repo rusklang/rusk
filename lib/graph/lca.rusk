@@ -1,6 +1,7 @@
 //! ダブリングによる木の問い合わせと直径です。
 
 /// 根からの深さとダブリング表を保持します。
+#[derive(Copy)]
 struct Lca {
     /// 2のべき乗段だけ上の祖先の内部表です。直接変更しないでください。
     jumps: Vec<Vec<Int>>;
@@ -13,7 +14,7 @@ struct Lca {
 /// 根付き木からO(N log(N+1))時間・領域で表を作ります。距離は辺数です。
 fn Lca(tree: RootedTree) -> Lca {
     let n = tree.parents.len();
-    let jumps = [copy(tree.parents)];
+    let jumps = [tree.parents];
     let stride = 1;
     while stride <= (n - 1) / 2 {
         let lower = jumps[jumps.len() - 1];
@@ -33,7 +34,7 @@ fn Lca(tree: RootedTree) -> Lca {
     }
     return Lca {
         jumps: jumps,
-        depths: copy(tree.depths),
+        depths: tree.depths,
         root_distances: lengths
     };
 }

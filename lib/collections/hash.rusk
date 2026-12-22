@@ -76,6 +76,7 @@ impl<T: Hash> Hash for Option<T> {
 }
 
 /// ハッシュ表のキーと値を格納する要素です。
+#[derive(Copy)]
 struct HashEntry<K, V> {
     key: K;
     value: V;
@@ -83,11 +84,13 @@ struct HashEntry<K, V> {
     next: Int;
 }
 /// ハッシュ値と等値比較でキーを検索する辞書です。
+#[derive(Copy)]
 struct Dict<K, V> {
     buckets: Vec<Int>;
     entries: Vec<HashEntry<K, V>>;
 }
 /// ハッシュ値と等値比較で重複を取り除く集合です。
+#[derive(Copy)]
 struct Set<K> {
     buckets: Vec<Int>;
     entries: Vec<HashEntry<K, Bool>>;
@@ -324,6 +327,7 @@ fn __iter_item__<K>(ref s: Set<K>, i: Int) -> K {
 }
 
 /// ハッシュ表から取り出した要素を順に走査します。
+#[derive(Copy)]
 struct HashIter<T> {
     items: Vec<T>;
     pos: Int;

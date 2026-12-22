@@ -1,5 +1,6 @@
 // Associative + with an explicit identity; prod preserves left-to-right order.
 /// 加算演算を使う区間集計木です。
+#[derive(Copy)]
 struct SumSegTree<T> {
     /// 元の配列の要素数です。
     length: Int;
@@ -30,7 +31,7 @@ fn SumSegTree<T>(values: Vec<T>, zero: T) -> SumSegTree<T> {
         length: values.len(),
         size: size,
         tree: tree,
-        zero: copy(zero)
+        zero: zero
     };
 }
 

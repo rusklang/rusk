@@ -20,6 +20,7 @@ fn __check_rectangle__(height: Int, width: Int, top: Int, left: Int, bottom: Int
 }
 
 /// 長方形の和を求める2次元累積和です。
+#[derive(Copy)]
 struct PrefixSum2D<T> {
     /// 境界に単位元を置いた内部表です。直接変更しないでください。
     sums: Vec<Vec<T>>;
@@ -55,7 +56,7 @@ fn PrefixSum2D(values: Vec<Vec<Int>>) -> PrefixSum2D<Int> {
 fn prod<T>(table: PrefixSum2D<T>, top: Int, left: Int, bottom: Int, right: Int) -> T {
     __check_rectangle__(table.sums.len() - 1, table.sums[0].len() - 1, top, left, bottom, right);
     if top == bottom || left == right {
-        return copy(table.sums[0][0]);
+        return table.sums[0][0];
     }
     return (table.sums[bottom][right] - table.sums[bottom][left]) - (
         table.sums[top][right] - table.sums[top][left]
@@ -63,6 +64,7 @@ fn prod<T>(table: PrefixSum2D<T>, top: Int, left: Int, bottom: Int, right: Int) 
 }
 
 /// 長方形への加算を蓄積する2次元いもす法の表です。
+#[derive(Copy)]
 struct Imos2D<T> {
     /// 差分の内部表です。直接変更しないでください。
     deltas: Vec<Vec<T>>;
@@ -77,8 +79,8 @@ fn Imos2D<T>(height: Int, width: Int, zero: T) -> Imos2D<T> {
     assert(height >= 0 && width >= 0);
     return Imos2D::<T> {
         deltas: [[zero; width]; height],
-        width: copy(width),
-        zero: copy(zero)
+        width: width,
+        zero: zero
     };
 }
 

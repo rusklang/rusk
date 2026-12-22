@@ -16,8 +16,8 @@ fn __rerooting_dp__<E, V, Merge, Along, AtVertex>(
     let edges = graph.edges();
     for id in 0 .. edges.len() {
         let (from, to, weight, _) = edges[id];
-        rows[from].push_back((to, weight, copy(id)));
-        rows[to].push_back((from, weight, copy(id)));
+        rows[from].push_back((to, weight, id));
+        rows[to].push_back((from, weight, id));
     }
     let down = [initial; n];
     for vertex in rooted.exit_order {
@@ -43,7 +43,7 @@ fn __rerooting_dp__<E, V, Merge, Along, AtVertex>(
         let contributions: Vec<E> = [];
         for (to, weight, id) in row {
             let state = if to == rooted.parents[vertex] {
-                copy(up[vertex])
+                up[vertex]
             } else {
                 along(down[to], weight, id)
             };

@@ -164,9 +164,11 @@ fn __iter_next__<T: Ord>(ref it: Permutations<T>) -> Vec<T> {
     return result;
 }
 
-fn __copy__<T>(it: Permutations<T>) -> Permutations<T> {
-    assert(!it.busy);
-    return it;
+impl<T> Copy for Permutations<T> {
+    fn copy(self) -> Self {
+        assert(!self.busy);
+        return self;
+    }
 }
 
 /// 走査順に要素をコピーした配列を返します。

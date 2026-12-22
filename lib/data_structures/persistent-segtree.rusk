@@ -1,4 +1,5 @@
 /// ノードと子は構築後に変更されず、異なる版から同じ部分木を参照できます。
+#[derive(Copy)]
 struct PersistentSegTreeNode<T> {
     /// この節が担当する区間の集約値です。
     value: T;
@@ -34,6 +35,7 @@ fn __persistent_segtree_right__<T>(node: PersistentSegTreeNode<T>) -> Persistent
 }
 
 /// 一点更新で新しい版を作るセグメント木です。
+#[derive(Copy)]
 struct PersistentSegTree<T, Op> {
     /// 元の列の長さです。
     length: Int;
@@ -78,18 +80,8 @@ fn PersistentSegTree<T, Op>(values: Vec<T>, identity: T, operation: Op) -> Persi
     return PersistentSegTree::<T, Op> {
         length: values.len(),
         root: __persistent_segtree_build__(values, 0, values.len(), identity, operation),
-        identity: copy(identity),
+        identity: identity,
         operation: operation
-    };
-}
-
-/// 不変の木を共有する新しい版のハンドルを返します。
-fn __copy__<T, Op>(tree: PersistentSegTree<T, Op>) -> PersistentSegTree<T, Op> {
-    return PersistentSegTree::<T, Op> {
-        length: copy(tree.length),
-        root: tree.root,
-        identity: copy(tree.identity),
-        operation: copy(tree.operation)
     };
 }
 
@@ -119,10 +111,10 @@ fn __persistent_segtree_update__<T, Op>(
 fn updated<T, Op>(tree: PersistentSegTree<T, Op>, index: Int, value: T) -> PersistentSegTree<T, Op> {
     assert(0 <= index && index < tree.length);
     return PersistentSegTree::<T, Op> {
-        length: copy(tree.length),
+        length: tree.length,
         root: __persistent_segtree_update__(tree.root, 0, tree.length, index, value, tree.operation),
-        identity: copy(tree.identity),
-        operation: copy(tree.operation)
+        identity: tree.identity,
+        operation: tree.operation
     };
 }
 
@@ -136,7 +128,7 @@ fn __persistent_segtree_prod__<T, Op>(
     operation: Op
 ) -> T {
     if right <= start || end <= left || left == right {
-        return copy(identity);
+        return identity;
     }
     if left <= start && end <= right {
         return __persistent_segtree_value__(node);

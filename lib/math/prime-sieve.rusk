@@ -66,6 +66,7 @@ fn divisors(ref smallest: Vec<Int>, n: Int) -> Vec<Int> {
 }
 
 /// 上限までの最小素因数を格納する線形篩です。
+#[derive(Copy)]
 struct PrimeSieve {
     /// 2 以上の各整数に対する最小素因数の表です。
     smallest_prime: Vec<Int>;

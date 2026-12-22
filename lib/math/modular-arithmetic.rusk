@@ -47,6 +47,7 @@ fn pow_mod(base: Int, exponent: Int, modulus: Int) -> Int {
 
 //! ModInt<M> は 0 以上 M 未満の代表値を保持します。
 /// M を法として演算する整数です。
+#[derive(Copy)]
 struct ModInt<M: Int> {
     residue: Int;
 }

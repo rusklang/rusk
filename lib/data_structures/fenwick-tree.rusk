@@ -1,5 +1,6 @@
 // A commutative additive group: independent + and - results, with an explicit zero.
 /// 点加算と区間和を扱うFenwick木です。
+#[derive(Copy)]
 struct FenwickTree<T> {
     /// 木の内部配列。直接変更しないでください。
     tree: Vec<T>;
@@ -12,7 +13,7 @@ fn FenwickTree<T>(n: Int, zero: T) -> FenwickTree<T> {
     assert(n >= 0);
     return FenwickTree::<T> {
         tree: [zero; n + 1],
-        zero: copy(zero)
+        zero: zero
     };
 }
 

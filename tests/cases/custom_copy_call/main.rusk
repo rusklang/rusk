@@ -1,6 +1,16 @@
-struct Score { value: Int; }
-fn __copy__(score: Score) -> Score { return Score {value: score.value + 1}; }
-let src = Score {value: 7};
+struct Score {
+    value: Int;
+}
+impl Copy for Score {
+    fn copy(self) -> Self {
+        return Score {
+            value: self.value + 1
+        };
+    }
+}
+let src = Score {
+    value: 7
+};
 let direct = copy(src);
 let method = src.copy();
 let typed = copy::<Score>(src);
@@ -11,9 +21,22 @@ other[0][0] = 4;
 wt nums[0], other[0];
 let ordinary = src;
 wt ordinary.value;
-struct Pair<T> { left: T; right: T; }
-fn __copy__<T>(pair: Pair<T>) -> Pair<T> {
-    return Pair::<T> {left: pair.right, right: pair.left};
+struct Pair<T> {
+    left: T;
+    right: T;
 }
-let pair = copy(Pair::<Int> {left: 2, right: 5});
+impl<T> Copy for Pair<T> {
+    fn copy(self) -> Self {
+        return Pair::<T> {
+            left: self.right,
+            right: self.left
+        };
+    }
+}
+let pair = copy(
+    Pair::<Int> {
+        left: 2,
+        right: 5
+    }
+);
 wt pair.left, pair.right;

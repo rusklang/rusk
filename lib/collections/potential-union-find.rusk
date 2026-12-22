@@ -1,5 +1,5 @@
 /// ポテンシャル差の制約を追加した結果です。
-#[derive(Eq)]
+#[derive(Eq, Copy)]
 enum PotentialMerge {
     /// 異なる連結成分を結合しました。
     Merged,

@@ -1,5 +1,6 @@
 //! 所有元の値をコピーして半開区間を保持します。
 /// 所有元のコピーと、その中の連続した区間を保持します。
+#[derive(Copy)]
 struct Slice<S, T> {
     /// 区間の元になった列のコピーです。
     owner: S;
@@ -9,10 +10,12 @@ struct Slice<S, T> {
     length: Int;
 }
 /// 読み取り用のスライスです。
+#[derive(Copy)]
 struct ReadonlySlice<S, T> {
     view: Slice<S, T>;
 }
 /// スライスの先頭から要素を取り出すイテレーターです。
+#[derive(Copy)]
 struct SliceIter<S, T> {
     /// 走査するスライスです。
     view: Slice<S, T>;

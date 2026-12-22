@@ -1,9 +1,11 @@
 struct Leaf {
     value: Int;
 }
-fn __copy__(x: Leaf) -> Leaf {
-    assert(x.value != 1);
-    return x;
+impl Copy for Leaf {
+    fn copy(self) -> Self {
+        assert(self.value != 1);
+        return self;
+    }
 }
 
 enum E {

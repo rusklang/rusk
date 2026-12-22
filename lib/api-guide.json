@@ -615,9 +615,9 @@
   },
   {
     "signatures": [
-      "struct HashEntry<K, V>",
-      "struct Dict<K, V>",
-      "struct Set<K>",
+      "#[derive(Copy)] struct HashEntry<K, V>",
+      "#[derive(Copy)] struct Dict<K, V>",
+      "#[derive(Copy)] struct Set<K>",
       "fn Dict<K: Eq + Hash, V>() -> Dict<K, V>",
       "fn Set<K: Eq + Hash>() -> Set<K>"
     ],
@@ -748,7 +748,7 @@
       "fn values<K, V>(d: Dict<K, V>) -> Vec<V>",
       "fn keys<K>(s: Set<K>) -> Vec<K>",
       "fn values<K>(s: Set<K>) -> Vec<K>",
-      "struct HashIter<T>"
+      "#[derive(Copy)] struct HashIter<T>"
     ],
     "requires": "列挙順には依存しないこと。HashIter の内部状態は非公開。通常は表を直接 for で走査する。",
     "cost": "n 件の配列化・全走査に O(n)。",
@@ -769,7 +769,7 @@
   },
   {
     "signatures": [
-      "#[derive(Eq)] enum PotentialMerge",
+      "#[derive(Eq, Copy)] enum PotentialMerge",
       "PotentialMerge::Merged",
       "PotentialMerge::AlreadyConsistent",
       "PotentialMerge::Contradiction",
@@ -802,11 +802,11 @@
   },
   {
     "signatures": [
-      "struct Slice<S, T>",
+      "#[derive(Copy)] struct Slice<S, T>",
       "Slice::owner: S",
       "Slice::start: Int",
       "Slice::length: Int",
-      "struct SliceIter<S, T>",
+      "#[derive(Copy)] struct SliceIter<S, T>",
       "SliceIter::view: Slice<S, T>",
       "SliceIter::index: Int",
       "fn len<S, T>(view: Slice<S, T>) -> Int",
@@ -834,7 +834,7 @@
   },
   {
     "signatures": [
-      "struct ReadonlySlice<S, T>",
+      "#[derive(Copy)] struct ReadonlySlice<S, T>",
       "fn len<S, T>(view: ReadonlySlice<S, T>) -> Int",
       "fn is_empty<S, T>(view: ReadonlySlice<S, T>) -> Bool",
       "fn get<S, T>(view: ReadonlySlice<S, T>, index: Int) -> T",
@@ -1303,10 +1303,25 @@
   },
   {
     "signatures": [
-      "fn copy<T>(value: T) -> T"
+      "fn copy<T: Copy>(value: T) -> T",
+      "trait Copy",
+      "Copy::fn copy(self) -> Self",
+      "impl<T> Copy for Permutations<T>",
+      "Permutations<T>::impl<T> Copy for Permutations<T> { fn copy(self) -> Self }",
+      "impl<T> Copy for Deque<T>",
+      "Deque<T>::impl<T> Copy for Deque<T> { fn copy(self) -> Self }",
+      "impl Copy for Int",
+      "impl Copy for Int128",
+      "impl Copy for Float",
+      "impl Copy for Bool",
+      "impl Copy for Char",
+      "impl Copy for Str",
+      "impl Copy for Unit",
+      "impl<T> Copy for Vec<T>",
+      "impl<T> Copy for Option<T>"
     ],
-    "requires": "値の型がコピー可能であること。",
-    "cost": "スカラーは O(1)。配列の複製は要素ごとのコピー費用の合計。",
+    "requires": "明示的なコピーには Copy を実装する。引数渡し・初期化ではこのメソッドを呼ばない。",
+    "cost": "スカラーは O(1)。配列のコピーは記憶域を共有でき、変更時に複製が必要になる場合がある。独自実装の計算量はその処理に依存する。",
     "example": [
       "let a = [1];",
       "let b = copy(a);",
@@ -1319,7 +1334,7 @@
   },
   {
     "signatures": [
-      "enum Ordering",
+      "#[derive(Copy)] enum Ordering",
       "Ordering::Less",
       "Ordering::Equal",
       "Ordering::Greater",
@@ -1355,7 +1370,7 @@
   },
   {
     "signatures": [
-      "struct Array<T, N: Int>",
+      "#[derive(Copy)] struct Array<T, N: Int>",
       "fn Array<T, N: Int>(values: Vec<T>) -> Array<T, N>",
       "fn Array<T, N: Int>(value: T) -> Array<T, N>",
       "fn len<T, N: Int>(a: Array<T, N>) -> Int",
@@ -1363,7 +1378,7 @@
       "fn get<T, N: Int>(a: Array<T, N>, i: Int) -> T",
       "fn set<T, N: Int>(ref a: Array<T, N>, i: Int, value: T) -> Unit",
       "fn to_vec<T, N: Int>(a: Array<T, N>) -> Vec<T>",
-      "struct ArrayIter<T, N: Int>"
+      "#[derive(Copy)] struct ArrayIter<T, N: Int>"
     ],
     "requires": "N は非負の定数で、配列からの構築では長さも N に合わせる。添字は −N 以上 N 未満。走査には for を使う。",
     "cost": "長さ・空判定・添字操作は O(1)。N 要素の初期化・複製・全走査は O(N)。",
@@ -1382,7 +1397,7 @@
   },
   {
     "signatures": [
-      "struct BitVec",
+      "#[derive(Copy)] struct BitVec",
       "fn BitVec(size: Int, value: Bool) -> BitVec",
       "fn BitVec() -> BitVec",
       "fn len(a: BitVec) -> Int",
@@ -1406,7 +1421,7 @@
   },
   {
     "signatures": [
-      "struct Bits<N: Int>",
+      "#[derive(Copy)] struct Bits<N: Int>",
       "fn Bits<N: Int>(value: Bool) -> Bits<N>",
       "fn len<N: Int>(a: Bits<N>) -> Int",
       "fn get<N: Int>(a: Bits<N>, i: Int) -> Bool",
@@ -1433,7 +1448,7 @@
       "fn all(a: BitVec) -> Bool",
       "fn none(a: BitVec) -> Bool",
       "fn Str(a: BitVec) -> Str",
-      "struct BitVecIter",
+      "#[derive(Copy)] struct BitVecIter",
       "fn to_vec(a: BitVec) -> Vec<Bool>"
     ],
     "requires": "文字列は 0 と 1 のみで構成し、固定長の場合は型の長さに合わせる。走査には for を使う。",
@@ -1461,7 +1476,7 @@
       "fn none<N: Int>(a: Bits<N>) -> Bool",
       "fn Str<N: Int>(a: Bits<N>) -> Str",
       "fn to_vec<N: Int>(a: Bits<N>) -> Vec<Bool>",
-      "struct BitsIter<N: Int>"
+      "#[derive(Copy)] struct BitsIter<N: Int>"
     ],
     "requires": "文字列は 0 と 1 のみで構成し、固定長の場合は型の長さに合わせる。走査には for を使う。",
     "cost": "n ビットの集計は最悪 O(1 + n/64) ワード、文字列・配列との変換と全走査は O(n)。",
@@ -1481,7 +1496,7 @@
   },
   {
     "signatures": [
-      "struct Compress<T>",
+      "#[derive(Copy)] struct Compress<T>",
       "fn Compress<T: Ord>(values: Vec<T>) -> Compress<T>",
       "fn len<T>(table: Compress<T>) -> Int",
       "fn is_empty<T>(table: Compress<T>) -> Bool",
@@ -1506,7 +1521,7 @@
   },
   {
     "signatures": [
-      "struct Counter<K>",
+      "#[derive(Copy)] struct Counter<K>",
       "Counter::counts: OrderedDict<K, Int>",
       "Counter::frequency: OrderedSet<(Int, K)>",
       "Counter::total_count: Int",
@@ -1605,7 +1620,7 @@
       "fn pop_front<T>(ref q: Deque<T>) -> T",
       "fn clear<T>(ref q: Deque<T>) -> Unit",
       "fn to_vec<T>(q: Deque<T>) -> Vec<T>",
-      "struct DequeIter<T>"
+      "#[derive(Copy)] struct DequeIter<T>"
     ],
     "requires": "両端の参照・取り出しには 1 個以上必要。走査には for を使う。",
     "cost": "両端の追加は償却 O(1)、参照・取り出しは O(1)。全走査・配列化・全要素の破棄は O(n)。",
@@ -1627,7 +1642,7 @@
   },
   {
     "signatures": [
-      "struct FenwickTree<T>",
+      "#[derive(Copy)] struct FenwickTree<T>",
       "FenwickTree::tree: Vec<T>",
       "FenwickTree::zero: T",
       "fn FenwickTree<T>(n: Int, zero: T) -> FenwickTree<T>",
@@ -1652,7 +1667,7 @@
   },
   {
     "signatures": [
-      "struct LazySegTree<S, F, Op, Map, Compose>",
+      "#[derive(Copy)] struct LazySegTree<S, F, Op, Map, Compose>",
       "LazySegTree::length: Int",
       "LazySegTree::size: Int",
       "LazySegTree::values: Vec<S>",
@@ -1687,7 +1702,7 @@
   },
   {
     "signatures": [
-      "struct MexUpdate",
+      "#[derive(Copy)] struct MexUpdate",
       "MexUpdate::values: Vec<Int>",
       "MexUpdate::counts: Vec<Int>",
       "MexUpdate::missing: OrderedSet<Int>",
@@ -1711,9 +1726,9 @@
   },
   {
     "signatures": [
-      "struct MultiSetBucket",
-      "struct MultiSetSlot<K>",
-      "struct MultiSet<K>",
+      "#[derive(Copy)] struct MultiSetBucket",
+      "#[derive(Copy)] struct MultiSetSlot<K>",
+      "#[derive(Copy)] struct MultiSet<K>",
       "fn MultiSet<K>() -> MultiSet<K>",
       "fn len<K>(s: MultiSet<K>) -> Int",
       "fn is_empty<K>(s: MultiSet<K>) -> Bool",
@@ -1750,7 +1765,7 @@
       "fn last<K: Ord>(s: MultiSet<K>) -> Option<K>",
       "fn keys<K>(s: MultiSet<K>) -> Vec<K>",
       "fn to_vec<K>(s: MultiSet<K>) -> Vec<K>",
-      "struct MultiSetIter<K>"
+      "#[derive(Copy)] struct MultiSetIter<K>"
     ],
     "requires": "キー順に走査する。境界や両端が存在しないときは None。",
     "cost": "異なるキー k 個の境界と両端は O(log(k + 2))。重複込み n 件の配列化・走査用配列の作成は O(n)。",
@@ -1775,8 +1790,8 @@
   },
   {
     "signatures": [
-      "struct OrderedDictNode<K, V>",
-      "struct OrderedDict<K, V>",
+      "#[derive(Copy)] struct OrderedDictNode<K, V>",
+      "#[derive(Copy)] struct OrderedDict<K, V>",
       "fn OrderedDict<K, V>() -> OrderedDict<K, V>",
       "fn len<K, V>(tree: OrderedDict<K, V>) -> Int",
       "fn is_empty<K, V>(tree: OrderedDict<K, V>) -> Bool",
@@ -1810,7 +1825,7 @@
       "fn upper_bound<K: Ord, V>(tree: OrderedDict<K, V>, key: K) -> Option<K>",
       "fn first<K, V>(tree: OrderedDict<K, V>) -> Option<K>",
       "fn last<K, V>(tree: OrderedDict<K, V>) -> Option<K>",
-      "struct OrderedDictIter<K, V>",
+      "#[derive(Copy)] struct OrderedDictIter<K, V>",
       "fn keys<K, V>(tree: OrderedDict<K, V>) -> Vec<K>",
       "fn values<K, V>(tree: OrderedDict<K, V>) -> Vec<V>"
     ],
@@ -1835,8 +1850,8 @@
   },
   {
     "signatures": [
-      "struct OrderedSet<K>",
-      "struct OrderedSetIter<K>",
+      "#[derive(Copy)] struct OrderedSet<K>",
+      "#[derive(Copy)] struct OrderedSetIter<K>",
       "fn OrderedSet<K>() -> OrderedSet<K>",
       "fn len<K>(s: OrderedSet<K>) -> Int",
       "fn is_empty<K>(s: OrderedSet<K>) -> Bool",
@@ -1892,8 +1907,8 @@
   },
   {
     "signatures": [
-      "struct PersistentSegTreeNode<T>",
-      "struct PersistentSegTree<T, Op>",
+      "#[derive(Copy)] struct PersistentSegTreeNode<T>",
+      "#[derive(Copy)] struct PersistentSegTree<T, Op>",
       "PersistentSegTree::length: Int",
       "PersistentSegTree::root: PersistentSegTreeNode<T>",
       "PersistentSegTree::identity: T",
@@ -1920,7 +1935,7 @@
   },
   {
     "signatures": [
-      "struct PotentializedUnionFind<T, Combine, Inverse>",
+      "#[derive(Copy)] struct PotentializedUnionFind<T, Combine, Inverse>",
       "PotentializedUnionFind::parents: Vec<Int>",
       "PotentializedUnionFind::weights: Vec<T>",
       "PotentializedUnionFind::identity: T",
@@ -1954,7 +1969,7 @@
   },
   {
     "signatures": [
-      "struct PrefixSum2D<T>",
+      "#[derive(Copy)] struct PrefixSum2D<T>",
       "PrefixSum2D::sums: Vec<Vec<T>>",
       "fn PrefixSum2D<T>(values: Vec<Vec<T>>, zero: T) -> PrefixSum2D<T>",
       "fn PrefixSum2D(values: Vec<Vec<Int>>) -> PrefixSum2D<Int>",
@@ -1973,7 +1988,7 @@
   },
   {
     "signatures": [
-      "struct Imos2D<T>",
+      "#[derive(Copy)] struct Imos2D<T>",
       "Imos2D::deltas: Vec<Vec<T>>",
       "Imos2D::width: Int",
       "Imos2D::zero: T",
@@ -1998,7 +2013,7 @@
   },
   {
     "signatures": [
-      "struct PriorityQueue<T, F>",
+      "#[derive(Copy)] struct PriorityQueue<T, F>",
       "PriorityQueue::values: Vec<T>",
       "PriorityQueue::compare: F",
       "fn PriorityQueue<T, F>(values: Vec<T>, compare: F) -> PriorityQueue<T, F>",
@@ -2023,12 +2038,12 @@
   },
   {
     "signatures": [
-      "struct RollbackUnionFindChange",
+      "#[derive(Copy)] struct RollbackUnionFindChange",
       "RollbackUnionFindChange::root: Int",
       "RollbackUnionFindChange::root_size: Int",
       "RollbackUnionFindChange::child: Int",
       "RollbackUnionFindChange::child_size: Int",
-      "struct RollbackUnionFind",
+      "#[derive(Copy)] struct RollbackUnionFind",
       "RollbackUnionFind::parents: Vec<Int>",
       "RollbackUnionFind::history: Vec<RollbackUnionFindChange>",
       "fn RollbackUnionFind(n: Int) -> RollbackUnionFind",
@@ -2058,7 +2073,7 @@
   },
   {
     "signatures": [
-      "struct SegTree<T, F>",
+      "#[derive(Copy)] struct SegTree<T, F>",
       "SegTree::length: Int",
       "SegTree::size: Int",
       "SegTree::values: Vec<T>",
@@ -2088,7 +2103,7 @@
   },
   {
     "signatures": [
-      "struct SumSegTree<T>",
+      "#[derive(Copy)] struct SumSegTree<T>",
       "SumSegTree::length: Int",
       "SumSegTree::size: Int",
       "SumSegTree::tree: Vec<T>",
@@ -2110,7 +2125,7 @@
   },
   {
     "signatures": [
-      "struct UnionFind",
+      "#[derive(Copy)] struct UnionFind",
       "UnionFind::parents: Vec<Int>",
       "fn UnionFind(n: Int) -> UnionFind",
       "fn leader(ref uf: UnionFind, vertex: Int) -> Int",
@@ -2212,7 +2227,7 @@
   },
   {
     "signatures": [
-      "struct Graph",
+      "#[derive(Copy)] struct Graph",
       "Graph::adjacency: Vec<Vec<(Int, Int)>>",
       "Graph::registered_edges: Vec<Int>",
       "Graph::has_negative_weight: Bool",
@@ -2273,7 +2288,7 @@
   },
   {
     "signatures": [
-      "struct Lca",
+      "#[derive(Copy)] struct Lca",
       "Lca::jumps: Vec<Vec<Int>>",
       "Lca::depths: Vec<Int>",
       "Lca::root_distances: Vec<Int128>",
@@ -2336,7 +2351,7 @@
   },
   {
     "signatures": [
-      "struct RootedTree",
+      "#[derive(Copy)] struct RootedTree",
       "RootedTree::parents: Vec<Int>",
       "RootedTree::depths: Vec<Int>",
       "RootedTree::child_lists: Vec<Vec<Int>>",
@@ -2370,7 +2385,7 @@
   },
   {
     "signatures": [
-      "struct ShortestPaths",
+      "#[derive(Copy)] struct ShortestPaths",
       "ShortestPaths::lengths: Vec<Int128>",
       "ShortestPaths::predecessors: Vec<Int>",
       "fn distance(paths: ShortestPaths, target: Int) -> Option<Int128>",
@@ -2416,7 +2431,7 @@
   },
   {
     "signatures": [
-      "struct Tree",
+      "#[derive(Copy)] struct Tree",
       "Tree::graph: Graph",
       "fn Tree(graph: Graph) -> Tree",
       "fn Tree(n: Int, edges: Vec<(Int, Int)>) -> Tree",
@@ -2436,10 +2451,10 @@
   },
   {
     "signatures": [
-      "struct Mapped<I, F, T, R>",
-      "struct Filtered<I, F, T>",
-      "struct Enumerated<I, T>",
-      "struct Zipped<I, J, A, B>",
+      "#[derive(Copy)] struct Mapped<I, F, T, R>",
+      "#[derive(Copy)] struct Filtered<I, F, T>",
+      "#[derive(Copy)] struct Enumerated<I, T>",
+      "#[derive(Copy)] struct Zipped<I, J, A, B>",
       "fn map<S, F, I, T, R>(source: S, callback: F) -> Mapped<I, F, T, R>",
       "fn filter<S, F, I, T>(source: S, callback: F) -> Filtered<I, F, T>",
       "fn enumerate<S, I, T>(source: S, start: Int) -> Enumerated<I, T>",
@@ -2470,12 +2485,12 @@
   },
   {
     "signatures": [
-      "struct Range",
-      "struct RangeIter",
-      "struct ReverseRangeIter",
+      "#[derive(Copy)] struct Range",
+      "#[derive(Copy)] struct RangeIter",
+      "#[derive(Copy)] struct ReverseRangeIter",
       "fn reversed(range: Range) -> ReverseRangeIter",
-      "struct SteppedRange",
-      "struct SteppedRangeIter",
+      "#[derive(Copy)] struct SteppedRange",
+      "#[derive(Copy)] struct SteppedRangeIter",
       "fn step_by(range: Range, step: Int) -> SteppedRange",
       "fn reversed(range: SteppedRange) -> SteppedRangeIter"
     ],
@@ -2494,9 +2509,9 @@
   },
   {
     "signatures": [
-      "struct Iter<S>",
-      "struct ReverseVecIter<T>",
-      "struct ReverseStrIter",
+      "#[derive(Copy)] struct Iter<S>",
+      "#[derive(Copy)] struct ReverseVecIter<T>",
+      "#[derive(Copy)] struct ReverseStrIter",
       "fn reversed<T>(v: Vec<T>) -> ReverseVecIter<T>",
       "fn reversed(v: Str) -> ReverseStrIter"
     ],
@@ -2519,7 +2534,7 @@
   },
   {
     "signatures": [
-      "struct BigInt",
+      "#[derive(Copy)] struct BigInt",
       "fn BigInt() -> BigInt",
       "fn BigInt(x: BigInt) -> BigInt",
       "fn BigInt(text: Str) -> BigInt",
@@ -2600,7 +2615,7 @@
   },
   {
     "signatures": [
-      "struct Combinations<P: Int>",
+      "#[derive(Copy)] struct Combinations<P: Int>",
       "Combinations::factorials: Vec<ModInt<P>>",
       "Combinations::inverse_factorials: Vec<ModInt<P>>",
       "fn Combinations<P: Int>(limit: Int) -> Combinations<P>",
@@ -2634,7 +2649,7 @@
   },
   {
     "signatures": [
-      "struct ModInt<M: Int>",
+      "#[derive(Copy)] struct ModInt<M: Int>",
       "fn ModInt<M: Int>(value: Int) -> ModInt<M>",
       "fn ModInt<M: Int>() -> ModInt<M>",
       "fn value<M: Int>(x: ModInt<M>) -> Int",
@@ -2766,7 +2781,7 @@
   },
   {
     "signatures": [
-      "struct PrimeSieve",
+      "#[derive(Copy)] struct PrimeSieve",
       "PrimeSieve::smallest_prime: Vec<Int>",
       "fn PrimeSieve(limit: Int) -> PrimeSieve",
       "fn is_prime(sieve: PrimeSieve, n: Int) -> Bool",

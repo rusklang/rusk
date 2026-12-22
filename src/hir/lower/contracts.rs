@@ -66,8 +66,8 @@ impl<'a> Contracts<'a> {
             {
                 let definition = index.lookup(&tr.name, &tr.arguments, sources)?;
                 let name = trait_name(definition);
-                if !sources.is_library(tr.name.position.file)
-                    && sources.is_library(name.position.file)
+                if !sources.is_standard_definition(tr.name.position.file)
+                    && sources.is_standard_definition(name.position.file)
                     && !program.type_declarations.iter().any(|d| {
                         d.name.text == target.name.text
                             && !matches!(d.definition, ast::TypeDefinition::Alias(_))
@@ -79,7 +79,7 @@ impl<'a> Contracts<'a> {
                         "cannot implement a standard trait for a foreign type",
                     ));
                 }
-                let types = if sources.is_library(tr.name.position.file) {
+                let types = if sources.is_standard_definition(tr.name.position.file) {
                     library_types
                 } else {
                     user_types
@@ -124,7 +124,7 @@ impl<'a> Contracts<'a> {
                 target,
             } = &decl.head
             {
-                let types = if sources.is_library(target.name.position.file) {
+                let types = if sources.is_standard_definition(target.name.position.file) {
                     library_types
                 } else {
                     user_types

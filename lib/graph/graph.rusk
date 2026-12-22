@@ -1,6 +1,7 @@
 //! グラフの構築と隣接辺の取得です。
 
 /// 0始まりの頂点と、Intの重みを持つグラフです。
+#[derive(Copy)]
 struct Graph {
     /// 各頂点から出る辺の内部表です。直接変更しないでください。
     adjacency: Vec<Vec<(Int, Int)>>;

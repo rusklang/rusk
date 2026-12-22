@@ -4,9 +4,26 @@ trait Assign {
     fn assign(ref self, other: Self);
 }
 
-/// 引数の独立したコピーを返します。
-fn copy<T>(value: T) -> T {
-    return __copy__(value);
+/// 明示的なコピー操作を定義します。通常の引数渡しや初期化からは呼びません。
+trait Copy {
+    /// コピー渡しで受け取った値を返します。必要なら型ごとの処理を加えます。
+    fn copy(self) -> Self {
+        return self;
+    }
+}
+impl Copy for Int {}
+impl Copy for Int128 {}
+impl Copy for Float {}
+impl Copy for Bool {}
+impl Copy for Char {}
+impl Copy for Str {}
+impl Copy for Unit {}
+impl<T> Copy for Vec<T> {}
+impl<T> Copy for Option<T> {}
+
+/// 型が定義したコピー操作を呼び出します。
+fn copy<T: Copy>(value: T) -> T {
+    return value.copy();
 }
 
 fn __write__<T>(items: Vec<T>) {

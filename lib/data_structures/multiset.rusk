@@ -1,16 +1,19 @@
 //! 同値なキーも挿入した順序と値を保つ順序付き多重集合です。
 /// 多重集合で同じ順序のキーをまとめるバケットです。
+#[derive(Copy)]
 struct MultiSetBucket {
     head: Int;
     tail: Int;
     count: Int;
 }
 /// 多重集合の要素と同じバケット内の接続情報を保持します。
+#[derive(Copy)]
 struct MultiSetSlot<K> {
     key: Option<K>;
     next: Int;
 }
 /// 重複するキーを個別に保持する順序付き多重集合です。
+#[derive(Copy)]
 struct MultiSet<K> {
     groups: OrderedDict<K, MultiSetBucket>;
     slots: Vec<MultiSetSlot<K>>;
@@ -168,6 +171,7 @@ fn to_vec<K>(s: MultiSet<K>) -> Vec<K> {
     return s.keys();
 }
 /// 多重集合のキーを重複も含めて昇順に走査します。
+#[derive(Copy)]
 struct MultiSetIter<K> {
     values: Vec<K>;
     index: Int;

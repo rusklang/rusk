@@ -1,6 +1,7 @@
 //! 素数を法とする組合せと順列の前計算です。
 
 /// 法Pの階乗と逆階乗の表です。
+#[derive(Copy)]
 struct Combinations<P: Int> {
     /// 階乗の内部表です。直接変更しないでください。
     factorials: Vec<ModInt<P>>;

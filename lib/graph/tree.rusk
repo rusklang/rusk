@@ -1,5 +1,6 @@
 //! 無向木の構築と入力です。
 /// 木の辺と隣接関係を保持します。
+#[derive(Copy)]
 struct Tree {
     /// 木を表すグラフです。
     graph: Graph;

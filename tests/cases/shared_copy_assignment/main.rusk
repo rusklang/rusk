@@ -1,13 +1,4 @@
-//! 共有を返すコピーを使っても、代入は外側の同一性と元のコンテナを保ちます。
-fn __copy__(value: Vec<Int>) -> Vec<Int> {
-    return value;
-}
-fn __copy__(value: Dict<Int, Int>) -> Dict<Int, Int> {
-    return value;
-}
-fn __copy__(value: Set<Int>) -> Set<Int> {
-    return value;
-}
+//! 代入後にコピー元を更新しても、コピー先と更新前の値は独立しています。
 let a = [1, 2];
 let b = [9];
 let alias = b;

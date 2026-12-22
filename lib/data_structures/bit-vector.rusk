@@ -1,10 +1,12 @@
 //! 添字 0 は最下位ビット。末尾ワードの未使用ビットは常に 0 に保つ。
 /// 長さを実行時に指定するビット列です。
+#[derive(Copy)]
 struct BitVec {
     size: Int;
     words: Vec<Int>;
 }
 /// 長さ N を型に持つビット列です。
+#[derive(Copy)]
 struct Bits<N: Int> {
     data: BitVec;
 }
@@ -217,6 +219,7 @@ fn __shr__(a: BitVec, shift: Int) -> BitVec {
     return bit_shift(a, shift, false);
 }
 /// ビット列から真偽値を順に取り出します。
+#[derive(Copy)]
 struct BitVecIter {
     owner: BitVec;
     index: Int;
@@ -354,6 +357,7 @@ fn __bitnot__<N: Int>(a: Bits<N>) -> Bits<N> {
     };
 }
 /// ビット列から真偽値を順に取り出します。
+#[derive(Copy)]
 struct BitsIter<N: Int> {
     inner: BitVecIter;
 }

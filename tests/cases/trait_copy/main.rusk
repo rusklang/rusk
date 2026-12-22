@@ -1,0 +1,50 @@
+struct Score {
+    value: Int;
+}
+impl Copy for Score {
+    fn copy(self) -> Self {
+        self.value += 1;
+        return self;
+    }
+}
+impl Score {
+    fn copy(self) -> Self {
+        self.value += 10;
+        return self;
+    }
+}
+fn __copy__(x: Score) -> Score {
+    x.value += 100;
+    return x;
+}
+fn duplicate<T: Copy>(x: T) -> T {
+    return x.copy();
+}
+fn identity<T>(x: T) -> T {
+    return x;
+}
+#[derive(Copy)]
+struct Box<T> {
+    item: T;
+}
+struct Plain {
+    values: Vec<Int>;
+}
+let score = Score {
+    value: 5
+};
+wt copy(score).value, duplicate(score).value, score.copy().value, identity(score).value;
+wt copy([score])[0].value, copy(
+    Box::<Score> {
+        item: score
+    }
+).item.value, score.value;
+let plain = Plain {
+    values: [1, 2]
+};
+let original = Box::<Plain> {
+    item: plain
+};
+let other = copy(original);
+other.item.values[0] = 9;
+wt original.item.values, other.item.values;

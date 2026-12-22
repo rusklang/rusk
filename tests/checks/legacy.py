@@ -75,7 +75,7 @@ def compare_regressions(rusk, work, reference_root, groups=None, shard=None):
         compare_migrated_diagnostic(
             rusk, reference_root, work / "bad-copy.rusk",
             "struct Item{value:Int;}fn __copy__(x:Item)->Int{return 1;}let b=Item{value:2};",
-            "struct Item{value:Int;}fn __copy__(x:Item)->Int{return 1;}let b=copy(Item{value:2});",
+            "struct Item{value:Int;}impl Copy for Item {fn copy(self)->Self{return 1;}}let b=copy(Item{value:2});",
             "type mismatch", "return expects Item, got Int")
         declarations = work / "recursive.rusk"
         declarations.write_text("struct Direct{next:Direct;}enum Endless{Again(Endless)}"

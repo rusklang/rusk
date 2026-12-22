@@ -1,4 +1,4 @@
-fn check<T: Ord>(a: T, b: T) {
+fn check<T: Ord + Copy>(a: T, b: T) {
     let x = copy(a);
     assert(x == a && !(x != a));
     assert(x <= a && x >= a && !(x < a) && !(x > a));

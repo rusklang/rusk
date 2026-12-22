@@ -1,4 +1,5 @@
 /// 連結成分を管理するUnion-Findです。
+#[derive(Copy)]
 struct UnionFind {
     /// 根では負の成分サイズ、それ以外では親頂点を保持します。
     parents: Vec<Int>;

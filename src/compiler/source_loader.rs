@@ -88,13 +88,14 @@ impl<'a> Loader<'a> {
         canonical: PathBuf,
     ) -> Result<(), String> {
         let module = super::stdlib::bundled_module(source);
-        if let Some(module) = module {
-            self.explicit_modules.insert(module.path);
-        }
         let file = self.loaded.sources.add(
             display_path.unwrap_or(&canonical).to_owned(),
             Some(source.to_owned()),
         );
+        if let Some(module) = module {
+            self.explicit_modules.insert(module.path);
+            self.loaded.sources.mark_included_module(file);
+        }
         self.loaded.dependencies.push(canonical.clone());
         self.active.push(canonical);
 

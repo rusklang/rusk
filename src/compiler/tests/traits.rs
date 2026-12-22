@@ -685,3 +685,32 @@ fn derived_default_requires_only_stored_field_defaults() {
     }
     transpile("struct O{x:Int;} #[derive(Default)] struct W<T>{a:Vec<T>;b:Option<T>;c:(Bool,Int);} let ok=W::<O>::default();",path).unwrap();
 }
+
+#[test]
+fn explicit_copy_requires_a_matching_trait_impl() {
+    let path = Path::new("copy.rusk");
+    for (source, reason) in [
+        (
+            "impl Copy for Int {}",
+            "cannot implement a standard trait for a foreign type",
+        ),
+        (
+            "struct A{x:Int;} fn __copy__(a:A)->A{return a;} let a=A{x:1}; let b=copy(a);",
+            "trait requirement 'Copy' not satisfied",
+        ),
+        (
+            "fn unused<T>(x:T)->T{return copy(x);}",
+            "cannot prove trait requirement 'T: Copy'",
+        ),
+        (
+            "struct A{} impl Copy for A{fn copy(self)->Int{return 1;}}",
+            "trait 'Copy' expects A, got Int",
+        ),
+    ] {
+        let message = transpile(source, path).unwrap_err();
+        assert!(
+            message.contains("copy.rusk:1:") && message.contains(reason),
+            "{message}"
+        );
+    }
+}

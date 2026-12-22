@@ -1,19 +1,23 @@
 struct Score {
     value: Int;
 }
-fn __copy__(x: Score) -> Score {
-    wt x.value;
-    return Score {
-        value: x.value
-    };
+impl Copy for Score {
+    fn copy(self) -> Self {
+        wt self.value;
+        return Score {
+            value: self.value
+        };
+    }
 }
 struct Holder {
     value: Score;
 }
-fn __copy__(x: Holder) -> Holder {
-    return Holder {
-        value: copy(x.value)
-    };
+impl Copy for Holder {
+    fn copy(self) -> Self {
+        return Holder {
+            value: copy(self.value)
+        };
+    }
 }
 let original = Holder {
     value: Score {

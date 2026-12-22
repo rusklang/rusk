@@ -15,6 +15,7 @@ pub(super) fn declarations(arity: usize) -> String {
             .collect::<Vec<_>>()
             .join(",")
     };
+    writeln!(code, "impl<{params}> Copy for ({params}) {{}}").unwrap();
     let defaults = (0..arity)
         .map(|i| format!("T{i}::default()"))
         .collect::<Vec<_>>()

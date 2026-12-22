@@ -1,16 +1,19 @@
 // 走査元のコピーと位置を保持するため、利用者側の更新とは独立して進みます。
 /// 配列の要素を先頭から順に取り出すイテレーターです。
+#[derive(Copy)]
 struct Iter<S> {
     source: S;
     pos: Int;
     end: Int;
 }
 /// 配列の要素を末尾から先頭へ走査します。
+#[derive(Copy)]
 struct ReverseVecIter<T> {
     source: Vec<T>;
     pos: Int;
 }
 /// 文字列を末尾の文字から順に走査します。
+#[derive(Copy)]
 struct ReverseStrIter {
     source: Str;
     pos: Int;
@@ -59,9 +62,6 @@ fn __iter__<K>(s: Set<K>) -> Iter<Set<K>> {
 fn __iter__<S>(it: Iter<S>) -> Iter<S> {
     return it;
 }
-fn __copy__<S>(it: Iter<S>) -> Iter<S> {
-    return it;
-}
 fn __iter_has_next__<S>(ref it: Iter<S>) -> Bool {
     return it.pos < it.end;
 }
@@ -100,12 +100,6 @@ fn __iter__<T>(it: ReverseVecIter<T>) -> ReverseVecIter<T> {
     return it;
 }
 fn __iter__(it: ReverseStrIter) -> ReverseStrIter {
-    return it;
-}
-fn __copy__<T>(it: ReverseVecIter<T>) -> ReverseVecIter<T> {
-    return it;
-}
-fn __copy__(it: ReverseStrIter) -> ReverseStrIter {
     return it;
 }
 fn __iter_has_next__<T>(ref it: ReverseVecIter<T>) -> Bool {

@@ -1,5 +1,6 @@
 //! 全順序に従う AVL 木です。子は配列内の添字で表し、空の部分木には -1 を使います。
 /// 順序付き辞書の探索木を構成する節です。
+#[derive(Copy)]
 struct OrderedDictNode<K, V> {
     key: Option<K>;
     value: Option<V>;
@@ -9,6 +10,7 @@ struct OrderedDictNode<K, V> {
 }
 
 /// キーの順序を使って検索や範囲の境界を求める辞書です。
+#[derive(Copy)]
 struct OrderedDict<K, V> {
     nodes: Vec<OrderedDictNode<K, V>>;
     free: Vec<Int>;
@@ -274,6 +276,7 @@ fn last<K, V>(tree: OrderedDict<K, V>) -> Option<K> {
 }
 
 /// 順序付き辞書の要素をキーの昇順に走査します。
+#[derive(Copy)]
 struct OrderedDictIter<K, V> {
     tree: OrderedDict<K, V>;
     stack: Vec<Int>;

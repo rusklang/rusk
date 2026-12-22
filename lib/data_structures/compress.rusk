@@ -1,5 +1,6 @@
 //! 値を全順序で並べ、同順位の値に同じ番号を割り当てます。
 /// 値を昇順に並べ、重複を取り除いた座標圧縮表です。
+#[derive(Copy)]
 struct Compress<T> {
     keys: Vec<T>;
 }
@@ -18,9 +19,6 @@ fn Compress<T: Ord>(values: Vec<T>) -> Compress<T> {
     };
 }
 
-fn __copy__<T>(table: Compress<T>) -> Compress<T> {
-    return table;
-}
 impl<T> Assign for Compress<T> {
     fn assign(ref self, other: Self) {
         self.keys = other.keys;

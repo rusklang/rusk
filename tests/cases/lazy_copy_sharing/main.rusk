@@ -18,8 +18,10 @@ fn __iter_next__(ref x: Cursor) -> Int {
     x.n += 1;
     return n;
 }
-fn __copy__(x: Cursor) -> Cursor {
-    return x;
+impl Copy for Cursor {
+    fn copy(self) -> Self {
+        return self;
+    }
 }
 let input = Cursor {
     n: 0

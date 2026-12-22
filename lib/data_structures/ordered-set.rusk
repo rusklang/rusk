@@ -1,10 +1,12 @@
 //! 全順序に従う集合です。AVL 木を共有し、最小のキーを保持します。
 /// 重複するキーを一つにまとめる順序付き集合です。
+#[derive(Copy)]
 struct OrderedSet<K> {
     tree: OrderedDict<K, Bool>;
     minimum: Option<K>;
 }
 /// 順序付き集合のキーを昇順に走査します。
+#[derive(Copy)]
 struct OrderedSetIter<K> {
     entries: OrderedDictIter<K, Bool>;
 }

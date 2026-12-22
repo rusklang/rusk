@@ -1,6 +1,7 @@
 //! 無向木を根付け、反復DFSで巡回順を求めます。
 
 /// 根付き木の親・子・深さと巡回順を保持します。
+#[derive(Copy)]
 struct RootedTree {
     /// 親の内部表です。直接変更しないでください。
     parents: Vec<Int>;

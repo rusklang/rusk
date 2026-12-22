@@ -1,5 +1,6 @@
 // operation is associative, returns an independent result; identity is neutral.
 /// 比較・合成関数を受け取る汎用セグメント木です。
+#[derive(Copy)]
 struct SegTree<T, F> {
     /// 元の配列の要素数です。
     length: Int;
@@ -31,7 +32,7 @@ fn SegTree<T, F>(values: Vec<T>, identity: T, operation: F) -> SegTree<T, F> {
         length: values.len(),
         size: size,
         values: data,
-        identity: copy(identity),
+        identity: identity,
         operation: operation
     };
 }
@@ -48,7 +49,7 @@ fn set<T, F>(ref seg: SegTree<T, F>, position: Int, value: T) {
 /// 指定位置の値のコピーを返します。
 fn get<T, F>(seg: SegTree<T, F>, position: Int) -> T {
     assert(0 <= position && position < seg.length);
-    return copy(seg.values[seg.size + position]);
+    return seg.values[seg.size + position];
 }
 /// 半開区間[left,right)の集計を独立した値として返します。
 fn prod<T, F>(seg: SegTree<T, F>, left: Int, right: Int) -> T {
@@ -74,7 +75,7 @@ fn prod<T, F>(seg: SegTree<T, F>, left: Int, right: Int) -> T {
 /// 述語を満たす最大の右端を返します。述語は単位元でtrueとなり、区間拡張に対して単調である必要があります。
 fn max_right<T, F, P>(seg: SegTree<T, F>, left: Int, predicate: P) -> Int {
     assert(0 <= left && left <= seg.length);
-    assert(predicate(copy(seg.identity)));
+    assert(predicate(seg.identity));
     if left == seg.length {
         return seg.length;
     }
@@ -107,7 +108,7 @@ fn max_right<T, F, P>(seg: SegTree<T, F>, left: Int, predicate: P) -> Int {
 /// 述語を満たす最小の左端を返します。述語は単位元でtrueとなり、区間拡張に対して単調である必要があります。
 fn min_left<T, F, P>(seg: SegTree<T, F>, right: Int, predicate: P) -> Int {
     assert(0 <= right && right <= seg.length);
-    assert(predicate(copy(seg.identity)));
+    assert(predicate(seg.identity));
     if right == 0 {
         return 0;
     }
