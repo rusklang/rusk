@@ -395,3 +395,35 @@ fn slice_subscripts_require_integer_bounds_and_cannot_be_assigned() {
         assert!(error.starts_with("slice.rusk:1:"), "{source}: {error}");
     }
 }
+
+#[test]
+fn checks_array_literal_shape_and_element_type() {
+    for (source, expected) in [
+        ("let a:[Int;2]=[1];", "expected 2 array elements, got 1"),
+        ("let a:[Int;2]=[1;3];", "expected 2 array elements, got 3"),
+        (
+            "let a:Array<Int>=[true];",
+            "expected Vec<Int>, got Vec<Bool>",
+        ),
+        (
+            "fn pair(a:[Int;2]){} pair([1]);",
+            "expected 2 array elements, got 1",
+        ),
+        (
+            "let a:[[Int;1];1]=[[1,2]];",
+            "expected 1 array elements, got 2",
+        ),
+    ] {
+        let error = transpile(source, Path::new("array.rusk")).unwrap_err();
+        assert!(
+            error.contains("array.rusk:1:") && error.contains(expected),
+            "{source}: {error}"
+        );
+    }
+}
+
+#[test]
+fn array_literals_use_the_library_constructor() {
+    let source = "fn Array<T>(v:Vec<T>)->Array<T>{return Array(1,v[0]);} let a:Array<Int>=[1,2]; wt a.len();";
+    transpile(source, Path::new("array.rusk")).unwrap();
+}

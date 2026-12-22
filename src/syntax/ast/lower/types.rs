@@ -51,6 +51,19 @@ impl Lowering<'_, '_> {
                         .unwrap_or_default(),
                 }
             }
+            CstTypeName::StaticArrayType(node) => {
+                let array = &node.static_array_type;
+                TypeName {
+                    name: Lexeme {
+                        text: "StaticArray".into(),
+                        position: self.position(&array.l_bracket),
+                    },
+                    arguments: vec![
+                        self.lower_type_name(&array.element),
+                        self.lower_type_name(&array.length),
+                    ],
+                }
+            }
             CstTypeName::TupleType(node) => {
                 let node = &node.tuple_type;
                 let mut arguments = vec![self.lower_type_name(&node.type_name)];

@@ -15,7 +15,7 @@ wt bits << 1, bits.count();
 let queue = Deque([2, 3]);
 queue.push_front(1);
 wt queue.to_vec(), queue.pop_back();
-let array = Array::<Int, 3>([1, 2, 3]);
+let array = StaticArray::<Int, 3>([1, 2, 3]);
 let view = slice(array, 1, 3);
 view[0] = 8;
 wt array.to_vec(), view.copy_to_vec();

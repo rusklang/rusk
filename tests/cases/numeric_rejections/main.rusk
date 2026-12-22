@@ -37,10 +37,10 @@ if kind == 11 {
     wt BitVec("1") & BitVec("11");
 }
 if kind == 12 {
-    Array::<Int, 2>([1]);
+    StaticArray::<Int, 2>([1]);
 }
 if kind == 13 {
-    Array::<Int, -1>(0);
+    StaticArray::<Int, -1>(0);
 }
 if kind == 14 {
     let q = Deque::<Int>();

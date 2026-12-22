@@ -11,7 +11,7 @@ mod inference;
 mod iterators;
 mod operators;
 mod output;
-mod overload;
+pub(super) mod overload;
 pub(super) use output::output_value;
 
 use super::coalescing::OptionOperation;
@@ -220,7 +220,14 @@ pub(super) fn lower_call(
         .map(|value| ArgumentType::from_value(value, locals))
         .collect();
     if let Some(signature) = overload::resolve_call(
-        (name, expression.method),
+        (
+            name,
+            if expression.method {
+                overload::Lookup::Method
+            } else {
+                overload::Lookup::Free
+            },
+        ),
         Some(name),
         &expression.keywords,
         &types,

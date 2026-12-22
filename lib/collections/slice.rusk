@@ -189,14 +189,27 @@ fn readonly_slice<T>(owner: Deque<T>) -> ReadonlySlice<Deque<T>, T> {
 }
 
 /// 半開区間 [left, right) を表すスライスを作ります。
-fn slice<T, N: Int>(owner: Array<T, N>, left: Int, right: Int) -> Slice<Array<T, N>, T> {
-    return make_slice::<Array<T, N>, T>(owner, left, right);
+fn slice<T, N: Int>(owner: StaticArray<T, N>, left: Int, right: Int) -> Slice<StaticArray<T, N>, T> {
+    return make_slice::<StaticArray<T, N>, T>(owner, left, right);
 }
 /// 列全体を表すスライスを作ります。
-fn slice<T, N: Int>(owner: Array<T, N>) -> Slice<Array<T, N>, T> {
+fn slice<T, N: Int>(owner: StaticArray<T, N>) -> Slice<StaticArray<T, N>, T> {
     return slice(owner, 0, owner.len());
 }
 /// 対象の列を読み取り用のスライスに変換します。
-fn readonly_slice<T, N: Int>(owner: Array<T, N>) -> ReadonlySlice<Array<T, N>, T> {
+fn readonly_slice<T, N: Int>(owner: StaticArray<T, N>) -> ReadonlySlice<StaticArray<T, N>, T> {
+    return readonly_slice(slice(owner));
+}
+
+/// 半開区間 [left, right) を表すスライスを作ります。
+fn slice<T>(owner: Array<T>, left: Int, right: Int) -> Slice<Array<T>, T> {
+    return make_slice::<Array<T>, T>(owner, left, right);
+}
+/// 列全体を表すスライスを作ります。
+fn slice<T>(owner: Array<T>) -> Slice<Array<T>, T> {
+    return slice(owner, 0, owner.len());
+}
+/// 対象の列を読み取り用のスライスに変換します。
+fn readonly_slice<T>(owner: Array<T>) -> ReadonlySlice<Array<T>, T> {
     return readonly_slice(slice(owner));
 }

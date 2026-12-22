@@ -136,7 +136,7 @@ pub(super) const MODULES: &[Module] = &[
         )
     },
     Module {
-        opaque: &["Array", "ArrayIter"],
+        opaque: &["StaticArray", "StaticArrayIter", "Array"],
         ..module!("data_structures/array.rusk")
     },
     module!("collections/potential-union-find.rusk"),

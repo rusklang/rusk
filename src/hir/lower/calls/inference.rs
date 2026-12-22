@@ -69,16 +69,21 @@ pub(super) fn contextual_hints<'a>(
     let mut hints = infer(known);
     // An unsuffixed literal defaults to Int, but a unique Int128 parameter
     // provides a context before parsing even a literal outside the Int range.
-    if arguments.clone().zip(&hints).any(|(arg, hint)| {
-        hint.is_none()
-            && matches!(arg, ast::Expression::Number(token) if token.text.bytes().all(|b| b.is_ascii_digit()))
-    }) {
+    // Vector literals likewise default to Vec until a parameter supplies
+    // an array type. Prefer an already matching overload in either case.
+    let contextual = |arg: &ast::Expression| match arg {
+        ast::Expression::Number(token) => token.text.bytes().all(|b| b.is_ascii_digit()),
+        ast::Expression::Vector { .. } | ast::Expression::RepeatVector { .. } => true,
+        _ => false,
+    };
+    if arguments
+        .clone()
+        .zip(&hints)
+        .any(|(arg, hint)| hint.is_none() && contextual(arg))
+    {
         let relaxed: Vec<_> = arguments
             .zip(known)
-            .map(|(arg, ty)| match arg {
-                ast::Expression::Number(token) if token.text.bytes().all(|b| b.is_ascii_digit()) => None,
-                _ => ty.clone(),
-            })
+            .map(|(arg, ty)| if contextual(arg) { None } else { ty.clone() })
             .collect();
         for (hint, contextual) in hints.iter_mut().zip(infer(&relaxed)) {
             if hint.is_none() {

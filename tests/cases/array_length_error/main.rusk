@@ -1,0 +1,7 @@
+in mode, n: Int;
+if mode == 0 {
+    let a: Array<Int> = [1, 2];
+    a = [7; n];
+} else {
+    let b: [Int; 2] = [1; n];
+}

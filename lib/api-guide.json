@@ -1,6 +1,79 @@
 [
   {
     "signatures": [
+      "fn slice<T>(owner: Array<T>, left: Int, right: Int) -> Slice<Array<T>, T>",
+      "fn slice<T>(owner: Array<T>) -> Slice<Array<T>, T>",
+      "fn readonly_slice<T>(owner: Array<T>) -> ReadonlySlice<Array<T>, T>"
+    ],
+    "requires": "0 ≤ left ≤ right ≤ len。区間を省くと配列全体を選ぶ。",
+    "cost": "所有元のコピーを含めて O(n)。",
+    "example": [
+      "let a = Array([3, 4, 5]);",
+      "wt slice(a, 1, 3).to_vec(), readonly_slice(a)[0];"
+    ],
+    "output": [
+      "4 5 3"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<T, N: Int> Index<Range, Vec<T>> for StaticArray<T, N>",
+      "StaticArray<T, N>::impl<T, N: Int> Index<Range, Vec<T>> for StaticArray<T, N> { fn index(self, key: Range) -> Vec<T> }",
+      "impl<T, N: Int> Index<RangeInclusive, Vec<T>> for StaticArray<T, N>",
+      "StaticArray<T, N>::impl<T, N: Int> Index<RangeInclusive, Vec<T>> for StaticArray<T, N> { fn index(self, key: RangeInclusive) -> Vec<T> }",
+      "impl<T, N: Int> Index<RangeFrom, Vec<T>> for StaticArray<T, N>",
+      "StaticArray<T, N>::impl<T, N: Int> Index<RangeFrom, Vec<T>> for StaticArray<T, N> { fn index(self, key: RangeFrom) -> Vec<T> }",
+      "impl<T> Index<Range, Vec<T>> for Array<T>",
+      "Array<T>::impl<T> Index<Range, Vec<T>> for Array<T> { fn index(self, key: Range) -> Vec<T> }",
+      "impl<T> Index<RangeInclusive, Vec<T>> for Array<T>",
+      "Array<T>::impl<T> Index<RangeInclusive, Vec<T>> for Array<T> { fn index(self, key: RangeInclusive) -> Vec<T> }",
+      "impl<T> Index<RangeFrom, Vec<T>> for Array<T>",
+      "Array<T>::impl<T> Index<RangeFrom, Vec<T>> for Array<T> { fn index(self, key: RangeFrom) -> Vec<T> }"
+    ],
+    "requires": "負の端点は末尾から数え、..= は右端を含む。範囲外や逆転は実行時エラー。",
+    "cost": "長さ k の結果に O(k) の領域。所有元のコピーを含めて O(n)。",
+    "example": [
+      "let a: [Int; 3] = [3, 4, 5];",
+      "wt a[..=1], a[-1..];"
+    ],
+    "output": [
+      "3 4 5"
+    ]
+  },
+  {
+    "signatures": [
+      "#[derive(Copy)] struct Array<T>",
+      "fn Array<T>(values: Vec<T>) -> Array<T>",
+      "fn Array<T>(n: Int, value: T) -> Array<T>",
+      "impl<T> Assign for Array<T>",
+      "Array<T>::impl<T> Assign for Array<T> { fn assign(ref self, other: Self) -> Unit }",
+      "fn len<T>(a: Array<T>) -> Int",
+      "fn is_empty<T>(a: Array<T>) -> Bool",
+      "fn get<T>(a: Array<T>, i: Int) -> T",
+      "fn set<T>(ref a: Array<T>, i: Int, value: T) -> Unit",
+      "impl<T> Index<Int, T> for Array<T>",
+      "Array<T>::impl<T> Index<Int, T> for Array<T> { fn index(self, key: Int) -> T }",
+      "impl<T> IndexSet<Int, T> for Array<T>",
+      "Array<T>::impl<T> IndexSet<Int, T> for Array<T> { fn index_set(ref self, key: Int, value: T) -> Unit }",
+      "fn to_vec<T>(a: Array<T>) -> Vec<T>",
+      "impl<T> IntoIterator for Array<T>",
+      "Array<T>::impl<T> IntoIterator for Array<T> { type IntoIter = Iter<Vec<T>> }",
+      "Array<T>::impl<T> IntoIterator for Array<T> { fn into_iter(self) -> Self::IntoIter }"
+    ],
+    "requires": "構築時の長さは非負。代入には同じ長さが必要。添字は -len 以上 len 未満。",
+    "cost": "構築と全要素のコピーは O(n)。長さの取得と要素アクセスは引数のコピーを除き O(1)。",
+    "example": [
+      "let a: Array<Int> = [1, 2];",
+      "a = Array(2, 4);",
+      "a.set(0, 3);",
+      "wt a.len(), a.to_vec();"
+    ],
+    "output": [
+      "2 3 4"
+    ]
+  },
+  {
+    "signatures": [
       "#[derive(Copy)] struct RangeInclusive",
       "fn step_by(range: RangeInclusive, step: Int) -> SteppedRange",
       "impl IntoIterator for RangeInclusive",
@@ -194,21 +267,21 @@
   },
   {
     "signatures": [
-      "impl<T, N: Int> IntoIterator for Array<T, N>",
-      "Array<T, N>::impl<T, N: Int> IntoIterator for Array<T, N> { type IntoIter = ArrayIter<T, N> }",
-      "Array<T, N>::impl<T, N: Int> IntoIterator for Array<T, N> { fn into_iter(self) -> Self::IntoIter }",
-      "impl<T, N: Int> IntoIterator for ArrayIter<T, N>",
-      "ArrayIter<T, N>::impl<T, N: Int> IntoIterator for ArrayIter<T, N> { type IntoIter = ArrayIter<T, N> }",
-      "ArrayIter<T, N>::impl<T, N: Int> IntoIterator for ArrayIter<T, N> { fn into_iter(self) -> Self::IntoIter }",
-      "impl<T, N: Int> Iterator for ArrayIter<T, N>",
-      "ArrayIter<T, N>::impl<T, N: Int> Iterator for ArrayIter<T, N> { type Item = T }",
-      "ArrayIter<T, N>::impl<T, N: Int> Iterator for ArrayIter<T, N> { fn has_next(ref self) -> Bool }",
-      "ArrayIter<T, N>::impl<T, N: Int> Iterator for ArrayIter<T, N> { fn next(ref self) -> Self::Item }"
+      "impl<T, N: Int> IntoIterator for StaticArray<T, N>",
+      "StaticArray<T, N>::impl<T, N: Int> IntoIterator for StaticArray<T, N> { type IntoIter = StaticArrayIter<T, N> }",
+      "StaticArray<T, N>::impl<T, N: Int> IntoIterator for StaticArray<T, N> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, N: Int> IntoIterator for StaticArrayIter<T, N>",
+      "StaticArrayIter<T, N>::impl<T, N: Int> IntoIterator for StaticArrayIter<T, N> { type IntoIter = StaticArrayIter<T, N> }",
+      "StaticArrayIter<T, N>::impl<T, N: Int> IntoIterator for StaticArrayIter<T, N> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, N: Int> Iterator for StaticArrayIter<T, N>",
+      "StaticArrayIter<T, N>::impl<T, N: Int> Iterator for StaticArrayIter<T, N> { type Item = T }",
+      "StaticArrayIter<T, N>::impl<T, N: Int> Iterator for StaticArrayIter<T, N> { fn has_next(ref self) -> Bool }",
+      "StaticArrayIter<T, N>::impl<T, N: Int> Iterator for StaticArrayIter<T, N> { fn next(ref self) -> Self::Item }"
     ],
     "requires": "次の要素があるときだけ next を呼ぶ。",
     "cost": "has_next と next は各 O(1)。要素のコピーにかかる時間は別途必要。",
     "example": [
-      "let it = Array::<Int, 2>([2, 5]).into_iter();",
+      "let it = StaticArray::<Int, 2>([2, 5]).into_iter();",
       "wt it.next(), it.next();"
     ],
     "output": [
@@ -639,8 +712,8 @@
       "Bits<N>::impl<N: Int> Index<Int, Bool> for Bits<N> { fn index(self, i: Int) -> Bool }",
       "impl<T> Index<Int, T> for Deque<T>",
       "Deque<T>::impl<T> Index<Int, T> for Deque<T> { fn index(self, i: Int) -> T }",
-      "impl<T, N: Int> Index<Int, T> for Array<T, N>",
-      "Array<T, N>::impl<T, N: Int> Index<Int, T> for Array<T, N> { fn index(self, i: Int) -> T }",
+      "impl<T, N: Int> Index<Int, T> for StaticArray<T, N>",
+      "StaticArray<T, N>::impl<T, N: Int> Index<Int, T> for StaticArray<T, N> { fn index(self, i: Int) -> T }",
       "impl<T> Index<Int, T> for Compress<T>",
       "Compress<T>::impl<T> Index<Int, T> for Compress<T> { fn index(self, index: Int) -> T }",
       "impl<S: Index<Int, T>, T> Index<Int, T> for Slice<S, T>",
@@ -649,7 +722,7 @@
       "ReadonlySlice<S, T>::impl<S: Index<Int, T>, T> Index<Int, T> for ReadonlySlice<S, T> { fn index(self, index: Int) -> T }"
     ],
     "requires": "元の値を変更せず、キーに対応する要素を返します。",
-    "cost": "Vec・Str・Array・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
+    "cost": "Vec・Str・StaticArray・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
     "example": [
       "wt [4, 7].index(1);"
     ],
@@ -667,7 +740,7 @@
       "Dict<K, V>::impl<K: Eq + Hash, V: Default> IndexMut<K, V> for Dict<K, V> { fn index(ref self, key: K) -> V }"
     ],
     "requires": "読み取り時に元の値を変更できます。辞書では未登録のキーを挿入します。",
-    "cost": "Vec・Str・Array・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
+    "cost": "Vec・Str・StaticArray・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
     "example": [
       "let d = Dict::<Int, Int>();",
       "wt d[3], d.len();"
@@ -690,8 +763,8 @@
       "Bits<N>::impl<N: Int> IndexSet<Int, Bool> for Bits<N> { fn index_set(ref self, i: Int, value: Bool) -> Unit }",
       "impl<T> IndexSet<Int, T> for Deque<T>",
       "Deque<T>::impl<T> IndexSet<Int, T> for Deque<T> { fn index_set(ref self, i: Int, value: T) -> Unit }",
-      "impl<T, N: Int> IndexSet<Int, T> for Array<T, N>",
-      "Array<T, N>::impl<T, N: Int> IndexSet<Int, T> for Array<T, N> { fn index_set(ref self, i: Int, value: T) -> Unit }",
+      "impl<T, N: Int> IndexSet<Int, T> for StaticArray<T, N>",
+      "StaticArray<T, N>::impl<T, N: Int> IndexSet<Int, T> for StaticArray<T, N> { fn index_set(ref self, i: Int, value: T) -> Unit }",
       "impl<K: Ord, V> IndexSet<K, V> for OrderedDict<K, V>",
       "OrderedDict<K, V>::impl<K: Ord, V> IndexSet<K, V> for OrderedDict<K, V> { fn index_set(ref self, key: K, value: V) -> Unit }",
       "impl<S: IndexSet<Int, T>, T> IndexSet<Int, T> for Slice<S, T>",
@@ -700,7 +773,7 @@
       "Dict<K, V>::impl<K: Eq + Hash, V> IndexSet<K, V> for Dict<K, V> { fn index_set(ref self, key: K, value: V) -> Unit }"
     ],
     "requires": "キーに対応する要素を指定した値に更新します。",
-    "cost": "Vec・Str・Array・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
+    "cost": "Vec・Str・StaticArray・Deque・ビット列は O(1)。Dict は平均 O(1)、OrderedDict は O(log n)。要素のコピーや初期化、キーの比較やハッシュの計算を除く。",
     "example": [
       "let a = [1, 2];",
       "a[1] = 7;",
@@ -2681,14 +2754,14 @@
   },
   {
     "signatures": [
-      "fn slice<T, N: Int>(owner: Array<T, N>, left: Int, right: Int) -> Slice<Array<T, N>, T>",
-      "fn slice<T, N: Int>(owner: Array<T, N>) -> Slice<Array<T, N>, T>",
-      "fn readonly_slice<T, N: Int>(owner: Array<T, N>) -> ReadonlySlice<Array<T, N>, T>"
+      "fn slice<T, N: Int>(owner: StaticArray<T, N>, left: Int, right: Int) -> Slice<StaticArray<T, N>, T>",
+      "fn slice<T, N: Int>(owner: StaticArray<T, N>) -> Slice<StaticArray<T, N>, T>",
+      "fn readonly_slice<T, N: Int>(owner: StaticArray<T, N>) -> ReadonlySlice<StaticArray<T, N>, T>"
     ],
     "requires": "引数なしでは全体、区間指定では 0 ≤ left ≤ right ≤ 長さ。作成後に元の列を変更しても区間には反映されない。",
     "cost": "区間情報は O(1)。長さ n の所有元を実際に複製する場合は O(n)。",
     "example": [
-      "let a = Array::<Int, 2>([2, 3]);",
+      "let a = StaticArray::<Int, 2>([2, 3]);",
       "wt a.slice(1, 2).get(0), a.slice().len(), a.readonly_slice().get(0);"
     ],
     "output": [
@@ -3142,21 +3215,21 @@
   },
   {
     "signatures": [
-      "#[derive(Copy)] struct Array<T, N: Int>",
-      "fn Array<T, N: Int>(values: Vec<T>) -> Array<T, N>",
-      "fn Array<T, N: Int>(value: T) -> Array<T, N>",
-      "fn len<T, N: Int>(a: Array<T, N>) -> Int",
-      "fn is_empty<T, N: Int>(a: Array<T, N>) -> Bool",
-      "fn get<T, N: Int>(a: Array<T, N>, i: Int) -> T",
-      "fn set<T, N: Int>(ref a: Array<T, N>, i: Int, value: T) -> Unit",
-      "fn to_vec<T, N: Int>(a: Array<T, N>) -> Vec<T>",
-      "#[derive(Copy)] struct ArrayIter<T, N: Int>"
+      "#[derive(Copy)] struct StaticArray<T, N: Int>",
+      "fn StaticArray<T, N: Int>(values: Vec<T>) -> StaticArray<T, N>",
+      "fn StaticArray<T, N: Int>(value: T) -> StaticArray<T, N>",
+      "fn len<T, N: Int>(a: StaticArray<T, N>) -> Int",
+      "fn is_empty<T, N: Int>(a: StaticArray<T, N>) -> Bool",
+      "fn get<T, N: Int>(a: StaticArray<T, N>, i: Int) -> T",
+      "fn set<T, N: Int>(ref a: StaticArray<T, N>, i: Int, value: T) -> Unit",
+      "fn to_vec<T, N: Int>(a: StaticArray<T, N>) -> Vec<T>",
+      "#[derive(Copy)] struct StaticArrayIter<T, N: Int>"
     ],
     "requires": "N は非負の定数で、配列からの構築では長さも N に合わせる。添字は −N 以上 N 未満。走査には for を使う。",
     "cost": "長さ・空判定・添字操作は O(1)。N 要素の初期化・複製・全走査は O(N)。",
     "example": [
-      "let a: Array<Int, 2> = Array::<Int, 2>([1, 2]);",
-      "let b = Array::<Int, 2>(0);",
+      "let a: StaticArray<Int, 2> = StaticArray::<Int, 2>([1, 2]);",
+      "let b = StaticArray::<Int, 2>(0);",
       "a.set(0, 3);",
       "wt a.len(), a.is_empty(), a.get(-1), b.to_vec();",
       "for x in a { wt x; }"

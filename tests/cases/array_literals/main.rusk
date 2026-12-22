@@ -1,0 +1,41 @@
+struct Point {
+    x: Int;
+}
+fn size<T, N: Int>(a: [T; N]) -> Int {
+    return N;
+}
+fn triple(x: Int) -> [Int; 3] {
+    return [x; 3];
+}
+fn pair(a: [Int; 2]) -> Int {
+    return a[0] + a[1];
+}
+let a: [Int; 3] = [1, 2, 3];
+let b: StaticArray<Int, 3> = a;
+a[1] = 9;
+wt a.to_vec(), b.to_vec(), size(a), size(triple(7));
+wt pair([4, 5]);
+let grid: [[Int; 2]; 2] = [[1, 2], [3, 4]];
+wt grid[1].to_vec(), grid[0][..=1];
+let empty: [Str; 0] = [];
+wt empty.is_empty();
+let points: Array<Point> = [
+    Point {
+        x: 2
+    },
+    Point {
+        x: 3
+    }
+];
+wt points.map(p => p.x).collect();
+let dynamic: Array<Int> = [7; 3];
+let snapshot = dynamic;
+dynamic = [4, 5, 6];
+dynamic[-1] = 8;
+wt dynamic.to_vec(), snapshot.to_vec();
+wt dynamic[1..], dynamic[..=-2], slice(dynamic).to_vec();
+let other = Array(2, 4);
+wt other.len(), other.get(0);
+let inferred = [1, 2];
+inferred.push_back(3);
+wt inferred;

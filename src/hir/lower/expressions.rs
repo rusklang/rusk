@@ -101,6 +101,14 @@ pub(super) fn lower_expected(
     expected: Option<Type>,
 ) -> Result<Value, String> {
     let sources = context.sources;
+    if matches!(
+        expression,
+        ast::Expression::Vector { .. } | ast::Expression::RepeatVector { .. }
+    ) && let Some(ty) = expected.as_ref()
+        && let Some(value) = arrays::literal(expression, bindings, locals, context, ty)?
+    {
+        return Ok(value);
+    }
     match expression {
         ast::Expression::Assignment { target, .. } => {
             let mut statements = Vec::new();

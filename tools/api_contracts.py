@@ -32,7 +32,7 @@ FAMILIES = {
     "core/output": "要素を順に出力するには各要素の Writable が必要。",
     "core/objects": "明示的な copy は Copy を要求。通常の引数渡しは値のコピー。",
     "core/ordering": "要素順序を列の比較に利用。",
-    "data_structures/array": "長さ N は型の一部。要素列または反復する値を指定。",
+    "data_structures/array": "StaticArray は型で、Array は構築時に長さを固定。要素列または反復する値を指定。",
     "data_structures/bit-vector": "Bits の長さ N は整数定数。",
     "data_structures/compress": "座標の順序と等値の整合性。",
     "data_structures/counter": "キーの全順序。頻度の同順位をキーで比較。",

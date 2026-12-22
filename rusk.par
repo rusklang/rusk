@@ -58,10 +58,11 @@ Bindings: TypedBinding { ',' TypedBinding };
 TypedBinding: [ RefKeyword ] Identifier@name TypeColon TypeName@ty;
 TypeColon: ':';
 TypeArrow: '->';
-TypeName: NamedType | TupleType | NumberLiteral | NegativePattern | TrueLiteral | FalseLiteral;
+TypeName: NamedType | TupleType | StaticArrayType | NumberLiteral | NegativePattern | TrueLiteral | FalseLiteral;
 NamedType: Identifier [ TypeOpen TypeList TypeClose ] { VariantScope Identifier@member };
 TypeList: TypeName { ListComma TypeName };
 TupleType: '(' TypeName ListComma TypeList ')';
+StaticArrayType: '[' TypeName@element ';' TypeName@length ']';
 TypeOpen: '<';
 // A closing angle may also be the first byte of >>, >= or >>=.
 TypeClose: RightAngle | JointRight;

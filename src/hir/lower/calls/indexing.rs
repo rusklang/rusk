@@ -72,7 +72,7 @@ pub(in crate::hir::lower) fn bind_index_method<const N: usize>(
         .collect();
     let methods = dispatch(&name, context)?;
     let signature = overload::resolve_call(
-        (&name, true),
+        (&name, overload::Lookup::Method),
         None,
         &[],
         &types,

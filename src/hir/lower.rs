@@ -1,3 +1,4 @@
+mod arrays;
 mod assignment;
 mod calls;
 mod coalescing;

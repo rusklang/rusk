@@ -69,7 +69,7 @@ COMPONENTS = {
 }
 # Standalone native regression groups without a counterpart in the old evidence.
 NATIVE = {
-    "types": "slice_copy slice_bounds inclusive_range",
+    "types": "array_literals array_length_error slice_copy slice_bounds inclusive_range",
     "compiler": "inline_record_vectors", "collections": "iterator_reduce iterator_dispatch modint_product_boundary collection_sizes readonly_subslice",
     "algorithms": "binary_search coin_change gcd longest_common_subsequence floor_sum bit_operations two_sat",
     "semantics": "borrowed_arguments deferred_initialization library_type_shadow nested_order nested_updates sequence_iteration_copy",

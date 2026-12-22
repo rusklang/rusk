@@ -73,7 +73,7 @@ pub(in crate::hir::lower) fn resolve_at(
     context: &Lowering<'_, '_>,
 ) -> Result<Option<std::rc::Rc<Signature>>, String> {
     resolve_call(
-        (name, false),
+        (name, Lookup::Free),
         call_site,
         keywords,
         values,
@@ -83,8 +83,15 @@ pub(in crate::hir::lower) fn resolve_at(
     )
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::hir::lower) enum Lookup {
+    Free,
+    Method,
+    Library,
+}
+
 pub(in crate::hir::lower) fn resolve_call(
-    (name, method): (&ast::Lexeme, bool),
+    (name, lookup): (&ast::Lexeme, Lookup),
     call_site: Option<&ast::Lexeme>,
     keywords: &[ast::Lexeme],
     values: &[ArgumentType],
@@ -92,9 +99,10 @@ pub(in crate::hir::lower) fn resolve_call(
     expected: Option<Type>,
     context: &Lowering<'_, '_>,
 ) -> Result<Option<std::rc::Rc<Signature>>, String> {
+    let method = lookup == Lookup::Method;
     let site = call_site.unwrap_or(name);
     let mut matches = candidates(
-        (name, method),
+        (name, lookup),
         site,
         keywords,
         values,
@@ -139,7 +147,7 @@ pub(in crate::hir::lower) fn resolve_call(
 }
 
 fn candidates<'a>(
-    (name, method): (&ast::Lexeme, bool),
+    (name, lookup): (&ast::Lexeme, Lookup),
     site: &ast::Lexeme,
     keywords: &[ast::Lexeme],
     values: &[ArgumentType],
@@ -147,6 +155,7 @@ fn candidates<'a>(
     expected: Option<&Type>,
     context: &'a Lowering<'_, '_>,
 ) -> Result<Vec<Candidate<'a>>, String> {
+    let method = lookup == Lookup::Method;
     let mut matches = Vec::new();
     let mut constraint_error = None;
     let mut shape_error = None;
@@ -156,6 +165,9 @@ fn candidates<'a>(
         .into_iter()
         .flatten();
     for decl in methods.chain(context.signatures.named(name)) {
+        if lookup == Lookup::Library && decl.function.origin != ast::FunctionOrigin::Library {
+            continue;
+        }
         if method
             && !context
                 .signatures

@@ -171,7 +171,7 @@ def check_sequence_rejections(rusk, work, reference_root):
         (reads[0], "undefined function 'IntArray'"),
         (reads[5], "ReadonlySlice"),
         (reads[6], "ReadonlySlice"),
-        (reads[7], "expected Array<Int, 3>, got Array<Int, 2>"),
+        (reads[7].replace("Array", "StaticArray"), "expected StaticArray<Int, 3>, got StaticArray<Int, 2>"),
         *((mutations[i][0].replace("IntArray([1,2])", "[1,2]"), "captured variable 'a' is read-only") for i in (0, 3, 4)),
     ]
     source, output = work / "sequence.rusk", work / "sequence.out"
