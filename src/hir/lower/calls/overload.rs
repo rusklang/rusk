@@ -11,20 +11,22 @@ struct Candidate<'a> {
 }
 
 impl Candidate<'_> {
+    fn result_matches(&self, expected: &Type) -> bool {
+        let bindings: Vec<_> = self.types.iter().cloned().map(Some).collect();
+        self.decl
+            .result
+            .as_ref()
+            .and_then(|result| result.substitute(&bindings))
+            .as_ref()
+            == Some(expected)
+    }
+
     fn eligible(&self, name: &str, expected: Option<&Type>) -> bool {
         match (name, expected) {
             ("map", _) if self.decl.function.origin == ast::FunctionOrigin::Library => {
                 !matches!(self.types.last(), Some(GenericArgument::Type(Type::Unit)))
             }
-            (hooks::READ, Some(ty)) => {
-                let bindings: Vec<_> = self.types.iter().cloned().map(Some).collect();
-                self.decl
-                    .result
-                    .as_ref()
-                    .and_then(|result| result.substitute(&bindings))
-                    .as_ref()
-                    == Some(ty)
-            }
+            (hooks::READ, Some(ty)) => self.result_matches(ty),
             _ => true,
         }
     }
@@ -116,6 +118,19 @@ pub(in crate::hir::lower) fn resolve_call(
             .min()
     {
         matches.retain(|c| context.signatures.method_priority(c.decl.index) == priority);
+    }
+    // The result can determine a trait argument shared by no input (e.g.
+    // Into<T>). It must never choose between different traits or free functions.
+    if method
+        && matches.len() > 1
+        && let Some(ty) = expected.as_ref()
+        && let Some(id) = context.signatures.method_trait(matches[0].decl.index)
+        && matches
+            .iter()
+            .all(|c| context.signatures.method_trait(c.decl.index) == Some(id))
+        && matches.iter().any(|c| c.result_matches(ty))
+    {
+        matches.retain(|c| c.result_matches(ty));
     }
     let Some(Candidate { decl, types, order }) =
         select(matches, name, site, expected.as_ref(), context.sources)?

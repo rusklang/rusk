@@ -116,6 +116,10 @@ impl Signatures<'_> {
         }
     }
 
+    pub(super) fn method_trait(&self, index: usize) -> Option<crate::source::Position> {
+        self.method_info.get(&index)?.trait_id
+    }
+
     pub(super) fn method_priority(&self, index: usize) -> u8 {
         match self.method_info.get(&index) {
             Some(m) if m.trait_id.is_none() => 0,

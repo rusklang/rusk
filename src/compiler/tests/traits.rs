@@ -730,3 +730,29 @@ fn trait_method_returning_unit_can_omit_the_result_type_on_either_side() {
     .unwrap_err();
     assert!(message.contains("expects Int, got Unit"), "{message}");
 }
+
+#[test]
+fn expected_result_selects_only_implementations_of_the_same_trait() {
+    let path = Path::new("result.rusk");
+    let definitions = "
+        trait Render<T> {fn render(self)->T;}
+        impl Render<Int> for Bool {fn render(self)->Int{return Int(self);}}
+        impl Render<Str> for Bool {fn render(self)->Str{return Str(self);}}
+    ";
+    transpile(
+        &format!(
+            "{definitions}
+        fn show<S: Render<T>, T>(x:S)->T {{return x.render();}}
+        let n:Int=show(true); let s:Str=false.render(); wt n,s;"
+        ),
+        path,
+    )
+    .unwrap();
+    for source in [
+        "wt true.render();",
+        "trait Other {fn render(self)->Char;} impl Other for Bool {fn render(self)->Char{return 'x';}} let n:Int=true.render();",
+    ] {
+        let msg = transpile(&format!("{definitions}{source}"), path).unwrap_err();
+        assert!(msg.contains("ambiguous call to 'render'"), "{msg}");
+    }
+}
