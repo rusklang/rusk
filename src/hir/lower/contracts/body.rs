@@ -4,30 +4,91 @@ mod walk;
 use super::super::Signatures;
 use super::*;
 
-// A recorded None selects free-function dot syntax. Unrecorded sites
-// have concrete receivers and use ordinary overload priority.
-pub(in crate::hir::lower) type Dispatch = HashMap<Position, Option<Position>>;
+use crate::hir::types::GenericArgument;
+
+#[derive(Clone, Copy)]
+pub(in crate::hir::lower) enum Target {
+    Free,
+    Trait(Position),
+    Implementation(Position),
+}
+
+pub(in crate::hir::lower) type Dispatch = HashMap<Position, Target>;
+
+#[derive(Default)]
+pub(in crate::hir::lower) struct DispatchPlan {
+    fixed: Dispatch,
+    requirements: HashMap<Position, usize>,
+}
+
+impl DispatchPlan {
+    pub(in crate::hir::lower) fn specialize(
+        &self,
+        contracts: &Contracts<'_>,
+        decl: &generics::Declaration<'_>,
+        args: &[GenericArgument],
+        sources: &SourceFiles,
+    ) -> Result<Dispatch, String> {
+        let mut dispatch = self.fixed.clone();
+        if self.requirements.is_empty() {
+            return Ok(dispatch);
+        }
+        let values = decl
+            .function
+            .type_parameters
+            .iter()
+            .zip(args)
+            .map(|(p, a)| (p.name.position, Term::argument(a)))
+            .collect();
+        let mut selected = HashMap::new();
+        for (&site, &index) in &self.requirements {
+            let target = if let Some(id) = selected.get(&index) {
+                *id
+            } else {
+                let goal = decl.requirements[index].apply(&values);
+                let implementation = contracts
+                    .implementations
+                    .get(&goal.trait_id)
+                    .into_iter()
+                    .flatten()
+                    .find(|i| i.rule.matches(&goal.arguments).is_some())
+                    .ok_or_else(|| {
+                        site.diagnostic(sources, "cannot select implementation for bound method")
+                    })?;
+                selected.insert(index, implementation.name.position);
+                implementation.name.position
+            };
+            dispatch.insert(site, Target::Implementation(target));
+        }
+        Ok(dispatch)
+    }
+}
 
 struct Body<'a> {
     signatures: &'a Signatures<'a>,
     sources: &'a SourceFiles,
     bounds: HashMap<String, Vec<&'a Contract>>,
-    dispatch: Dispatch,
+    dispatch: DispatchPlan,
+    decl: &'a generics::Declaration<'a>,
+    method: Option<&'a Method>,
 }
 
 impl Contracts<'_> {
     pub(in crate::hir::lower) fn check_body(
         &self,
-        function: &ast::Function,
+        decl: &generics::Declaration<'_>,
         method: Option<&Method>,
         signatures: &Signatures<'_>,
         sources: &SourceFiles,
-    ) -> Result<Dispatch, String> {
+    ) -> Result<DispatchPlan, String> {
+        let function = decl.function;
         let mut body = Body {
             signatures,
             sources,
             bounds: HashMap::new(),
-            dispatch: Dispatch::new(),
+            dispatch: DispatchPlan::default(),
+            decl,
+            method,
         };
         if let Some(m) = method.filter(|m| m.default_body)
             && let Some(def) = self
@@ -82,6 +143,50 @@ impl<'a> Body<'a> {
         }
     }
 
+    fn bind_provider(
+        &mut self,
+        owner: &str,
+        name: &Lexeme,
+        provider: Position,
+    ) -> Result<(), String> {
+        if let Some(p) = self
+            .decl
+            .function
+            .type_parameters
+            .iter()
+            .find(|p| p.name.text == owner)
+        {
+            let mut choices = self.decl.requirements.iter().enumerate().filter(|(_, r)| {
+                r.goal.trait_id == provider
+                    && r.goal.arguments.first() == Some(&Term::Variable(p.name.position))
+            });
+            if let Some((i, first)) = choices.next() {
+                if choices.any(|(_, other)| other.goal.arguments != first.goal.arguments) {
+                    return Err(error(
+                        self.sources,
+                        name,
+                        format!(
+                            "ambiguous method '{}' on '{owner}': multiple trait arguments",
+                            name.text
+                        ),
+                    ));
+                }
+                self.dispatch.requirements.insert(name.position, i);
+                return Ok(());
+            }
+        }
+        let mut target = Target::Trait(provider);
+        if owner == "Self"
+            && let Some(m) = self.method
+            && m.trait_id == Some(provider)
+            && let Some(id) = m.implementation
+        {
+            target = Target::Implementation(id);
+        }
+        self.dispatch.fixed.insert(name.position, target);
+        Ok(())
+    }
+
     fn resolve(&mut self, owner: &str, name: &Lexeme, dot: bool) -> Result<Option<String>, String> {
         let Some(bounds) = self.bounds.get(owner) else {
             return Ok(None);
@@ -112,7 +217,7 @@ impl<'a> Body<'a> {
                     ),
                 ));
             }
-            self.dispatch.insert(name.position, Some(provider.position));
+            self.bind_provider(owner, name, provider.position)?;
             return Ok(f.result.as_ref().and_then(|t| {
                 if t.arguments.is_empty() && t.name.text == "Self" {
                     Some(owner.to_owned())
@@ -125,7 +230,7 @@ impl<'a> Body<'a> {
             }));
         }
         if dot && self.signatures.named(name).next().is_some() {
-            self.dispatch.insert(name.position, None);
+            self.dispatch.fixed.insert(name.position, Target::Free);
             return Ok(None);
         }
         let mut possible: Vec<_> = self

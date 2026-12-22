@@ -28,7 +28,7 @@ pub(super) struct Signatures<'ast> {
     by_name: HashMap<&'ast str, Vec<usize>>,
     private: HashMap<SourceId, HashMap<&'ast str, Vec<usize>>>,
     declarations: Vec<Declaration<'ast>>,
-    dispatch: Vec<super::contracts::Dispatch>,
+    dispatch: Vec<super::contracts::DispatchPlan>,
     instances: RefCell<Instances>,
 }
 
@@ -69,11 +69,15 @@ impl Signatures<'_> {
         index: usize,
     ) -> bool {
         match dispatch.get(&name.position) {
-            Some(Some(id)) => self
+            Some(super::contracts::Target::Trait(id)) => self
                 .method_info
                 .get(&index)
                 .is_some_and(|m| m.trait_id == Some(*id)),
-            Some(None) => !self.method_info.contains_key(&index),
+            Some(super::contracts::Target::Implementation(id)) => self
+                .method_info
+                .get(&index)
+                .is_some_and(|m| m.implementation == Some(*id)),
+            Some(super::contracts::Target::Free) => !self.method_info.contains_key(&index),
             None => true,
         }
     }
@@ -159,10 +163,9 @@ pub(super) fn collect_signatures<'ast>(
     }
     for decl in &signatures.declarations {
         let method = signatures.method_info.get(&decl.index).copied();
-        let dispatch =
-            signatures
-                .contracts
-                .check_body(decl.function, method, &signatures, sources)?;
+        let dispatch = signatures
+            .contracts
+            .check_body(decl, method, &signatures, sources)?;
         signatures.dispatch.push(dispatch);
     }
     for decl in &signatures.declarations {
@@ -273,7 +276,12 @@ fn lower_named<'ast>(
         types.insert("Self", TypeBinding::Parameter(target));
     }
     let context = Lowering {
-        dispatch: &signatures.dispatch[key.declaration],
+        dispatch: &signatures.dispatch[key.declaration].specialize(
+            &signatures.contracts,
+            &signatures.declarations[key.declaration],
+            &key.types,
+            sources,
+        )?,
         captures: None,
         diverging_bindings: &Default::default(),
         records: root.records,

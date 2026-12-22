@@ -98,3 +98,20 @@ let block = Block::<4> {
     v: 0
 };
 wt width(p, block), Point::N, Point::ENABLED;
+trait Tag<N: Int> {
+    fn number(self) -> Int;
+}
+impl Tag<1> for Int {
+    fn number(self) -> Int {
+        return 1;
+    }
+}
+impl Tag<2> for Int {
+    fn number(self) -> Int {
+        return 2;
+    }
+}
+fn select_tag<T: Tag<N>, N: Int>(x: T) -> Int {
+    return x.number();
+}
+wt select_tag::<Int, 1>(0), select_tag::<Int, 2>(0);

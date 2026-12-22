@@ -6,6 +6,7 @@ use ast::{AssociatedItem, Function};
 pub(in crate::hir::lower) struct Method {
     pub(in crate::hir::lower) function: Function,
     pub(in crate::hir::lower) trait_id: Option<Position>,
+    pub(in crate::hir::lower) implementation: Option<Position>,
     pub(in crate::hir::lower) default_body: bool,
     pub(in crate::hir::lower) target: TypeName,
 }
@@ -64,6 +65,7 @@ pub(in crate::hir::lower) fn methods(
             methods.push(Method {
                 function: f,
                 trait_id: definition.map(|d| trait_name(d).position),
+                implementation: implemented.as_ref().map(|tr| tr.name.position),
                 default_body: default,
                 target: target.clone(),
             });
