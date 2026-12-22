@@ -63,3 +63,31 @@ fn invalid_contract_declarations_are_rejected_without_calls() {
         );
     }
 }
+
+#[test]
+fn trait_implementation_overlap_unifies_all_arguments() {
+    let path = Path::new("overlap.rusk");
+    for code in [
+        "trait A {} impl A for Int {} impl A for Int {}",
+        "trait A {} type I=Int; impl A for I {} impl A for Int {}",
+        "trait A {} impl<T> A for Vec<T> {} impl A for Vec<Int> {}",
+        "trait A<T> {} impl<U> A<U> for U {} impl A<Int> for Int {}",
+        "trait A<N:Int> {} impl<N:Int> A<N> for Int {} impl A<5> for Int {}",
+        "trait A {} trait B {} impl<T:A> B for T {} impl B for Int {}",
+    ] {
+        let e = transpile(code, path).unwrap_err();
+        assert!(
+            e.contains("overlapping implementations")
+                && e.contains("conflicting implementation here"),
+            "{e}"
+        );
+    }
+    for code in [
+        "trait A<T> {} impl<U> A<U> for U {} impl A<Bool> for Int {}",
+        "trait A<N:Int> {} impl A<1> for Int {} impl A<2> for Int {}",
+        "trait A<T> {} impl<T> A<Vec<T>> for T {} impl<T> A<T> for Vec<T> {}",
+        "trait A {} impl<T> A for Vec<T> {} impl<T> A for Option<T> {}",
+    ] {
+        transpile(code, path).unwrap();
+    }
+}

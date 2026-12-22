@@ -57,7 +57,7 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
     }
     let types =
         type_declarations::scope(&library, ast.type_declarations.iter(), &records, sources)?;
-    let _contracts = contracts::Contracts::collect(ast, sources)?;
+    let _contracts = contracts::Contracts::collect(ast, &types, &library, sources)?;
     let signatures = collect_signatures(&ast.functions, &types, &library, sources)?;
     let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Hir);
     let context = Lowering {

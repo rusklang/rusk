@@ -1,6 +1,9 @@
 //! Index trait declarations before checking any references. The source
 //! position identifies a declaration independently of its spelling.
 mod members;
+mod terms;
+use generics::TypeBindings;
+use terms::Term;
 
 use super::{error, generics};
 use crate::source::{Position, SourceFiles};
@@ -10,12 +13,19 @@ use std::collections::{HashMap, HashSet};
 #[derive(Default)]
 pub(super) struct Contracts<'a> {
     traits: HashMap<&'a str, &'a Contract>,
-    implementations: HashMap<Position, Vec<&'a Contract>>,
+    implementations: HashMap<Position, Vec<Implementation<'a>>>,
+}
+
+struct Implementation<'a> {
+    name: &'a Lexeme,
+    head: Vec<Term>,
 }
 
 impl<'a> Contracts<'a> {
     pub(super) fn collect(
         program: &'a ast::Program,
+        user_types: &TypeBindings<'_>,
+        library_types: &TypeBindings<'_>,
         sources: &SourceFiles,
     ) -> Result<Self, String> {
         let mut index = Self::default();
@@ -55,12 +65,36 @@ impl<'a> Contracts<'a> {
                         "cannot implement a standard trait for a foreign type",
                     ));
                 }
+                let types = if sources.is_library(tr.name.position.file) {
+                    library_types
+                } else {
+                    user_types
+                };
+                let mut head = vec![Term::parse(target, &decl.parameters, types, sources)?];
+                head.extend(Term::args(
+                    &tr.arguments,
+                    definition,
+                    &decl.parameters,
+                    types,
+                    sources,
+                )?);
                 members::compare(decl, definition, &tr.name, sources)?;
-                index
-                    .implementations
-                    .entry(name.position)
-                    .or_default()
-                    .push(decl);
+                let family = index.implementations.entry(name.position).or_default();
+                if let Some(first) = family.iter().find(|old| terms::overlap(&old.head, &head)) {
+                    return Err(format!(
+                        "{}\n{}",
+                        error(
+                            sources,
+                            &tr.name,
+                            format!("overlapping implementations of trait '{}'", name.text)
+                        ),
+                        error(sources, first.name, "conflicting implementation here")
+                    ));
+                }
+                family.push(Implementation {
+                    name: &tr.name,
+                    head,
+                });
             }
         }
         for f in &program.functions {
