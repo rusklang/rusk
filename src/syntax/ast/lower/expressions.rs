@@ -27,16 +27,12 @@ impl Lowering<'_, '_> {
     ) -> Expression {
         let (arguments, keywords) = self.call_body(body);
         match value {
-            Expression::Variant { owner, variant, .. } if direct => {
-                if let Some(key) = keywords.first() {
-                    self.syntax_error(key.position, "variant fields are positional");
-                }
-                Expression::Variant {
-                    owner,
-                    variant,
-                    payload: arguments,
-                }
-            }
+            Expression::Variant { owner, variant, .. } if direct => Expression::Variant {
+                owner,
+                variant,
+                invocation: Some(keywords),
+                payload: arguments,
+            },
             other => {
                 let (callee, name, type_arguments) = match other {
                     Expression::Name(name) if direct => (None, name, Vec::new()),
@@ -237,6 +233,7 @@ impl Lowering<'_, '_> {
                         arguments: type_arguments,
                     },
                     variant: self.lexeme(&p.variant.identifier),
+                    invocation: None,
                     payload: Vec::new(),
                 }
             }

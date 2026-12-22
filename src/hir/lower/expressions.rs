@@ -180,7 +180,26 @@ pub(super) fn lower_expected(
             owner,
             variant,
             payload,
-        } => enums::construct(owner, variant, payload, expected, locals, bindings, context),
+            invocation,
+        } => {
+            if let Some(keys) = invocation {
+                if let Some(v) = super::calls::qualified(
+                    (owner, variant),
+                    payload,
+                    keys,
+                    expected.clone(),
+                    bindings,
+                    locals,
+                    context,
+                )? {
+                    return Ok(v);
+                }
+                if let Some(key) = keys.first() {
+                    return Err(error(sources, key, "variant fields are positional"));
+                }
+            }
+            enums::construct(owner, variant, payload, expected, locals, bindings, context)
+        }
         ast::Expression::Number(token) => numeric_literal(token, None, expected.as_ref(), sources),
         ast::Expression::Char(token) => decode_char(&token.text)
             .map(Value::Char)

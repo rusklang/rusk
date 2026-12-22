@@ -43,3 +43,26 @@ fn get_value<T: Value>(x: T) -> T::Item {
     return result;
 }
 wt get_value(a);
+trait Monoid {
+    type Value;
+    fn identity() -> Self::Value;
+    fn op(a: Self::Value, b: Self::Value) -> Self::Value;
+}
+struct Sum {}
+impl Monoid for Sum {
+    type Value = Int;
+    fn identity() -> Int {
+        return 0;
+    }
+    fn op(a: Int, b: Int) -> Int {
+        return a + b;
+    }
+}
+fn aggregate<M: Monoid>(values: Vec<M::Value>) -> M::Value {
+    let result = M::identity();
+    for x in values {
+        result = M::op(result, x);
+    }
+    return result;
+}
+wt aggregate::<Sum>([3, 4, 5]), Sum::identity();

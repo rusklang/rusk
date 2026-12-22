@@ -1,5 +1,7 @@
 use crate::hooks;
 mod arguments;
+mod associated;
+pub(super) use associated::qualified;
 mod builtins;
 mod callable;
 mod diagnostics;

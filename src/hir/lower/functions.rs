@@ -22,6 +22,7 @@ pub(super) struct Signature {
 #[derive(Default)]
 pub(super) struct Signatures<'ast> {
     pub(super) contracts: super::contracts::Contracts<'ast>,
+    associated: HashMap<&'ast str, Vec<(usize, super::generics::Pattern)>>,
     methods: HashMap<&'ast str, Vec<usize>>,
     method_info: HashMap<usize, &'ast super::contracts::Method>,
     by_name: HashMap<&'ast str, Vec<usize>>,
@@ -39,6 +40,17 @@ impl Signatures<'_> {
             .into_iter()
             .flatten()
             .map(|&i| &self.declarations[i])
+    }
+
+    pub(super) fn associated(
+        &self,
+        name: &str,
+    ) -> impl Iterator<Item = (&Declaration<'_>, &super::generics::Pattern)> {
+        self.associated
+            .get(name)
+            .into_iter()
+            .flatten()
+            .map(|(i, pattern)| (&self.declarations[*i], pattern))
     }
 
     pub(super) fn methods(&self, name: &ast::Lexeme) -> impl Iterator<Item = &Declaration<'_>> {
@@ -112,6 +124,13 @@ pub(super) fn collect_signatures<'ast>(
                 .or_default()
                 .push(index);
         }
+        let target =
+            super::generics::Pattern::parse(&method.target, &f.type_parameters, aliases, sources)?;
+        signatures
+            .associated
+            .entry(&f.name.text)
+            .or_default()
+            .push((index, target));
         signatures.method_info.insert(index, method);
         signatures.declarations.push(Declaration::parse(
             f,
