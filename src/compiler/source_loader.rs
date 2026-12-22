@@ -96,8 +96,7 @@ impl<'a> Loader<'a> {
         self.loaded.dependencies.push(canonical.clone());
         self.active.push(canonical);
 
-        let cst = syntax::parse_cst(source, self.loaded.sources.path(file))?;
-        let unit = ast::lower(&cst, file, &self.loaded.sources)?;
+        let unit = syntax::parse_file(source, file, &self.loaded.sources)?;
         if let Some(position) = unit.interactive {
             if self.active.len() != 1 {
                 return Err(position.diagnostic(

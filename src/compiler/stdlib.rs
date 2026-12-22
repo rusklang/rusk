@@ -88,8 +88,7 @@ pub(crate) fn parse_library_file(
     text: &str,
 ) -> Result<ast::File, String> {
     let file = sources.add(path.into(), None);
-    let cst = syntax::parse_cst(text, sources.path(file))?;
-    ast::lower(&cst, file, sources)
+    syntax::parse_file(text, file, sources)
 }
 
 pub(super) fn append(
