@@ -99,17 +99,55 @@ pub(crate) fn parse_library_file(
     syntax::parse_file(text, file, sources)
 }
 
+type ParsedModule = (&'static Module, Result<ast::File, String>);
+
+fn parse_bundled(sources: &mut SourceFiles, explicit: &HashSet<&'static str>) -> Vec<ParsedModule> {
+    // Assign IDs before parsing and restore declaration order afterwards.
+    // Scheduling must not affect diagnostic order or overload resolution.
+    let modules: Vec<_> = MODULES
+        .iter()
+        .filter(|m| !explicit.contains(m.path))
+        .map(|m| (m, sources.add(m.path.into(), None)))
+        .collect();
+    let workers = std::thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(4);
+    let parse = |worker| {
+        modules
+            .iter()
+            .enumerate()
+            .skip(worker)
+            .step_by(workers)
+            .map(|(i, &(m, id))| (i, (m, syntax::parse_file(m.source, id, sources))))
+            .collect::<Vec<_>>()
+    };
+    let mut units = std::thread::scope(|scope| {
+        let tasks: Vec<_> = (1..workers)
+            .map(|worker| std::thread::Builder::new().spawn_scoped(scope, move || parse(worker)))
+            .collect();
+        let mut units = parse(0);
+        for (worker, task) in tasks.into_iter().enumerate() {
+            units.extend(match task {
+                Ok(handle) => handle
+                    .join()
+                    .unwrap_or_else(|err| std::panic::resume_unwind(err)),
+                Err(_) => parse(worker + 1),
+            });
+        }
+        units
+    });
+    units.sort_unstable_by_key(|(i, _)| *i);
+    units.into_iter().map(|(_, unit)| unit).collect()
+}
+
 pub(super) fn append(
     program: &mut ast::Program,
     sources: &mut SourceFiles,
     explicit: &HashSet<&'static str>,
     mut tuple_arities: std::collections::BTreeSet<usize>,
 ) -> Result<(), String> {
-    for module in MODULES {
-        if explicit.contains(module.path) {
-            continue;
-        }
-        let unit = parse_library_file(sources, module.path, module.source)?;
+    for (module, result) in parse_bundled(sources, explicit) {
+        let unit = result?;
         tuple_arities.extend(unit.tuple_arities);
         for item in unit.items {
             module.declare(item, program)?;
