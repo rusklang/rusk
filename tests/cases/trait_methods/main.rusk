@@ -66,3 +66,10 @@ fn aggregate<M: Monoid>(values: Vec<M::Value>) -> M::Value {
     return result;
 }
 wt aggregate::<Sum>([3, 4, 5]), Sum::identity();
+impl Point {
+    fn reset(ref p: Self) {
+        p.x = 0;
+    }
+}
+Point::reset(p);
+wt p.x;

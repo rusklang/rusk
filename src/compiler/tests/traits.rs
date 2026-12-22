@@ -264,3 +264,25 @@ fn where_predicates_check_associated_types_independently_of_order() {
         assert!(err.contains("Marker"), "{err}");
     }
 }
+
+#[test]
+fn static_calls_bind_owner_arguments_and_preserve_enum_constructors() {
+    let path = Path::new("static.rusk");
+    transpile(
+        "
+        impl<T> Vec<T> {
+            fn replace(ref xs: Self, *, x: T) { xs[0] = x; }
+            fn first(xs: Self) -> T { return xs[0]; }
+        }
+        enum Entry<T> { first(T) }
+        let xs = [1];
+        Vec::<Int>::replace(xs,x:5);
+        let x: Int = Vec::<Int>::first(xs);
+        let e: Entry<Int> = Entry::first(x);
+    ",
+        path,
+    )
+    .unwrap();
+    let e = transpile("impl Int {fn inc(ref x:Int){x+=1;}} Int::inc(1);", path).unwrap_err();
+    assert!(e.contains("ref"), "{e}");
+}

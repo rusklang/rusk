@@ -72,22 +72,43 @@ impl Lowering<'_, '_> {
                             CallStart::MethodCall(action) => Expression::Call(
                                 self.lower_method_call(receiver, &action.method_call),
                             ),
-                            CallStart::CallArguments(action) => {
-                                let args = &action.call_arguments;
-                                let mut receiver = receiver;
-                                if args.call_arguments_opt.is_some() {
+                            CallStart::NamedCall(action) => {
+                                let args = &action.named_call;
+                                let receiver = if args.named_call_opt.is_some()
+                                    || args.named_call_opt0.is_some()
+                                {
                                     if let Expression::Name(name) = receiver {
-                                        receiver = Expression::SpecializedFunction(
-                                            name,
-                                            self.lower_type_arguments(args),
-                                        );
+                                        let types = args
+                                            .named_call_opt
+                                            .as_ref()
+                                            .map_or_else(Vec::new, |p| {
+                                                self.type_arguments(&p.type_arguments)
+                                            });
+                                        if let Some(member) = &args.named_call_opt0 {
+                                            Expression::Variant {
+                                                owner: TypeName {
+                                                    name,
+                                                    arguments: types,
+                                                },
+                                                variant: self.lexeme(
+                                                    &member.variant_constructor.variant.identifier,
+                                                ),
+                                                invocation: None,
+                                                payload: Vec::new(),
+                                            }
+                                        } else {
+                                            Expression::SpecializedFunction(name, types)
+                                        }
                                     } else {
                                         self.syntax_error(
                                             position,
                                             "type arguments require a named function",
                                         );
+                                        receiver
                                     }
-                                }
+                                } else {
+                                    receiver
+                                };
                                 self.application(receiver, &args.call_body, direct)
                             }
                         };
@@ -96,6 +117,10 @@ impl Lowering<'_, '_> {
                         }
                         return match self.checked_expression(value) {
                             Expression::Call(call) => Statement::Call(call),
+                            qualified @ Expression::Variant {
+                                invocation: Some(_),
+                                ..
+                            } => Statement::Discard(qualified),
                             value => {
                                 self.syntax_error(
                                     position,
