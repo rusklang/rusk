@@ -91,7 +91,7 @@ fn rejects_mutation_even_in_short_circuit_callbacks() {
 #[test]
 fn reports_invalid_aggregations_and_captured_sequence_writes() {
     for (source, message) in [
-        ("min([1.0,2.0]);", "no matching overload of '__cmp__'"),
+        ("min([1.0,2.0]);", "trait requirement 'Ord'"),
         (
             "struct Entry{x:Int;} let a:Vec<Entry> = []; sum(a);",
             "trait requirement 'Default'",
@@ -109,7 +109,7 @@ fn reports_invalid_aggregations_and_captured_sequence_writes() {
             "captured variable 'a' is read-only",
         ),
         (
-            "fn check(){struct Item{number:Int;}let a=[Item{number:1}];fn __cmp__(x:Item,y:Item)->Ordering{a.push_back(x);return Ordering::Less;}min(a);}check();",
+            "fn check(){struct Item{number:Int;}let a=[Item{number:1}];fn compare(x:Item,y:Item)->Bool{a.push_back(x);return true;}min_by_comp(a,compare);}check();",
             "captured variable 'a' is read-only",
         ),
         (

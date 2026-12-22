@@ -459,12 +459,13 @@ def compare_ordering_diagnostics(rusk, work, reference_root):
     if len(cases) != 9:
         raise RuntimeError("unexpected pinned ordering diagnostic corpus")
     messages = {
-        "no matching function '__cmp__'": "no matching overload of '__cmp__'",
-        "no matching native callable '__cmp__'": "no matching overload of '__cmp__'",
-        "tuple field 0 of type 'Float' has no total order": "no matching overload of '__cmp__' for (Float, Float)",
+        "no matching function '__cmp__'": "trait requirement 'Ord'",
+        "no matching native callable '__cmp__'": "trait requirement 'Ord'",
+        "tuple field 0 of type 'Float' has no total order": "trait requirement 'Ord'",
         "cannot be chained": 'syntax error: unexpected "<=>"',
-        "expected Ordering": "expects Ordering",
-        "expected Bool": "expects Bool",
+        "expected Ordering": "trait requirement 'PartialOrd'",
+        "expected Bool": "trait requirement 'PartialOrd'",
+        "ambiguous generic call to '__lt__'": "trait requirement 'PartialOrd'",
     }
     source = work / "invalid-ordering.rusk"
     for case, message in cases:

@@ -43,12 +43,12 @@ fn checks_integer_operator_types_and_precedence() {
             "'<?' requires ordered operands of the same type",
         ),
         (
-            "let x=Some(1) >? Some(2);",
-            "Option<Int> values do not support ordering",
+            "struct A {} let x=Some(A()) >? Some(A());",
+            "trait requirement 'PartialOrd'",
         ),
         (
-            "let x=[Some(1)] <? [Some(2)];",
-            "Option<Int> values do not support ordering",
+            "struct A {} let x=[Some(A())] <? [Some(A())];",
+            "trait requirement 'PartialOrd'",
         ),
         ("wt 1 << false;", "'<<' requires Int operands"),
         ("wt 1 < 2 & 3;", "'&' requires Int operands"),
@@ -152,7 +152,7 @@ fn checks_float_literals_and_explicit_conversions() {
         ("wt 1e-400;", "Float literal out of range"),
         ("let x:Float = 1;", "Float"),
         ("wt 1.0 + 2;", "operand"),
-        ("wt 1.0 <=> 2.0;", "__cmp__"),
+        ("wt 1.0 <=> 2.0;", "trait requirement 'Ord'"),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();
         assert!(

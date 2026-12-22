@@ -145,35 +145,12 @@ fn big_compare(a: BigInt, b: BigInt) -> Int {
     }
     return 0;
 }
-fn __lt__(a: BigInt, b: BigInt) -> Bool {
-    if a.negative != b.negative {
-        return a.negative;
-    }
-    let cmp = big_compare(a, b);
-    return if a.negative {
-        cmp > 0
-    } else {
-        cmp < 0
-    };
-}
 impl PartialEq for BigInt {
     fn eq(self, b: Self) -> Bool {
         return self.negative == b.negative && self.words == b.words;
     }
 }
 impl Eq for BigInt {}
-fn __gt__(a: BigInt, b: BigInt) -> Bool {
-    return b < a;
-}
-fn __le__(a: BigInt, b: BigInt) -> Bool {
-    return !(b < a);
-}
-fn __ge__(a: BigInt, b: BigInt) -> Bool {
-    return !(a < b);
-}
-fn __cmp__(a: BigInt, b: BigInt) -> Ordering {
-    return big_order(a, b);
-}
 fn big_order(a: BigInt, b: BigInt) -> Ordering {
     if a.negative != b.negative {
         return if a.negative {

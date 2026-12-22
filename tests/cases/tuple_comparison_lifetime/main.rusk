@@ -6,15 +6,22 @@ fn key(x: Int) -> Key {
         value: x
     };
 }
-fn __lt__(a: Key, b: Key) -> Bool {
-    __write__(a.value);
-    __write__(',');
-    __write__(b.value);
-    __write__(';');
-    let result = a.value < b.value;
-    a.value = 10;
-    b.value = 20;
-    return result;
+impl PartialEq for Key {
+    fn eq(self, b: Self) -> Bool {
+        return self.value == b.value;
+    }
+}
+impl PartialOrd for Key {
+    fn partial_cmp(self, b: Self) -> Option<Ordering> {
+        wr self.value;
+        wr ',';
+        wr b.value;
+        wr ';';
+        let order = self.value <=> b.value;
+        self.value = 10;
+        b.value = 20;
+        return Some(order);
+    }
 }
 let a = (key(1), key(2));
 let b = (key(1), key(3));

@@ -41,7 +41,6 @@ pub(crate) struct MatchArm<T> {
 pub(crate) enum ComparisonResult {
     Predicate,
     NegatedPredicate,
-    Ordering(ComparisonOp),
 }
 
 #[derive(Clone, Copy)]
@@ -50,7 +49,6 @@ pub(crate) enum Relation {
     Hook {
         position: Position,
         function: FunctionId,
-        references: [Option<LocalId>; 2],
         result: ComparisonResult,
     },
 }

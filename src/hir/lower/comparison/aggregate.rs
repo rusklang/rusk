@@ -59,7 +59,6 @@ pub(in crate::hir::lower) fn derive(
                 ComparisonOp::Equal,
                 &operator,
                 [field.clone(), field.clone()],
-                None,
                 context,
             )?,
             left: Box::new(left),

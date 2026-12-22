@@ -1,17 +1,37 @@
-struct Entry { key: Int; id: Char; }
-fn __cmp__(a: Entry, b: Entry) -> Ordering { return a.key <=> b.key; }
+struct Entry {
+    key: Int;
+    id: Char;
+}
+impl Eq for Entry {}
+impl PartialOrd for Entry {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Entry {
+    fn cmp(self, b: Self) -> Ordering {
+        return self.key <=> b.key;
+    }
+}
 impl PartialEq for Entry {
     fn eq(self, b: Self) -> Bool {
         return self.key == b.key;
     }
 }
-fn item(key: Int, id: Char) -> Entry { return Entry {key: key, id: id}; }
+fn item(key: Int, id: Char) -> Entry {
+    return Entry {
+        key: key,
+        id: id
+    };
+}
 fn show(rows: Vec<Entry>) {
-    for row in rows { wr row.id; }
+    for row in rows {
+        wr row.id;
+    }
     wt "";
 }
-let a = [item(1,'a'),item(1,'b'),item(2,'c'),item(4,'d')];
-let b = [item(1,'e'),item(2,'f'),item(2,'g'),item(3,'h')];
+let a = [item(1, 'a'), item(1, 'b'), item(2, 'c'), item(4, 'd')];
+let b = [item(1, 'e'), item(2, 'f'), item(2, 'g'), item(3, 'h')];
 let merged = merge_sorted(a, b);
 show(merged);
 show(set_union(a, b));
@@ -23,13 +43,13 @@ wt distinct.unique();
 show(distinct);
 merged[0].id = 'X';
 show(a);
-let rows = [item(3,'a'),item(1,'b'),item(3,'c'),item(2,'d')];
+let rows = [item(3, 'a'), item(1, 'b'), item(3, 'c'), item(2, 'd')];
 wt argsort(rows);
 rows.nth_element(1);
 wt rows[1].key;
 rows.partial_sort(2);
 wt rows[0].key, rows[1].key;
-let ring = [item(1,'a'),item(2,'b'),item(3,'c')];
+let ring = [item(1, 'a'), item(2, 'b'), item(3, 'c')];
 ring.rotate(2);
 show(ring);
 ring.reverse_range(1, 3);

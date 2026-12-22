@@ -8,9 +8,11 @@ impl PartialEq for Mark {
         return self.ch == b.ch;
     }
 }
-fn __lt__(a: Mark, b: Mark) -> Bool {
-    a.calls[0] += 1;
-    return a.ch < b.ch;
+impl PartialOrd for Mark {
+    fn partial_cmp(self, b: Self) -> Option<Ordering> {
+        self.calls[0] += 1;
+        return Some(self.ch <=> b.ch);
+    }
 }
 let text = "ab";
 let calls = [0];

@@ -6,9 +6,9 @@ fn __add__(x: Item, y: Item) -> Item {
         number: x.number + y.number
     };
 }
-fn __cmp__(x: Item, y: Item) -> Ordering {
-    return x.number <=> y.number;
-}
+
+// 集約中の変更と整数オーバーフローを入力別に検証する。
+
 in mode: Int;
 if mode == 0 {
     let a = [1, 2];
@@ -62,4 +62,17 @@ if mode == 2 {
 if mode == 3 {
     let a: Vec<Int> = [9223372036854775807, 1];
     wt a.sum();
+}
+
+impl PartialEq for Item { fn eq(self, other: Self) -> Bool { return self.number == other.number; } }
+impl Eq for Item {}
+impl PartialOrd for Item {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Item {
+    fn cmp(self, y: Self) -> Ordering {
+        return self.number <=> y.number;
+    }
 }

@@ -64,9 +64,10 @@ impl Signatures<'_> {
 
     // Explicit operator implementations are selected by trait identity.
     // Inherent methods and free functions of the same name are unrelated.
-    pub(super) fn explicit_method(
+    pub(super) fn trait_method(
         &self,
         provider: &str,
+        include_default: bool,
         name: &ast::Lexeme,
         arguments: &[super::generics::ArgumentType],
         sources: &SourceFiles,
@@ -76,7 +77,7 @@ impl Signatures<'_> {
         };
         for decl in self.methods(name) {
             let method = self.method_info[&decl.index];
-            if method.trait_id != Some(id) || method.default_body {
+            if method.trait_id != Some(id) || (!include_default && method.default_body) {
                 continue;
             }
             let Ok(order) = decl.argument_order(arguments.len(), &[]) else {

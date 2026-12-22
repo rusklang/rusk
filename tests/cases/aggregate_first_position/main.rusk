@@ -14,7 +14,31 @@ let empty: Vec<Int> = [];
 let view = empty;
 wt view.min().is_none(), view.max().is_none(), view.argmin().is_none(), view.argmax().is_none();
 
-struct Item { number: Int; }
-fn __cmp__(a: Item, b: Item) -> Ordering { return a.number <=> b.number; }
-let items = [Item{number: 2}, Item{number: 1}];
+struct Item {
+    number: Int;
+}
+impl PartialEq for Item {
+    fn eq(self, other: Self) -> Bool {
+        return self.number == other.number;
+    }
+}
+impl Eq for Item {}
+impl PartialOrd for Item {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Item {
+    fn cmp(self, b: Self) -> Ordering {
+        return self.number <=> b.number;
+    }
+}
+let items = [
+    Item {
+        number: 2
+    },
+    Item {
+        number: 1
+    }
+];
 wt (items.min()?!).number;

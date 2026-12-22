@@ -11,11 +11,44 @@ wt d[2].len(), d.len(), d.contains(2), d.count(0);
 let cursor = __iter__(d);
 d.clear();
 wt d.is_empty(), d.first().is_none(), d.last().is_none();
-while __iter_has_next__(cursor) { let (key, value) = __iter_next__(cursor); wt key, value.len(); }
-struct Key { rank: Int; tag: Str; }
-fn __cmp__(a: Key, b: Key) -> Ordering { return a.rank <=> b.rank; }
+while __iter_has_next__(cursor) {
+    let (key, value) = __iter_next__(cursor);
+    wt key, value.len();
+}
+struct Key {
+    rank: Int;
+    tag: Str;
+}
+impl PartialEq for Key {
+    fn eq(self, other: Self) -> Bool {
+        return self.rank == other.rank;
+    }
+}
+impl Eq for Key {}
+impl PartialOrd for Key {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Key {
+    fn cmp(self, b: Self) -> Ordering {
+        return self.rank <=> b.rank;
+    }
+}
 let custom = OrderedDict::<Key, Int>();
-custom.set(Key {rank: 1, tag: "first"}, 9);
-custom.set(Key {rank: 1, tag: "second"}, 10);
+custom.set(
+    Key {
+        rank: 1,
+        tag: "first"
+    },
+    9
+);
+custom.set(
+    Key {
+        rank: 1,
+        tag: "second"
+    },
+    10
+);
 let key = custom.first()?!;
-wt custom.len(), key.tag, custom.get(key)??0;
+wt custom.len(), key.tag, custom.get(key) ?? 0;

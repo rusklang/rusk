@@ -12,6 +12,28 @@ enum Ordering {
 trait PartialOrd: PartialEq {
     /// 比較できる場合は大小関係を、比較できない場合は None を返します。
     fn partial_cmp(self, other: Self) -> Option<Ordering>;
+    /// < 演算子で比較します。比較不能なら偽を返します。
+    fn lt(self, other: Self) -> Bool {
+        return self.partial_cmp(other) == Some(Ordering::Less);
+    }
+    /// <= 演算子で比較します。比較不能なら偽を返します。
+    fn le(self, other: Self) -> Bool {
+        if let Some(order) = self.partial_cmp(other) {
+            return order != Ordering::Greater;
+        }
+        return false;
+    }
+    /// > 演算子で比較します。比較不能なら偽を返します。
+    fn gt(self, other: Self) -> Bool {
+        return self.partial_cmp(other) == Some(Ordering::Greater);
+    }
+    /// >= 演算子で比較します。比較不能なら偽を返します。
+    fn ge(self, other: Self) -> Bool {
+        if let Some(order) = self.partial_cmp(other) {
+            return order != Ordering::Less;
+        }
+        return false;
+    }
 }
 /// 任意の2値を比較できる全順序です。
 trait Ord: Eq + PartialOrd {
@@ -191,31 +213,6 @@ fn compare_values<T>(a: T, b: T) -> Ordering {
         return Ordering::Greater;
     }
     return Ordering::Equal;
-}
-fn __cmp__(a: Int, b: Int) -> Ordering {
-    return compare_values(a, b);
-}
-fn __cmp__(a: Char, b: Char) -> Ordering {
-    return compare_values(a, b);
-}
-fn __cmp__(a: Bool, b: Bool) -> Ordering {
-    return compare_values(a, b);
-}
-fn __cmp__(a: Str, b: Str) -> Ordering {
-    return compare_values(a, b);
-}
-fn __cmp__(a: Ordering, b: Ordering) -> Ordering {
-    return ordering_rank(a) <=> ordering_rank(b);
-}
-
-fn __cmp__<T>(a: Vec<T>, b: Vec<T>) -> Ordering {
-    rep i, min(a.len(), b.len()) {
-        let order = a[i] <=> b[i];
-        if !is_equal(order) {
-            return order;
-        }
-    }
-    return a.len() <=> b.len();
 }
 
 fn __total_less__<T>(a: T, b: T) -> Bool {

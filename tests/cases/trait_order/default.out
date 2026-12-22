@@ -9,3 +9,8 @@ Yes Equal
 Less Greater
 Greater Less Equal Less
 Equal Greater Greater Greater
+Greater Yes No
+No No No No
+Yes No
+Yes Yes
+Less Yes

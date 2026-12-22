@@ -115,7 +115,7 @@ fn diagnoses_invalid_record_fields() {
         ),
         (
             "struct R { x:Int; } let a=[R { x:1 }]; a.sort();",
-            "no matching overload",
+            "trait requirement 'Ord'",
         ),
         ("struct R { x:Int; x:Char; }", "duplicate field"),
         ("struct R { x:Int; } let r=R { y:1 };", "unknown field"),
@@ -147,7 +147,10 @@ fn rejects_invalid_option_operations() {
     for (source, message) in [
         ("wt Some(1);", "no output writer"),
         ("in x(2): Vec<Option<Int>>;", "no input reader"),
-        ("wt Some(1) < Some(2);", "do not support ordering"),
+        (
+            "struct A {} wt Some(A()) < Some(A());",
+            "trait requirement 'PartialOrd'",
+        ),
         ("wt Some([1])[0];", "indexing requires a vector or Str"),
         ("wt Bool(Some(1));", "cannot convert Option<Int> to Bool"),
         ("let x: Vec<Int> = Some(1);", "expected Vec<Int>"),
@@ -270,7 +273,7 @@ fn validates_enum_declarations_patterns_and_operations() {
         ("enum E { X } let x = try_read::<E>();", "no input reader"),
         (
             "enum E { X } wt [E::X] < [E::X];",
-            "do not support ordering",
+            "trait requirement 'PartialOrd'",
         ),
         ("enum E { X } if E::X {}", "no truth conversion"),
         (

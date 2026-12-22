@@ -3,8 +3,21 @@ struct Ranked {
     name: Str;
 }
 
-fn __cmp__(a: Ranked, b: Ranked) -> Ordering {
-    return a.rank <=> b.rank;
+impl PartialEq for Ranked {
+    fn eq(self, other: Self) -> Bool {
+        return self.rank == other.rank;
+    }
+}
+impl Eq for Ranked {}
+impl PartialOrd for Ranked {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Ranked {
+    fn cmp(self, b: Self) -> Ordering {
+        return self.rank <=> b.rank;
+    }
 }
 
 let a = Ranked {
@@ -35,10 +48,61 @@ wt is_less((1, [2, 3]) <=> (1, [2, 4])), is_greater([1, 2] <=> [1]);
 wt (1.0, 2) < (2.0, 1), is_equal(partial_cmp(-0.0, 0.0)?!);
 let nested = [[2], [1, 2], [1]];
 sort(nested);
-for value in nested { wt value; }
-struct Key { rank:Int; }
-fn __lt__(a:Key,b:Key)->Bool { return a.rank>b.rank; }
-fn __cmp__(a:Key,b:Key)->Ordering { wr a.rank; return a.rank <=> b.rank; }
-let l=(Key{rank:3},Key{rank:1});let r=(Key{rank:3},Key{rank:2});
-let relation=l<r;let order=l<=>r;wt relation,order; wt (l,1)<=>(r,0);
-wt (Key{rank:9},Key{rank:99})<=>(Key{rank:1},Key{rank:2});
+for value in nested {
+    wt value;
+}
+struct Key {
+    rank: Int;
+}
+impl PartialEq for Key {
+    fn eq(self, other: Self) -> Bool {
+        return self.rank == other.rank;
+    }
+}
+impl Eq for Key {}
+impl PartialOrd for Key {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.rank <=> other.rank);
+    }
+}
+impl Ord for Key {
+    fn cmp(self, b: Self) -> Ordering {
+        wr self.rank;
+        return self.rank <=> b.rank;
+    }
+}
+let l = (
+    Key {
+        rank: 3
+    },
+    Key {
+        rank: 1
+    }
+);
+let r = (
+    Key {
+        rank: 3
+    },
+    Key {
+        rank: 2
+    }
+);
+let relation = l < r;
+let order = l <=> r;
+wt relation, order;
+wt (l, 1) <=> (r, 0);
+wt (
+    Key {
+        rank: 9
+    },
+    Key {
+        rank: 99
+    }
+) <=> (
+    Key {
+        rank: 1
+    },
+    Key {
+        rank: 2
+    }
+);

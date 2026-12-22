@@ -102,37 +102,34 @@ fn validates_arithmetic_hooks_for_record_values() {
 #[test]
 fn checks_total_order_and_output_hooks() {
     for (source, message) in [
-        ("wt (1.0,2) <=> (2.0,1);", "no matching overload"),
+        ("wt (1.0,2) <=> (2.0,1);", "trait requirement 'Ord'"),
         (
             "let xs:Vec<Float>=[];sort(xs);",
             "order.rusk:1:22: while instantiating 'sort'",
         ),
         ("wt 1 <=> 2 <=> 3;", "syntax error"),
-        ("wt Some(1) <=> Some(2);", "no matching overload"),
+        ("wt Some(1.0) <=> Some(2.0);", "trait requirement 'Ord'"),
         (
-            "enum E { A } fn __lt__(a:E,b:E)->Int {return 0;} wt E::A < E::A;",
-            "expects Bool",
+            "enum E { A } fn __lt__(a:E,b:E)->Bool {return true;} wt E::A < E::A;",
+            "trait requirement 'PartialOrd'",
         ),
         (
-            "enum E { A } fn __cmp__(a:E,b:E)->Bool {return true;} wt E::A >= E::A;",
-            "expects Ordering",
+            "enum E { A } fn __cmp__(a:E,b:E)->Ordering {return Ordering::Equal;} wt E::A <=> E::A;",
+            "trait requirement 'Ord'",
         ),
         (
-            "enum E { A } fn __lt__<T>(a:T,b:E)->Bool{return true;} fn __lt__<T>(a:E,b:T)->Bool{return false;} wt E::A < E::A;",
-            "ambiguous generic call to '__lt__'",
+            "#[derive(Eq)] struct A {} impl PartialOrd for A {fn partial_cmp(self,b:Self)->Option<Ordering>{return None;}} wt A() <=> A();",
+            "trait requirement 'Ord'",
         ),
         (
-            "enum E { A } fn __lt__(ref a:E,ref b:E)->Bool{return true;} let x=E::A; wt x < x;",
-            "passed by ref more than once",
+            "#[derive(Eq)] struct A {} impl PartialOrd for A {fn partial_cmp(self,b:Self)->Option<Ordering>{return None;}} impl Ord for A {fn cmp(self,b:Self)->Int{return 0;}}",
+            "trait 'Ord' expects Ordering, got Int",
         ),
         (
-            "enum E { A } fn __lt__(ref a:E,b:E)->Bool{return true;} wt E::A < E::A;",
-            "must be a variable",
+            "#[derive(PartialEq)] struct A {} impl PartialOrd for A {fn partial_cmp(ref self,b:Self)->Option<Ordering>{return None;}}",
+            "incompatible declaration of 'partial_cmp'",
         ),
-        (
-            "enum E { A } fn __cmp__(a:E,b:E)->Int {return 0;} wt E::A <=> E::A;",
-            "expects Ordering",
-        ),
+        ("wt 1 <=> true;", "requires operands of the same type"),
         (
             "enum E { A } fn __write__(a:E)->Int {return 0;} wt E::A;",
             "must return Unit",
@@ -143,7 +140,7 @@ fn checks_total_order_and_output_hooks() {
         ),
         (
             "{ enum Ordering { Less, Equal, Greater } wt Ordering::Less < Ordering::Greater; }",
-            "do not support ordering",
+            "trait requirement 'PartialOrd'",
         ),
     ] {
         let error = transpile(source, Path::new("order.rusk")).unwrap_err();

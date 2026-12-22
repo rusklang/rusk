@@ -6,8 +6,16 @@ impl PartialEq for Row {
         return self.key == b.key;
     }
 }
-fn __cmp__(a: Row, b: Row) -> Ordering {
-    return a.key <=> b.key;
+impl Eq for Row {}
+impl PartialOrd for Row {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Row {
+    fn cmp(self, b: Self) -> Ordering {
+        return self.key <=> b.key;
+    }
 }
 fn compare(a: (Row, Row), b: (Row, Row)) -> Bool {
     return a < b;

@@ -1,8 +1,8 @@
 // A value parameter can use a borrowed slot when the body only reads it.
 // Functions with explicit references may mutate a second alias to the argument.
 use super::{
-    Argument, Call, ForSource, Function, LocalId, Match, Pattern, Projection, Relation,
-    SequenceTarget, Statement, Type, Value,
+    Argument, Call, ForSource, Function, LocalId, Match, Pattern, Projection, SequenceTarget,
+    Statement, Type, Value,
 };
 
 impl Function {
@@ -104,12 +104,6 @@ pub(super) fn writes(block: &[Statement], local: LocalId) -> bool {
     })
 }
 
-impl Relation {
-    pub(crate) fn may_write(self, local: LocalId) -> bool {
-        matches!(self, Self::Hook { references, .. } if references.contains(&Some(local)))
-    }
-}
-
 impl Call {
     fn may_write(&self, local: LocalId) -> bool {
         self.receiver.as_ref().is_some_and(|v| v.may_write(local))
@@ -136,17 +130,11 @@ impl Value {
             Self::Unit | Self::Unreachable(_) => false,
             Self::Call { call, .. } => call.may_write(local),
             Self::Compare {
-                op,
-                left,
-                right,
-                rest,
+                left, right, rest, ..
             } => {
-                op.may_write(local)
-                    || left.may_write(local)
+                left.may_write(local)
                     || right.may_write(local)
-                    || rest
-                        .iter()
-                        .any(|(op, value)| op.may_write(local) || value.may_write(local))
+                    || rest.iter().any(|(_, value)| value.may_write(local))
             }
             Self::Contains {
                 sequence: left,

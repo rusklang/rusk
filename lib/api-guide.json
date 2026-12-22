@@ -90,7 +90,11 @@
       "impl<T: PartialOrd> PartialOrd for Option<T>",
       "Option<T>::impl<T: PartialOrd> PartialOrd for Option<T> { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
       "impl PartialOrd for Float",
-      "Float::impl PartialOrd for Float { fn partial_cmp(self, other: Self) -> Option<Ordering> }"
+      "Float::impl PartialOrd for Float { fn partial_cmp(self, other: Self) -> Option<Ordering> }",
+      "PartialOrd::fn lt(self, other: Self) -> Bool",
+      "PartialOrd::fn le(self, other: Self) -> Bool",
+      "PartialOrd::fn gt(self, other: Self) -> Bool",
+      "PartialOrd::fn ge(self, other: Self) -> Bool"
     ],
     "requires": "等値判定と整合する部分順序。比較不能なら None を返す。",
     "cost": "整数は O(1)。配列は先頭から最初の相違まで比較する。",

@@ -422,23 +422,9 @@ pub(super) fn lower_expected(
                 result,
             })
         }
-        ast::Expression::Call(call) | ast::Expression::ThreeWay(call) => {
-            let three_way = matches!(expression, ast::Expression::ThreeWay(_));
-            let expected = if three_way {
-                Some(context.ordering.clone())
-            } else {
-                expected
-            };
+        ast::Expression::ThreeWay(call) => comparison::three_way(call, bindings, locals, context),
+        ast::Expression::Call(call) => {
             let lowered = lower_call(call, bindings, locals, context, expected)?;
-            if three_way
-                && !matches!(&lowered, ResolvedCall::Function {result: Some(ty), ..} if ty == context.ordering)
-            {
-                return Err(error(
-                    sources,
-                    &call.name,
-                    "'<=>' expects Ordering from '__cmp__'",
-                ));
-            }
             match lowered {
                 ResolvedCall::BuiltinValue(value) => Ok(value),
                 ResolvedCall::Statement(statement) => Ok(Value::after(*statement)),

@@ -56,9 +56,9 @@ def compare_regressions(rusk, work, reference_root, groups=None, shard=None):
                                     source, source, "__write__", "no output writer for NoWriter")
     if "tuple_overloads" in selected:
         for name, hook, old_message, message in [
-            ("NoOrder", "", "no matching native callable '__lt__'", "NoOrder values do not support ordering"),
+            ("NoOrder", "", "no matching native callable '__lt__'", "trait requirement 'PartialOrd'"),
             ("WrongOrder", "fn __lt__(a:WrongOrder,b:WrongOrder)->Int{return 1;}",
-             "type mismatch", "expects Bool from '__lt__', got Int"),
+             "type mismatch", "trait requirement 'PartialOrd'"),
         ]:
             source = f"struct {name}{{value:Int;}}{hook}wt (1,{name}{{value:2}})<(1,{name}{{value:3}});"
             compare_migrated_diagnostic(rusk, reference_root, work / "tuple-order.rusk",

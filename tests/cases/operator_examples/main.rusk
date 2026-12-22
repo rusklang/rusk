@@ -11,7 +11,10 @@ let count1 = 0;
 wt 0 < next(count1) < 3, count1;
 wt 3 < next(count1) < next(count1), count1;
 
-fn tick(ref counter: Int) -> Bool { counter += 1; return true; }
+fn tick(ref counter: Int) -> Bool {
+    counter += 1;
+    return true;
+}
 let count2 = 0;
 wt false && tick(count2), true || tick(count2), count2;
 wt true && tick(count2), false || tick(count2), count2;
@@ -30,17 +33,38 @@ best <?= 7 + 3;
 best >?= 4;
 wt best, best_alias, 8 <? 4 >? 6;
 
-struct Entry { rank:Int; data:Vec<Int>; }
-fn __lt__(a:Entry, b:Entry) -> Bool { return a.rank < b.rank; }
-let entry = Entry { rank:1, data:[10] };
+struct Entry {
+    rank: Int;
+    data: Vec<Int>;
+}
+impl PartialEq for Entry {
+    fn eq(self, b: Self) -> Bool {
+        return self.rank == b.rank;
+    }
+}
+impl PartialOrd for Entry {
+    fn partial_cmp(self, b: Self) -> Option<Ordering> {
+        return Some(self.rank <=> b.rank);
+    }
+}
+let entry = Entry {
+    rank: 1,
+    data: [10]
+};
 let held = entry.data;
-entry <?= Entry { rank:2, data:[20] };
+entry <?= Entry {
+    rank: 2,
+    data: [20]
+};
 held[0] = 11;
 wt entry.data;
-let detached = entry <? Entry { rank:1, data:[30] };
+let detached = entry <? Entry {
+    rank: 1,
+    data: [30]
+};
 detached.data[0] = 99;
 wt entry.data, detached.data;
 
-wt 10 <? 3 + 4;       // 10 <? (3 + 4) → 7
-wt 8 <? 4 >? 6;       // (8 <? 4) >? 6 → 6
-wt 0 <= 8 <? 4 < 5;   // 0 <= (8 <? 4) < 5 → Yes
+wt 10 <? 3 + 4; // 10 <? (3 + 4) → 7
+wt 8 <? 4 >? 6; // (8 <? 4) >? 6 → 6
+wt 0 <= 8 <? 4 < 5; // 0 <= (8 <? 4) < 5 → Yes

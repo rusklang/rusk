@@ -48,7 +48,7 @@ pub(in crate::hir::lower) fn derive(
     };
     if context
         .signatures
-        .explicit_method("PartialEq", &method, &args, context.sources)?
+        .trait_method("PartialEq", false, &method, &args, context.sources)?
         .is_some()
     {
         return Err(error(

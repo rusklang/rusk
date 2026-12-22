@@ -42,9 +42,31 @@ Int には単項のプラスと `~`・`&`・`^`・`|`・`<<`・`>>` も使えま
 
 `a <=> b` は三方比較です。結果の型は `Ordering` で、値は `Ordering::Less`、`Ordering::Equal`、`Ordering::Greater` のいずれかです。`wt 2 <=> 3;` は `Less` と改行を出力します。`Int`・`Int128`・`Char`・`Bool`・`Str`・`Ordering` と、全順序を持つ要素からなる配列・タプルに対応します。配列・タプルは先頭から順に各要素の `<=>` を一度ずつ呼び、最初に差が付いたところで比較を終えます。タプルに `Float` が含まれる場合は、`total_cmp` で比較規則を明示できます。`1 + 2 <=> 3 == Ordering::Equal` は真です。`a <=> b <=> c` はコンパイルエラーになります。
 
-独自の列挙型には `fn __cmp__(a: State, b: State) -> Ordering` で三方比較、`fn __write__(s: State)` で出力を定義できます。`wt` が区切りと改行を挿入するので、出力関数は `wr` か `__write__` で値だけを書きます。
+大小比較には `PartialOrd: PartialEq` を実装します。`partial_cmp(self, other: Self)` の結果は `Option<Ordering>` です。比較できない組には `None` を返し、このとき既定の `<`・`<=`・`>`・`>=` はすべて偽になります。たとえば NaN を含む浮動小数点の比較が該当します。配列やタプルは先頭から比較し、最初に等しくなかった組の結果を返します。そこで比較不能なら、後続の要素は比較しません。`Option<T>` では `None` がすべての `Some` より前に来ます。
 
-独自型の比較では、たとえば `a < b` に適用できる `__lt__` があればそれを使います。大小比較の専用関数がないときは `__cmp__(a, b)` を一度だけ呼びます。`a < b <= c` は各項を一度だけ評価し、最初の比較が偽なら `c` を評価しません。配列の大小比較は要素の `<` による辞書順です。配列の `<=>` と標準の `sort` は要素の三方比較に従います。
+全順序を持つ型には `Ord: Eq + PartialOrd` を実装できます。`a <=> b` と標準の `sort` は `Ord` の `cmp` に従います。`partial_cmp` はどの組にも `Some(cmp の結果)` を返し、`cmp` が `Ordering::Equal` を返す条件は `==` と一致させます。比較メソッドの引数はコピー渡しです。
+
+```rusk
+#[derive(Eq)]
+struct Score {
+    value: Int;
+}
+impl PartialOrd for Score {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Score {
+    fn cmp(self, other: Self) -> Ordering {
+        return self.value <=> other.value;
+    }
+}
+let a = Score { value: 2 };
+let b = Score { value: 5 };
+wt a < b, a <=> b;
+```
+
+この例の出力は `Yes Less` です。独自の列挙型に出力を定義するには `fn __write__(s: State)` を用意します。`wt` が区切りと改行を挿入するので、出力関数は `wr` か `__write__` で値だけを書きます。
 
 ## 代入と複合代入
 

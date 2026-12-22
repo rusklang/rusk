@@ -9,7 +9,6 @@ pub(crate) const NEXT: &str = "__iter_next__";
 pub(crate) const GET_ITEM: &str = "__getitem__";
 pub(crate) const SET_ITEM: &str = "__setitem__";
 pub(crate) const ASSIGN: &str = "__assign__";
-pub(crate) const COMPARE: &str = "__cmp__";
 pub(crate) const BOOL: &str = "__bool__";
 pub(crate) const NOT: &str = "__not__";
 pub(crate) const COALESCE_TEST: &str = "__coalesce_test__";

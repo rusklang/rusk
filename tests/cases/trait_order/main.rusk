@@ -41,3 +41,14 @@ let high = Score {
     value: 2
 };
 wt low.cmp(high), order(low, high), order((low, 0), (high, 0)), order([low], [high]);
+wt low <=> high, low > high, low <= high;
+wt [nan] < [nan], [nan] <= [nan], [nan] > [nan], [nan] >= [nan];
+wt (0, nan) < (1, nan), (nan, 0) >= (nan, 1);
+wt None::<Int>() < Some(1), Some(2) >? Some(1) == Some(2);
+fn __cmp__(a: Int, b: Int) -> Ordering {
+    return Ordering::Greater;
+}
+fn __lt__(a: Int, b: Int) -> Bool {
+    return false;
+}
+wt 1 <=> 2, 1 < 2;

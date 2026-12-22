@@ -26,15 +26,6 @@ fn Str(x: Int128) -> Str {
 fn __write__(x: Int128) {
     __write__(Str(x));
 }
-fn __cmp__(a: Int128, b: Int128) -> Ordering {
-    if a < b {
-        return Ordering::Less;
-    }
-    if a > b {
-        return Ordering::Greater;
-    }
-    return Ordering::Equal;
-}
 
 /// 絶対値を返します。
 fn abs(x: Int128) -> Int128 {
