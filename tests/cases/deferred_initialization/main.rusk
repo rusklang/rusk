@@ -1,5 +1,7 @@
 struct Cell { n: Int; }
-fn __assign__(ref dest: Cell, src: Cell) { dest.n = dest.n + src.n; }
+impl Assign for Cell {
+    fn assign(ref self, other: Self) { self.n = self.n + other.n; }
+}
 fn make(ref hits: Int) -> Cell { hits += 1; return Cell { n: 5 }; }
 fn pick(n: Int) -> Int {
     let x: Int;

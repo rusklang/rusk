@@ -70,12 +70,7 @@ pub(super) fn lower(
                     ),
                 ));
             }
-            let hook = ast::Lexeme {
-                text: hooks::ASSIGN.into(),
-                position: name.position,
-            };
-            if let Some(hook) =
-                calls::MutationHook::resolve(hook, &expected, &value, locals, context)?
+            if let Some(hook) = calls::MutationHook::assignment(name.position, &expected, context)?
             {
                 let call = hook.bind(
                     (&ast::Expression::Name(name.clone()), rhs_expression),
@@ -210,12 +205,8 @@ pub(super) fn lower(
             if actual != element {
                 return Err(position_of_value.diagnostic(sources, format!("expected {element:?}")));
             }
-            let hook = ast::Lexeme {
-                text: hooks::ASSIGN.into(),
-                position: position_of_value,
-            };
             if let Some(hook) =
-                calls::MutationHook::resolve(hook, &element, &value, locals, context)?
+                calls::MutationHook::assignment(position_of_value, &element, context)?
             {
                 let previous = LocalId(locals.len());
                 locals.push(element.clone());

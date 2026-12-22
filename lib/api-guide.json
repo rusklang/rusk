@@ -1,6 +1,36 @@
 [
   {
     "signatures": [
+      "trait Assign",
+      "Assign::fn assign(ref self, other: Self) -> Unit",
+      "impl<T> Assign for Deque<T>",
+      "Deque<T>::impl<T> Assign for Deque<T> { fn assign(ref self, other: Self) -> Unit }",
+      "impl<T> Assign for DequeIter<T>",
+      "DequeIter<T>::impl<T> Assign for DequeIter<T> { fn assign(ref self, other: Self) -> Unit }",
+      "impl<T> Assign for Compress<T>",
+      "Compress<T>::impl<T> Assign for Compress<T> { fn assign(ref self, other: Self) -> Unit }",
+      "impl<I, F, T, R> Assign for Mapped<I, F, T, R>",
+      "Mapped<I, F, T, R>::impl<I, F, T, R> Assign for Mapped<I, F, T, R> { fn assign(ref self, other: Self) -> Unit }",
+      "impl<I, F, T> Assign for Filtered<I, F, T>",
+      "Filtered<I, F, T>::impl<I, F, T> Assign for Filtered<I, F, T> { fn assign(ref self, other: Self) -> Unit }"
+    ],
+    "requires": "代入先と代入元は同じ型。初期化時には呼び出さない。",
+    "cost": "実装に依存。下の例は O(1)。",
+    "example": [
+      "struct Cell { value: Int; }",
+      "impl Assign for Cell {",
+      "    fn assign(ref self, other: Self) { self.value = other.value; }",
+      "}",
+      "let x = Cell { value: 1 };",
+      "x = Cell { value: 2 };",
+      "wt x.value;"
+    ],
+    "output": [
+      "2"
+    ]
+  },
+  {
+    "signatures": [
       "trait PartialEq",
       "PartialEq::fn eq(self, other: Self) -> Bool",
       "impl PartialEq for Unit",

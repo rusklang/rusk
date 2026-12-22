@@ -1,5 +1,4 @@
 use super::*;
-use crate::hooks;
 
 pub(in crate::hir::lower) fn operator_hook<const N: usize>(
     (hook, position): (&str, crate::source::Position),
@@ -28,6 +27,29 @@ pub(in crate::hir::lower) struct MutationHook {
 }
 
 impl MutationHook {
+    pub(in crate::hir::lower) fn assignment(
+        position: crate::source::Position,
+        ty: &Type,
+        context: &Lowering<'_, '_>,
+    ) -> Result<Option<Self>, String> {
+        if !matches!(ty, Type::Record { .. } | Type::Enum(_)) {
+            return Ok(None);
+        }
+        let name = ast::Lexeme {
+            text: "assign".into(),
+            position,
+        };
+        let args = [
+            ArgumentType::known(ty.clone()),
+            ArgumentType::known(ty.clone()),
+        ];
+        let signature =
+            context
+                .signatures
+                .trait_method("Assign", true, &name, &args, context.sources)?;
+        Ok(signature.map(|signature| Self { name, signature }))
+    }
+
     pub(in crate::hir::lower) fn resolve(
         name: ast::Lexeme,
         target: &Type,
@@ -35,12 +57,6 @@ impl MutationHook {
         locals: &[Type],
         context: &Lowering<'_, '_>,
     ) -> Result<Option<Self>, String> {
-        if name.text == hooks::ASSIGN
-            && !matches!(target, Type::Record { .. } | Type::Enum(_))
-            && !matches!(source.ty(locals), Type::Record { .. } | Type::Enum(_))
-        {
-            return Ok(None);
-        }
         let args = [
             ArgumentType::known(target.clone()),
             ArgumentType::from_value(source, locals),
@@ -173,11 +189,7 @@ pub(in crate::hir::lower) fn compound_hook(
         context.sources,
         message,
     )?;
-    let name = ast::Lexeme {
-        text: hooks::ASSIGN.into(),
-        position,
-    };
-    if let Some(hook) = MutationHook::resolve(name, &expected, &result, locals, context)? {
+    if let Some(hook) = MutationHook::assignment(position, &expected, context)? {
         hook.apply((lhs, rhs), left, result, locals, context)
     } else {
         Ok(result)

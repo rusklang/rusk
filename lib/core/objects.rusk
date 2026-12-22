@@ -1,3 +1,9 @@
+/// 初期化済みの変数への代入方法を定義します。
+trait Assign {
+    /// コピー渡しで受け取った値を使って代入先を更新します。
+    fn assign(ref self, other: Self);
+}
+
 /// 引数の独立したコピーを返します。
 fn copy<T>(value: T) -> T {
     return __copy__(value);

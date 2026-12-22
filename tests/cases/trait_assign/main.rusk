@@ -1,0 +1,57 @@
+struct Cell {
+    value: Int;
+}
+impl Assign for Cell {
+    fn assign(ref self, other: Self) {
+        self.value += other.value;
+    }
+}
+impl Cell {
+    fn assign(ref self, other: Self) {
+        self.value = 99;
+    }
+}
+fn __assign__(ref dest: Cell, src: Cell) {
+    dest.value = 100;
+}
+fn add<T: Assign>(ref dest: T, src: T) {
+    dest.assign(src);
+}
+fn next(ref n: Int) -> Cell {
+    n += 1;
+    return Cell {
+        value: n
+    };
+}
+let n = 0;
+let a: Cell;
+a = next(n);
+wt a.value, n;
+let b = a;
+a = next(n);
+wt a.value, b.value, n;
+add(a, b);
+wt a.value;
+a.assign(b);
+wt a.value;
+let cells = [b, b];
+let i = 0;
+fn index(ref n: Int) -> Int {
+    let result = n;
+    n += 1;
+    return result;
+}
+wt (cells[index(i)] = next(n)).value, cells[0].value, cells[1].value, i, n;
+struct Plain {
+    value: Int;
+}
+fn __assign__(ref dest: Plain, src: Plain) {
+    dest.value = 77;
+}
+let plain = Plain {
+    value: 1
+};
+plain = Plain {
+    value: 2
+};
+wt plain.value;

@@ -152,12 +152,14 @@ fn to_vec<T>(q: Deque<T>) -> Vec<T> {
 fn __copy__<T>(q: Deque<T>) -> Deque<T> {
     return Deque(q.to_vec());
 }
-fn __assign__<T>(ref q: Deque<T>, other: Deque<T>) {
-    let version = q.version + 1;
-    q.slots = other.slots;
-    q.head = other.head;
-    q.size = other.size;
-    q.version = version;
+impl<T> Assign for Deque<T> {
+    fn assign(ref self, other: Self) {
+        let version = self.version + 1;
+        self.slots = other.slots;
+        self.head = other.head;
+        self.size = other.size;
+        self.version = version;
+    }
 }
 
 /// 走査を開始した時点の値と位置を保持します。
@@ -187,7 +189,9 @@ fn __iter_next__<T>(ref it: DequeIter<T>) -> T {
 fn __copy__<T>(it: DequeIter<T>) -> DequeIter<T> {
     return it;
 }
-fn __assign__<T>(ref it: DequeIter<T>, other: DequeIter<T>) {
-    it.values = other.values;
-    it.pos = other.pos;
+impl<T> Assign for DequeIter<T> {
+    fn assign(ref self, other: Self) {
+        self.values = other.values;
+        self.pos = other.pos;
+    }
 }

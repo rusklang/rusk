@@ -21,8 +21,10 @@ fn Compress<T: Ord>(values: Vec<T>) -> Compress<T> {
 fn __copy__<T>(table: Compress<T>) -> Compress<T> {
     return table;
 }
-fn __assign__<T>(ref table: Compress<T>, source: Compress<T>) {
-    table.keys = source.keys;
+impl<T> Assign for Compress<T> {
+    fn assign(ref self, other: Self) {
+        self.keys = other.keys;
+    }
 }
 
 /// 要素数を返します。

@@ -16,5 +16,5 @@ let saved = copy(original);
 original = Compress([[3]]);
 wt saved[0], saved[1], original[0];
 let detached = __copy__(original);
-__assign__(original, Compress([[9]]));
+original.assign(Compress([[9]]));
 wt detached[0], original[0];

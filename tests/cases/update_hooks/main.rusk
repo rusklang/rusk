@@ -30,7 +30,9 @@ wt (t >?= 1).key;
 let row = [Token {key: 5}];
 wt (row[0] += 1).key, row[0].key, t.key;
 struct Cell { n:Int; }
-fn __assign__(ref a:Cell,b:Cell) { a.n=b.n+3; }
+impl Assign for Cell {
+    fn assign(ref self, other: Self) { self.n=other.n+3; }
+}
 fn __add__(a:Cell,b:Cell)->Cell {return Cell{n:a.n+b.n};}
 let a=Cell{n:1}; let b=Cell{n:10};wt (a=b).n,a.n;wt (a+=b).n,a.n;
 let xs=[Cell{n:1}];wt (xs[0]=b).n,xs[0].n;

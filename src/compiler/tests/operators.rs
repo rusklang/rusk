@@ -70,8 +70,12 @@ fn checks_assignment_expressions_and_mutating_hooks() {
             "requires a ref receiver and must return Unit",
         ),
         (
-            "struct A{n:Int;} fn __assign__(ref a:A,b:A)->Int{return 1;} let a=A{n:0};a=a;",
-            "requires a ref receiver and must return Unit",
+            "struct A{n:Int;} impl Assign for A {fn assign(ref self,b:Self)->Int{return 1;}} let a=A{n:0};a=a;",
+            "incompatible declaration of 'assign' for trait 'Assign'",
+        ),
+        (
+            "struct A{n:Int;} impl Assign for A {fn assign(self,b:Self){}}",
+            "incompatible declaration of 'assign' for trait 'Assign'",
         ),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();
