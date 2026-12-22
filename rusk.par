@@ -7,15 +7,42 @@
 Rusk: Directives Item { Item };
 Directives: { Directive };
 Directive: '#' Identifier;
-Item: Include | Statement;
+Item: Include | Statement | TraitDeclaration | Implementation | DerivedType;
 Include: IncludeKeyword StringLiteral ';';
+
+DerivedType: DeriveAttribute { DeriveAttribute } ( StructDeclaration | EnumDeclaration );
+DeriveAttribute: '#[' Identifier '(' Identifier { ListComma Identifier } ')' ']';
+TraitDeclaration
+    : TraitKeyword Identifier@name [ TypeParameters ] [ TypeColon Bounds ] [ WhereClause ]
+      PlainBrace { AssociatedItem } '}'
+    ;
+Implementation
+    : ImplKeyword [ TypeParameters ] TypeName@head [ ForKeyword TypeName@target ]
+      [ WhereClause ] PlainBrace { AssociatedItem } '}'
+    ;
+AssociatedItem: AssociatedType | AssociatedConstant | AssociatedFunction;
+AssociatedType: TypeKeyword Identifier@name [ TypeColon Bounds ] [ '=' TypeName ] ';';
+AssociatedConstant: ConstKeyword Identifier@name TypeColon TypeName [ '=' Expression ] ';';
+AssociatedFunction
+    : FnKeyword Identifier@name [ TypeParameters ] '(' [ MethodParameters ] ')'
+      [ FunctionResult ] [ WhereClause ] MethodBody
+    ;
+MethodParameters: MethodFirst [ ListComma FunctionParameters ];
+MethodFirst: Star | MethodBinding;
+MethodBinding: [ RefKeyword ] Identifier@name [ TypeColon TypeName [ ParameterDefault ] ];
+MethodBody: Block | ';';
+WhereClause: WhereKeyword Predicate { ListComma Predicate } [ ListComma ];
+Predicate: TypeName TypeColon Bounds;
+Bounds: TraitBound { '+' TraitBound };
+TraitBound: Identifier [ TypeOpen BoundArgument { ListComma BoundArgument } TypeClose ];
+BoundArgument: TypeName [ '=' TypeName@value ];
 
 FunctionDeclaration
     : FnKeyword Identifier@name [ TypeParameters ] '(' [ FunctionParameters ] ')'
-      [ FunctionResult ] Block@body
+      [ FunctionResult ] [ WhereClause ] Block@body
     ;
 TypeParameters: '<' GenericParameter { ',' GenericParameter } RightAngle;
-GenericParameter: Identifier@name [ TypeColon Identifier@kind ];
+GenericParameter: Identifier@name [ TypeColon Bounds ];
 TypeArguments: TypeScope TypeOpen TypeName { ListComma TypeName } TypeClose;
 TypeScope: '::' ?= /(?:\s|\/\/[^\r\n]*[\r\n])*</;
 VariantScope: /[:][:]/ ?= /(?:\s|\/\/[^\r\n]*[\r\n])*[A-Za-z_]/;
@@ -32,7 +59,7 @@ TypedBinding: [ RefKeyword ] Identifier@name TypeColon TypeName@ty;
 TypeColon: ':';
 TypeArrow: '->';
 TypeName: NamedType | TupleType | NumberLiteral | NegativePattern | TrueLiteral | FalseLiteral;
-NamedType: Identifier [ TypeOpen TypeList TypeClose ];
+NamedType: Identifier [ TypeOpen TypeList TypeClose ] { VariantScope Identifier@member };
 TypeList: TypeName { ListComma TypeName };
 TupleType: '(' TypeName ListComma TypeList ')';
 TypeOpen: '<';
@@ -272,6 +299,10 @@ ArgumentLabel: Identifier TypeColon;
 Arguments: Expression { ',' Expression };
 
 // Keywords must end at an identifier boundary.
+TraitKeyword: 'trait' ?= /[^A-Za-z0-9_]/;
+ImplKeyword: 'impl' ?= /[^A-Za-z0-9_]/;
+WhereKeyword: 'where' ?= /[^A-Za-z0-9_]/;
+ConstKeyword: 'const' ?= /[^A-Za-z0-9_]/;
 StructKeyword: 'struct' ?= /[^A-Za-z0-9_]/;
 EnumKeyword: 'enum' ?= /[^A-Za-z0-9_]/;
 TypeKeyword: 'type' ?= /[^A-Za-z0-9_]/;

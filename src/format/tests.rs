@@ -242,3 +242,23 @@ fn declarations_end_before_blocks_and_tuple_expressions() {
     );
     assert_eq!(source(&formatted, "local.rusk").unwrap(), formatted);
 }
+
+#[test]
+fn trait_layout_preserves_attributes_bounds_and_methods() {
+    let input = "#[derive(Ord,Hash)]struct X{}trait A<T>:B+C{type Output;fn get(self)->Self::Output;fn clear(ref self){}fn size(self)->Int{return 1;}}impl<T:Ord>A<T> for X where T:Add<T,Output=T>{type Output=Int;fn get(self)->Int{return 0;}}";
+    let formatted = source(input, "trait.rusk").unwrap();
+    assert!(
+        formatted.contains("#[derive(Ord, Hash)]\nstruct X"),
+        "{formatted}"
+    );
+    assert!(formatted.contains("trait A<T>: B + C {"), "{formatted}");
+    assert!(
+        formatted.contains("clear(ref self) {}\n    fn size"),
+        "{formatted}"
+    );
+    assert_eq!(source(&formatted, "trait.rusk").unwrap(), formatted);
+    assert_eq!(
+        ast_without_spans(input, "trait.rusk"),
+        ast_without_spans(&formatted, "trait.rusk")
+    );
+}

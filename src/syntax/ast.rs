@@ -1,5 +1,7 @@
 mod depth;
 mod lower;
+mod traits;
+pub(crate) use traits::*;
 
 use crate::source::Position;
 
@@ -15,12 +17,14 @@ pub(crate) struct File {
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Item {
     Include(Lexeme),
+    Contract(Box<Contract>),
     Function(Function),
     Statement(Statement),
 }
 
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Program {
+    pub(crate) contracts: Vec<Contract>,
     pub(crate) interactive: bool,
     pub(crate) library_types: Vec<TypeDeclaration>,
     pub(crate) type_declarations: Vec<TypeDeclaration>,
@@ -42,10 +46,12 @@ pub(crate) enum FunctionOrigin {
 pub(crate) struct GenericParameter {
     pub(crate) name: Lexeme,
     pub(crate) kind: Option<Lexeme>,
+    pub(crate) bounds: Vec<TraitBound>,
 }
 
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Function {
+    pub(crate) predicates: Vec<Predicate>,
     pub(crate) origin: FunctionOrigin,
     pub(crate) name: Lexeme,
     pub(crate) type_parameters: Vec<GenericParameter>,
@@ -77,6 +83,7 @@ pub(crate) enum TypeDefinition {
 
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct TypeDeclaration {
+    pub(crate) derives: Vec<Lexeme>,
     pub(crate) access: crate::types::RecordAccess,
     pub(crate) name: Lexeme,
     pub(crate) definition: TypeDefinition,
@@ -234,6 +241,7 @@ pub(crate) struct InputBinding {
     pub(crate) lengths: Vec<Expression>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct TypeName {
     pub(crate) name: Lexeme,

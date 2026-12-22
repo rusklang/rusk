@@ -87,6 +87,7 @@ impl<'a> Layout<'a> {
             }
             match token.text {
                 "(" | "[" | "{" => stack.push((i, token.text)),
+                "#[" => stack.push((i, "[")),
                 "<" if hints.angles.contains(&token.range.start) => stack.push((i, "<")),
                 ")" | "]" | "}" => {
                     let Some((open, kind)) = stack.pop() else {

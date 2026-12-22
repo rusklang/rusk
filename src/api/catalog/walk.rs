@@ -25,7 +25,7 @@ impl<'a> Declarations<'a> {
             match item {
                 ast::Item::Function(f) => self.function(f),
                 ast::Item::Statement(s) => self.statement(s),
-                ast::Item::Include(_) => {}
+                ast::Item::Contract(_) | ast::Item::Include(_) => {}
             }
         }
     }

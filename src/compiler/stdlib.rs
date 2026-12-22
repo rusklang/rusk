@@ -49,6 +49,14 @@ impl Module {
         program: &mut ast::Program,
     ) -> Result<(), String> {
         match item {
+            ast::Item::Contract(mut contract) => {
+                for member in &mut contract.items {
+                    if let ast::AssociatedItem::Function { declaration, .. } = member {
+                        declaration.origin = ast::FunctionOrigin::Library;
+                    }
+                }
+                program.contracts.push(*contract);
+            }
             ast::Item::Statement(ast::Statement::TypeDeclaration(mut ty)) => {
                 use crate::types::RecordAccess;
                 let name = ty.name.text.as_str();

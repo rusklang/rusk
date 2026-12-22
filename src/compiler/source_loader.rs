@@ -60,6 +60,7 @@ impl<'a> Loader<'a> {
             visitor,
             loaded: Loaded {
                 ast: ast::Program {
+                    contracts: Vec::new(),
                     statements: Vec::new(),
                     functions: Vec::new(),
                     library_types: Vec::new(),
@@ -116,6 +117,7 @@ impl<'a> Loader<'a> {
                 continue;
             }
             match item {
+                ast::Item::Contract(item) => self.loaded.ast.contracts.push(*item),
                 ast::Item::Include(path) => self.include(&path)?,
                 ast::Item::Statement(ast::Statement::TypeDeclaration(alias)) => {
                     self.loaded.ast.type_declarations.push(alias)

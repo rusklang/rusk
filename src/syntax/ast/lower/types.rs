@@ -37,8 +37,13 @@ impl Lowering<'_, '_> {
             }
             CstTypeName::NamedType(node) => {
                 let node = &node.named_type;
+                let mut name = self.lexeme(&node.identifier.identifier);
+                for path in &node.named_type_list {
+                    name.text.push_str("::");
+                    name.text.push_str(self.cst.text(path.member.as_ref()));
+                }
                 TypeName {
-                    name: self.lexeme(&node.identifier.identifier),
+                    name,
                     arguments: node
                         .named_type_opt
                         .as_ref()
