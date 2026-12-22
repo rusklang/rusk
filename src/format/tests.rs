@@ -262,3 +262,18 @@ fn trait_layout_preserves_attributes_bounds_and_methods() {
         ast_without_spans(&formatted, "trait.rusk")
     );
 }
+
+#[test]
+fn slice_endpoints_and_comments_round_trip() {
+    let input = "wt a[..],a[1..],a[..-1],a[1..2],a[-2.. // end\n];";
+    let formatted = source(input, "slices.rusk").unwrap();
+    assert!(
+        formatted.contains("a[..], a[1..], a[..-1], a[1..2]"),
+        "{formatted}"
+    );
+    assert_eq!(source(&formatted, "slices.rusk").unwrap(), formatted);
+    assert_eq!(
+        ast_without_spans(input, "slices.rusk"),
+        ast_without_spans(&formatted, "slices.rusk")
+    );
+}

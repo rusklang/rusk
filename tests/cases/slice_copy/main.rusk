@@ -1,0 +1,31 @@
+fn mark(ref count: Int, x: Int) -> Int {
+    count += 1;
+    return x;
+}
+fn replace(ref a: Vec<Int>) -> Int {
+    a = [99];
+    return 1;
+}
+let a = [10, 20, 30, 40];
+let b = a[1..3];
+b[0] = 90;
+wt a;
+wt b;
+wt a[..2], a[2..], a[..];
+wt a[-3..-1], a[..-1], a[-2..];
+wt a[1..1].len(), a[4..].len(), a[..0].len();
+let empty: Vec<Int> = [];
+wt empty[..].len();
+let r = 1 .. 3;
+wt a[r], a[1..][..2], a[1..3].sum();
+let grid = [[1, 2], [3, 4]];
+let rows = grid[..1];
+rows[0][0] = 8;
+wt grid[0], rows[0], grid[1][1..];
+let s = "abcde";
+let t = s[1..-1];
+t[0] = 'X';
+wt s, t, s[..], s[-2..], s[..2], s[5..].len();
+let calls = 0;
+wt a[mark(calls, 1)..mark(calls, 3)], calls;
+wt a[replace(a)..], a;

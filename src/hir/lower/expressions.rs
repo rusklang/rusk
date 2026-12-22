@@ -370,31 +370,37 @@ pub(super) fn lower_expected(
                     ty,
                 });
             }
-            let Some(element) = operand.ty(locals).sequence_element() else {
-                let (call, result) = calls::index_method(
-                    ast::Lexeme {
-                        text: "index".into(),
-                        position: *position,
-                    },
-                    [vector.as_ref(), index.as_ref()],
-                    operand,
-                    bindings,
-                    locals,
-                    context,
-                    expected,
-                )?;
-                let result = result.ok_or_else(|| {
-                    position.diagnostic(sources, "'index' does not return a value")
-                })?;
-                return Ok(Value::Call { call, result });
-            };
-            let index = lower_int(index, bindings, locals, context)?;
-            Ok(Value::Index {
+            let name = ast::Lexeme {
+                text: "index".into(),
                 position: *position,
-                vector: Box::new(operand),
-                index: Box::new(index),
-                element,
-            })
+            };
+            let args = [vector.as_ref(), index.as_ref()];
+            let (call, result) = if let Some(element) = operand.ty(locals).sequence_element() {
+                let key = lower_expression(index, bindings, locals, context)?;
+                if !matches!(key.ty(locals),Type::Record {definition,..} if is_slice_key(&definition.name))
+                {
+                    let index = require_type(
+                        key,
+                        Type::Int,
+                        locals,
+                        index.position(),
+                        sources,
+                        "expected Int",
+                    )?;
+                    return Ok(Value::Index {
+                        position: *position,
+                        vector: Box::new(operand),
+                        index: Box::new(index),
+                        element,
+                    });
+                }
+                calls::bind_index_method(name, args, vec![operand, key], locals, context, expected)?
+            } else {
+                calls::index_method(name, args, operand, bindings, locals, context, expected)?
+            };
+            let result = result
+                .ok_or_else(|| position.diagnostic(sources, "'index' does not return a value"))?;
+            Ok(Value::Call { call, result })
         }
         ast::Expression::If {
             origin,
@@ -577,4 +583,8 @@ pub(super) fn unary_trait(operator: &ast::Lexeme) -> (&'static str, &'static str
         "~" => ("BitNot", "bitnot"),
         _ => unreachable!("invalid unary arithmetic operator"),
     }
+}
+
+pub(super) fn is_slice_key(name: &str) -> bool {
+    matches!(name, "Range" | "RangeInclusive" | "RangeFrom")
 }

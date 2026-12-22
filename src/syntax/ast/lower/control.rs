@@ -207,7 +207,12 @@ impl Lowering<'_, '_> {
             && expr.expression_opt.is_none()
         {
             let expr = &expr.logical_expression;
-            if let Some(tail) = &expr.logical_expression_opt {
+            if let Some(tail) = &expr.logical_expression_opt
+                && matches!(
+                    tail.range_end.range_operator.as_ref(),
+                    crate::syntax::parser::rusk_grammar_trait::RangeOperator::RangeDots(_)
+                )
+            {
                 return ForSource::Range {
                     start: self.checked_expression(self.lower_or(&expr.first)),
                     end: self.checked_expression(self.lower_or(&tail.range_end.end)),

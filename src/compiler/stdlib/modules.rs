@@ -97,12 +97,14 @@ pub(super) const MODULES: &[Module] = &[
     Module {
         opaque: &[
             "Range",
+            "RangeFrom",
+            "RangeInclusive",
             "RangeIter",
             "ReverseRangeIter",
             "SteppedRange",
             "SteppedRangeIter",
         ],
-        ..module!("iter/range.rusk")
+        ..module!("iter/range.rusk", "slice_bounds", "copy_range")
     },
     Module {
         opaque: &["Iter", "ReverseVecIter", "ReverseStrIter"],

@@ -22,6 +22,11 @@ impl Body<'_> {
             receiver,
             Term::Composite(terms::Constructor::Vector, _) | Term::Atom(Type::Str)
         ) {
+            if !write
+                && matches!(key,Some(Term::Composite(terms::Constructor::Record(definition),_)) if crate::hir::lower::expressions::is_slice_key(&definition.name))
+            {
+                return Ok(Some(receiver.clone()));
+            }
             self.check_known_type(expr, Some(&Term::Atom(Type::Int)), key)?;
         }
         if let Term::Composite(terms::Constructor::Vector, args) = receiver {

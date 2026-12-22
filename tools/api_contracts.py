@@ -51,6 +51,7 @@ FAMILIES = {
     "dp/longest-increasing-subsequence": "要素の順序と二分探索。",
     "graph/rerooting-dp": "辺の集約モノイド、辺を渡す変換、頂点での変換。",
     "iter/adapters": "反復可能。map は T -> R、filter は T -> Bool、zip は両入力に反復を要求。",
+    "iter/range": "半開区間または閉区間で列の要素をコピーする。",
     "iter/sequences": "反復状態と要素型。逆順走査では末尾から読み取る。",
     "math/combinatorics": "法 P は素数の整数定数。前計算の上限は P 未満。",
     "math/modular-arithmetic": "法は整数定数。逆元を求める値は法と互いに素。",
@@ -58,7 +59,7 @@ FAMILIES = {
 }
 
 PROTOCOLS = {
-    "反復・範囲": "range",
+    "反復・範囲": "range range_from range_inclusive",
     "値の取り出し": "coalesce_test coalesce_value unwrap",
     "処理系内部": ("compiler_version compiler_source_url compiler_revision compiler_modified "
                    "float_bits float_from_bits float_from_integer overflowing_add overflowing_sub "

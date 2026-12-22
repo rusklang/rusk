@@ -5,7 +5,7 @@ impl Lowering<'_, '_> {
         match step {
             PlaceStep::Index(p) => ast::Projection::Index(
                 self.position(&p.index.l_bracket),
-                self.lower_expression(&p.index.expression),
+                self.lower_index(&p.index.index_body),
             ),
             PlaceStep::Field(p) => {
                 ast::Projection::Field(self.lexeme(&p.field.identifier.identifier))

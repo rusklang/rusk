@@ -40,6 +40,7 @@ enum Context {
     Fields,
     List,
     Array,
+    Index,
 }
 
 struct Layout<'a> {
@@ -133,6 +134,7 @@ impl<'a> Layout<'a> {
                 let inner_context = match token.text {
                     "{" if self.hints.blocks.contains(&token.range.start) => Context::Block,
                     "{" => Context::Fields,
+                    "[" if self.hints.indexes.contains(&token.range.start) => Context::Index,
                     "[" => Context::Array,
                     _ => Context::List,
                 };
@@ -209,6 +211,11 @@ impl<'a> Layout<'a> {
             } else {
                 Doc::Text(" ")
             });
+        }
+        if matches!(context, Context::Index)
+            && (matches!(a.text, ".." | "..=") || matches!(b.text, ".." | "..="))
+        {
+            return None;
         }
         if self.hints.declaration_ends.contains(&a.range.start) && b.text != ";" {
             return Some(if newlines > 1 { Doc::Blank } else { Doc::Line });
@@ -312,6 +319,7 @@ impl<'a> Layout<'a> {
                     | "^"
                     | "??"
                     | ".."
+                    | "..="
                     | "="
                     | "+="
                     | "-="

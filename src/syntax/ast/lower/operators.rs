@@ -5,22 +5,52 @@ impl Lowering<'_, '_> {
         &self,
         expression: &crate::syntax::parser::rusk_grammar_trait::LogicalExpression<'_>,
     ) -> Expression {
-        let mut left = self.lower_or(&expression.first);
-        if let Some(tail) = &expression.logical_expression_opt {
-            let position = self.position(&tail.range_end.range_dots.range_dots);
-            left = Expression::Call(Call {
-                callee: None,
-                keywords: Vec::new(),
-                name: Lexeme {
-                    text: "__range__".into(),
-                    position,
-                },
-                method: false,
-                type_arguments: Vec::new(),
-                arguments: vec![left, self.lower_or(&tail.range_end.end)],
-            });
-        }
-        left
+        let left = self.lower_or(&expression.first);
+        let Some(tail) = &expression.logical_expression_opt else {
+            return left;
+        };
+        self.range_end(Some(left), &tail.range_end)
+    }
+
+    pub(super) fn range_end(
+        &self,
+        left: Option<Expression>,
+        end: &crate::syntax::parser::rusk_grammar_trait::RangeEnd<'_>,
+    ) -> Expression {
+        use crate::syntax::parser::rusk_grammar_trait::RangeOperator;
+        let (position, name) = match end.range_operator.as_ref() {
+            RangeOperator::RangeDots(op) => (self.position(&op.range_dots.range_dots), "__range__"),
+            RangeOperator::InclusiveDots(op) => (
+                self.position(&op.inclusive_dots.inclusive_dots),
+                "__range_inclusive__",
+            ),
+        };
+        Self::range(position, name, left, Some(self.lower_or(&end.end)))
+    }
+
+    pub(super) fn range(
+        position: Position,
+        name: &str,
+        left: Option<Expression>,
+        right: Option<Expression>,
+    ) -> Expression {
+        let left = left.unwrap_or_else(|| {
+            Expression::Number(Lexeme {
+                text: "0".into(),
+                position,
+            })
+        });
+        Expression::Call(Call {
+            callee: None,
+            keywords: Vec::new(),
+            name: Lexeme {
+                text: name.into(),
+                position,
+            },
+            method: false,
+            type_arguments: Vec::new(),
+            arguments: iter::once(left).chain(right).collect(),
+        })
     }
 
     pub(super) fn lower_or(&self, expression: &OrExpression<'_>) -> Expression {

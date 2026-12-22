@@ -6,6 +6,37 @@ impl Lowering<'_, '_> {
         self.assignment_expression(expression, false)
     }
 
+    pub(super) fn lower_index(
+        &self,
+        index: &crate::syntax::parser::rusk_grammar_trait::IndexBody<'_>,
+    ) -> Expression {
+        use crate::syntax::parser::rusk_grammar_trait::{IndexBody, PrefixRange};
+        match index {
+            IndexBody::ExpressionIndexBodyOpt(part) => {
+                let value = self.lower_expression(&part.expression);
+                if let Some(end) = &part.index_body_opt {
+                    Self::range(
+                        self.position(&end.slice_end.range_dots),
+                        "__range_from__",
+                        Some(value),
+                        None,
+                    )
+                } else {
+                    value
+                }
+            }
+            IndexBody::PrefixRange(part) => match part.prefix_range.as_ref() {
+                PrefixRange::RangeEnd(expr) => self.range_end(None, &expr.range_end),
+                PrefixRange::SliceEnd(expr) => Self::range(
+                    self.position(&expr.slice_end.range_dots),
+                    "__range_from__",
+                    None,
+                    None,
+                ),
+            },
+        }
+    }
+
     pub(super) fn lower_postfix(&self, postfix: &Postfix<'_>) -> Expression {
         let mut value = self.lower_primary(&postfix.primary);
         for (index, tail) in self
@@ -84,7 +115,7 @@ impl Lowering<'_, '_> {
             PostfixPart::Index(tail) => Expression::Index {
                 position: self.position(&tail.index.l_bracket),
                 vector: Box::new(value),
-                index: Box::new(self.lower_expression(&tail.index.expression)),
+                index: Box::new(self.lower_index(&tail.index.index_body)),
             },
             PostfixPart::MethodCall(tail) => {
                 Expression::Call(self.lower_method_call(value, &tail.method_call))

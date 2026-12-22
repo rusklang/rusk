@@ -377,3 +377,21 @@ fn reduce_checks_the_callback_even_for_an_empty_source() {
         assert!(error.contains(message), "{error}");
     }
 }
+
+#[test]
+fn slice_subscripts_require_integer_bounds_and_cannot_be_assigned() {
+    let path = Path::new("slice.rusk");
+    for source in [
+        "let a = [1, 2]; a[0..1] = [3];",
+        "let a = [1, 2]; a[..][0] = 3;",
+        "let s = \"abc\"; s[1..] = \"d\";",
+        "wt [1, 2][true..];",
+        "wt [1, 2][..false];",
+        "let end = 1i128; wt [1, 2][0..end];",
+        "let r = 1..;",
+        "let r = ..2;",
+    ] {
+        let error = transpile(source, path).unwrap_err();
+        assert!(error.starts_with("slice.rusk:1:"), "{source}: {error}");
+    }
+}

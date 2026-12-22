@@ -147,3 +147,114 @@ impl Iterator for SteppedRangeIter {
         return value;
     }
 }
+
+/// start..=end は end を含む整数範囲です。
+#[derive(Copy)]
+struct RangeInclusive {
+    start: Int;
+    end: Int;
+}
+/// a[start..] の終端を省略した範囲です。
+#[derive(Copy)]
+struct RangeFrom {
+    start: Int;
+}
+
+fn __range_inclusive__(start: Int, end: Int) -> RangeInclusive {
+    return RangeInclusive { start: start, end: end };
+}
+fn __range_from__(start: Int) -> RangeFrom {
+    return RangeFrom { start: start };
+}
+
+/// 閉区間の先頭から正の step ごとに進みます。
+fn step_by(range: RangeInclusive, step: Int) -> SteppedRange {
+    __require__(step > 0, "step_by requires a positive step");
+    let last = range.start;
+    if range.start <= range.end {
+        let distance = Int128(range.end) - Int128(range.start);
+        last = Int(Int128(range.end) - distance % Int128(step));
+    }
+    return SteppedRange {
+        first: range.start,
+        last: last,
+        step: step,
+        empty: range.start > range.end
+    };
+}
+impl IntoIterator for RangeInclusive {
+    type IntoIter = SteppedRangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self.step_by(1).into_iter();
+    }
+}
+/// 閉区間の末尾から逆順に取り出します。
+fn reversed(range: RangeInclusive) -> SteppedRangeIter {
+    return range.step_by(1).reversed();
+}
+
+// 負の端点を先に正規化し、閉区間の最終位置を検査してから 1 を足す。
+fn slice_bounds(length: Int, bounds: Range, inclusive: Bool) -> (Int, Int) {
+    let left = bounds.start;
+    let right = bounds.end;
+    if left < 0 {
+        left += length;
+    }
+    if right < 0 {
+        right += length;
+    }
+    __require__(0 <= left && left <= right && right <= length, "slice bounds out of range");
+    if inclusive {
+        __require__(right < length, "slice bounds out of range");
+        right += 1;
+    }
+    return (left, right);
+}
+
+fn copy_range<T>(source: Vec<T>, bounds: Range, inclusive: Bool) -> Vec<T> {
+    let (left, right) = slice_bounds(source.len(), bounds, inclusive);
+    let result: Vec<T> = [];
+    for i in left .. right {
+        result.push_back(source[i]);
+    }
+    return result;
+}
+impl<T> Index<Range, Vec<T>> for Vec<T> {
+    fn index(self, key: Range) -> Vec<T> {
+        return copy_range(self, key, false);
+    }
+}
+impl<T> Index<RangeFrom, Vec<T>> for Vec<T> {
+    fn index(self, key: RangeFrom) -> Vec<T> {
+        return copy_range(self, __range__(key.start, self.len()), false);
+    }
+}
+impl<T> Index<RangeInclusive, Vec<T>> for Vec<T> {
+    fn index(self, key: RangeInclusive) -> Vec<T> {
+        return copy_range(self, __range__(key.start, key.end), true);
+    }
+}
+
+fn copy_range(source: Str, bounds: Range, inclusive: Bool) -> Str {
+    let (left, right) = slice_bounds(source.len(), bounds, inclusive);
+    let result: Str = "";
+    for i in left .. right {
+        result.push_back(source[i]);
+    }
+    return result;
+}
+impl Index<Range, Str> for Str {
+    fn index(self, key: Range) -> Str {
+        return copy_range(self, key, false);
+    }
+}
+impl Index<RangeFrom, Str> for Str {
+    fn index(self, key: RangeFrom) -> Str {
+        return copy_range(self, __range__(key.start, self.len()), false);
+    }
+}
+impl Index<RangeInclusive, Str> for Str {
+    fn index(self, key: RangeInclusive) -> Str {
+        return copy_range(self, __range__(key.start, key.end), true);
+    }
+}

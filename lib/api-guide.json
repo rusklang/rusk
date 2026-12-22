@@ -1,6 +1,54 @@
 [
   {
     "signatures": [
+      "#[derive(Copy)] struct RangeInclusive",
+      "fn step_by(range: RangeInclusive, step: Int) -> SteppedRange",
+      "impl IntoIterator for RangeInclusive",
+      "RangeInclusive::impl IntoIterator for RangeInclusive { type IntoIter = SteppedRangeIter }",
+      "RangeInclusive::impl IntoIterator for RangeInclusive { fn into_iter(self) -> Self::IntoIter }",
+      "fn reversed(range: RangeInclusive) -> SteppedRangeIter"
+    ],
+    "requires": "閉区間は両端を含む。左端が右端より大きければ空。step_by は正の刻み幅を指定する。",
+    "cost": "構築、反転、次の要素の取り出しはそれぞれ O(1)。",
+    "example": [
+      "wt (2..=6).step_by(2).collect();",
+      "wt (2..=4).reversed().collect();"
+    ],
+    "output": [
+      "2 4 6",
+      "4 3 2"
+    ]
+  },
+  {
+    "signatures": [
+      "#[derive(Copy)] struct RangeFrom",
+      "impl<T> Index<Range, Vec<T>> for Vec<T>",
+      "Vec<T>::impl<T> Index<Range, Vec<T>> for Vec<T> { fn index(self, key: Range) -> Vec<T> }",
+      "impl<T> Index<RangeFrom, Vec<T>> for Vec<T>",
+      "Vec<T>::impl<T> Index<RangeFrom, Vec<T>> for Vec<T> { fn index(self, key: RangeFrom) -> Vec<T> }",
+      "impl<T> Index<RangeInclusive, Vec<T>> for Vec<T>",
+      "Vec<T>::impl<T> Index<RangeInclusive, Vec<T>> for Vec<T> { fn index(self, key: RangeInclusive) -> Vec<T> }",
+      "impl Index<Range, Str> for Str",
+      "Str::impl Index<Range, Str> for Str { fn index(self, key: Range) -> Str }",
+      "impl Index<RangeFrom, Str> for Str",
+      "Str::impl Index<RangeFrom, Str> for Str { fn index(self, key: RangeFrom) -> Str }",
+      "impl Index<RangeInclusive, Str> for Str",
+      "Str::impl Index<RangeInclusive, Str> for Str { fn index(self, key: RangeInclusive) -> Str }"
+    ],
+    "requires": "負の端点には長さ n を加える。半開区間は 0 ≤ l ≤ r ≤ n、閉区間は 0 ≤ l ≤ r < n を満たす。末尾を省いた a[l..] は a[l..n] と同じ。",
+    "cost": "結果の要素数を k として O(k) 回の要素コピーと O(k) の格納領域。",
+    "example": [
+      "let a = [10, 20, 30, 40];",
+      "wt a[1..3], a[-1..];",
+      "wt \"abcd\"[..=1];"
+    ],
+    "output": [
+      "20 30 40",
+      "ab"
+    ]
+  },
+  {
+    "signatures": [
       "fn reduce<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T, F>(source: S, callback: F) -> Option<T>"
     ],
     "requires": "callback は要素型の値を二つ受け取り、同じ型を返す。空なら None。要素が一つならその値を Some に包む。",
