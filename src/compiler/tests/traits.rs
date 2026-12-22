@@ -980,3 +980,29 @@ fn writing_a_method_result_through_two_projections_needs_a_bound() {
     let err = transpile(code, Path::new("nested_write.rusk")).unwrap_err();
     assert!(err.contains("C::Element::Item: Writable"), "{err}");
 }
+
+#[test]
+fn known_types_in_unused_functions_must_match() {
+    for (src, why) in [
+        ("fn f<T>(x:T)->T{return 1;}", "expects T, got Int"),
+        ("fn f<T>(x:T)->Bool{return x;}", "expects Bool, got T"),
+        ("fn f<T>(x:T){let b:Bool=1;}", "expects Bool, got Int"),
+        ("fn f<T>(x:T){x=false;}", "expects T, got Bool"),
+        ("fn f<T>(x:T)->Vec<T>{return [x,1];}", "expects T, got Int"),
+        ("fn f<T>(x:T)->Int{return {};}", "expects Int, got Unit"),
+    ] {
+        let err = transpile(src, Path::new("known_type.rusk")).unwrap_err();
+        assert!(err.contains(why), "{src}: {err}");
+    }
+    let ok = "fn f<T>(x:T)->[T;2]{return [x,x];} fn g<T>(x:T)->Array<T>{return [x;3];}";
+    transpile(ok, Path::new("array_hint.rusk")).unwrap();
+}
+
+#[test]
+fn generic_result_must_hold_for_abstract_arguments() {
+    let src = "fn choose<T,U>(x:T,y:U)->Int { return 9; }
+        fn choose<T>(x:T,y:Int)->Str { return \"chosen\"; }
+        fn via<A,B>(a:A,b:B)->Str { return choose(a,b); }";
+    let err = transpile(src, Path::new("generic_overload.rusk")).unwrap_err();
+    assert!(err.contains("expects Str, got Int"), "{err}");
+}

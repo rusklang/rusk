@@ -290,8 +290,6 @@ impl Body<'_> {
         let value = self.expr(&a.value, scope)?;
         if let Some((op, position)) = a.compound {
             self.binary(lower_integer_op(op), position, true, target.clone(), value)?;
-        } else if matches!(a.indices.last(), Some(ast::Projection::Index(..))) {
-            self.check_known_type(&a.value, target.as_ref(), value.as_ref())?;
         } else {
             self.check_result(&a.value, target.as_ref(), value.as_ref())?;
         }
@@ -545,7 +543,8 @@ impl Body<'_> {
                 }
                 return Ok(Some(Term::Atom(crate::hir::Type::Bool)));
             }
-            E::Unit(_) | E::SpecializedFunction(..) => {}
+            E::Unit(_) => return Ok(Some(Term::Atom(Type::Unit))),
+            E::SpecializedFunction(..) => {}
             E::Number(token) => {
                 return Ok(Some(Term::Atom(if token.text.ends_with("i128") {
                     Type::Int128

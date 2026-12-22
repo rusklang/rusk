@@ -47,12 +47,23 @@ pub(super) fn compatible(expr: &E, want: &Term, got: &Term) -> bool {
                     .all(|((e, w), g)| compatible(e, w, g))
         }
         (
-            E::Vector { elements, .. },
-            Term::Composite(Constructor::Vector, expected),
+            E::Vector { .. } | E::RepeatVector { .. },
+            Term::Composite(kind, expected),
             Term::Composite(Constructor::Vector, actual),
-        ) => elements
-            .iter()
-            .all(|e| compatible(e, &expected[0], &actual[0])),
+        ) if matches!(kind, Constructor::Vector)
+            || matches!(kind, Constructor::Record(def) if matches!(def.name.as_str(), "Array" | "StaticArray")) =>
+        {
+            let Some(element) = expected.first() else {
+                return false;
+            };
+            match expr {
+                E::Vector { elements, .. } => {
+                    elements.iter().all(|e| compatible(e, element, &actual[0]))
+                }
+                E::RepeatVector { value, .. } => compatible(value, element, &actual[0]),
+                _ => unreachable!(),
+            }
+        }
         _ => false,
     }
 }
@@ -90,15 +101,7 @@ impl Body<'_> {
         {
             self.check_reader(&c.name, &elements[0], 0)?;
         }
-        if matches!(expr, E::Index { .. })
-            || matches!(expr, E::Call(c) if self.dispatch.requirements.contains_key(&c.name.position))
-            || matches!(expr, E::Variant {variant,..} if self.dispatch.requirements.contains_key(&variant.position))
-            || expected.is_some_and(projected)
-            || actual.is_some_and(projected)
-        {
-            self.check_known_type(expr, expected, actual)?;
-        }
-        Ok(())
+        self.check_known_type(expr, expected, actual)
     }
 
     pub(super) fn check_known_type(
@@ -115,7 +118,15 @@ impl Body<'_> {
         }
         let contracts = &self.signatures.contracts;
         let normalize = |ty: &Term| -> Result<Term, String> {
-            let mut result = ty.clone();
+            // Default bodies retain a symbolic Self for method dispatch.
+            // Their parameter and result annotations already use the impl target.
+            let mut result = if let Some(method) = self.method.filter(|m| m.default_body)
+                && let Some(target) = self.annotation(&method.target)
+            {
+                ty.substitute(&HashMap::from([(self.decl.function.name.position, target)]))
+            } else {
+                ty.clone()
+            };
             contracts.normalize_term(&mut result, &self.decl.requirements, self.sources)?;
             Ok(result)
         };

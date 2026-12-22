@@ -105,6 +105,14 @@ impl Body<'_> {
         call: &ast::Call,
         args: &[Option<Term>],
     ) -> Result<Option<Term>, String> {
+        // A user overload and the built-in Option constructor can both be
+        // viable until the argument type (e.g. a field) is known.
+        if !call.method
+            && crate::hir::lower::coalescing::is_constructor(&call.name.text)
+            && args.iter().any(Option::is_none)
+        {
+            return Ok(None);
+        }
         let (viable, result) = self.symbolic_call(
             &call.name,
             &call.keywords,
