@@ -1,4 +1,5 @@
 use super::{Lowering, calls::resolve_overload};
+use crate::hooks;
 use crate::{
     hir::{LocalId, Reader, Type, Value},
     source::Position,
@@ -11,7 +12,7 @@ pub(super) fn resolve(
     context: &Lowering<'_, '_>,
 ) -> Result<Reader, String> {
     let name = Lexeme {
-        text: "__read__".into(),
+        text: hooks::READ.into(),
         position,
     };
     if let Some(signature) = resolve_overload(&name, &[], &[], Some(ty.clone()), context)? {
@@ -57,7 +58,7 @@ pub(super) fn lower_input(
     let sources = context.sources;
     let position = input.name.position;
     let name = Lexeme {
-        text: "__read__".into(),
+        text: hooks::READ.into(),
         position,
     };
     let (_, hints) = super::calls::argument_hints(

@@ -77,6 +77,22 @@ main.rusk:1:5: expected Bool, got Int
 
 `expected` の後が必要な型、`got` の後が渡した値の型です。条件の真偽変換は通常の代入には適用されません。`true` または `1 != 0` を使います。
 
+### ジェネリック関数の引数が一致しない場合
+
+```rusk
+fn same<T>(a: T, b: T) {}
+same(1, true);
+```
+
+```text
+main.rusk:2:1: no matching overload of 'same' for (Int, Bool)
+main.rusk:2:9: candidate at main.rusk:1:4: parameter 'b' expects Int, got Bool
+```
+
+1 行目は呼び出し位置を示します。2 行目の先頭は型が合わない `true` の位置で、`candidate at` の後は関数の宣言位置です。第 1 引数の `1` から `T` が `Int` に決まるため、`b` にも整数が必要です。
+
+ユーザー定義の候補について、引数の型の違いや推論できない型・定数パラメーターを説明できる場合は最大 3 件を宣言順に表示します。
+
 ### ref に式を渡した場合
 
 ```rusk
@@ -128,6 +144,22 @@ main.rusk:2:22: unreachable match arm
 ```
 
 `true` の腕を先に置きます。先頭の `_` はどんな値も処理します。
+
+### 同じ名前の異なる型
+
+```rusk
+enum Item { A }
+fn take(x: Item) {}
+{ enum Item { A } take(Item::A); }
+```
+
+```text
+main.rusk:3:24: argument 1 of 'take' expects Item, got Item
+main.rusk:1:6: expected enum declared here
+main.rusk:3:8: argument enum declared here
+```
+
+関数が受け取るのは 1 行目の `Item` です。3 行目のブロック内では同名の列挙型を新しく宣言したため、引数の `Item::A` は別の型です。両者に同じ型を使う場合はブロック内の宣言を取り除きます。
 
 ### 候補ごとに異なる束縛
 
@@ -248,7 +280,7 @@ main.rusk:2:16: zip inputs have different lengths
 
 ## 処理系の上限
 
-| 検査対象 | 0.2.3 の上限 | 対処 |
+| 検査対象 | 0.2.4 の上限 | 対処 |
 |---|---|---|
 | ファイルの読み込み | 起点を含む include の深さ 128 | 依存を整理し、循環を解消する |
 | 構文解析 | 括弧類の入れ子と式の深さは各 128、1 ブロック 1,024 文 | 長い式を中間変数に分け、処理を関数に取り出す |

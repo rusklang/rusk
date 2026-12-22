@@ -37,15 +37,20 @@ def prepare(work, problems):
             run(work / 'generate', str(seed), stdout=stream)
         with data.open('rb') as stream, data.with_suffix('.out').open('wb') as answer:
             run(work / 'correct', stdin=stream, stdout=answer)
-    with (work / '0.in').open('rb') as stream:
+
+
+def prefixes(data):
+    with data.open('rb') as stream:
         if stream.readline().split() != [b'500000', b'500000']:
             raise ValueError('unexpected dimensions')
         initial = stream.readline()
         queries = b''.join(stream.readline() for _ in range(1000))
+        if queries.count(b'\n') != 1000:
+            raise ValueError('missing queries')
     return (b'500000 0\n' + initial, b'500000 1000\n' + initial + queries)
 
 
-def measure(work, rusk, backend, samples, repeats):
+def measure(work, rusk, backend, repeats):
     source = work / ('main.ll' if backend == 'llvm-ir' else 'main.cpp')
     compiler = [CLANG, '-Wno-override-module'] if backend == 'llvm-ir' else [CXX, '-std=c++20', '-pedantic-errors']
     run(rusk, 'transpile', SOURCE, '--target', backend, '-o', source)
@@ -53,18 +58,11 @@ def measure(work, rusk, backend, samples, repeats):
     run(CXX, work / 'main.o', '-lm', '-o', work / 'main')
     run(CXX, work / 'main.o', work / 'count.o', *(f'-Wl,--wrap={s}' for s in SYMBOLS),
         '-lm', '-o', work / 'probe')
-    counts = []
-    for data in samples:
-        expected = run(work / 'correct', input=data, capture_output=True).stdout
-        probe = run(work / 'probe', input=data, capture_output=True)
-        if probe.stdout != expected:
-            raise RuntimeError('allocation probe output mismatch')
-        counts.append(int(probe.stderr))
-    print(backend, 'allocations (init, init + 1000 queries)', counts, flush=True)
-    passed = counts[0] == counts[1] and counts[0] > 0
+    passed = True
     for seed in range(3):
         elapsed, rss, cpu = [], [], []
         data = work / f'{seed}.in'
+        passed &= check_allocations(work, backend, data)
         expected = data.with_suffix('.out').read_bytes()
         for _ in range(repeats):
             with data.open('rb') as stream:
@@ -82,6 +80,18 @@ def measure(work, rusk, backend, samples, repeats):
     return passed
 
 
+def check_allocations(work, backend, path):
+    counts = []
+    for data in prefixes(path):
+        expected = run(work / 'correct', input=data, capture_output=True).stdout
+        probe = run(work / 'probe', input=data, capture_output=True)
+        if probe.stdout != expected:
+            raise RuntimeError('allocation probe output mismatch')
+        counts.append(int(probe.stderr))
+    print(backend, path.name, 'allocations (init, init + 1000 queries)', counts, flush=True)
+    return counts[0] == counts[1] and counts[0] > 0
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--rusk', type=Path, default=ROOT / 'target/release/rusk')
@@ -97,10 +107,10 @@ if __name__ == '__main__':
         print(command, run(command, '--version', capture_output=True, text=True).stdout.splitlines()[0], flush=True)
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
-        samples = prepare(work, args.problems)
+        prepare(work, args.problems)
         (work / 'count.c').write_text(COUNTER)
         run(CLANG, '-c', work / 'count.c', '-o', work / 'count.o')
-        results = [measure(work, args.rusk.resolve(), backend, samples, args.repeats)
+        results = [measure(work, args.rusk.resolve(), backend, args.repeats)
                    for backend in (args.backend or ['llvm-ir', 'cpp'])]
         if args.check and not all(results):
             raise SystemExit('LazySegTree performance targets missed')

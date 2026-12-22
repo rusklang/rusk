@@ -1,4 +1,5 @@
 use super::*;
+use crate::hooks;
 
 pub(in crate::hir::lower) fn index_hook<const N: usize>(
     name: ast::Lexeme,
@@ -41,7 +42,7 @@ pub(in crate::hir::lower) fn bind_index_hook<const N: usize>(
         .map(|v| ArgumentType::from_value(v, locals))
         .collect();
     let signature = resolve_overload(&name, &types, &[], expected, context)?.ok_or_else(|| {
-        let operation = if name.text == "__getitem__" {
+        let operation = if name.text == hooks::GET_ITEM {
             "indexing"
         } else {
             "indexed assignment"

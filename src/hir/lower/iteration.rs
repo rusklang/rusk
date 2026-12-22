@@ -1,4 +1,5 @@
 use super::{Lowering, calls, generics::ArgumentType, lower_expression};
+use crate::hooks;
 use crate::{
     hir::{ForSource, LocalId, Statement, Type, Value},
     syntax::ast,
@@ -90,7 +91,7 @@ pub(super) fn lower(
             if let Some(element) = value.ty(locals).sequence_element() {
                 return Ok((Loop::Builtin(ForSource::Sequence(value)), element));
             }
-            let cursor = hook("__iter__", expr, value, locals, context)?;
+            let cursor = hook(hooks::ITER, expr, value, locals, context)?;
             let local = LocalId(locals.len());
             locals.push(cursor.ty(locals));
             statements.push(Statement::Assign {
@@ -105,7 +106,7 @@ pub(super) fn lower(
                 position,
             });
             let condition = hook(
-                "__iter_has_next__",
+                hooks::HAS_NEXT,
                 &slot,
                 Value::Local(local, None),
                 locals,
@@ -115,7 +116,7 @@ pub(super) fn lower(
                 return Err(position.diagnostic(sources, "'__iter_has_next__' must return Bool"));
             }
             let next = hook(
-                "__iter_next__",
+                hooks::NEXT,
                 &slot,
                 Value::Local(local, None),
                 locals,

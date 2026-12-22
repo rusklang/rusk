@@ -63,8 +63,7 @@ fn do_while_keeps_its_condition_with_the_body() {
 fn ast_without_spans(text: &str, path: &str) -> String {
     let mut files = crate::source::SourceFiles::default();
     let file = files.add(path.into(), Some(text.to_owned()));
-    let cst = crate::syntax::parse_cst(text, path.as_ref()).unwrap();
-    let tree = crate::syntax::ast::lower(&cst, file, &files).unwrap();
+    let tree = crate::syntax::parse_file(text, file, &files).unwrap();
     let ast = format!("{tree:#?}");
     let mut skipping = false;
     let mut temporaries = std::collections::BTreeMap::new();

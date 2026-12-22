@@ -1,3 +1,4 @@
+use crate::{codegen::layout::scalar_width, lir::Type};
 use std::fmt::Write;
 
 // The allocation contains two i64 header fields (length and capacity), then elements of the given width.
@@ -97,13 +98,14 @@ pub(super) fn emit(ir: &mut String) {
         "  ret ptr null\n",
         "}\n",
     ));
-    for (ty, width) in [
-        ("i1", 1),
-        ("i8", 1),
-        ("i64", 8),
-        ("i128", 16),
-        ("double", 8),
+    for (ty, element) in [
+        ("i1", Type::Bool),
+        ("i8", Type::Char),
+        ("i64", Type::Int),
+        ("i128", Type::Int128),
+        ("double", Type::Float),
     ] {
+        let width = scalar_width(element).expect("primitive vector element");
         emit_push(ir, ty, ty, &width.to_string());
     }
 }

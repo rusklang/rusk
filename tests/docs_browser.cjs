@@ -31,15 +31,15 @@ async function check(browser) {
   page.on("request", req => req.url().startsWith(base) || req.url().startsWith("data:")
     ? req.continue() : req.abort());
   await page.setViewport({width: 1440, height: 900});
-  const release = versions.length ? "v0.2.3/" : "";
+  const release = versions.length ? "v0.2.4/" : "";
   if (versions.length) {
-    assert.equal(versions.find(v => v.aliases.includes("latest")).version, "v0.2.3");
+    assert.equal(versions.find(v => v.aliases.includes("latest")).version, "v0.2.4");
     for (const alias of ["", "latest/"]) {
       await page.goto(base + alias + "?check=1#test");
       await page.waitForFunction(url => location.href === url, {}, base + release + "?check=1#test");
     }
-    for (const [old, current] of [["reference/grammar/", "v0.2.3/grammar/"],
-                                  ["latest/reference/enums/", "v0.2.3/types/"],
+    for (const [old, current] of [["reference/grammar/", "v0.2.4/grammar/"],
+                                  ["latest/reference/enums/", "v0.2.4/types/"],
                                   ["development/extern/", "v0.1.1/development/extern/"],
                                   ["development/beta04/", "v0.1.1/development/beta04/"]]) {
       await page.goto(base + old + "?check=1#test");
@@ -47,7 +47,7 @@ async function check(browser) {
     }
     await page.goto(base + release);
     for (const v of ["v0.1.1", ...versions.map(v => v.version).filter(v => v.startsWith("v0.0.")),
-                     "v0.2.0", "v0.2.1", "v0.2.2", "v0.1.0", "dev", "v0.2.3"]) {
+                     "v0.2.0", "v0.2.1", "v0.2.2", "v0.2.3", "v0.1.0", "dev", "v0.2.4"]) {
       await page.waitForSelector(".md-version__current");
       assert.equal(await page.$$eval(".md-version__link", els => els.length), versions.length);
       await page.click(".md-version__current");
@@ -76,6 +76,15 @@ async function check(browser) {
   assert.equal(await shown(), filtered);
   await page.reload();
   await page.waitForSelector("[data-api-search][data-ready]");
+  assert.equal(await shown(), filtered);
+  // A link to a declaration hidden by the query must reveal its enclosing file.
+  const hiddenId = await page.$eval(".rusk-api-file[hidden] .rusk-api-entry h3", el => el.id);
+  await page.evaluate(id => { location.hash = id; }, hiddenId);
+  await page.waitForFunction(() => !new URL(location.href).searchParams.has("api"));
+  assert.equal(await shown(), all);
+  assert.equal(await page.$eval("#rusk-api-query", el => el.value), "");
+  await page.evaluate(() => { location.hash = "%ff"; });
+  await page.type("#rusk-api-query", "FenwickTree");
   assert.equal(await shown(), filtered);
   await page.setViewport({width: 390, height: 844, isMobile: true});
   await page.waitForSelector("[data-api-search][data-ready]");

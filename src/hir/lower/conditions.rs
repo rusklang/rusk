@@ -1,4 +1,5 @@
 use super::*;
+use crate::hooks;
 
 pub(super) fn lower_condition(
     condition: &ast::Expression,
@@ -35,7 +36,7 @@ pub(super) fn truth(
     let position = expression.position();
     let sources = context.sources;
     let hook = ast::Lexeme {
-        text: "__bool__".into(),
+        text: hooks::BOOL.into(),
         position,
     };
     let types = [generics::ArgumentType::from_value(&value, locals)];

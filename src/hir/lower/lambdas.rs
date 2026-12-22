@@ -8,33 +8,8 @@ use crate::{
 pub(super) use group::Group;
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-pub(super) struct Captures {
-    first: usize,
-    types: Vec<Type>,
-    fields: RefCell<HashMap<LocalId, usize>>,
-    siblings: HashMap<LocalId, LocalId>,
-    used_siblings: RefCell<HashMap<LocalId, LocalId>>,
-}
-
-pub(super) fn local(id: LocalId, position: Position, context: &Lowering<'_, '_>) -> Value {
-    if let Some(captures) = context.captures
-        && let Some(offset) = id.0.checked_sub(captures.first)
-        && let Some(ty) = captures.types.get(offset)
-    {
-        if let Some(&outer) = captures.siblings.get(&id) {
-            captures.used_siblings.borrow_mut().insert(id, outer);
-            return Value::Local(id, Some(position));
-        }
-        let mut fields = captures.fields.borrow_mut();
-        let next = fields.len();
-        return Value::Field {
-            receiver: Box::new(Value::Local(LocalId(0), Some(position))),
-            index: *fields.entry(id).or_insert(next),
-            ty: ty.clone(),
-        };
-    }
-    Value::Local(id, Some(position))
-}
+mod captures;
+pub(super) use captures::{Captures, local};
 
 pub(super) fn lower(
     position: Position,
@@ -143,32 +118,12 @@ fn lower_callable(
         formals.push((ty.clone(), binding.by_ref));
         locals.push(ty);
     }
-    let mut candidates: Vec<_> = outer
-        .iter()
-        .filter(|(name, _)| !bindings.contains_key(**name))
-        .map(|(&name, &id)| (name, id))
-        .collect();
-    candidates.sort_unstable_by_key(|(_, id)| id.0);
-    let first = locals.len();
-    for &(name, id) in &candidates {
-        bindings.insert(name, LocalId(locals.len()));
-        locals.push(outer_locals[id.0].clone());
-    }
-    let mut siblings = HashMap::new();
-    if let Body::Function(_, _, group) = source {
-        for (offset, (_, outer)) in candidates.iter().enumerate() {
-            if group.contains_key(outer) {
-                siblings.insert(LocalId(first + offset), *outer);
-            }
-        }
-    }
-    let captures = Captures {
-        siblings,
-        used_siblings: RefCell::default(),
-        first,
-        types: locals[first..].to_vec(),
-        fields: RefCell::default(),
+    let group = match source {
+        Body::Function(_, _, group) => Some(group),
+        Body::Expression(..) => None,
     };
+    let candidates =
+        captures::Candidates::bind(outer, outer_locals, &mut bindings, &mut locals, group);
     let refs = std::iter::once(false)
         .chain(formals.iter().map(|(_, r)| *r))
         .collect();
@@ -180,7 +135,7 @@ fn lower_callable(
                 &bindings,
                 &mut locals,
                 &Lowering {
-                    captures: Some(&captures),
+                    captures: Some(&candidates.captures),
                     diverging_bindings: &Default::default(),
                     result: super::ReturnContext::Lambda(returns.clone()),
                     loop_labels: &[],
@@ -214,7 +169,7 @@ fn lower_callable(
                 .transpose()?;
             let function_id = reserved.function;
             let nested = Lowering {
-                captures: Some(&captures),
+                captures: Some(&candidates.captures),
                 diverging_bindings: &Default::default(),
                 result: super::ReturnContext::Function(result.clone()),
                 loop_labels: &[],
@@ -237,41 +192,8 @@ fn lower_callable(
             (function_id, result, statements)
         }
     };
-    for (offset, (name, _)) in candidates.iter().enumerate() {
-        if crate::hir::borrowing::writes(&statements, LocalId(first + offset)) {
-            return Err(position.diagnostic(
-                context.sources,
-                format!("captured variable '{name}' is read-only"),
-            ));
-        }
-    }
-    let mut used: Vec<_> = captures.fields.into_inner().into_iter().collect();
-    used.sort_unstable_by_key(|&(_, field)| field);
-    let mut fields = Vec::new();
-    let mut layout = Vec::new();
-    for (inner, index) in used {
-        let (name, outer_id) = candidates[inner.0 - first];
-        if context.diverging_bindings.borrow().contains(&outer_id) {
-            return Err(position.diagnostic(
-                context.sources,
-                format!("variable used before initialization: '{name}'"),
-            ));
-        }
-        fields.push((index, local(outer_id, position, context)));
-        layout.push((
-            format!("$capture{index}"),
-            generics::Pattern::Concrete(locals[inner.0].clone()),
-        ));
-    }
-    // Candidate IDs are used for lexical lookup only. Later temporaries keep
-    // their original IDs, while captured aggregates live in the environment.
-    locals[first..first + candidates.len()].fill(Type::Bool);
-    context.records.borrow_mut()[id] = layout;
-    let mut siblings: Vec<_> = captures.used_siblings.into_inner().into_iter().collect();
-    siblings.sort_unstable_by_key(|(inner, _)| inner.0);
-    for &(inner, outer_id) in &siblings {
-        locals[inner.0] = outer_locals[outer_id.0].clone();
-    }
+    let captures::Environment { fields, siblings } =
+        candidates.finish(id, &mut locals, &statements, position, context)?;
     Ok(Lowered {
         ty,
         fields,

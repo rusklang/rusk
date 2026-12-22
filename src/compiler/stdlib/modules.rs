@@ -1,6 +1,7 @@
 //! Bundled sources and visibility policy, in declaration order.
 //! Keep the order stable: it determines source IDs and overload ordering.
 use super::Module;
+use crate::hooks;
 
 macro_rules! module {
     ($path:literal $(, $helper:literal)*) => {
@@ -20,7 +21,7 @@ pub(super) const MODULES: &[Module] = &[
     module!("core/arithmetic.rusk"),
     module!("core/overflow.rusk"),
     Module {
-        intrinsics: &["__bool__", "__not__"],
+        intrinsics: &[hooks::BOOL, hooks::NOT],
         ..module!("core/logic.rusk")
     },
     module!("core/int128.rusk"),
@@ -58,7 +59,7 @@ pub(super) const MODULES: &[Module] = &[
         )
     },
     Module {
-        intrinsics: &["__coalesce_test__", "__coalesce_value__", "__unwrap__"],
+        intrinsics: &[hooks::COALESCE_TEST, hooks::COALESCE_VALUE, hooks::UNWRAP],
         ..module!("collections/option.rusk")
     },
     module!("collections/vec-comparison.rusk"),

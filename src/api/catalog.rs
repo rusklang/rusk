@@ -305,8 +305,7 @@ mod tests {
         let path = "api.rusk";
         let mut sources = SourceFiles::default();
         let file = sources.add(path.into(), None);
-        let cst = syntax::parse_cst(text, path.as_ref()).unwrap();
-        let unit = ast::lower(&cst, file, &sources).unwrap();
+        let unit = syntax::parse_file(text, file, &sources).unwrap();
         let mut catalog = Catalog::default();
         catalog.add(origin, path, text, &unit, &[], &[]);
         catalog.finish();

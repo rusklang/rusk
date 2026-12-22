@@ -1,5 +1,12 @@
+//! Resolve source type names into patterns. Binding and substitution operate on patterns only.
+mod binding;
 mod declaration;
-pub(super) use declaration::{ArgumentShapeError, ArgumentType, Declaration};
+mod inference;
+mod iteration;
+pub(super) use binding::bind;
+pub(super) use declaration::{ArgumentShapeError, Declaration};
+
+pub(super) use inference::{ArgumentType, InferenceFailure};
 
 use super::error;
 use crate::hir::types::{Constant, ConstantKind, GenericArgument};
@@ -98,7 +105,26 @@ fn constant(
     Ok(None)
 }
 
-pub(super) fn parameter_kind(
+pub(super) fn parameter_kinds(
+    parameters: &[ast::GenericParameter],
+    sources: &SourceFiles,
+) -> Result<Vec<Option<ConstantKind>>, String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut kinds = Vec::with_capacity(parameters.len());
+    for param in parameters {
+        kinds.push(parameter_kind(param, sources)?);
+        if !seen.insert(&param.name.text) {
+            return Err(error(
+                sources,
+                &param.name,
+                format!("duplicate type parameter '{}'", param.name.text),
+            ));
+        }
+    }
+    Ok(kinds)
+}
+
+fn parameter_kind(
     param: &ast::GenericParameter,
     sources: &SourceFiles,
 ) -> Result<Option<ConstantKind>, String> {
@@ -128,26 +154,6 @@ pub(in crate::hir) enum ArgumentPattern {
     Type(Pattern),
     Constant(Constant),
     Parameter(usize),
-}
-
-impl ArgumentPattern {
-    fn substitute(&self, bindings: &[Option<GenericArgument>]) -> Option<GenericArgument> {
-        match self {
-            Self::Type(p) => p.substitute(bindings).map(GenericArgument::Type),
-            Self::Constant(value) => Some(GenericArgument::Constant(*value)),
-            Self::Parameter(i) => bindings[*i].clone(),
-        }
-    }
-    fn infer(&self, value: &GenericArgument, bindings: &mut [Option<GenericArgument>]) -> bool {
-        match (self, value) {
-            (Self::Type(p), GenericArgument::Type(t)) => p.infer(t.clone(), bindings),
-            (Self::Constant(a), GenericArgument::Constant(b)) => a == b,
-            (Self::Parameter(i), GenericArgument::Constant(_)) => {
-                bindings[*i].get_or_insert_with(|| value.clone()) == value
-            }
-            _ => false,
-        }
-    }
 }
 
 fn require_tuple(ty: &ast::TypeName, sources: &SourceFiles) -> Result<(), String> {
@@ -191,6 +197,10 @@ impl Layer {
             )),
         }
     }
+    fn wrap_all(layers: &[Self], base: Type) -> Type {
+        layers.iter().rev().fold(base, |ty, layer| layer.wrap(ty))
+    }
+
     fn wrap(self, inner: Type) -> Type {
         match self {
             Self::Vector => Type::vector_of(inner),
@@ -345,78 +355,6 @@ impl Pattern {
                     format!("unknown type '{}'", ty.name.text),
                 )
             })?;
-        Ok(Self::Concrete(
-            layers.iter().rev().fold(base, |t, l| l.wrap(t)),
-        ))
-    }
-
-    pub(in crate::hir) fn substitute(&self, types: &[Option<GenericArgument>]) -> Option<Type> {
-        match self {
-            Self::Concrete(ty) => Some(ty.clone()),
-            Self::Aggregate {
-                record,
-                fields,
-                layers,
-            } => {
-                let items = fields
-                    .iter()
-                    .map(|p| p.substitute(types))
-                    .collect::<Option<Vec<_>>>()?;
-                let base = match record {
-                    Some(definition) => Type::Record {
-                        definition: definition.clone(),
-                        arguments: items.into(),
-                    },
-                    None => {
-                        Type::Tuple(items.into_iter().map(|a| a.ty().unwrap().clone()).collect())
-                    }
-                };
-                Some(layers.iter().rev().fold(base, |t, l| l.wrap(t)))
-            }
-            Self::Parameter { index, layers } => Some(
-                layers
-                    .iter()
-                    .rev()
-                    .fold(types[*index].as_ref()?.ty()?.clone(), |t, l| l.wrap(t)),
-            ),
-        }
-    }
-
-    pub(super) fn infer(&self, mut actual: Type, types: &mut [Option<GenericArgument>]) -> bool {
-        let layers = match self {
-            Self::Concrete(_) => return true,
-            Self::Aggregate { layers, .. } | Self::Parameter { layers, .. } => layers,
-        };
-        for layer in layers {
-            let Some(inner) = layer.inner(actual) else {
-                return false;
-            };
-            actual = inner;
-        }
-        match self {
-            Self::Parameter { index, .. } => {
-                let argument = GenericArgument::Type(actual);
-                types[*index].get_or_insert_with(|| argument.clone()) == &argument
-            }
-            Self::Aggregate { record, fields, .. } => {
-                let items = match (record, actual) {
-                    (None, Type::Tuple(items)) => return fields.len() == items.len() && fields.iter().zip(items.iter()).all(|(p,t)| matches!(p, ArgumentPattern::Type(p) if p.infer(t.clone(), types))),
-                    (
-                        Some(expected),
-                        Type::Record {
-                            definition,
-                            arguments,
-                        },
-                    ) if expected == &definition => arguments,
-                    _ => return false,
-                };
-                fields.len() == items.len()
-                    && fields
-                        .iter()
-                        .zip(items.iter())
-                        .all(|(p, t)| p.infer(t, types))
-            }
-            Self::Concrete(_) => unreachable!(),
-        }
+        Ok(Self::Concrete(Layer::wrap_all(&layers, base)))
     }
 }

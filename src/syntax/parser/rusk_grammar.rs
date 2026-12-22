@@ -57,7 +57,7 @@ fn check_block(head: &BlockHead<'_>, statements: usize) -> parol_runtime::Result
 
 #[derive(Default)]
 pub(crate) struct RuskGrammar<'source> {
-    pub(crate) root: Option<Rusk<'source>>,
+    pub(super) visit: Option<&'source mut dyn FnMut(&Rusk<'_>)>,
     pub(super) layout: Option<super::layout::LayoutHints>,
     unary_depth: usize,
     expression_depth: usize,
@@ -94,8 +94,8 @@ macro_rules! mark {
 
 impl<'t> RuskGrammarTrait<'t> for RuskGrammar<'t> {
     fn rusk(&mut self, root: &Rusk<'t>) -> parol_runtime::Result<()> {
-        if self.layout.is_none() {
-            self.root = Some(root.clone());
+        if let Some(visit) = self.visit.as_mut() {
+            visit(root);
         }
         Ok(())
     }

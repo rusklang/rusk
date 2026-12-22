@@ -2,6 +2,7 @@ use super::{
     Lowering, calls, error, indexed_update, lower_expected, lower_int, lower_integer_op, records,
     resolve, tuple_index,
 };
+use crate::hooks;
 use crate::{
     hir::{Argument, LocalId, Statement, Type, Value},
     syntax::ast,
@@ -70,7 +71,7 @@ pub(super) fn lower(
                 ));
             }
             let hook = ast::Lexeme {
-                text: "__assign__".into(),
+                text: hooks::ASSIGN.into(),
                 position: name.position,
             };
             if let Some(hook) =
@@ -101,7 +102,7 @@ pub(super) fn lower(
                 position: name.position,
             });
             let site = ast::Lexeme {
-                text: "__setitem__".into(),
+                text: hooks::SET_ITEM.into(),
                 position: *position,
             };
             let arguments = [&receiver, key, value];
@@ -210,7 +211,7 @@ pub(super) fn lower(
                 return Err(position_of_value.diagnostic(sources, format!("expected {element:?}")));
             }
             let hook = ast::Lexeme {
-                text: "__assign__".into(),
+                text: hooks::ASSIGN.into(),
                 position: position_of_value,
             };
             if let Some(hook) =

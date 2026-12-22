@@ -1,4 +1,5 @@
 use super::{Lowering, calls, lower_expected, require_type};
+use crate::hooks;
 use crate::{
     hir::{Argument, Call, LocalId, Type, Value},
     source::Position,
@@ -27,7 +28,7 @@ pub(super) fn lower(
         }
     });
     let (_, hints) = calls::argument_hints(
-        (&name("__coalesce_value__"), &[]),
+        (&name(hooks::COALESCE_VALUE), &[]),
         std::slice::from_ref(operand),
         bindings,
         locals,
@@ -52,7 +53,7 @@ pub(super) fn lower(
             (local, Some(value))
         }
     };
-    let hook = |text: &str, expected| -> Result<Value, String> {
+    let hook = |text: &str, builtin: OptionOperation, expected| -> Result<Value, String> {
         let name = name(text);
         let argument = Value::Local(local, Some(operand.position()));
         let ty = argument.ty(locals);
@@ -89,10 +90,14 @@ pub(super) fn lower(
                 format!("expected an Option operand or a '{text}' implementation for {ty:?}"),
             )
         })?;
-        Ok(option_operation(&name, argument, element))
+        Ok(builtin.lower(position, argument, element))
     };
-    let test = hook("__coalesce_test__", Some(Type::Bool))?;
-    let present = hook("__coalesce_value__", expected)?;
+    let test = hook(
+        hooks::COALESCE_TEST,
+        OptionOperation::IsSome,
+        Some(Type::Bool),
+    )?;
+    let present = hook(hooks::COALESCE_VALUE, OptionOperation::Unwrap, expected)?;
     let test = require_type(
         test,
         Type::Bool,
@@ -153,10 +158,7 @@ pub(super) fn operand_hint(
                 {
                     return Some(Type::option_of(ty));
                 }
-                matches!(
-                    call.name.text.as_str(),
-                    "Some" | "None" | "Option" | "try_read"
-                )
+                is_constructor(&call.name.text)
             }
         }
         _ => false,
@@ -166,23 +168,45 @@ pub(super) fn operand_hint(
         .or_else(|| element.map(Type::option_of))
 }
 
-pub(super) fn option_operation(name: &Lexeme, value: Value, element: Type) -> Value {
-    let option = Box::new(value);
-    match name.text.as_str() {
-        "unwrap" | "__unwrap__" | "__coalesce_value__" => Value::Unwrap {
-            element,
-            option,
-            position: name.position,
-        },
-        _ => Value::Compare {
-            op: crate::hir::Relation::Native(if name.text == "is_none" {
-                crate::hir::ComparisonOp::Equal
-            } else {
-                crate::hir::ComparisonOp::NotEqual
-            }),
+pub(super) fn is_constructor(name: &str) -> bool {
+    matches!(name, "Some" | "None" | "Option" | "try_read")
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum OptionOperation {
+    IsSome,
+    IsNone,
+    Unwrap,
+}
+
+impl OptionOperation {
+    pub(super) fn named(name: &str) -> Option<Self> {
+        match name {
+            "is_some" | hooks::COALESCE_TEST => Some(Self::IsSome),
+            "is_none" => Some(Self::IsNone),
+            "unwrap" | hooks::UNWRAP | hooks::COALESCE_VALUE => Some(Self::Unwrap),
+            _ => None,
+        }
+    }
+
+    pub(super) fn lower(self, position: Position, value: Value, element: Type) -> Value {
+        let option = Box::new(value);
+        let op = match self {
+            Self::Unwrap => {
+                return Value::Unwrap {
+                    element,
+                    option,
+                    position,
+                };
+            }
+            Self::IsNone => crate::hir::ComparisonOp::Equal,
+            Self::IsSome => crate::hir::ComparisonOp::NotEqual,
+        };
+        Value::Compare {
+            op: crate::hir::Relation::Native(op),
             left: Box::new(Value::Length(option)),
             right: Box::new(Value::Int(0)),
             rest: Vec::new(),
-        },
+        }
     }
 }

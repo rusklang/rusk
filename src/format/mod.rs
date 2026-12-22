@@ -1,7 +1,7 @@
 //! Syntax-aware formatting backed by lossless tokens from the grammar scanner.
 mod files;
 mod pretty;
-use crate::syntax::layout::{LayoutHints, Token, parse_layout, tokenize};
+use crate::syntax::layout::{LayoutHints, Token, TokenRoles, parse_layout, tokenize};
 pub(crate) use files::run;
 use pretty::Doc;
 use std::collections::{BTreeMap, BTreeSet};
@@ -46,26 +46,15 @@ struct Layout<'a> {
     source: &'a str,
     tokens: Vec<Token<'a>>,
     hints: LayoutHints,
-    angles: BTreeSet<usize>,
+    type_closers: BTreeSet<usize>,
     pairs: BTreeMap<usize, usize>,
 }
 
 impl<'a> Layout<'a> {
-    fn signature(&self) -> impl Iterator<Item = (&'a str, [bool; 8], usize)> + '_ {
+    fn signature(&self) -> impl Iterator<Item = (&'a str, TokenRoles, usize)> + '_ {
         self.tokens.iter().enumerate().map(|(i, token)| {
             let start = &token.range.start;
-            let h = &self.hints;
-            let roles = [
-                &h.angles,
-                &h.unary,
-                &h.joint_operators,
-                &h.blocks,
-                &h.declaration_ends,
-                &h.do_while_conditions,
-                &h.indexes,
-                &h.directives,
-            ]
-            .map(|set| set.contains(start));
+            let roles = self.hints.roles(*start);
             // Keep an inline comment inline, and a detached paragraph detached.
             let gap = if i > 0 && (token.is_comment() || self.tokens[i - 1].is_comment()) {
                 line_breaks(&self.source[self.tokens[i - 1].range.end..*start])
@@ -86,11 +75,7 @@ impl<'a> Layout<'a> {
         } else {
             parse_layout(source, file)?
         };
-        let angles = tokens
-            .iter()
-            .enumerate()
-            .filter_map(|(i, t)| hints.angles.contains(&t.range.start).then_some(i))
-            .collect::<BTreeSet<_>>();
+        let mut type_closers = BTreeSet::new();
         let mut pairs = BTreeMap::new();
         let mut stack = vec![];
         for (i, token) in tokens.iter().enumerate() {
@@ -102,7 +87,7 @@ impl<'a> Layout<'a> {
             }
             match token.text {
                 "(" | "[" | "{" => stack.push((i, token.text)),
-                "<" if angles.contains(&i) => stack.push((i, "<")),
+                "<" if hints.angles.contains(&token.range.start) => stack.push((i, "<")),
                 ")" | "]" | "}" => {
                     let Some((open, kind)) = stack.pop() else {
                         return Err(format!("{file}: unmatched closing delimiter"));
@@ -114,6 +99,7 @@ impl<'a> Layout<'a> {
                 }
                 ">" if stack.last().is_some_and(|(_, kind)| *kind == "<") => {
                     let (open, _) = stack.pop().unwrap();
+                    type_closers.insert(i);
                     pairs.insert(open, i);
                 }
                 _ => {}
@@ -126,7 +112,7 @@ impl<'a> Layout<'a> {
             source,
             tokens,
             hints,
-            angles,
+            type_closers,
             pairs,
         })
     }
@@ -255,7 +241,7 @@ impl<'a> Layout<'a> {
             });
         }
         if matches!(b.text, ";" | "," | ":" | "." | "::" | "?!")
-            || self.angles.contains(&next)
+            || self.hints.angles.contains(&b.range.start)
             || self.hints.joint_operators.contains(&b.range.start)
         {
             return None;
@@ -290,11 +276,7 @@ impl<'a> Layout<'a> {
             )
         {
             // Operators still need a space before a parenthesized operand.
-            let type_close = a.text == ">"
-                && self
-                    .angles
-                    .iter()
-                    .any(|open| self.pairs.get(open) == Some(&previous));
+            let type_close = self.type_closers.contains(&previous);
             if a.kind == "Identifier" || matches!(a.text, ")" | "]" | "}" | "?!") || type_close {
                 return None;
             }

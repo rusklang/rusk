@@ -6,6 +6,7 @@ mod compiler;
 mod diagnostics;
 mod format;
 mod hir;
+mod hooks;
 mod lir;
 mod metadata;
 mod source;

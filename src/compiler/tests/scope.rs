@@ -158,3 +158,45 @@ fn validates_unused_aliases_and_lexical_scope() {
         assert!(diagnostic.contains(message), "{program}: {diagnostic}");
     }
 }
+
+#[test]
+fn alias_dependencies_resolve_before_fields_and_respect_shadowing() {
+    let path = Path::new("alias.rusk");
+    let source = "
+        type Pair = (A, B);
+        struct Boxed { v: Next; }
+        type Next = Pair;
+        type A = Leaf;
+        type B = Leaf;
+        type Leaf = Int;
+        let b = Boxed {v: (1, 2)};
+        wt b.v;
+    ";
+    transpile(source, path).unwrap();
+    for (source, expected) in [
+        (
+            "type A = Bool; {type A = Vec<B>; type B = A;}",
+            "22: cyclic type alias",
+        ),
+        ("struct S<T,T>{}", "12: duplicate type parameter 'T'"),
+        ("enum E<T,T>{A(T)}", "10: duplicate type parameter 'T'"),
+        ("fn f<T,T>(){}", "8: duplicate type parameter 'T'"),
+    ] {
+        assert_eq!(
+            transpile(source, path).unwrap_err(),
+            format!("alias.rusk:1:{expected}")
+        );
+    }
+}
+
+#[test]
+fn same_named_enum_argument_reports_both_declarations() {
+    let source = "enum Item { A }\nfn take(x: Item) {}\n{ enum Item { A } take(Item::A); }";
+    let message = transpile(source, Path::new("enum.rusk")).unwrap_err();
+    assert_eq!(
+        message,
+        "enum.rusk:3:24: argument 1 of 'take' expects Item, got Item\n\
+         enum.rusk:1:6: expected enum declared here\n\
+         enum.rusk:3:8: argument enum declared here"
+    );
+}

@@ -141,13 +141,16 @@ fn checks_local_function_scope_and_capture_readiness() {
 }
 #[test]
 fn checks_overload_selection_at_the_call() {
-    for functions in [
-        "fn pick(x: Vec<Bool>) {} fn pick(x: Vec<Int>) {}",
-        "fn pick(x: Vec<Int>) {} fn pick(x: Vec<Bool>) {}",
-    ] {
+    for (first, second, column) in [("Bool", "Int", 29), ("Int", "Bool", 28)] {
+        let functions = format!("fn pick(x: Vec<{first}>) {{}} fn pick(x: Vec<{second}>) {{}}");
+        let mismatch = format!(
+            "no matching overload of 'pick' for (Bool)\n\
+            example.rusk:2:6: candidate at example.rusk:1:4: parameter 'x' expects Vec<{first}>, got Bool\n\
+            example.rusk:2:6: candidate at example.rusk:1:{column}: parameter 'x' expects Vec<{second}>, got Bool"
+        );
         for (call, expected) in [
             ("pick([]);", "ambiguous call to 'pick'"),
-            ("pick(false);", "no matching overload of 'pick' for (Bool)"),
+            ("pick(false);", mismatch.as_str()),
             ("pick();", "no matching overload of 'pick' for ()"),
         ] {
             let error =
@@ -356,4 +359,77 @@ fn rejects_ambiguous_option_overloads_at_the_call() {
             format!("option.rusk:3:7: ambiguous generic call to '{name}'")
         );
     }
+}
+
+#[test]
+fn a_matching_keyword_shape_takes_priority_over_another_candidates_error() {
+    let path = Path::new("keyword.rusk");
+    let functions = "fn choose(x:Int, *, a:Str) {} fn choose<T>(x:T, *, y:T) {}";
+    transpile(&format!("{functions}\nchoose(1, y:3);"), path).unwrap();
+    for (call, expected) in [
+        (
+            "choose(1, y:true);",
+            "1: no matching overload of 'choose' for named arguments\n\
+             keyword.rusk:2:13: candidate at keyword.rusk:1:34: parameter 'y' expects Int, got Bool",
+        ),
+        ("choose(1, z:3);", "11: unknown named argument 'z'"),
+        ("choose(1);", "1: missing required named argument 'a'"),
+    ] {
+        let error = transpile(&format!("{functions}\n{call}"), path).unwrap_err();
+        assert_eq!(error, format!("keyword.rusk:2:{expected}"));
+    }
+}
+
+#[test]
+fn library_intrinsics_do_not_override_user_declarations() {
+    let path = Path::new("intrinsics.rusk");
+    for (name, arguments) in [
+        ("__compiler_version__", ""),
+        ("__popcount__", "7"),
+        ("__float_bits__", "1.0"),
+        ("__float_from_integer__", "1"),
+    ] {
+        let source = format!("wt {name}({arguments});");
+        let diagnostic = transpile(&source, path).unwrap_err();
+        assert_eq!(
+            diagnostic.trim_end(),
+            format!("intrinsics.rusk:1:4: undefined function '{name}'")
+        );
+    }
+    let source = r#"
+        fn __popcount__(x: Int) -> Str { return "user"; }
+        fn as_type<T>(n: Int) -> T { return T(n); }
+        let s: Str = __popcount__(1);
+        let f: Float = as_type::<Float>(1);
+        wt s, f;
+    "#;
+    transpile(source, path).unwrap();
+    transpile("wt popcount(7);", path).unwrap();
+    // In 0.2.3 the user overload also participates inside the library wrapper.
+    let collision = format!("{source} wt popcount(7);");
+    assert_eq!(
+        transpile(&collision, path).unwrap_err().trim_end(),
+        "<stdlib/algorithms/scalar.rusk>:19:12: return expects Int, got Str"
+    );
+}
+
+#[test]
+fn lambda_captures_only_used_bindings_in_first_read_order() {
+    let source = r#"
+        let unused = [10, 20];
+        let first = 3;
+        let last = true;
+        let shadowed = "outer";
+        let f = (shadowed: Int) => if last { first + shadowed } else { first };
+        wt f(4);
+    "#;
+    let compilation = load(source, Path::new("captures.rusk")).unwrap();
+    let program = compilation.checked_hir().unwrap();
+    let [lambda] = program.functions.as_slice() else {
+        panic!("expected one lambda");
+    };
+    assert_eq!(
+        program.record_layout(&lambda.locals[0]),
+        [hir::Type::Bool, hir::Type::Int]
+    );
 }

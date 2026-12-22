@@ -1,4 +1,5 @@
 use super::{ArgumentType, Lowering, error, resolve_overload};
+use crate::hooks;
 use crate::{
     hir::{Argument, Call, FunctionId, LocalId, Match, MatchArm, Pattern, Statement, Type, Value},
     syntax::ast::Lexeme,
@@ -45,7 +46,7 @@ pub(super) fn derive(
     let ty = value.ty(locals);
     let position = site.position;
     let eq = Lexeme {
-        text: "__eq__".into(),
+        text: hooks::EQUAL.into(),
         position,
     };
     let args = [

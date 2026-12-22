@@ -1,13 +1,66 @@
-use super::{InstanceKey, Lowering, Pending, ReturnContext};
+use super::{Lowering, ReturnContext, instances::InstanceKey};
 use crate::{
     hir::{Function, FunctionId, LocalId, Statement, Type},
     syntax::ast,
 };
 use std::collections::HashMap;
 
+// Call arguments occupy slots in evaluation order. Bind names in declaration
+// order so defaults can read earlier arguments even when keywords were reordered.
+pub(super) fn bind_parameters<'ast>(
+    key: &InstanceKey,
+    function: &'ast ast::Function,
+    order: &[usize],
+    context: &Lowering<'_, '_>,
+    bindings: &mut HashMap<&'ast str, LocalId>,
+    locals: &mut Vec<Type>,
+) -> Result<Vec<Statement>, String> {
+    let sources = context.sources;
+    let mut initializers = Vec::new();
+    let mut slots = vec![None; function.parameters.len()];
+    for (slot, &parameter) in order.iter().enumerate() {
+        slots[parameter] = Some(LocalId(slot));
+    }
+    let eager = function.type_parameters.is_empty() && function.origin == ast::FunctionOrigin::User;
+    for (i, param) in function.parameters.iter().enumerate() {
+        super::super::check_new_binding(&param.name, bindings, sources)?;
+        let mut slot = slots[i];
+        if let Some(default) = &param.default
+            && (slot.is_none() || eager)
+        {
+            let ty = super::super::generics::resolve_type(&param.ty, context.types, sources)?;
+            let evaluator = evaluator(key, i, function, default, &ty, context)?;
+            if slot.is_none() {
+                let destination = LocalId(locals.len());
+                locals.push(ty.clone());
+                let call = crate::hir::Call {
+                    function: evaluator,
+                    receiver: None,
+                    position: default.position(),
+                    arguments: slots[..i]
+                        .iter()
+                        .map(|id| crate::hir::Argument::Ref(id.expect("earlier parameter")))
+                        .collect(),
+                };
+                initializers.push(Statement::Assign {
+                    destination,
+                    value: crate::hir::Value::Call { call, result: ty },
+                });
+                slot = Some(destination);
+                slots[i] = slot;
+            }
+        }
+        bindings.insert(
+            param.name.text.as_str(),
+            slot.expect("missing required parameter"),
+        );
+    }
+    Ok(initializers)
+}
+
 // A return inside a default expression finishes that expression. Earlier
 // parameters refer to the same slots that the rest of the function will use.
-pub(super) fn evaluator(
+fn evaluator(
     key: &InstanceKey,
     index: usize,
     function: &ast::Function,
@@ -16,8 +69,8 @@ pub(super) fn evaluator(
     context: &Lowering<'_, '_>,
 ) -> Result<FunctionId, String> {
     let key = (key.clone(), index);
-    if let Some(id) = context.signatures.instances.borrow().defaults.get(&key) {
-        return Ok(*id);
+    if let Some(id) = context.signatures.default_id(&key) {
+        return Ok(id);
     }
     let parameters = &function.parameters[..index];
     let bindings = parameters
@@ -52,9 +105,5 @@ pub(super) fn evaluator(
         result: Some(ty.clone()),
         statements: vec![Statement::Return(Some(value))],
     };
-    let mut instances = context.signatures.instances.borrow_mut();
-    let id = FunctionId(instances.queue.len());
-    instances.defaults.insert(key, id);
-    instances.queue.push(Some(Pending::Ready(body)));
-    Ok(id)
+    Ok(context.signatures.register_default(key, body))
 }
