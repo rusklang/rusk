@@ -39,7 +39,7 @@ impl Contracts<'_> {
         Ok(())
     }
 
-    fn normalize_term(
+    pub(in crate::hir::lower::contracts) fn normalize_term(
         &self,
         term: &mut Term,
         assumptions: &[Requirement<'_>],

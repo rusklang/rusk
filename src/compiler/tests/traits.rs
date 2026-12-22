@@ -716,47 +716,6 @@ fn explicit_copy_requires_a_matching_trait_impl() {
 }
 
 #[test]
-fn binary_operator_bounds_include_the_rhs_and_update_kind() {
-    let path = Path::new("bits.rusk");
-    for (source, reason) in [
-        (
-            "fn unused<T: Shl<Int>>(x:T){ wt x << true; }",
-            "operator '<<' requires 'T: Shl<Bool>'",
-        ),
-        (
-            "fn unused<T: Shl<Int>,U>(x:T,y:U){ wt x << y; }",
-            "operator '<<' requires 'T: Shl<U>'",
-        ),
-        (
-            "fn unused<T: Shl<Int>>(x:T){ wt (x << 1) >> 2; }",
-            "operator '>>' requires 'T::Output: Shr<Int>'",
-        ),
-        (
-            "fn unused<T: Shl<Int>>(x:Vec<T>){ x[0] <<= 1; }",
-            "operator '<<=' requires 'T: ShlAssign<Int>'",
-        ),
-        (
-            "fn unused<T: BitAndAssign<T>>(x:T,y:T){ wt x & y; }",
-            "operator '&' requires 'T: BitAnd<T>'",
-        ),
-        (
-            "struct Word{x:Int;} fn __shl__(a:Word,b:Int)->Int{return 0;} let x=Word{x:1}; wt x << 1;",
-            "trait requirement 'Shl<Int>' not satisfied for Word",
-        ),
-        (
-            "struct Word{x:Int;} fn __ishl__(ref a:Word,b:Int){} let x=Word{x:1}; x <<= 1;",
-            "trait requirement 'ShlAssign<Int>' not satisfied for Word",
-        ),
-    ] {
-        let message = transpile(source, path).unwrap_err();
-        assert!(
-            message.contains("bits.rusk:1:") && message.contains(reason),
-            "{message}"
-        );
-    }
-}
-
-#[test]
 fn trait_method_returning_unit_can_omit_the_result_type_on_either_side() {
     let path = Path::new("unit.rusk");
     transpile(
@@ -770,39 +729,4 @@ fn trait_method_returning_unit_can_omit_the_result_type_on_either_side() {
     )
     .unwrap_err();
     assert!(message.contains("expects Int, got Unit"), "{message}");
-}
-
-#[test]
-fn power_and_remainder_check_projected_outputs_before_specialization() {
-    for (source, reason) in [
-        ("fn unused<T: Pow<Int>,U>(x:T,n:U){wt x**n;}", "T: Pow<U>"),
-        (
-            "fn unused<T: Pow<Int>>(x:T,n:Int){wt (x**n)%n;}",
-            "T::Output: Rem<Int>",
-        ),
-        ("fn unused<T: Rem<T>>(x:T,y:T){x%=y;}", "T: RemAssign<T>"),
-        ("fn unused<T: Pow<Int>>(x:T){x**=1;}", "T: PowAssign<Int>"),
-    ] {
-        let message = transpile(source, Path::new("pow.rusk")).unwrap_err();
-        assert!(
-            message.contains("pow.rusk:1:") && message.contains(reason),
-            "{message}"
-        );
-    }
-}
-
-#[test]
-fn multiply_and_divide_distinguish_binary_and_compound_contracts() {
-    for (source, reason) in [
-        ("fn unused<T: Mul<Int>>(x:T){x*=1;}", "T: MulAssign<Int>"),
-        ("fn unused<T: DivAssign<Int>>(x:T){wt x/1;}", "T: Div<Int>"),
-        (
-            "fn unused<T: Mul<U>,U>(x:T,y:U){wt (x*y)/y;}",
-            "T::Output: Div<U>",
-        ),
-        ("fn unused<T: Mul<Int>>(x:T){x/=2;}", "T: DivAssign<Int>"),
-    ] {
-        let msg = transpile(source, Path::new("mul.rusk")).unwrap_err();
-        assert!(msg.contains("mul.rusk:1:") && msg.contains(reason), "{msg}");
-    }
 }

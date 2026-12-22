@@ -8,6 +8,7 @@ mod control_flow;
 mod expressions;
 mod generics;
 mod io;
+mod operator_traits;
 mod operators;
 mod optimization;
 mod pipeline;

@@ -41,19 +41,6 @@ impl Body<'_> {
             .map(|_| ())
     }
 
-    fn operand_name(&self, t: &Term) -> String {
-        match t {
-            Term::Atom(ty) => format!("{ty:?}"),
-            Term::Composite(Constructor::Vector, args) => {
-                format!("Vec<{}>", self.operand_name(&args[0]))
-            }
-            Term::Composite(Constructor::Option, args) => {
-                format!("Option<{}>", self.operand_name(&args[0]))
-            }
-            _ => self.owner_name(t).unwrap_or_else(|| "_".into()),
-        }
-    }
-
     pub(super) fn binary(
         &self,
         op: IntegerOp,

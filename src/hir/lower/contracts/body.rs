@@ -2,6 +2,7 @@
 //! type's additional methods must not change the meaning of a generic body.
 mod calls;
 mod operators;
+mod values;
 mod walk;
 use super::super::Signatures;
 use super::*;
@@ -98,6 +99,7 @@ struct Body<'a> {
     aliases: &'a TypeBindings<'a>,
     bounds: HashMap<String, Vec<&'a Contract>>,
     dispatch: DispatchPlan,
+    result: Option<Term>,
     decl: &'a generics::Declaration<'a>,
     method: Option<&'a Method>,
 }
@@ -118,6 +120,7 @@ impl Contracts<'_> {
             aliases,
             bounds: HashMap::new(),
             dispatch: DispatchPlan::default(),
+            result: None,
             decl,
             method,
         };

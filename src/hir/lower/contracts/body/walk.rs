@@ -79,7 +79,10 @@ impl Body<'_> {
 
     pub(super) fn function(&mut self, f: &ast::Function, mut scope: Scope) -> Result<(), String> {
         self.parameters(&f.parameters, &mut scope)?;
+        let previous = self.result.take();
+        self.result = f.result.as_ref().and_then(|t| self.annotation(t));
         self.block(&f.body, scope, None)?;
+        self.result = previous;
         Ok(())
     }
 
@@ -131,11 +134,14 @@ impl Body<'_> {
                     if let Some((_, body)) = failure {
                         self.block(body, scope.clone(), None)?;
                     }
-                    pattern(
-                        &mut scope,
-                        p,
-                        ty.as_ref().map_or(inferred, |t| self.annotation(t)),
-                    );
+                    let binding = if let Some(annotation) = ty {
+                        let expected = self.annotation(annotation);
+                        self.check_result(value, expected.as_ref(), inferred.as_ref())?;
+                        expected
+                    } else {
+                        inferred
+                    };
+                    pattern(&mut scope, p, binding);
                 }
                 S::Match(m) => {
                     let ty = self.expr(&m.subject, &scope)?;
@@ -171,7 +177,11 @@ impl Body<'_> {
                         );
                     }
                 }
-                S::Discard(e) | S::Return { value: Some(e), .. } => {
+                S::Return { value: Some(e), .. } => {
+                    let actual = self.expr(e, &scope)?;
+                    self.check_result(e, self.result.as_ref(), actual.as_ref())?;
+                }
+                S::Discard(e) => {
                     self.expr(e, &scope)?;
                 }
                 S::While {
@@ -250,6 +260,8 @@ impl Body<'_> {
         let value = self.expr(&a.value, scope)?;
         if let Some((op, position)) = a.compound {
             self.binary(lower_integer_op(op), position, true, target.clone(), value)?;
+        } else {
+            self.check_result(&a.value, target.as_ref(), value.as_ref())?;
         }
         Ok(target)
     }
@@ -341,7 +353,9 @@ impl Body<'_> {
             } => {
                 let mut inner = scope.clone();
                 self.parameters(parameters, &mut inner)?;
+                let outer_result = self.result.take();
                 self.expr(body, &inner)?;
+                self.result = outer_result;
             }
             E::Match(m) => {
                 let ty = self.expr(&m.subject, scope)?;
@@ -349,7 +363,9 @@ impl Body<'_> {
                 for (p, x) in &m.arms {
                     let mut inner = scope.clone();
                     self.guard(p, ty.clone(), &mut inner)?;
-                    result = self.expr(x, &inner)?.or(result);
+                    let arm = self.expr(x, &inner)?;
+                    self.check_result(x, result.as_ref(), arm.as_ref())?;
+                    result = result.or(arm);
                 }
                 return Ok(result);
             }
@@ -357,12 +373,16 @@ impl Body<'_> {
                 condition,
                 then_value,
                 else_value,
-                ..
+                origin,
             } => {
                 let inner = self.condition(condition, scope.clone())?;
-                return Ok(self
-                    .expr(then_value, &inner)?
-                    .or(self.expr(else_value, scope)?));
+                let then_ty = self.expr(then_value, &inner)?;
+                let else_ty = self.expr(else_value, scope)?;
+                if matches!(origin, ast::IfOrigin::Logical(_)) {
+                    return Ok(Some(Term::Atom(Type::Bool)));
+                }
+                self.check_result(else_value, then_ty.as_ref(), else_ty.as_ref())?;
+                return Ok(then_ty.or(else_ty));
             }
             E::Assignment { target, .. } => return self.assignment(target, scope),
             E::Tuple { elements, .. } | E::Vector { elements, .. } => {
@@ -376,11 +396,12 @@ impl Body<'_> {
                         .collect::<Option<Vec<_>>>()
                         .map(|ts| Term::Composite(terms::Constructor::Tuple, ts))
                 } else {
-                    fields
-                        .into_iter()
-                        .flatten()
-                        .next()
-                        .map(|t| Term::Composite(terms::Constructor::Vector, vec![t]))
+                    let mut element = None;
+                    for (e, ty) in elements.iter().zip(fields) {
+                        self.check_result(e, element.as_ref(), ty.as_ref())?;
+                        element = element.or(ty);
+                    }
+                    element.map(|t| Term::Composite(terms::Constructor::Vector, vec![t]))
                 });
             }
             E::Record { fields, .. } => {
