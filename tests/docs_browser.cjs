@@ -50,10 +50,11 @@ async function check(browser) {
                      "v0.2.0", "v0.2.1", "v0.2.2", "v0.2.3", "v0.2.4", "v0.1.0", "dev", "v0.3.0"]) {
       await page.waitForSelector(".md-version__current");
       assert.equal(await page.$$eval(".md-version__link", els => els.length), versions.length);
-      await page.click(".md-version__current");
+      await page.locator(".md-version__current").click();
       const link = `.md-version__link[href$="/${v}/"]`;
       await page.waitForSelector(link, {visible: true});
-      await Promise.all([page.waitForNavigation(), page.click(link)]);
+      await page.locator(link).click();
+      await page.waitForFunction(path => location.pathname === path, {}, "/rusk/" + v + "/");
       await page.waitForSelector(".md-version__current");
       assert.equal(new URL(page.url()).pathname, "/rusk/" + v + "/");
       assert.ok((await page.$eval(".md-version__current", el => el.textContent)).includes(v));
