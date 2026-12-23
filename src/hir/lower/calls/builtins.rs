@@ -145,7 +145,9 @@ pub(super) fn resolve(
         return Ok(ResolvedCall::BuiltinValue(result));
     }
     if !explicit.is_empty() {
-        let is_vec_builtin = is_sequence_builtin(&name.text);
+        // Vector membership is a library operation with a PartialEq bound.
+        // Never let a rejected specialization fall through to raw equality.
+        let is_vec_builtin = name.text != "contains" && is_sequence_builtin(&name.text);
         if let ([element], Some(first), true) =
             (explicit.as_slice(), values.first_mut(), is_vec_builtin)
         {
@@ -234,28 +236,17 @@ pub(super) fn resolve(
     }
     match (builtin, arguments.as_slice()) {
         ("contains", [sequence, needle]) => {
-            let mut collection = lowered.next().expect("arity checked");
-            let mut sought = lowered.next().expect("arity checked");
-            collection.infer_vector_type(Type::vector_of(sought.ty(locals)));
-            let ty = collection.ty(locals);
-            let element = ty.sequence_element().ok_or_else(|| {
-                sequence
-                    .position()
-                    .diagnostic(sources, "'contains' expects a vector or Str")
-            })?;
-            sought.infer_vector_type(element.clone());
-            let needle_type = sought.ty(locals);
-            if ty == Type::Str {
-                if !matches!(needle_type, Type::Char | Type::Str) {
-                    return Err(needle
-                        .position()
-                        .diagnostic(sources, "string search expects Char or Str"));
-                }
-            } else if needle_type != element {
-                return Err(needle.position().diagnostic(
-                    sources,
-                    format!("expected {element:?}, got {needle_type:?}"),
+            let collection = lowered.next().expect("arity checked");
+            let sought = lowered.next().expect("arity checked");
+            if collection.ty(locals) != Type::Str {
+                return Err(sequence.position().diagnostic(
+                    sources, "no matching 'contains' overload; sequence search requires Sequence<Item = T> and T: PartialEq",
                 ));
+            }
+            if !matches!(sought.ty(locals), Type::Char | Type::Str) {
+                return Err(needle
+                    .position()
+                    .diagnostic(sources, "string search expects Char or Str"));
             }
             return Ok(ResolvedCall::BuiltinValue(Value::Contains {
                 sequence: Box::new(collection),

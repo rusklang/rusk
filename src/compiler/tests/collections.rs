@@ -537,3 +537,45 @@ fn dynamic_sequence_capabilities_and_storage_are_checked() {
         );
     }
 }
+
+#[test]
+fn membership_never_falls_back_to_structural_equality() {
+    let path = Path::new("membership.rusk");
+    for call in [
+        "contains::<X>(a, x)",
+        "a.contains::<X>(x)",
+        "contains::<Vec<X>, X, Int>(a, x)",
+    ] {
+        for implementation in [
+            "",
+            "impl PartialEq for X { fn eq(self, other: Self) -> Bool { return true; } }",
+        ] {
+            let code = format!(
+                "struct X {{ n:Int; }} {implementation} let x=X {{ n:1 }}; let a=[x]; wt {call};"
+            );
+            let error = transpile(&code, path).unwrap_err();
+            assert!(
+                error.contains("no matching specialization of 'contains'"),
+                "{error}"
+            );
+        }
+    }
+    for call in [
+        "a.contains(x)",
+        "contains(a,x)",
+        "contains::<Vec<X>, X>(a,x)",
+    ] {
+        let code = format!("struct X {{ n:Int; }} let x=X {{ n:1 }}; let a=[x]; wt {call};");
+        let error = transpile(&code, path).unwrap_err();
+        assert!(error.contains("PartialEq"), "{error}");
+    }
+    let error = transpile(
+        "fn f<T:PartialEq>(a:Vec<T>,x:T)->Bool{return contains::<T>(a,x);}",
+        path,
+    )
+    .unwrap_err();
+    assert!(
+        error.contains("no matching specialization of 'contains'"),
+        "{error}"
+    );
+}

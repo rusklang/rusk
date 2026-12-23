@@ -111,7 +111,8 @@ impl FunctionLowering<'_> {
     pub(super) fn contains(&mut self, sequence: Operand, needle: Operand) -> Operand {
         let length = self.vector_length(sequence);
         let needle_type = needle.ty(&self.locals);
-        if sequence.ty(&self.locals) == Type::Str && needle_type == Type::Str {
+        debug_assert_eq!(sequence.ty(&self.locals), Type::Str);
+        if needle_type == Type::Str {
             let width = self.vector_length(needle);
             // A negative or zero candidate count skips the loop. The sequence
             // allocation header leaves headroom for the final +1.
@@ -127,18 +128,10 @@ impl FunctionLowering<'_> {
                 this.binary(BinaryOp::Equal, mismatch, Operand::Bool(false), Type::Bool)
             });
         }
+        debug_assert_eq!(needle_type, Type::Char);
         self.any_index(length, |this, index| {
-            if needle_type.sequence_element().is_some() && needle_type.record_leaf().is_none() {
-                let row = SequencePath {
-                    root: sequence,
-                    indices: vec![crate::lir::PathStep::Index(index)],
-                };
-                let order = this.sequence_order(row, needle.into());
-                this.binary(BinaryOp::Equal, order, Operand::Int(0), Type::Bool)
-            } else {
-                let value = this.vector_load(sequence, index);
-                this.binary(BinaryOp::Equal, value, needle, Type::Bool)
-            }
+            let value = this.vector_load(sequence, index);
+            this.binary(BinaryOp::Equal, value, needle, Type::Bool)
         })
     }
 

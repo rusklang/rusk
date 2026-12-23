@@ -59,3 +59,37 @@ let row = Row {
 wt row.find(1) ?? -1, row.contains(5), row.argsort();
 row.reverse_range(0, 2);
 wt row.next_permutation(), row.to_vec(), row.is_empty();
+
+struct Item {
+    key: Int;
+    calls: Int;
+}
+impl PartialEq for Item {
+    fn eq(self, other: Self) -> Bool {
+        wr "x";
+        return self.key == other.key;
+    }
+}
+let items = [
+    Item {
+        key: 3,
+        calls: 0
+    },
+    Item {
+        key: 7,
+        calls: 0
+    },
+    Item {
+        key: 7,
+        calls: 0
+    }
+];
+let x = Item {
+    key: 7,
+    calls: 4
+};
+wt items.contains(x);
+wt contains(items, x);
+wt contains::<Vec<Item>, Item>(items, x);
+wt items.contains::<Vec<Item>, Item>(x);
+wt PartialEq::eq(items[1], x);

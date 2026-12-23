@@ -185,6 +185,17 @@ impl Body<'_> {
             self.dispatch.fixed.insert(call.name.position, Target::Free);
         }
         let viable = priority.is_some();
+        if !viable
+            && sequence_builtin
+            && call.name.text == "contains"
+            && !call.type_arguments.is_empty()
+        {
+            return Err(error(
+                self.sources,
+                &call.name,
+                "no matching specialization of 'contains'; use contains(values, needle) or contains::<S, T>(values, needle)",
+            ));
+        }
         // Preserve the element type through builtins only after ordinary
         // overload resolution has declined the call.
         if !viable && !call.method && matches!(call.name.text.as_str(), "Some" | "None" | "Option")
