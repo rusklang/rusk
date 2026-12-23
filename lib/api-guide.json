@@ -566,8 +566,6 @@
     "signatures": [
       "#[derive(Copy)] struct SparseLazyFoldableArray<T, F, M>",
       "fn SparseLazyFoldableArray<T, F, M: ActedMonoid<T, Action = F>>(n: Int, value: T, m: M) -> SparseLazyFoldableArray<T, F, M>",
-      "impl<T, F, M> Assign for SparseLazyFoldableArray<T, F, M>",
-      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M> Assign for SparseLazyFoldableArray<T, F, M> { fn assign(ref self, other: Self) -> Unit }",
       "impl<T, F, M> HasLen for SparseLazyFoldableArray<T, F, M>",
       "SparseLazyFoldableArray<T, F, M>::impl<T, F, M> HasLen for SparseLazyFoldableArray<T, F, M> { fn len(self) -> Int }",
       "impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for SparseLazyFoldableArray<T, F, M>",
@@ -586,7 +584,7 @@
       "impl<T, F, M: ActedMonoid<T, Action = F>> LazyFoldable<T, F> for SparseLazyFoldableArray<T, F, M>",
       "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> LazyFoldable<T, F> for SparseLazyFoldableArray<T, F, M> { fn apply(ref self, l: Int, r: Int, f: F) -> Unit }"
     ],
-    "requires": "長さは非負。初期値と作用素付きモノイドを指定。代入は同じ長さに限る。",
+    "requires": "長さは非負。初期値と作用素付きモノイドを指定。長さの異なる配列も再代入できます。",
     "cost": "モノイドの各操作と値コピーが定数時間なら、構築・点参照・点更新・区間集約・区間作用は O(log(n+1))。全体集約は O(1)、全列化は O(n)。",
     "example": [
       "struct AddSum {}",
@@ -623,8 +621,6 @@
       "fn LazyFoldableArray<S, F, Op: Callable, Map: Callable, Compose: Callable>(values: Vec<S>, identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> LazyFoldableArray<S, F, ActionMonoid<S, F, Op, Map, Compose>>",
       "impl<S, F, M> HasLen for LazyFoldableArray<S, F, M>",
       "LazyFoldableArray<S, F, M>::impl<S, F, M> HasLen for LazyFoldableArray<S, F, M> { fn len(self) -> Int }",
-      "impl<S, F, M> Assign for LazyFoldableArray<S, F, M>",
-      "LazyFoldableArray<S, F, M>::impl<S, F, M> Assign for LazyFoldableArray<S, F, M> { fn assign(ref self, other: Self) -> Unit }",
       "impl<S, F, M: ActedMonoid<S, Action = F>> Sequence for LazyFoldableArray<S, F, M>",
       "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> Sequence for LazyFoldableArray<S, F, M> { type Item = S }",
       "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> Sequence for LazyFoldableArray<S, F, M> { fn get(self, i: Int) -> S }",
@@ -722,8 +718,6 @@
     "signatures": [
       "#[derive(Copy)] struct SparseFoldableArray<T, M>",
       "fn SparseFoldableArray<T, M: Monoid<Value = T>>(n: Int, value: T, m: M) -> SparseFoldableArray<T, M>",
-      "impl<T, M> Assign for SparseFoldableArray<T, M>",
-      "SparseFoldableArray<T, M>::impl<T, M> Assign for SparseFoldableArray<T, M> { fn assign(ref self, other: Self) -> Unit }",
       "impl<T, M> HasLen for SparseFoldableArray<T, M>",
       "SparseFoldableArray<T, M>::impl<T, M> HasLen for SparseFoldableArray<T, M> { fn len(self) -> Int }",
       "impl<T, M> Sequence for SparseFoldableArray<T, M>",
@@ -740,7 +734,7 @@
       "SparseFoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for SparseFoldableArray<T, M> { fn prod(self, l: Int, r: Int) -> T }",
       "SparseFoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for SparseFoldableArray<T, M> { fn all_prod(self) -> T }"
     ],
-    "requires": "長さは非負。初期値はモノイドの単位元と異なってもよい。代入は同じ長さに限る。",
+    "requires": "長さは非負。初期値はモノイドの単位元と異なってもよい。長さの異なる配列も再代入できます。",
     "cost": "結合と要素のコピーが定数時間なら、構築・点更新・点参照・区間集約は O(log(n+1))。全体集約は O(1)、全列化は O(n)。",
     "example": [
       "let a = SparseFoldableArray(1000000000, 3, SumMonoid(0));",
@@ -794,9 +788,7 @@
       "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> IndexSet<Int, T> for FoldableArray<T, M> { fn index_set(ref self, key: Int, value: T) -> Unit }",
       "impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableArray<T, M>",
       "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableArray<T, M> { fn prod(self, l: Int, r: Int) -> T }",
-      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableArray<T, M> { fn all_prod(self) -> T }",
-      "impl<T, M> Assign for FoldableArray<T, M>",
-      "FoldableArray<T, M>::impl<T, M> Assign for FoldableArray<T, M> { fn assign(ref self, other: Self) -> Unit }"
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableArray<T, M> { fn all_prod(self) -> T }"
     ],
     "requires": "モノイドを指定。境界探索の述語は単位元で真であり、区間の拡張に対して真から偽に単調。区間は 0 ≤ l ≤ r ≤ n。",
     "cost": "結合・述語・要素コピーを定数時間とし、引数のコピーを除いて構築・全列化は O(n)、長さ・点取得・全体集約は O(1)、点更新・区間積・境界探索は O(log(n+1))。",
@@ -987,8 +979,6 @@
     "signatures": [
       "#[derive(Copy)] struct SparseArray<T>",
       "fn SparseArray<T>(n: Int, value: T) -> SparseArray<T>",
-      "impl<T> Assign for SparseArray<T>",
-      "SparseArray<T>::impl<T> Assign for SparseArray<T> { fn assign(ref self, other: Self) -> Unit }",
       "fn len<T>(a: SparseArray<T>) -> Int",
       "fn get<T>(a: SparseArray<T>, i: Int) -> T",
       "fn set<T>(ref a: SparseArray<T>, i: Int, value: T) -> Unit",
@@ -998,7 +988,7 @@
       "SparseArray<T>::impl<T> IndexSet<Int, T> for SparseArray<T> { fn index_set(ref self, i: Int, value: T) -> Unit }",
       "fn to_vec<T>(a: SparseArray<T>) -> Vec<T>"
     ],
-    "requires": "長さ n は非負。添字は -n 以上 n 未満。代入は同じ長さに限る。",
+    "requires": "長さ n は非負。添字は -n 以上 n 未満。長さの異なる配列も再代入できます。",
     "cost": "要素のコピーを O(1) として、構築・点参照・点更新は O(log(n+1))、長さと配列の複製は O(1)。to_vec は O(n) の時間と領域を使用。",
     "example": [
       "let a = SparseArray(1000000000, 7);",
@@ -1085,8 +1075,6 @@
       "#[derive(Copy)] struct Array<T>",
       "fn Array<T>(values: Vec<T>) -> Array<T>",
       "fn Array<T>(n: Int, value: T) -> Array<T>",
-      "impl<T> Assign for Array<T>",
-      "Array<T>::impl<T> Assign for Array<T> { fn assign(ref self, other: Self) -> Unit }",
       "fn len<T>(a: Array<T>) -> Int",
       "fn get<T>(a: Array<T>, i: Int) -> T",
       "fn set<T>(ref a: Array<T>, i: Int, value: T) -> Unit",
@@ -1099,7 +1087,7 @@
       "Array<T>::impl<T> IntoIterator for Array<T> { type IntoIter = Iter<Vec<T>> }",
       "Array<T>::impl<T> IntoIterator for Array<T> { fn into_iter(self) -> Self::IntoIter }"
     ],
-    "requires": "構築時の長さは非負。代入には同じ長さが必要。添字は -len 以上 len 未満。",
+    "requires": "構築時の長さは非負。長さの異なる配列も再代入できます。添字は -len 以上 len 未満。",
     "cost": "構築と全要素のコピーは O(n)。長さの取得と要素アクセスは引数のコピーを除き O(1)。",
     "example": [
       "let a: Array<Int> = [1, 2];",

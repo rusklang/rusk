@@ -7,3 +7,4 @@ if mode == 0 {
 } else {
     wt a[2];
 }
+wt a.len(), a.to_vec();

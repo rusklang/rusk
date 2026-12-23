@@ -198,14 +198,6 @@ impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableArray<T, M> {
         return self.values[1];
     }
 }
-impl<T, M> Assign for FoldableArray<T, M> {
-    fn assign(ref self, other: Self) {
-        __require__(self.length == other.length, "array length mismatch");
-        self.values = other.values;
-        self.identity = other.identity;
-        self.monoid = other.monoid;
-    }
-}
 
 /// 加算の単位元を指定して区間和を持つ配列を構築します。
 fn RSumQ<T: Add<T, Output = T>>(values: Vec<T>, zero: T) -> FoldableArray<T, SumMonoid<T>> {

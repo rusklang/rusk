@@ -1,0 +1,51 @@
+fn replace<T>(ref destination: T, value: T) {
+    destination = value;
+}
+struct Box {
+    values: Array<Int>;
+}
+let a: Array<Int> = [1, 2];
+let old = a;
+a = [3, 4, 5];
+wt old.to_vec(), a.to_vec();
+let holder = Box {
+    values: a
+};
+let nested = [a];
+holder.values = [6];
+nested[0] = Array([7, 8]);
+a = [];
+wt holder.values.to_vec(), nested[0].to_vec(), a.len();
+replace(a, Array([9, 10]));
+wt a.to_vec(), old.to_vec();
+let m = SumMonoid(0);
+let f = ActionMonoid(
+    0,
+    0,
+    (x: Int, y: Int) => x + y,
+    (d: Int, x: Int, n: Int) => x + d * n,
+    (x: Int, y: Int) => x + y
+);
+let tree = FoldableArray([1], m);
+tree = FoldableArray([2, 3], m);
+let sparse = SparseFoldableArray(1, 4, m);
+replace(sparse, SparseFoldableArray(3, 2, m));
+wt tree.len(), tree.all_prod(), sparse.len(), sparse.all_prod();
+let lazy = LazyFoldableArray([1], f);
+let other = LazyFoldableArray([2, 3, 4], f);
+other.apply(0, 3, 1);
+lazy = other;
+lazy.set(-1, 10);
+wt lazy.len(), lazy.all_prod(), other.all_prod();
+let sl = SparseLazyFoldableArray(3, 2, f);
+sl = SparseLazyFoldableArray(5, 3, f);
+sl.apply(1, 5, 1);
+wt sl.len(), sl.all_prod();
+let p = PersistentArray([1]);
+let q = p;
+p = PersistentArray([2, 3]);
+let pf = PersistentFoldableArray([1], m);
+pf = PersistentFoldableArray(4, 2, m);
+let pl = PersistentLazyFoldableArray([1], f);
+pl = PersistentLazyFoldableArray(3, 4, f);
+wt q.to_vec(), p.to_vec(), pf.all_prod(), pl.all_prod();

@@ -11,12 +11,6 @@ fn SparseArray<T>(n: Int, value: T) -> SparseArray<T> {
         root: PersistentArray(n, value)
     };
 }
-impl<T> Assign for SparseArray<T> {
-    fn assign(ref self, other: Self) {
-        __require__(self.len() == other.len(), "array length mismatch");
-        self.root = other.root;
-    }
-}
 /// 要素数を返します。
 fn len<T>(a: SparseArray<T>) -> Int {
     return a.root.len();

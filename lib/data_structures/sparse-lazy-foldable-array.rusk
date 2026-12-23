@@ -14,12 +14,6 @@ fn SparseLazyFoldableArray<T, F, M: ActedMonoid<T, Action = F>>(n: Int, value: T
         version: PersistentLazyFoldableArray(n, value, m)
     };
 }
-impl<T, F, M> Assign for SparseLazyFoldableArray<T, F, M> {
-    fn assign(ref self, other: Self) {
-        __require__(self.len() == other.len(), "array length mismatch");
-        self.version = other.version;
-    }
-}
 impl<T, F, M> HasLen for SparseLazyFoldableArray<T, F, M> {
     fn len(self) -> Int {
         return self.version.len();

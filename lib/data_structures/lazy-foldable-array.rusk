@@ -243,17 +243,6 @@ impl<S, F, M> HasLen for LazyFoldableArray<S, F, M> {
         return self.length;
     }
 }
-impl<S, F, M> Assign for LazyFoldableArray<S, F, M> {
-    fn assign(ref self, other: Self) {
-        __require__(self.length == other.length, "array length mismatch");
-        self.values = other.values;
-        self.lazy = other.lazy;
-        self.has_lazy = other.has_lazy;
-        self.identity = other.identity;
-        self.identity_action = other.identity_action;
-        self.monoid = other.monoid;
-    }
-}
 impl<S, F, M: ActedMonoid<S, Action = F>> Sequence for LazyFoldableArray<S, F, M> {
     type Item = S;
     fn get(self, i: Int) -> S {

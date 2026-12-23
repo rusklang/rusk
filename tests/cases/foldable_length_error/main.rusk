@@ -1,2 +1,0 @@
-let a = FoldableArray([1], SumMonoid(0));
-a = FoldableArray([2, 3], SumMonoid(0));

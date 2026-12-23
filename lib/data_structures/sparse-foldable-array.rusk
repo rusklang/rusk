@@ -10,12 +10,6 @@ fn SparseFoldableArray<T, M: Monoid<Value = T>>(n: Int, value: T, m: M) -> Spars
         version: PersistentFoldableArray(n, value, m)
     };
 }
-impl<T, M> Assign for SparseFoldableArray<T, M> {
-    fn assign(ref self, other: Self) {
-        __require__(self.len() == other.len(), "array length mismatch");
-        self.version = other.version;
-    }
-}
 impl<T, M> HasLen for SparseFoldableArray<T, M> {
     fn len(self) -> Int {
         return self.version.len();

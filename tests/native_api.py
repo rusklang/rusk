@@ -194,7 +194,7 @@ def check_standard(run, main):
     url = "https://example.test/source"
     markdown = run("doc", "--source-url", url)
     entries = json.loads(run("doc", "--json"))["entries"]
-    assert len({e["id"] for e in entries}) == len(entries) == 2348
+    assert len({e["id"] for e in entries}) == len(entries) == 2336
     signatures = {e["signature"] for e in entries if e["file"].endswith(".rusk-api>")}
     assert {"type Vec<T>", "enum Option<T>", "Some(T)", "None", "fn try_read<T: Readable>() -> Option<T>",
             "fn push_back<T>(ref a: Vec<T>, value: T) -> Unit", "fn read_line() -> Str",

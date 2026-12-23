@@ -80,7 +80,7 @@ impl<T, N: Int> Iterator for StaticArrayIter<T, N> {
     }
 }
 
-/// 構築時に長さが決まる配列です。代入先の長さを変更できません。
+/// 構築時に長さが決まる配列です。別の長さの配列も再代入できます。
 #[derive(Copy)]
 struct Array<T> {
     values: Vec<T>;
@@ -96,12 +96,6 @@ fn Array<T>(values: Vec<T>) -> Array<T> {
 fn Array<T>(n: Int, value: T) -> Array<T> {
     __require__(n >= 0, "negative array length");
     return Array::<T>([value; n]);
-}
-impl<T> Assign for Array<T> {
-    fn assign(ref self, other: Self) {
-        __require__(self.values.len() == other.values.len(), "array length mismatch");
-        self.values = other.values;
-    }
 }
 /// 要素数を返します。
 fn len<T>(a: Array<T>) -> Int {
