@@ -1,5 +1,6 @@
 //! Resolve calls on abstract receivers before specialization. A concrete
 //! type's additional methods must not change the meaning of a generic body.
+mod callbacks;
 mod calls;
 mod member;
 use member::MemberCall;
@@ -104,6 +105,7 @@ struct Body<'a> {
     records: &'a [super::super::records::RecordFields],
     bounds: HashMap<String, Vec<&'a Contract>>,
     local_types: Vec<String>,
+    lambda_results: HashMap<Position, Term>,
     inferred_reads: std::collections::HashSet<Position>,
     dispatch: DispatchPlan,
     result: Option<Term>,
@@ -129,6 +131,7 @@ impl Contracts<'_> {
             records,
             bounds: HashMap::new(),
             local_types: Vec::new(),
+            lambda_results: HashMap::new(),
             inferred_reads: Default::default(),
             dispatch: DispatchPlan::default(),
             result: None,

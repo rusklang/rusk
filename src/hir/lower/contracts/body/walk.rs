@@ -5,10 +5,10 @@ use crate::hir::Type;
 use crate::hir::lower::lower_integer_op;
 use ast::{Expression as E, Pattern as P, Statement as S};
 // An unknown binding still shadows a type parameter or free function.
-type Scope = HashMap<String, Option<Term>>;
-type ResultType = Result<Option<Term>, String>;
+pub(super) type Scope = HashMap<String, Option<Term>>;
+pub(super) type ResultType = Result<Option<Term>, String>;
 
-fn bind(scope: &mut Scope, name: &Lexeme, ty: Option<Term>) {
+pub(super) fn bind(scope: &mut Scope, name: &Lexeme, ty: Option<Term>) {
     scope.insert(name.text.clone(), ty);
 }
 
@@ -59,7 +59,7 @@ impl Body<'_> {
         Ok(())
     }
 
-    fn parameters(
+    pub(super) fn parameters(
         &mut self,
         params: &[ast::TypedBinding],
         scope: &mut Scope,
@@ -326,11 +326,28 @@ impl Body<'_> {
                 })
                 .cloned()
         };
-        let args = c
-            .arguments
-            .iter()
-            .map(|e| self.expr(e, scope))
-            .collect::<Result<Vec<_>, _>>()?;
+        let mut args = Vec::with_capacity(c.arguments.len());
+        for e in &c.arguments {
+            let arg = if callable.is_none()
+                && args.len() + 1 == c.arguments.len()
+                && let E::Lambda {
+                    parameters, body, ..
+                } = e
+                && let Some(inputs) =
+                    crate::hir::lower::calls::iterators::callback_inputs(c, signatures, sources)
+            {
+                let hints = self.callback_hints(inputs, &args);
+                let result = self.lambda_body(parameters, body, scope, hints.as_deref())?;
+                self.check_callback(&c.name, body, hints.as_deref(), result.as_ref())?;
+                if let Some(result) = result {
+                    self.lambda_results.insert(e.position(), result);
+                }
+                Some(Term::Lambda(e.position()))
+            } else {
+                self.expr(e, scope)?
+            };
+            args.push(arg);
+        }
         if let Some(ty) = callable {
             if let Some(ty) = ty {
                 self.prove_operator(&ty, None, &c.name, "Callable")?;
@@ -384,7 +401,7 @@ impl Body<'_> {
         self.named_call(c, &args, false)
     }
 
-    fn expr(&mut self, e: &E, scope: &Scope) -> ResultType {
+    pub(super) fn expr(&mut self, e: &E, scope: &Scope) -> ResultType {
         let ty = self.infer_expr(e, scope)?;
         if ty.as_ref().is_some_and(|t| !t.within_budget(&mut 16384, 0)) {
             return Err(e.position().diagnostic(
@@ -459,18 +476,7 @@ impl Body<'_> {
             E::Lambda {
                 parameters, body, ..
             } => {
-                let mut inner = scope.clone();
-                match parameters {
-                    ast::LambdaParameters::Typed(params) => self.parameters(params, &mut inner)?,
-                    ast::LambdaParameters::Inferred(names) => {
-                        for name in names {
-                            bind(&mut inner, name, None);
-                        }
-                    }
-                }
-                let outer_result = self.result.take();
-                self.expr(body, &inner)?;
-                self.result = outer_result;
+                self.lambda_body(parameters, body, scope, None)?;
             }
             E::Match(m) => {
                 let ty = self.expr(&m.subject, scope)?;

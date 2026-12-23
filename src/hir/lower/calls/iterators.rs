@@ -66,13 +66,53 @@ pub(super) fn callback_parameters(
     if previous.len() + 1 != call.arguments.len() {
         return None;
     }
-    let candidates = context
-        .signatures
-        .named(&call.name, context.sources)
-        .filter(|decl| {
-            decl.argument_order(call.arguments.len(), &call.keywords)
-                .is_ok()
-        });
+    callback_inputs(call, context.signatures, context.sources)?.bind(
+        || {
+            context
+                .signatures
+                .contracts
+                .iterator_item(&previous.first()?.ty(locals), context.sources)
+        },
+        || Some(previous.get(1)?.ty(locals)),
+        Type::Int,
+    )
+}
+
+pub(in crate::hir::lower) enum CallbackInputs {
+    Item,
+    Pair,
+    Accumulate,
+    Integer,
+}
+
+impl CallbackInputs {
+    pub(in crate::hir::lower) fn bind<T: Clone>(
+        self,
+        item: impl FnOnce() -> Option<T>,
+        seed: impl FnOnce() -> Option<T>,
+        integer: T,
+    ) -> Option<Vec<T>> {
+        Some(match self {
+            Self::Item => vec![item()?],
+            Self::Pair => vec![item()?; 2],
+            Self::Accumulate => vec![seed()?, item()?],
+            Self::Integer => vec![integer],
+        })
+    }
+}
+
+// Definition checking and specialization must agree on which declaration
+// supplies a lambda's parameter types. Do not assume a user overload has
+// the standard callback signature.
+pub(in crate::hir::lower) fn callback_inputs(
+    call: &ast::Call,
+    signatures: &super::super::Signatures<'_>,
+    sources: &crate::source::SourceFiles,
+) -> Option<CallbackInputs> {
+    let candidates = signatures.named(&call.name, sources).filter(|decl| {
+        decl.argument_order(call.arguments.len(), &call.keywords)
+            .is_ok()
+    });
     let mut standard = false;
     for decl in candidates {
         if decl.function.origin != ast::FunctionOrigin::Library {
@@ -83,24 +123,17 @@ pub(super) fn callback_parameters(
     if !standard {
         return None;
     }
-    let source = previous.first()?.ty(locals);
-    let item = || {
-        context
-            .signatures
-            .contracts
-            .iterator_item(&source, context.sources)
-    };
-    match (call.name.text.as_str(), previous) {
-        ("map" | "filter" | "all" | "any" | "sort_by_key" | "partition", [_]) => {
-            Some(vec![item()?])
+    match (call.name.text.as_str(), call.arguments.len()) {
+        ("map" | "filter" | "all" | "any" | "sort_by_key" | "partition", 2) => {
+            Some(CallbackInputs::Item)
         }
-        ("fold" | "scan", [_, seed]) => Some(vec![seed.ty(locals), item()?]),
+        ("fold" | "scan", 3) => Some(CallbackInputs::Accumulate),
         (
             "reduce" | "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp"
             | "sort_by_comp",
-            [_],
-        ) => Some(vec![item()?; 2]),
-        ("first_true", [_, _]) => Some(vec![Type::Int]),
+            2,
+        ) => Some(CallbackInputs::Pair),
+        ("first_true", 3) => Some(CallbackInputs::Integer),
         _ => None,
     }
 }

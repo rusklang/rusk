@@ -128,6 +128,18 @@ impl Body<'_> {
                 }
             }
         }
+        // The standard map's last parameter R is supplied by the closure
+        // body. Function families still depend on concrete overload selection.
+        if callee.function.origin == ast::FunctionOrigin::Library
+            && callee.function.name.text == "map"
+            && let [_, Some(Term::Lambda(site))] = args
+            && let Some(result) = self.lambda_results.get(site)
+            && let Some(output) = params.last()
+        {
+            bindings
+                .entry(output.name.position)
+                .or_insert_with(|| result.clone());
+        }
         Ok(Some(bindings))
     }
 

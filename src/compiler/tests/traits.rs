@@ -1210,3 +1210,38 @@ fn empty_literals_use_associated_equalities_before_defaulting() {
     .unwrap_err();
     assert!(msg.contains("trait requirement 'SequenceMut'"), "{msg}");
 }
+
+#[test]
+fn checks_inferred_lambda_obligations_in_unused_definitions() {
+    let path = Path::new("callback_bounds.rusk");
+    for (expr, expected) in [
+        ("[x].map(y => y+y).collect()", "T: Add<T>"),
+        ("[x].filter(y => y == y)", "T: PartialEq"),
+        ("[x].any(y => y == x)", "T: PartialEq"),
+        ("[x].all(y => y)", "expects Bool, got T"),
+        ("[x].fold(x, (a,b) => a+b)", "T: Add<T>"),
+        ("[x].scan(1, (a,b) => b)", "expects Int, got T"),
+        ("[x].reduce((a,b) => a+b)", "T: Add<T>"),
+        ("[x].filter(y=>true).map(y=>y+y)", "T: Add<T>"),
+        ("[x].map(y=>y).filter(y=>y==x)", "T: PartialEq"),
+        ("[x].map((y:Int)=>y)", "expects T, got Int"),
+    ] {
+        let code = format!("fn unused<T>(x:T){{let a={expr};}}");
+        let error = transpile(&code, path).unwrap_err();
+        assert!(error.contains(expected), "{expr}: {error}");
+    }
+    for code in [
+        "fn bad<T>(x:T){for v in [x].map(y=>y){wt v;}}",
+        "fn bad<T>(x:T){wt [x].map(y=>y).collect();}",
+    ] {
+        let error = transpile(code, path).unwrap_err();
+        assert!(error.contains("Writable"), "{error}");
+    }
+    let error = transpile(
+        "fn f<S:IntoIterator<IntoIter=I>, I:Iterator<Item=T>, T>(s:S){let z=s.map(x=>x+x);}",
+        path,
+    )
+    .unwrap_err();
+    assert!(error.contains("T: Add<T>"), "{error}");
+    transpile("fn ok<T:Add<T,Output=T>+PartialEq>(x:T)->T{return [x].map(y=>y+x).filter(y=>y==x).fold(x,(a,b)=>a+b);} wt ok(3);",path).unwrap();
+}

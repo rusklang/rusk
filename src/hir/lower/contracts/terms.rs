@@ -10,6 +10,8 @@ use generics::{ArgumentPattern, Layer, Pattern, TypeBindings};
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Term {
     Variable(Position),
+    // A distinct closure identity before the capture record is materialized.
+    Lambda(Position),
     Constant(Constant),
     Atom(Type),
     Composite(Constructor, Vec<Term>),

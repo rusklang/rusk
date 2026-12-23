@@ -1,3 +1,8 @@
+fn total<T: Add<T, Output = T> + PartialEq>(xs: Vec<T>, zero: T) -> T {
+    return xs.map(x => x + zero).filter(x => x != zero).fold(zero, (a, b) => a + b);
+}
+assert(total([1, 0, 2], 0) == 3);
+assert(total([], 0) == 0);
 fn verify<S: IntoIterator<IntoIter = I>, I: Iterator<Item = Int>>(s: S) {
     let value = 0;
     for x in s {
