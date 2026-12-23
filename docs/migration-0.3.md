@@ -50,6 +50,8 @@ wt twice(6), twice("ab");
 
 ## 列アルゴリズムの型引数
 
-`find`、`contains`、整列・二分探索・反転・選択・順列操作、`partial_sum`、`adjacent_difference`では列の型が先頭の型引数になりました。通常は `find([4, 5], 5)` のように推論に任せられます。明示する場合は `find::<Int>([4, 5], 5)` を `find::<Vec<Int>, Int>([4, 5], 5)` に変更してください。比較関数版の型引数は列、要素、比較関数の順です。`merge_sorted`、集合演算、`inner_product` は左の列、右の列、要素の順です。
+`find`、`contains`、整列・二分探索・反転・選択・順列操作、`partial_sum`、`adjacent_difference` では列の型が先頭の型引数になりました。通常は `find([4, 5], 5)` のように推論に任せられます。明示する場合は `find::<Int>([4, 5], 5)` を `find::<Vec<Int>, Int>([4, 5], 5)` に変更してください。比較関数版の型引数は列、要素、比較関数の順です。`merge_sorted`、集合演算、`inner_product` は左の列、右の列、要素の順です。
 
 空判定の自由関数は `is_empty<S: HasLen>(a: S)` に統一しました。独自型は `HasLen` を実装すると、既定の `empty()` とこの自由関数を使えます。標準の列が実装する操作は[列の共通操作](collections.md)を参照してください。
+
+列の `contains` は明示指定でも推論でも要素の `PartialEq` で比較します。文字列内の文字または部分文字列を探す場合は、型引数を付けずに `"abc".contains('b')` や `"abc".contains("bc")` と書きます。
