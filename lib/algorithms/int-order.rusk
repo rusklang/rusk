@@ -1,7 +1,7 @@
 // Merge adjacent sorted runs. Taking from the right counts one inversion
 // for each remaining value on the left only when it is strictly smaller.
-fn int_merge_sort<T, F: Callable>(
-    ref values: Vec<T>,
+fn int_merge_sort<S: SequenceMut<T>, T, F: Callable>(
+    ref values: S,
     ref scratch: Vec<T>,
     lo: Int,
     hi: Int,
@@ -12,10 +12,10 @@ fn int_merge_sort<T, F: Callable>(
         return 0i128;
     }
     if hi - lo == 2 {
-        if before(values[lo + 1], values[lo]) {
-            let first = values[lo];
-            values[lo] = values[lo + 1];
-            values[lo + 1] = first;
+        if before(values.get(lo + 1), values.get(lo)) {
+            let first = values.get(lo);
+            values.set(lo, values.get(lo + 1));
+            values.set(lo + 1, first);
             if count {
                 return 1i128;
             }
@@ -25,18 +25,18 @@ fn int_merge_sort<T, F: Callable>(
     let mid = lo + (hi - lo) / 2;
     let inversions = int_merge_sort(values, scratch, lo, mid, count, before);
     inversions += int_merge_sort(values, scratch, mid, hi, count, before);
-    if !before(values[mid], values[mid - 1]) {
+    if !before(values.get(mid), values.get(mid - 1)) {
         return inversions;
     }
 
     let left = lo;
     let right = mid;
     for index in lo .. hi {
-        if right == hi || (left < mid && !before(values[right], values[left])) {
-            scratch[index] = values[left];
+        if right == hi || (left < mid && !before(values.get(right), values.get(left))) {
+            scratch[index] = values.get(left);
             left += 1;
         } else {
-            scratch[index] = values[right];
+            scratch[index] = values.get(right);
             right += 1;
             if count {
                 inversions += Int128(mid - left);
@@ -44,58 +44,60 @@ fn int_merge_sort<T, F: Callable>(
         }
     }
     for index in lo .. hi {
-        values[index] = scratch[index];
+        values.set(index, scratch[index]);
     }
     return inversions;
 }
 
-/// 比較関数 before に従って配列を並べ替えます。
-fn sort_by_comp<T, F: Callable>(ref values: Vec<T>, before: F) {
+/// 比較関数 before に従って列を並べ替えます。
+fn sort_by_comp<S: SequenceMut<T>, T, F: Callable>(ref values: S, before: F) {
     let n = values.len();
-    let scratch = values;
+    let scratch = values.to_vec();
     int_merge_sort(values, scratch, 0, n, false, before);
 }
 
-/// 配列を昇順に並べ替えます。
-fn sort<T: Ord>(ref values: Vec<T>) {
+/// 列を昇順に並べ替えます。
+fn sort<S: SequenceMut<T>, T: Ord>(ref values: S) {
     sort_by_comp(values, __total_less__);
 }
 
 /// キーを入力順に一度ずつ取得し、同じキーの要素は元の順序を保ちます。
-fn sort_by_key<T, F: Callable>(ref values: Vec<T>, key: F) {
+fn sort_by_key<S: SequenceMut<T>, T, F: Callable>(ref values: S, key: F) {
     if values.is_empty() {
         return;
     }
-    let keys = [key(values[0])];
+    let keys = [key(values.get(0))];
     for i in 1 .. values.len() {
-        keys.push(key(values[i]));
+        keys.push(key(values.get(i)));
     }
     let order = argsort(keys);
-    let original = values;
+    let original = values.to_vec();
     for i in 0 .. order.len() {
-        values[i] = original[order[i]];
+        values.set(i, original[order[i]]);
     }
 }
 
-/// 要素を昇順に並べた新しい配列を返します。
-fn sorted<T: Ord>(values: Vec<T>) -> Vec<T> {
-    sort(values);
-    return values;
+/// 要素を昇順に並べた新しい列を返します。
+fn sorted<S: Sequence<Item = T>, T: Ord>(values: S) -> Vec<T> {
+    let result = values.to_vec();
+    sort(result);
+    return result;
 }
 
 /// i < j で values[i] が values[j] より大きい組の数を返します。
-fn inversion_number<T: Ord>(values: Vec<T>) -> Int128 {
+fn inversion_number<S: Sequence<Item = T>, T: Ord>(values: S) -> Int128 {
     let n = values.len();
-    let scratch = values;
-    return int_merge_sort(values, scratch, 0, n, true, __total_less__);
+    let copy = values.to_vec();
+    let scratch = copy;
+    return int_merge_sort(copy, scratch, 0, n, true, __total_less__);
 }
 
-fn int_bisect<T: PartialOrd>(ref values: Vec<T>, target: T, after_equal: Bool) -> Int {
+fn int_bisect<S: Sequence<Item = T>, T: PartialOrd>(ref values: S, target: T, after_equal: Bool) -> Int {
     let lo = 0;
     let hi = values.len();
     while lo < hi {
         let mid = lo + (hi - lo) / 2;
-        let value = values[mid];
+        let value = values.get(mid);
         let before_boundary = if after_equal {
             !(target < value)
         } else {
@@ -111,12 +113,12 @@ fn int_bisect<T: PartialOrd>(ref values: Vec<T>, target: T, after_equal: Bool) -
 }
 
 /// 昇順の列で指定値以上になる最初の位置を返します。該当しなければ列の長さを返します。
-fn bisect_left<T: PartialOrd>(ref values: Vec<T>, target: T) -> Int {
+fn bisect_left<S: Sequence<Item = T>, T: PartialOrd>(ref values: S, target: T) -> Int {
     return int_bisect(values, target, false);
 }
 
 /// 昇順の列で指定値より大きくなる最初の位置を返します。該当しなければ列の長さを返します。
-fn bisect_right<T: PartialOrd>(ref values: Vec<T>, target: T) -> Int {
+fn bisect_right<S: Sequence<Item = T>, T: PartialOrd>(ref values: S, target: T) -> Int {
     return int_bisect(values, target, true);
 }
 
@@ -135,13 +137,8 @@ fn unique<T: PartialEq>(ref values: Vec<T>) -> Int {
     return size;
 }
 
-/// 配列の要素を逆順に並べ替えます。
-fn reverse<T>(ref values: Vec<T>) {
+/// 列の要素を逆順に並べ替えます。
+fn reverse<S: SequenceMut<T>, T>(ref values: S) {
     let n = values.len();
-    for i in 0 .. (n / 2) {
-        let j = n - 1 - i;
-        let tmp = values[i];
-        values[i] = values[j];
-        values[j] = tmp;
-    }
+    reverse_range(values, 0, n);
 }

@@ -22,17 +22,17 @@ api-stdlib-1ee74ad003da0b6b	algorithms/aggregate.rusk	argmin	fn argmin<S, I, T>(
 api-stdlib-08f6fb3aaefe4e12	algorithms/aggregate.rusk	argmax_by_comp	fn argmax_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int>	変更	argmax_by_comp	api-stdlib-4cc16eaf8d30e57e
 api-stdlib-7ac10651e0a93dc9	algorithms/aggregate.rusk	argmax	fn argmax<S, I, T>(source: S) -> Option<Int>	変更	argmax	api-stdlib-f1e2d21868546d24
 api-stdlib-dd535236f52fca99	algorithms/find.rusk	find	fn find<T>(values: Vec<T>, target: T) -> Option<Int>	列トレイトに一般化	find	api-stdlib-9ababd6be160fd4f
-api-stdlib-640dd6696e733880	algorithms/int-order.rusk	sort_by_comp	fn sort_by_comp<T, F>(ref values: Vec<T>, before: F) -> Unit	Callable 制約を追加	sort_by_comp	api-stdlib-54c0f7800b2e718e
-api-stdlib-ad8741a39dd0593b	algorithms/int-order.rusk	sort	fn sort<T>(ref values: Vec<T>) -> Unit	変更	sort	api-stdlib-42b68055d6a0be8a
-api-stdlib-bcbdfb6abb85d9b4	algorithms/int-order.rusk	sort_by_key	fn sort_by_key<T, F>(ref values: Vec<T>, key: F) -> Unit	Callable 制約を追加	sort_by_key	api-stdlib-d47a27eb022a5cf6
-api-stdlib-57a2a2685c67e4f3	algorithms/int-order.rusk	sorted	fn sorted<T>(values: Vec<T>) -> Vec<T>	変更	sorted	api-stdlib-fe7880b31ef68f28
-api-stdlib-8eaa86ba20ae22ab	algorithms/int-order.rusk	inversion_number	fn inversion_number<T>(values: Vec<T>) -> Int128	変更	inversion_number	api-stdlib-28ab9e43dbb08ce0
-api-stdlib-deab2ea711255b43	algorithms/int-order.rusk	bisect_left	fn bisect_left<T>(ref values: Vec<T>, target: T) -> Int	変更	bisect_left	api-stdlib-def1b39f73d19bbd
-api-stdlib-a0c59db176a3f7fa	algorithms/int-order.rusk	bisect_right	fn bisect_right<T>(ref values: Vec<T>, target: T) -> Int	変更	bisect_right	api-stdlib-0f9d537017ebd4cc
+api-stdlib-640dd6696e733880	algorithms/int-order.rusk	sort_by_comp	fn sort_by_comp<T, F>(ref values: Vec<T>, before: F) -> Unit	列トレイトに一般化	sort_by_comp	api-stdlib-7edfcf0648e29e71
+api-stdlib-ad8741a39dd0593b	algorithms/int-order.rusk	sort	fn sort<T>(ref values: Vec<T>) -> Unit	列トレイトに一般化	sort	api-stdlib-e8fd325eb9e20821
+api-stdlib-bcbdfb6abb85d9b4	algorithms/int-order.rusk	sort_by_key	fn sort_by_key<T, F>(ref values: Vec<T>, key: F) -> Unit	列トレイトに一般化	sort_by_key	api-stdlib-24d36b47ac808d73
+api-stdlib-57a2a2685c67e4f3	algorithms/int-order.rusk	sorted	fn sorted<T>(values: Vec<T>) -> Vec<T>	列トレイトに一般化	sorted	api-stdlib-89ae2362db14975f
+api-stdlib-8eaa86ba20ae22ab	algorithms/int-order.rusk	inversion_number	fn inversion_number<T>(values: Vec<T>) -> Int128	列トレイトに一般化	inversion_number	api-stdlib-c6da9afeef7e0aff
+api-stdlib-deab2ea711255b43	algorithms/int-order.rusk	bisect_left	fn bisect_left<T>(ref values: Vec<T>, target: T) -> Int	列トレイトに一般化	bisect_left	api-stdlib-321e338069befeba
+api-stdlib-a0c59db176a3f7fa	algorithms/int-order.rusk	bisect_right	fn bisect_right<T>(ref values: Vec<T>, target: T) -> Int	列トレイトに一般化	bisect_right	api-stdlib-520893cb10277a4b
 api-stdlib-67fa0ced1b2998bd	algorithms/int-order.rusk	unique	fn unique<T>(ref values: Vec<T>) -> Int	変更	unique	api-stdlib-58ed3f33e2fd2620
-api-stdlib-111ef109ef630c21	algorithms/int-order.rusk	reverse	fn reverse<T>(ref values: Vec<T>) -> Unit	同一宣言	reverse	api-stdlib-111ef109ef630c21
+api-stdlib-111ef109ef630c21	algorithms/int-order.rusk	reverse	fn reverse<T>(ref values: Vec<T>) -> Unit	列トレイトに一般化	reverse	api-stdlib-198f34c0a4866764
 api-stdlib-6902b268b3c7f37f	algorithms/permutation.rusk	argsort	fn argsort<T>(values: Vec<T>) -> Vec<Int>	列トレイトに一般化	argsort	api-stdlib-cb801342356008a5
-api-stdlib-8854860381bccd8b	algorithms/permutation.rusk	inverse_permutation	fn inverse_permutation(p: Vec<Int>) -> Vec<Int>	同一宣言	inverse_permutation	api-stdlib-8854860381bccd8b
+api-stdlib-8854860381bccd8b	algorithms/permutation.rusk	inverse_permutation	fn inverse_permutation(p: Vec<Int>) -> Vec<Int>	列トレイトに一般化	inverse_permutation	api-stdlib-07a6360c2a16e3e0
 api-stdlib-d96167994238b624	algorithms/permutation.rusk	reverse_range	fn reverse_range<T>(ref values: Vec<T>, left: Int, right: Int) -> Unit	列トレイトに一般化	reverse_range	api-stdlib-973b8012075a3843
 api-stdlib-90b3bfeb456b13e3	algorithms/permutation.rusk	next_permutation	fn next_permutation<T>(ref values: Vec<T>) -> Bool	列トレイトに一般化	next_permutation	api-stdlib-0707b7d148623581
 api-stdlib-7e243a985e08f0eb	algorithms/permutation.rusk	prev_permutation	fn prev_permutation<T>(ref values: Vec<T>) -> Bool	列トレイトに一般化	prev_permutation	api-stdlib-a1b67b94b11b6d79
@@ -42,7 +42,7 @@ api-stdlib-575b4bed70811945	algorithms/permutation.rusk	Permutations	struct Perm
 api-stdlib-abe6b6806e04313b	algorithms/permutation.rusk	Permutations.values	values: Vec<T>	同一宣言	Permutations.values	api-stdlib-abe6b6806e04313b
 api-stdlib-5b9bcd4f1c5e627e	algorithms/permutation.rusk	Permutations.available	available: Bool	同一宣言	Permutations.available	api-stdlib-5b9bcd4f1c5e627e
 api-stdlib-15ddc795bb8d1ea6	algorithms/permutation.rusk	Permutations.busy	busy: Bool	同一宣言	Permutations.busy	api-stdlib-15ddc795bb8d1ea6
-api-stdlib-5de94d62ac1488f2	algorithms/permutation.rusk	permutations	fn permutations<T>(values: Vec<T>) -> Permutations<T>	変更	permutations	api-stdlib-ee1d7b9966de526b
+api-stdlib-5de94d62ac1488f2	algorithms/permutation.rusk	permutations	fn permutations<T>(values: Vec<T>) -> Permutations<T>	列トレイトに一般化	permutations	api-stdlib-91ecebfb8c356fe6
 api-stdlib-ef8d5a7f36049d4e	algorithms/permutation.rusk	to_vec	fn to_vec<T>(it: Permutations<T>) -> Vec<Vec<T>>	変更	to_vec	api-stdlib-0389d680e584ca6b
 api-stdlib-74aae9942a974168	algorithms/scalar.rusk	min	fn min(a: Int, b: Int) -> Int	同一宣言	min	api-stdlib-74aae9942a974168
 api-stdlib-9d40fb4ad60ef37e	algorithms/scalar.rusk	max	fn max(a: Int, b: Int) -> Int	同一宣言	max	api-stdlib-9d40fb4ad60ef37e
@@ -60,15 +60,15 @@ api-stdlib-bcf1321517d239f1	algorithms/scalar.rusk	checked_shr	fn checked_shr(x:
 api-stdlib-698664ab0bc652fb	algorithms/scalar.rusk	checked_shl	fn checked_shl(x: Int128, amount: Int) -> Option<Int128>	同一宣言	checked_shl	api-stdlib-698664ab0bc652fb
 api-stdlib-fa4065a8c70a0ec9	algorithms/scalar.rusk	checked_shr	fn checked_shr(x: Int128, amount: Int) -> Option<Int128>	同一宣言	checked_shr	api-stdlib-fa4065a8c70a0ec9
 api-stdlib-e6987b97e2d33564	algorithms/search.rusk	first_true	fn first_true<F>(left: Int, right: Int, predicate: F) -> Int	Callable 制約を追加	first_true	api-stdlib-23ba5e2703c6ab82
-api-stdlib-4d29f901809f567a	algorithms/selection.rusk	rotate	fn rotate<T>(ref values: Vec<T>, middle: Int) -> Unit	同一宣言	rotate	api-stdlib-4d29f901809f567a
-api-stdlib-20c033edb4427cda	algorithms/selection.rusk	partial_sort	fn partial_sort<T>(ref values: Vec<T>, n: Int) -> Unit	変更	partial_sort	api-stdlib-eb56178ae3827f33
-api-stdlib-51177dd4d50c9d2d	algorithms/selection.rusk	nth_element	fn nth_element<T>(ref values: Vec<T>, n: Int) -> Unit	変更	nth_element	api-stdlib-c8e6c5381073161e
-api-stdlib-729e6f3eee0f6ac9	algorithms/selection.rusk	merge_sorted	fn merge_sorted<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	変更	merge_sorted	api-stdlib-d5aaf9654d37d5e6
-api-stdlib-693268b88d206021	algorithms/selection.rusk	set_union	fn set_union<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	変更	set_union	api-stdlib-465c215f36daa0ce
-api-stdlib-4783a2a445403cd5	algorithms/selection.rusk	set_intersection	fn set_intersection<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	変更	set_intersection	api-stdlib-62c901cce89f892a
-api-stdlib-f3e0fa9283b5668b	algorithms/selection.rusk	set_difference	fn set_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	変更	set_difference	api-stdlib-8d0b201ce846f688
-api-stdlib-2aaceb7803c45adb	algorithms/selection.rusk	set_symmetric_difference	fn set_symmetric_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	変更	set_symmetric_difference	api-stdlib-e37c9699d6e6d9f8
-api-stdlib-e6204464bff0fc67	algorithms/selection.rusk	partition	fn partition<T, F>(ref values: Vec<T>, predicate: F) -> Int	Callable 制約を追加	partition	api-stdlib-5e6d0b101bce30d1
+api-stdlib-4d29f901809f567a	algorithms/selection.rusk	rotate	fn rotate<T>(ref values: Vec<T>, middle: Int) -> Unit	列トレイトに一般化	rotate	api-stdlib-94db1b34f9331fb1
+api-stdlib-20c033edb4427cda	algorithms/selection.rusk	partial_sort	fn partial_sort<T>(ref values: Vec<T>, n: Int) -> Unit	列トレイトに一般化	partial_sort	api-stdlib-26f73e877178fcb4
+api-stdlib-51177dd4d50c9d2d	algorithms/selection.rusk	nth_element	fn nth_element<T>(ref values: Vec<T>, n: Int) -> Unit	列トレイトに一般化	nth_element	api-stdlib-73ddc59782ef8485
+api-stdlib-729e6f3eee0f6ac9	algorithms/selection.rusk	merge_sorted	fn merge_sorted<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	merge_sorted	api-stdlib-af5847301430fdd8
+api-stdlib-693268b88d206021	algorithms/selection.rusk	set_union	fn set_union<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	set_union	api-stdlib-8d04b6b131cc8920
+api-stdlib-4783a2a445403cd5	algorithms/selection.rusk	set_intersection	fn set_intersection<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	set_intersection	api-stdlib-257cc0cc991fd4dc
+api-stdlib-f3e0fa9283b5668b	algorithms/selection.rusk	set_difference	fn set_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	set_difference	api-stdlib-e8b8ba4852b04bda
+api-stdlib-2aaceb7803c45adb	algorithms/selection.rusk	set_symmetric_difference	fn set_symmetric_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	set_symmetric_difference	api-stdlib-dac60ebcd3f9dc4a
+api-stdlib-e6204464bff0fc67	algorithms/selection.rusk	partition	fn partition<T, F>(ref values: Vec<T>, predicate: F) -> Int	列トレイトに一般化	partition	api-stdlib-5db84283860e03ee
 api-stdlib-7283774f8358cab0	algorithms/sequence.rusk	all	fn all<S, F>(source: S, predicate: F) -> Bool	変更	all	api-stdlib-f6d82078faf5d72c
 api-stdlib-16379c027533dd01	algorithms/sequence.rusk	any	fn any<S, F>(source: S, predicate: F) -> Bool	変更	any	api-stdlib-882511b1f68f83a1
 api-stdlib-9cef86f115986908	algorithms/sequence.rusk	fold	fn fold<S, A, F>(source: S, seed: A, callback: F) -> A	変更	fold	api-stdlib-0085793fde815334
@@ -672,9 +672,9 @@ api-stdlib-415771b04cb01ef6	math/number-theory.rusk	is_prime	fn is_prime(n: Int)
 api-stdlib-e66cd36b42fced2b	math/number-theory.rusk	extended_gcd	fn extended_gcd(a: Int, b: Int) -> (Int128, Int128, Int128)	同一宣言	extended_gcd	api-stdlib-e66cd36b42fced2b
 api-stdlib-e3e2a761be9f39f9	math/number-theory.rusk	crt	fn crt(congruences: Vec<(Int, Int)>) -> Option<(Int, Int)>	同一宣言	crt	api-stdlib-e3e2a761be9f39f9
 api-stdlib-32aba2997edf86a9	math/number-theory.rusk	floor_sum	fn floor_sum(n: Int, m: Int, a: Int, b: Int) -> Int128	同一宣言	floor_sum	api-stdlib-32aba2997edf86a9
-api-stdlib-7c6534e5bc6fd8de	math/numeric.rusk	partial_sum	fn partial_sum<T>(values: Vec<T>) -> Vec<T>	変更	partial_sum	api-stdlib-f6e593ed4dfcbf29
-api-stdlib-32494b1f2c173c1f	math/numeric.rusk	adjacent_difference	fn adjacent_difference<T>(values: Vec<T>) -> Vec<T>	変更	adjacent_difference	api-stdlib-34acc0a1ad6ad81f
-api-stdlib-64db0be7467c2dde	math/numeric.rusk	inner_product	fn inner_product<T>(left: Vec<T>, right: Vec<T>, initial: T) -> T	変更	inner_product	api-stdlib-ad6b0158a2e15d62
+api-stdlib-7c6534e5bc6fd8de	math/numeric.rusk	partial_sum	fn partial_sum<T>(values: Vec<T>) -> Vec<T>	列トレイトに一般化	partial_sum	api-stdlib-06d76701ef8eca16
+api-stdlib-32494b1f2c173c1f	math/numeric.rusk	adjacent_difference	fn adjacent_difference<T>(values: Vec<T>) -> Vec<T>	列トレイトに一般化	adjacent_difference	api-stdlib-a2669bbee0fad8c2
+api-stdlib-64db0be7467c2dde	math/numeric.rusk	inner_product	fn inner_product<T>(left: Vec<T>, right: Vec<T>, initial: T) -> T	列トレイトに一般化	inner_product	api-stdlib-320cc9c8947799cc
 api-stdlib-db2852e8cf20127d	math/prime-sieve.rusk	smallest_prime_factors	fn smallest_prime_factors(limit: Int) -> Vec<Int>	同一宣言	smallest_prime_factors	api-stdlib-db2852e8cf20127d
 api-stdlib-7525d1643381653b	math/prime-sieve.rusk	sieve_is_prime	fn sieve_is_prime(ref smallest: Vec<Int>, n: Int) -> Bool	同一宣言	sieve_is_prime	api-stdlib-7525d1643381653b
 api-stdlib-99bc1707c75cb3e4	math/prime-sieve.rusk	prime_factorization	fn prime_factorization(ref smallest: Vec<Int>, n: Int) -> Vec<Int>	同一宣言	prime_factorization	api-stdlib-99bc1707c75cb3e4

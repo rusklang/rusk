@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = {
     "algorithms/aggregate": "sum は加算、初期値省略時は Default。極値は全順序または before(T,T) -> Bool。source 版は反復可能。",
     "algorithms/find": "探索は要素と対象の等値比較。",
-    "algorithms/int-order": "整列・二分探索は全順序。比較関数版は before、キー版はキーの全順序。unique は等値、reverse は交換のみ。",
+    "algorithms/int-order": "整列は全順序、二分探索は PartialOrd。比較関数版は before、キー版はキーの全順序。unique は等値、reverse は交換のみ。",
     "algorithms/permutation": "順列の前後移動は全順序または比較関数。argsort は三方比較。同順位では添字順。反転は交換のみ。",
     "algorithms/search": "述語 Int -> Bool は探索範囲で偽から真に単調。",
     "algorithms/selection": "選択・併合は全順序。partition は要素に対する述語。rotate は交換のみ。",
@@ -105,8 +105,33 @@ def trait_index():
     return index
 
 
+def check_sequence_algorithms(entries):
+    """Guard the minimal receiver bound even if examples only exercise Vec."""
+    groups = {
+        "S: SequenceMut<T>": (
+            "sort sort_by_comp sort_by_key reverse reverse_range rotate partition partial_sort "
+            "nth_element next_permutation prev_permutation next_permutation_by_comp prev_permutation_by_comp"
+        ),
+        "S: Sequence<Item = T>": (
+            "sorted inversion_number argsort bisect_left bisect_right permutations "
+            "find contains partial_sum adjacent_difference"
+        ),
+        "S: Sequence<Item = Int>": "inverse_permutation",
+        "L: Sequence<Item = T>, R: Sequence<Item = T>": (
+            "merge_sorted set_union set_intersection set_difference set_symmetric_difference inner_product"
+        ),
+    }
+    signatures = {e["signature"] for e in entries if not e["internal"] and e["kind"] == "function"}
+    for bound, names in groups.items():
+        for name in names.split():
+            prefix = f"fn {name}<{bound}"
+            if not any(sig.startswith(prefix) for sig in signatures):
+                raise ValueError(f"{name}: expected {bound}")
+
+
 def sequence_contracts(entries):
     """Check public impls, including negative requirements for immutable types."""
+    check_sequence_algorithms(entries)
     required = defaultdict(set)
     for name in ("Str Dict Set Compress Counter MultiSet OrderedDict OrderedSet "
                  "PriorityQueue Graph Tree").split():

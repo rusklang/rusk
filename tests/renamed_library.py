@@ -36,7 +36,8 @@ def declarations():
     # The location-aware assertion intrinsic is private to the bundled library.
     code = code.replace('__require__(left <= right, "invalid binary search interval");',
                         'assert(left <= right);')
-    return re.sub(r"\b\w+\b", lambda m: NAMES.get(m[0], m[0]), code)
+    # A method on S: Sequence is distinct from the free IntoIterator adapter.
+    return re.sub(r"(?<!\.)\b\w+\b", lambda m: NAMES.get(m[0], m[0]), code)
 
 
 def check(rusk, work):

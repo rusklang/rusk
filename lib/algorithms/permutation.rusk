@@ -52,10 +52,10 @@ fn argsort<S: Sequence<Item = T>, T: Ord>(values: S) -> Vec<Int> {
 }
 
 /// 結果の p[i] 番目が i となる逆順列を返します。
-fn inverse_permutation(p: Vec<Int>) -> Vec<Int> {
+fn inverse_permutation<S: Sequence<Item = Int>>(p: S) -> Vec<Int> {
     let inverse = [-1; p.len()];
     for i in 0 .. p.len() {
-        let target = p[i];
+        let target = p.get(i);
         assert(0 <= target && target < p.len());
         assert(inverse[target] == -1);
         inverse[target] = i;
@@ -139,8 +139,8 @@ struct Permutations<T> {
 }
 
 /// 要素を小さい順に並べた状態から辞書順に順列を列挙します。
-fn permutations<T: Ord>(values: Vec<T>) -> Permutations<T> {
-    let initial = values;
+fn permutations<S: Sequence<Item = T>, T: Ord>(values: S) -> Permutations<T> {
+    let initial = values.to_vec();
     initial.sort();
     return Permutations::<T> {
         values: initial,

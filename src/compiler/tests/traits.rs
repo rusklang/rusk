@@ -1224,6 +1224,8 @@ fn checks_inferred_lambda_obligations_in_unused_definitions() {
         ("[x].reduce((a,b) => a+b)", "T: Add<T>"),
         ("[x].filter(y=>true).map(y=>y+y)", "T: Add<T>"),
         ("[x].map(y=>y).filter(y=>y==x)", "T: PartialEq"),
+        ("[x].map(y=>y).map(z=>z+z)", "T: Add<T>"),
+        ("[x].map(y=>Some(y)).filter(z=>z?! == x)", "T: PartialEq"),
         ("[x].map((y:Int)=>y)", "expects T, got Int"),
     ] {
         let code = format!("fn unused<T>(x:T){{let a={expr};}}");
@@ -1244,4 +1246,31 @@ fn checks_inferred_lambda_obligations_in_unused_definitions() {
     .unwrap_err();
     assert!(error.contains("T: Add<T>"), "{error}");
     transpile("fn ok<T:Add<T,Output=T>+PartialEq>(x:T)->T{return [x].map(y=>y+x).filter(y=>y==x).fold(x,(a,b)=>a+b);} wt ok(3);",path).unwrap();
+}
+
+#[test]
+fn sequence_algorithms_require_only_their_declared_capabilities() {
+    let path = Path::new("sequence_bounds.rusk");
+    for (code, expected) in [
+        (
+            "fn f<S:SequenceMut<T>,T>(ref s:S){s.sort_by_key(x=>x);}",
+            "T: Ord",
+        ),
+        (
+            "fn f<S:SequenceMut<T>,T>(ref s:S){s.sort_by_comp((x,y)=>x<y);}",
+            "T: PartialOrd",
+        ),
+        (
+            "fn f<S:Sequence<Item=Int>>(ref s:S){s.sort();}",
+            "S: SequenceMut<Int>",
+        ),
+        ("let a=PersistentArray([2]); a.rotate(1);", "SequenceMut"),
+        (
+            "fn f<S:IntoIterator>(s:S){let it=s.map(x=>x+x);}",
+            "S::IntoIter::Item: Add",
+        ),
+    ] {
+        let error = transpile(code, path).unwrap_err();
+        assert!(error.contains(expected), "{code}: {error}");
+    }
 }

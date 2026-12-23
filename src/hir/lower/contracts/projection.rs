@@ -168,18 +168,23 @@ impl Contracts<'_> {
 }
 
 impl Contracts<'_> {
-    pub(in crate::hir::lower) fn iterator_item(
+    pub(in crate::hir::lower) fn callback_item(
         &self,
         source: &Type,
+        provider: &str,
         sources: &SourceFiles,
     ) -> Option<Type> {
-        let mut item = self.item_projection(Term::concrete(source), "IntoIterator")?;
+        let mut item = self.item_projection(Term::concrete(source), provider)?;
         self.normalize_term(&mut item, &[], sources).ok()?;
         item.as_type()
     }
 
     pub(super) fn item_projection(&self, mut source: Term, provider: &str) -> Option<Term> {
-        for (owner, member) in [(provider, "IntoIter"), ("Iterator", "Item")] {
+        let path: &[_] = match provider {
+            "Sequence" => &[("Sequence", "Item")],
+            _ => &[(provider, "IntoIter"), ("Iterator", "Item")],
+        };
+        for &(owner, member) in path {
             source = Term::Composite(
                 Constructor::Associated(self.trait_id(owner)?, member.into()),
                 vec![source],

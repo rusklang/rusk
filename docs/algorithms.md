@@ -22,17 +22,33 @@
 
 `lib/algorithms/scalar.rusk` は整数の `min(a, b)`、`max(a, b)`、`abs(x)` を提供します。`abs` に `Int` の最小値を渡すとオーバーフローの実行時エラーになります。
 
-`lib/algorithms/int-order.rusk` は `Int`・`Char`・`Bool`・`Str` と、それらの入れ子配列を要素に持つ配列を扱います。`a.sort()` と `a.reverse()` は元の配列を更新し、`a.sorted()` は昇順のコピーを返します。`a.unique()` は隣り合う同値要素を一つにまとめて新しい長さを返します。昇順の配列変数に対する `a.bisect_left(x)` と `a.bisect_right(x)` は、それぞれ初めて `x` 以上、または `x` より大きくなる添字を返します。該当要素がなければどちらも配列長を返します。`inversion_number(a)` は元の配列を保持し、転倒数を `Int128` で返します。
+列を読み取る操作は `Sequence`、その場で更新する操作は `SequenceMut<T>` を使います。独自型に添字演算や反復の実装は不要です。`a.sort()` は要素の `Ord` を使って安定整列し、`a.reverse()` は順序を反転します。永続列や読み取り専用スライスも `a.sorted()` で昇順の `Vec` を作れます。`a.unique()` は隣り合う同値要素を一つにまとめて新しい長さを返すため、長さを変更できる `Vec` 専用です。
+
+昇順の配列変数に対する `a.bisect_left(x)` と `a.bisect_right(x)` は、それぞれ初めて `x` 以上、または `x` より大きくなる添字を返します。該当要素がなければどちらも配列長を返します。`inversion_number(a)` は元の配列を保持し、転倒数を `Int128` で返します。
 
 配列変数の `a.rotate(k)` は位置 `k` を先頭に移します。`a.nth_element(k)` は昇順で位置 `k` に来る要素を確定し、その前後を分割します。`a.partial_sort(k)` は小さい方から `k` 個を先頭に昇順で並べます。いずれも `0 <= k <= a.len()` が必要です。`nth_element` は `k == a.len()` で元の配列を保ちます。
 
-昇順の2配列は `merge_sorted` で併合できます。`set_union`、`set_intersection`、`set_difference`、`set_symmetric_difference` は重複の個数を考慮します。各値の左右の個数が3個と2個なら、結果に残る個数はそれぞれ3、2、1、1個です。結果の要素はコピーされます。
+要素型が同じなら、異なる型の昇順の2列も `merge_sorted` で併合できます。`set_union`、`set_intersection`、`set_difference`、`set_symmetric_difference` は重複の個数を考慮します。各値の左右の個数が3個と2個なら、結果に残る個数はそれぞれ3、2、1、1個です。結果の要素はコピーされます。
 
 `partial_sum(a)` は各位置までの累積和、`adjacent_difference(a)` は先頭の値と各隣接差を返します。`inner_product(a, b, seed)` は同じ長さの配列の対応する要素を掛け、初期値に左から順に加えます。
 
 `lib/algorithms/permutation.rusk` の `argsort(a)` は、値の昇順に並べた元の添字を返します。同じ値の添字は元の順序を保ちます。`inverse_permutation(p)` は 0 始まりの逆置換を返します。`a.reverse_range(left, right)` は半開区間を反転します。`a.next_permutation()` と `a.prev_permutation()` は配列を辞書順で次・前の順列に更新します。端に達するともう一方の端に戻して `false` を返します。
 
 `for row in permutations([2, 1, 1]) { wt row; }` は `1 1 2`、`1 2 1`、`2 1 1` を順に出力します。各回に独立した配列を返し、途中で `break` できます。空配列にも順列が 1 個あります。
+
+### 列の種類と計算量
+
+長さを n とし、要素のコピー・比較やモノイド演算の時間は一定とします。引数のコピーと `to_vec` による全要素の取り出しは別途必要な場合があります。
+
+| 操作 | 元の列へのアクセスと比較 | Vec・Array・Deque | 点操作が対数時間の木構造の列 |
+| --- | --- | --- | --- |
+| `bisect_left`、`bisect_right` | O(log(n+1)) 回の get と比較 | O(log(n+1)) | O(log²(n+1)) |
+| `rotate`、`reverse`、`partition` | O(n) 回の get と set。partition の判定は n 回 | O(n) | O(n log(n+1)) |
+| `sort`、`sort_by_comp` | O(n log(n+1)) 回の get・set・比較 | O(n log(n+1)) | O(n log²(n+1)) |
+| `argsort` | O(n log(n+1)) 回の get と比較 | O(n log(n+1)) | O(n log²(n+1)) |
+| `sort_by_key` | キーは入力順に各 1 回。get と set は各 n 回、キー比較は O(n log(n+1)) 回 | O(n log(n+1)) | O(n log(n+1)) |
+
+`sorted` と `inversion_number` は `to_vec` で取り出した後、配列上で O(n log(n+1)) 時間かけて処理します。疎な列で n は未更新の位置も含む長さです。巨大な疎配列の全列化には O(n) の領域が必要です。二分探索は列を展開せず、必要な位置だけ読みます。
 
 `lib/collections/int-dictionary.rusk` は整数キーと整数値の辞書です。空の配列 `nodes` と根の変数 `root = -1` を用意し、`int_dict_set(nodes, root, key, value)` で登録・更新、`int_dict_get_or(nodes, root, key, fallback)` で取得します。
 

@@ -67,11 +67,12 @@ pub(super) fn callback_parameters(
         return None;
     }
     callback_inputs(call, context.signatures, context.sources)?.bind(
-        || {
-            context
-                .signatures
-                .contracts
-                .iterator_item(&previous.first()?.ty(locals), context.sources)
+        |provider| {
+            context.signatures.contracts.callback_item(
+                &previous.first()?.ty(locals),
+                provider,
+                context.sources,
+            )
         },
         || Some(previous.get(1)?.ty(locals)),
         Type::Int,
@@ -81,6 +82,8 @@ pub(super) fn callback_parameters(
 pub(in crate::hir::lower) enum CallbackInputs {
     Item,
     Pair,
+    SequenceItem,
+    SequencePair,
     Accumulate,
     Integer,
 }
@@ -88,14 +91,16 @@ pub(in crate::hir::lower) enum CallbackInputs {
 impl CallbackInputs {
     pub(in crate::hir::lower) fn bind<T: Clone>(
         self,
-        item: impl FnOnce() -> Option<T>,
+        item: impl FnOnce(&str) -> Option<T>,
         seed: impl FnOnce() -> Option<T>,
         integer: T,
     ) -> Option<Vec<T>> {
         Some(match self {
-            Self::Item => vec![item()?],
-            Self::Pair => vec![item()?; 2],
-            Self::Accumulate => vec![seed()?, item()?],
+            Self::Item => vec![item("IntoIterator")?],
+            Self::Pair => vec![item("IntoIterator")?; 2],
+            Self::Accumulate => vec![seed()?, item("IntoIterator")?],
+            Self::SequenceItem => vec![item("Sequence")?],
+            Self::SequencePair => vec![item("Sequence")?; 2],
             Self::Integer => vec![integer],
         })
     }
@@ -124,15 +129,15 @@ pub(in crate::hir::lower) fn callback_inputs(
         return None;
     }
     match (call.name.text.as_str(), call.arguments.len()) {
-        ("map" | "filter" | "all" | "any" | "sort_by_key" | "partition", 2) => {
-            Some(CallbackInputs::Item)
+        ("map" | "filter" | "all" | "any", 2) => Some(CallbackInputs::Item),
+        ("sort_by_key" | "partition", 2) => Some(CallbackInputs::SequenceItem),
+        ("sort_by_comp" | "next_permutation_by_comp" | "prev_permutation_by_comp", 2) => {
+            Some(CallbackInputs::SequencePair)
         }
         ("fold" | "scan", 3) => Some(CallbackInputs::Accumulate),
-        (
-            "reduce" | "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp"
-            | "sort_by_comp",
-            2,
-        ) => Some(CallbackInputs::Pair),
+        ("reduce" | "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp", 2) => {
+            Some(CallbackInputs::Pair)
+        }
         ("first_true", 3) => Some(CallbackInputs::Integer),
         _ => None,
     }

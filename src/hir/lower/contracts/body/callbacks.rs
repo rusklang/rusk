@@ -13,9 +13,9 @@ impl Body<'_> {
     ) -> Option<Vec<Term>> {
         let contracts = &self.signatures.contracts;
         inputs.bind(
-            || {
+            |provider| {
                 let source = args.first().cloned().flatten()?;
-                let mut item = contracts.item_projection(source, "IntoIterator")?;
+                let mut item = contracts.item_projection(source, provider)?;
                 contracts
                     .normalize_term(&mut item, &self.decl.requirements, self.sources)
                     .ok()?;
@@ -36,7 +36,13 @@ impl Body<'_> {
         let boolean = Term::Atom(Type::Bool);
         let expected = match callee.text.as_str() {
             "fold" | "scan" | "reduce" => inputs.and_then(|ts| ts.first()),
-            "all" | "any" | "partition" => Some(&boolean),
+            "all"
+            | "any"
+            | "partition"
+            | "sort_by_comp"
+            | "next_permutation_by_comp"
+            | "prev_permutation_by_comp"
+            | "first_true" => Some(&boolean),
             "filter" => return self.condition_type(body, result),
             "sort_by_key" => {
                 if let Some(ty) = result
