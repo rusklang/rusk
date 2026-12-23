@@ -333,9 +333,17 @@ impl Body<'_> {
                 && let E::Lambda {
                     parameters, body, ..
                 } = e
-                && let Some(inputs) =
-                    crate::hir::lower::calls::iterators::callback_inputs(c, signatures, sources)
-            {
+                && let Some(inputs) = crate::hir::lower::calls::iterators::callback_inputs(
+                    c,
+                    signatures,
+                    sources,
+                    |decl| {
+                        decl.accepts_symbolic_lambda(
+                            args.first().and_then(Option::as_ref),
+                            c.name.position,
+                        )
+                    },
+                ) {
                 let hints = self.callback_hints(inputs, &args);
                 let result = self.lambda_body(parameters, body, scope, hints.as_deref())?;
                 self.check_callback(&c.name, body, hints.as_deref(), result.as_ref())?;

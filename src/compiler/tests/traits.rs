@@ -1173,6 +1173,12 @@ fn trait_paths_disambiguate_methods_and_require_the_selected_bound() {
 fn builtin_results_keep_generic_obligations_before_instantiation() {
     let path = Path::new("builtin_bounds.rusk");
     for (body, bound) in [
+        ("let a=[x]; a.push(1);", "expects T, got Int"),
+        ("let a=[x]; a.push::<Int>(x);", "expects Int, got T"),
+        ("let y=Some::<Int>(x);", "expects Int, got T"),
+        ("let y=Some(x).unwrap::<Int>();", "expects Int, got T"),
+        ("let z=[x].contains();", "expects 2 positional arguments"),
+        (r#"let z="text".contains(x);"#, "expects Char or Str, got T"),
         ("wt Some(x)?!;", "Writable"),
         ("wt Some(x).unwrap();", "Writable"),
         ("wt None::<T>() ?? x;", "Writable"),
@@ -1215,6 +1221,7 @@ fn empty_literals_use_associated_equalities_before_defaulting() {
 fn checks_inferred_lambda_obligations_in_unused_definitions() {
     let path = Path::new("callback_bounds.rusk");
     for (expr, expected) in [
+        ("[x].min_by_comp((a,b)=>a)", "T: Truth"),
         ("[x].map(y => y+y).collect()", "T: Add<T>"),
         ("[x].filter(y => y == y)", "T: PartialEq"),
         ("[x].any(y => y == x)", "T: PartialEq"),
@@ -1272,5 +1279,20 @@ fn sequence_algorithms_require_only_their_declared_capabilities() {
     ] {
         let error = transpile(code, path).unwrap_err();
         assert!(error.contains(expected), "{code}: {error}");
+    }
+}
+
+#[test]
+fn unrelated_overloads_do_not_hide_standard_lambda_obligations() {
+    let path = Path::new("overload_callback.rusk");
+    for overload in [
+        "fn map(s:Str,n:Int)->Int{return n;}",
+        "fn map<F:Callable>(s:Str,f:F)->Int{return f(1);}",
+        "fn map<T>(s:Vec<T>,n:Int)->Int{return n;}",
+    ] {
+        let code = format!("{overload} fn unused<T>(x:T){{let a=[x].map(y=>y+y);}}");
+        let error = transpile(&code, path).unwrap_err();
+        assert!(error.contains("T: Add<T>"), "{error}");
+        transpile(&format!("{overload} wt [1].map(y=>y+y).collect();"), path).unwrap();
     }
 }

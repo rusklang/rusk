@@ -43,7 +43,9 @@ impl Body<'_> {
             | "next_permutation_by_comp"
             | "prev_permutation_by_comp"
             | "first_true" => Some(&boolean),
-            "filter" => return self.condition_type(body, result),
+            "filter" | "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp" => {
+                return self.condition_type(body, result);
+            }
             "sort_by_key" => {
                 if let Some(ty) = result
                     && !ty.bound_by(&HashMap::new())

@@ -66,7 +66,13 @@ pub(super) fn callback_parameters(
     if previous.len() + 1 != call.arguments.len() {
         return None;
     }
-    callback_inputs(call, context.signatures, context.sources)?.bind(
+    callback_inputs(call, context.signatures, context.sources, |decl| {
+        decl.accepts_lambda(
+            previous.first().map(|v| v.ty(locals)).as_ref(),
+            call.name.position,
+        )
+    })?
+    .bind(
         |provider| {
             context.signatures.contracts.callback_item(
                 &previous.first()?.ty(locals),
@@ -113,15 +119,22 @@ pub(in crate::hir::lower) fn callback_inputs(
     call: &ast::Call,
     signatures: &super::super::Signatures<'_>,
     sources: &crate::source::SourceFiles,
+    accepts: impl Fn(&Declaration<'_>) -> bool,
 ) -> Option<CallbackInputs> {
     let candidates = signatures.named(&call.name, sources).filter(|decl| {
-        decl.argument_order(call.arguments.len(), &call.keywords)
-            .is_ok()
+        (call.type_arguments.is_empty()
+            || call.type_arguments.len() == decl.function.type_parameters.len())
+            && decl
+                .argument_order(call.arguments.len(), &call.keywords)
+                .is_ok()
     });
     let mut standard = false;
     for decl in candidates {
         if decl.function.origin != ast::FunctionOrigin::Library {
-            return None;
+            if accepts(decl) {
+                return None;
+            }
+            continue;
         }
         standard = true;
     }

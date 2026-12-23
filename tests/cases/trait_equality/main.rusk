@@ -40,3 +40,14 @@ fn __ne__(a: Parity, b: Parity) -> Bool {
 }
 assert(!__eq__(x, y) && __ne__(x, y));
 assert(x == y && !(x != y));
+
+// All forms must observe Parity::eq, including explicit type arguments.
+fn member<S: Sequence<Item = T>, T: PartialEq>(items: S, item: T) -> Bool {
+    return items.contains(item);
+}
+assert(PartialEq::eq(x, y) && x.eq(y));
+assert(contains([x], y) && [x].contains(y));
+assert(contains::<Vec<Parity>, Parity>([x], y));
+assert([x].contains::<Vec<Parity>, Parity>(y));
+assert(member([x], y) && member(Array([x]), y));
+assert([[x]].contains([y]));

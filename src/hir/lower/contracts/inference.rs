@@ -161,3 +161,29 @@ impl Contracts<'_> {
         }
     }
 }
+
+// A same-named overload can block standard lambda inference only if its
+// receiver and callback can match. Leave projections undecided until solved.
+impl generics::Declaration<'_> {
+    pub(in crate::hir::lower) fn accepts_lambda(
+        &self,
+        receiver: Option<&crate::hir::Type>,
+        site: Position,
+    ) -> bool {
+        self.accepts_symbolic_lambda(receiver.map(Term::concrete).as_ref(), site)
+    }
+
+    pub(super) fn accepts_symbolic_lambda(&self, receiver: Option<&Term>, site: Position) -> bool {
+        let mut bindings = HashMap::new();
+        let mut matches = |parameter: &generics::Pattern, arg: &Term| {
+            matches!(parameter, generics::Pattern::Projected { .. })
+                || Term::pattern(parameter, &self.function.type_parameters)
+                    .matches(arg, &mut bindings)
+        };
+        receiver.is_none_or(|ty| matches(&self.parameters[0].0, ty))
+            && self
+                .parameters
+                .last()
+                .is_some_and(|(p, _)| matches(p, &Term::Lambda(site)))
+    }
+}

@@ -1,5 +1,6 @@
 //! Resolve calls on abstract receivers before specialization. A concrete
 //! type's additional methods must not change the meaning of a generic body.
+mod builtins;
 mod callbacks;
 mod calls;
 mod member;
