@@ -23,10 +23,6 @@ fn StaticArray<T, N: Int>(value: T) -> StaticArray<T, N> {
 fn len<T, N: Int>(a: StaticArray<T, N>) -> Int {
     return N;
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<T, N: Int>(a: StaticArray<T, N>) -> Bool {
-    return N == 0;
-}
 /// 指定した位置の要素を返します。
 fn get<T, N: Int>(a: StaticArray<T, N>, i: Int) -> T {
     return a.values[i];
@@ -110,10 +106,6 @@ impl<T> Assign for Array<T> {
 /// 要素数を返します。
 fn len<T>(a: Array<T>) -> Int {
     return a.values.len();
-}
-/// 要素がないか調べます。
-fn is_empty<T>(a: Array<T>) -> Bool {
-    return a.len() == 0;
 }
 /// 指定した位置の要素をコピーして返します。
 fn get<T>(a: Array<T>, i: Int) -> T {

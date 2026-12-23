@@ -5,7 +5,7 @@ use crate::hir::Value;
 
 pub(in crate::hir::lower) struct ArgumentType {
     pub(in crate::hir::lower) ty: Type,
-    inferable_depth: Option<usize>,
+    pub(in crate::hir::lower) inferable_depth: Option<usize>,
 }
 
 impl ArgumentType {
@@ -170,7 +170,7 @@ impl Declaration<'_> {
         Ok(())
     }
 
-    fn default_empty_vectors(
+    pub(in crate::hir::lower) fn default_empty_vectors(
         &self,
         values: &[ArgumentType],
         order: &[usize],

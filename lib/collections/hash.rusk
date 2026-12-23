@@ -207,14 +207,6 @@ fn len<K, V>(d: Dict<K, V>) -> Int {
 fn len<K>(s: Set<K>) -> Int {
     return s.table.entries.len();
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<K, V>(d: Dict<K, V>) -> Bool {
-    return d.entries.is_empty();
-}
-/// 要素数が 0 なら真を返します。
-fn is_empty<K>(s: Set<K>) -> Bool {
-    return s.table.entries.is_empty();
-}
 impl<K, V> Truth for Dict<K, V> {
     fn truth(self) -> Bool {
         return !self.is_empty();
@@ -359,5 +351,17 @@ impl<T> Iterator for HashIter<T> {
         let i = self.pos;
         self.pos += 1;
         return self.items[i];
+    }
+}
+
+impl<K, V> HasLen for Dict<K, V> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl<K> HasLen for Set<K> {
+    fn len(self) -> Int {
+        return len(self);
     }
 }

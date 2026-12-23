@@ -489,3 +489,45 @@ impl<N: Int> Iterator for BitsIter<N> {
         return self.inner.next();
     }
 }
+
+impl HasLen for BitVec {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl<N: Int> HasLen for Bits<N> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl Sequence for BitVec {
+    type Item = Bool;
+    fn get(self, i: Int) -> Bool {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<Bool> {
+        return to_vec(self);
+    }
+}
+impl SequenceMut<Bool> for BitVec {
+    fn set(ref self, i: Int, value: Bool) {
+        set(self, i, value);
+    }
+}
+
+impl<N: Int> Sequence for Bits<N> {
+    type Item = Bool;
+    fn get(self, i: Int) -> Bool {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<Bool> {
+        return to_vec(self);
+    }
+}
+impl<N: Int> SequenceMut<Bool> for Bits<N> {
+    fn set(ref self, i: Int, value: Bool) {
+        set(self, i, value);
+    }
+}

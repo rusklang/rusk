@@ -81,11 +81,6 @@ fn len<T>(a: PersistentArray<T>) -> Int {
     return a.length;
 }
 
-/// 空なら真を返します。
-fn is_empty<T>(a: PersistentArray<T>) -> Bool {
-    return a.length == 0;
-}
-
 fn pa_index(n: Int, index: Int) -> Int {
     let i = if index < 0 {
         n + index

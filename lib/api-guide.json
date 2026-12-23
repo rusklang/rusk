@@ -1,6 +1,154 @@
 [
   {
     "signatures": [
+      "impl<K, V> HasLen for Dict<K, V>",
+      "Dict<K, V>::impl<K, V> HasLen for Dict<K, V> { fn len(self) -> Int }",
+      "impl<K> HasLen for Set<K>",
+      "Set<K>::impl<K> HasLen for Set<K> { fn len(self) -> Int }",
+      "impl<S: HasLen, T> HasLen for Slice<S, T>",
+      "Slice<S, T>::impl<S: HasLen, T> HasLen for Slice<S, T> { fn len(self) -> Int }",
+      "impl<S: HasLen, T> HasLen for ReadonlySlice<S, T>",
+      "ReadonlySlice<S, T>::impl<S: HasLen, T> HasLen for ReadonlySlice<S, T> { fn len(self) -> Int }",
+      "fn is_empty<S: HasLen>(a: S) -> Bool",
+      "impl HasLen for BitVec",
+      "BitVec::impl HasLen for BitVec { fn len(self) -> Int }",
+      "impl<N: Int> HasLen for Bits<N>",
+      "Bits<N>::impl<N: Int> HasLen for Bits<N> { fn len(self) -> Int }",
+      "impl<T> HasLen for Compress<T>",
+      "Compress<T>::impl<T> HasLen for Compress<T> { fn len(self) -> Int }",
+      "impl<K> HasLen for Counter<K>",
+      "Counter<K>::impl<K> HasLen for Counter<K> { fn len(self) -> Int }",
+      "impl<K> HasLen for MultiSet<K>",
+      "MultiSet<K>::impl<K> HasLen for MultiSet<K> { fn len(self) -> Int }",
+      "impl<K, V> HasLen for OrderedDict<K, V>",
+      "OrderedDict<K, V>::impl<K, V> HasLen for OrderedDict<K, V> { fn len(self) -> Int }",
+      "impl<K> HasLen for OrderedSet<K>",
+      "OrderedSet<K>::impl<K> HasLen for OrderedSet<K> { fn len(self) -> Int }",
+      "impl<T, F> HasLen for PriorityQueue<T, F>",
+      "PriorityQueue<T, F>::impl<T, F> HasLen for PriorityQueue<T, F> { fn len(self) -> Int }",
+      "impl HasLen for Graph",
+      "Graph::impl HasLen for Graph { fn len(self) -> Int }",
+      "impl HasLen for Tree",
+      "Tree::impl HasLen for Tree { fn len(self) -> Int }"
+    ],
+    "requires": "型ごとの len が返す件数を使います。Graph と Tree では頂点数です。",
+    "cost": "標準型の長さと空判定は O(1) です。独自型では len、empty の実装に依存します。",
+    "example": [
+      "fn size<S: HasLen>(s: S) -> Int { return s.len(); }",
+      "wt size(BitVec(4, false)), Graph(0).is_empty();"
+    ],
+    "output": [
+      "4 Yes"
+    ]
+  },
+  {
+    "signatures": [
+      "impl<S: HasLen + Index<Int, T>, T> Sequence for Slice<S, T>",
+      "Slice<S, T>::impl<S: HasLen + Index<Int, T>, T> Sequence for Slice<S, T> { type Item = T }",
+      "Slice<S, T>::impl<S: HasLen + Index<Int, T>, T> Sequence for Slice<S, T> { fn get(self, i: Int) -> T }",
+      "Slice<S, T>::impl<S: HasLen + Index<Int, T>, T> Sequence for Slice<S, T> { fn to_vec(self) -> Vec<T> }",
+      "impl<S: HasLen + Index<Int, T> + IndexSet<Int, T>, T> SequenceMut<T> for Slice<S, T>",
+      "Slice<S, T>::impl<S: HasLen + Index<Int, T> + IndexSet<Int, T>, T> SequenceMut<T> for Slice<S, T> { fn set(ref self, i: Int, value: T) -> Unit }",
+      "impl<S: HasLen + Index<Int, T>, T> Sequence for ReadonlySlice<S, T>",
+      "ReadonlySlice<S, T>::impl<S: HasLen + Index<Int, T>, T> Sequence for ReadonlySlice<S, T> { type Item = T }",
+      "ReadonlySlice<S, T>::impl<S: HasLen + Index<Int, T>, T> Sequence for ReadonlySlice<S, T> { fn get(self, i: Int) -> T }",
+      "ReadonlySlice<S, T>::impl<S: HasLen + Index<Int, T>, T> Sequence for ReadonlySlice<S, T> { fn to_vec(self) -> Vec<T> }",
+      "impl Sequence for BitVec",
+      "BitVec::impl Sequence for BitVec { type Item = Bool }",
+      "BitVec::impl Sequence for BitVec { fn get(self, i: Int) -> Bool }",
+      "BitVec::impl Sequence for BitVec { fn to_vec(self) -> Vec<Bool> }",
+      "impl SequenceMut<Bool> for BitVec",
+      "BitVec::impl SequenceMut<Bool> for BitVec { fn set(ref self, i: Int, value: Bool) -> Unit }",
+      "impl<N: Int> Sequence for Bits<N>",
+      "Bits<N>::impl<N: Int> Sequence for Bits<N> { type Item = Bool }",
+      "Bits<N>::impl<N: Int> Sequence for Bits<N> { fn get(self, i: Int) -> Bool }",
+      "Bits<N>::impl<N: Int> Sequence for Bits<N> { fn to_vec(self) -> Vec<Bool> }",
+      "impl<N: Int> SequenceMut<Bool> for Bits<N>",
+      "Bits<N>::impl<N: Int> SequenceMut<Bool> for Bits<N> { fn set(ref self, i: Int, value: Bool) -> Unit }",
+      "impl<T> Sequence for Deque<T>",
+      "Deque<T>::impl<T> Sequence for Deque<T> { type Item = T }",
+      "Deque<T>::impl<T> Sequence for Deque<T> { fn get(self, i: Int) -> T }",
+      "Deque<T>::impl<T> Sequence for Deque<T> { fn to_vec(self) -> Vec<T> }",
+      "impl<T> SequenceMut<T> for Deque<T>",
+      "Deque<T>::impl<T> SequenceMut<T> for Deque<T> { fn set(ref self, i: Int, value: T) -> Unit }"
+    ],
+    "requires": "添字は -len 以上 len 未満です。Slice の更新には所有元の IndexSet も必要です。ReadonlySlice は読み取り専用です。",
+    "cost": "get と set は所有元の添字操作 1 回、to_vec は要素数分の読み取りです。",
+    "example": [
+      "let a = slice([2, 3]);",
+      "a.set(-1, 5);",
+      "wt readonly_slice(a).to_vec();"
+    ],
+    "output": [
+      "2 5"
+    ]
+  },
+  {
+    "signatures": [
+      "#[derive(Copy)] struct SequenceIter<S, T>",
+      "impl<S: Sequence<Item = T>, T> IntoIterator for SequenceIter<S, T>",
+      "SequenceIter<S, T>::impl<S: Sequence<Item = T>, T> IntoIterator for SequenceIter<S, T> { type IntoIter = Self }",
+      "SequenceIter<S, T>::impl<S: Sequence<Item = T>, T> IntoIterator for SequenceIter<S, T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<S: Sequence<Item = T>, T> Iterator for SequenceIter<S, T>",
+      "SequenceIter<S, T>::impl<S: Sequence<Item = T>, T> Iterator for SequenceIter<S, T> { type Item = T }",
+      "SequenceIter<S, T>::impl<S: Sequence<Item = T>, T> Iterator for SequenceIter<S, T> { fn has_next(ref self) -> Bool }",
+      "SequenceIter<S, T>::impl<S: Sequence<Item = T>, T> Iterator for SequenceIter<S, T> { fn next(ref self) -> Self::Item }",
+      "impl<T> IntoIterator for DynamicSequence<T>",
+      "DynamicSequence<T>::impl<T> IntoIterator for DynamicSequence<T> { type IntoIter = SequenceIter<Self, T> }",
+      "DynamicSequence<T>::impl<T> IntoIterator for DynamicSequence<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, M: Monoid<Value = T>> IntoIterator for FoldableArray<T, M>",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> IntoIterator for FoldableArray<T, M> { type IntoIter = SequenceIter<Self, T> }",
+      "FoldableArray<T, M>::impl<T, M: Monoid<Value = T>> IntoIterator for FoldableArray<T, M> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, M: Monoid<Value = T>> IntoIterator for FoldableDynamicSequence<T, M>",
+      "FoldableDynamicSequence<T, M>::impl<T, M: Monoid<Value = T>> IntoIterator for FoldableDynamicSequence<T, M> { type IntoIter = SequenceIter<Self, T> }",
+      "FoldableDynamicSequence<T, M>::impl<T, M: Monoid<Value = T>> IntoIterator for FoldableDynamicSequence<T, M> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<S, F, M: ActedMonoid<S, Action = F>> IntoIterator for LazyFoldableArray<S, F, M>",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> IntoIterator for LazyFoldableArray<S, F, M> { type IntoIter = SequenceIter<Self, S> }",
+      "LazyFoldableArray<S, F, M>::impl<S, F, M: ActedMonoid<S, Action = F>> IntoIterator for LazyFoldableArray<S, F, M> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for LazyFoldableDynamicSequence<T, F, M>",
+      "LazyFoldableDynamicSequence<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for LazyFoldableDynamicSequence<T, F, M> { type IntoIter = SequenceIter<Self, T> }",
+      "LazyFoldableDynamicSequence<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for LazyFoldableDynamicSequence<T, F, M> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T> IntoIterator for PersistentArray<T>",
+      "PersistentArray<T>::impl<T> IntoIterator for PersistentArray<T> { type IntoIter = SequenceIter<Self, T> }",
+      "PersistentArray<T>::impl<T> IntoIterator for PersistentArray<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T> IntoIterator for PersistentDynamicSequence<T>",
+      "PersistentDynamicSequence<T>::impl<T> IntoIterator for PersistentDynamicSequence<T> { type IntoIter = SequenceIter<Self, T> }",
+      "PersistentDynamicSequence<T>::impl<T> IntoIterator for PersistentDynamicSequence<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, M> IntoIterator for PersistentFoldableArray<T, M>",
+      "PersistentFoldableArray<T, M>::impl<T, M> IntoIterator for PersistentFoldableArray<T, M> { type IntoIter = SequenceIter<Self, T> }",
+      "PersistentFoldableArray<T, M>::impl<T, M> IntoIterator for PersistentFoldableArray<T, M> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, M: Monoid<Value = T>> IntoIterator for PersistentFoldableDynamicSequence<T, M>",
+      "PersistentFoldableDynamicSequence<T, M>::impl<T, M: Monoid<Value = T>> IntoIterator for PersistentFoldableDynamicSequence<T, M> { type IntoIter = SequenceIter<Self, T> }",
+      "PersistentFoldableDynamicSequence<T, M>::impl<T, M: Monoid<Value = T>> IntoIterator for PersistentFoldableDynamicSequence<T, M> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableArray<T, F, M>",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableArray<T, F, M> { type IntoIter = SequenceIter<Self, T> }",
+      "PersistentLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableArray<T, F, M> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableDynamicSequence<T, F, M>",
+      "PersistentLazyFoldableDynamicSequence<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableDynamicSequence<T, F, M> { type IntoIter = SequenceIter<Self, T> }",
+      "PersistentLazyFoldableDynamicSequence<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableDynamicSequence<T, F, M> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T> IntoIterator for SparseArray<T>",
+      "SparseArray<T>::impl<T> IntoIterator for SparseArray<T> { type IntoIter = SequenceIter<Self, T> }",
+      "SparseArray<T>::impl<T> IntoIterator for SparseArray<T> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, M> IntoIterator for SparseFoldableArray<T, M>",
+      "SparseFoldableArray<T, M>::impl<T, M> IntoIterator for SparseFoldableArray<T, M> { type IntoIter = SequenceIter<Self, T> }",
+      "SparseFoldableArray<T, M>::impl<T, M> IntoIterator for SparseFoldableArray<T, M> { fn into_iter(self) -> Self::IntoIter }",
+      "impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for SparseLazyFoldableArray<T, F, M>",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for SparseLazyFoldableArray<T, F, M> { type IntoIter = SequenceIter<Self, T> }",
+      "SparseLazyFoldableArray<T, F, M>::impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for SparseLazyFoldableArray<T, F, M> { fn into_iter(self) -> Self::IntoIter }"
+    ],
+    "requires": "列のコピーを先頭から読み取ります。next は has_next が真の間だけ呼びます。",
+    "cost": "列のコピーを除き、追加領域は O(1)。has_next は O(1)、next は get 1 回です。",
+    "example": [
+      "let a = SparseArray(1000000000000, 7);",
+      "let it = a.into_iter();",
+      "wt it.has_next(), it.next();"
+    ],
+    "output": [
+      "Yes 7"
+    ]
+  },
+  {
+    "signatures": [
       "trait Callable"
     ],
     "requires": "関数名またはラムダを渡します。実引数と戻り値に適合する呼び出しが一意に決まる必要があります。",
@@ -842,7 +990,6 @@
       "impl<T> Assign for SparseArray<T>",
       "SparseArray<T>::impl<T> Assign for SparseArray<T> { fn assign(ref self, other: Self) -> Unit }",
       "fn len<T>(a: SparseArray<T>) -> Int",
-      "fn is_empty<T>(a: SparseArray<T>) -> Bool",
       "fn get<T>(a: SparseArray<T>, i: Int) -> T",
       "fn set<T>(ref a: SparseArray<T>, i: Int, value: T) -> Unit",
       "impl<T> Index<Int, T> for SparseArray<T>",
@@ -870,7 +1017,6 @@
       "fn PersistentArray<T>(values: Vec<T>) -> PersistentArray<T>",
       "fn PersistentArray<T>(n: Int, value: T) -> PersistentArray<T>",
       "fn len<T>(a: PersistentArray<T>) -> Int",
-      "fn is_empty<T>(a: PersistentArray<T>) -> Bool",
       "fn get<T>(a: PersistentArray<T>, index: Int) -> T",
       "impl<T> Index<Int, T> for PersistentArray<T>",
       "PersistentArray<T>::impl<T> Index<Int, T> for PersistentArray<T> { fn index(self, index: Int) -> T }",
@@ -942,7 +1088,6 @@
       "impl<T> Assign for Array<T>",
       "Array<T>::impl<T> Assign for Array<T> { fn assign(ref self, other: Self) -> Unit }",
       "fn len<T>(a: Array<T>) -> Int",
-      "fn is_empty<T>(a: Array<T>) -> Bool",
       "fn get<T>(a: Array<T>, i: Int) -> T",
       "fn set<T>(ref a: Array<T>, i: Int, value: T) -> Unit",
       "impl<T> Index<Int, T> for Array<T>",
@@ -3042,7 +3187,7 @@
   },
   {
     "signatures": [
-      "fn find<T: PartialEq>(values: Vec<T>, target: T) -> Option<Int>"
+      "fn find<S: Sequence<Item = T>, T: PartialEq>(values: S, target: T) -> Option<Int>"
     ],
     "requires": "要素と検索値が等値比較できること。見つからない場合は None。",
     "cost": "長さ n に対して最大 n 回の比較。",
@@ -3081,10 +3226,10 @@
     "signatures": [
       "fn sorted<T: Ord>(values: Vec<T>) -> Vec<T>",
       "fn inversion_number<T: Ord>(values: Vec<T>) -> Int128",
-      "fn argsort<T: Ord>(values: Vec<T>) -> Vec<Int>"
+      "fn argsort<S: Sequence<Item = T>, T: Ord>(values: S) -> Vec<Int>"
     ],
-    "requires": "要素が順序比較できること。同値の要素は入力順を保ち、転倒には数えない。",
-    "cost": "要素数 n に対して O(n log n)。",
+    "requires": "要素が順序比較できること。同値の要素は入力順を保ち、転倒には数えない。argsort は Sequence の get を使います。",
+    "cost": "要素数 n に対して O(n log n) 回の比較と読み取り。",
     "example": [
       "let a = [2, 1, 1];",
       "wt a.sorted();",
@@ -3131,10 +3276,10 @@
   {
     "signatures": [
       "fn reverse<T>(ref values: Vec<T>) -> Unit",
-      "fn reverse_range<T>(ref values: Vec<T>, left: Int, right: Int) -> Unit"
+      "fn reverse_range<S: SequenceMut<T>, T>(ref values: S, left: Int, right: Int) -> Unit"
     ],
     "requires": "配列全体または 0 ≤ left ≤ right ≤ 配列長 を満たす半開区間を指定する。",
-    "cost": "反転対象の長さ k に対して O(k)。",
+    "cost": "反転対象の長さ k に対して O(k) 回の get と set。",
     "example": [
       "let a = [1, 2, 3];",
       "a.reverse();",
@@ -3160,13 +3305,13 @@
   },
   {
     "signatures": [
-      "fn next_permutation<T: Ord>(ref values: Vec<T>) -> Bool",
-      "fn prev_permutation<T: Ord>(ref values: Vec<T>) -> Bool",
-      "fn next_permutation_by_comp<T, F: Callable>(ref values: Vec<T>, before: F) -> Bool",
-      "fn prev_permutation_by_comp<T, F: Callable>(ref values: Vec<T>, before: F) -> Bool"
+      "fn next_permutation<S: SequenceMut<T>, T: Ord>(ref values: S) -> Bool",
+      "fn prev_permutation<S: SequenceMut<T>, T: Ord>(ref values: S) -> Bool",
+      "fn next_permutation_by_comp<S: SequenceMut<T>, T, F: Callable>(ref values: S, before: F) -> Bool",
+      "fn prev_permutation_by_comp<S: SequenceMut<T>, T, F: Callable>(ref values: S, before: F) -> Bool"
     ],
     "requires": "比較に狭義弱順序を使う。順列の端を越えると反対の端へ移って false を返す。",
-    "cost": "長さ n に対して最悪 O(n)。",
+    "cost": "長さ n に対して最悪 O(n) 回の比較と get、set。",
     "example": [
       "fn desc(x: Int, y: Int) -> Bool { return x > y; }",
       "let a = [1, 2];",
@@ -3431,8 +3576,6 @@
     "signatures": [
       "fn len<K, V>(d: Dict<K, V>) -> Int",
       "fn len<K>(s: Set<K>) -> Int",
-      "fn is_empty<K, V>(d: Dict<K, V>) -> Bool",
-      "fn is_empty<K>(s: Set<K>) -> Bool",
       "fn clear<K: Eq + Hash, V>(ref d: Dict<K, V>) -> Unit",
       "fn clear<K: Eq + Hash>(ref s: Set<K>) -> Unit"
     ],
@@ -3549,7 +3692,6 @@
       "SliceIter::view: Slice<S, T>",
       "SliceIter::index: Int",
       "fn len<S: HasLen, T>(view: Slice<S, T>) -> Int",
-      "fn is_empty<S: HasLen, T>(view: Slice<S, T>) -> Bool",
       "fn get<S: HasLen + Index<Int, T>, T>(view: Slice<S, T>, index: Int) -> T",
       "fn slice<S: HasLen, T>(view: Slice<S, T>, left: Int, right: Int) -> Slice<S, T>",
       "fn readonly_slice<S, T>(view: Slice<S, T>) -> ReadonlySlice<S, T>"
@@ -3575,7 +3717,6 @@
     "signatures": [
       "#[derive(Copy)] struct ReadonlySlice<S, T>",
       "fn len<S: HasLen, T>(view: ReadonlySlice<S, T>) -> Int",
-      "fn is_empty<S: HasLen, T>(view: ReadonlySlice<S, T>) -> Bool",
       "fn get<S: HasLen + Index<Int, T>, T>(view: ReadonlySlice<S, T>, index: Int) -> T",
       "fn slice<S: HasLen, T>(view: ReadonlySlice<S, T>, left: Int, right: Int) -> ReadonlySlice<S, T>",
       "fn readonly_slice<S, T>(view: ReadonlySlice<S, T>) -> ReadonlySlice<S, T>"
@@ -3694,7 +3835,7 @@
   },
   {
     "signatures": [
-      "fn contains<T: PartialEq>(a: Vec<T>, needle: T) -> Bool"
+      "fn contains<S: Sequence<Item = T>, T: PartialEq>(a: S, needle: T) -> Bool"
     ],
     "requires": "要素同士が等値比較できること。",
     "cost": "長さ n に対し最大 n 回の比較。",
@@ -4113,7 +4254,6 @@
       "fn StaticArray<T, N: Int>(values: Vec<T>) -> StaticArray<T, N>",
       "fn StaticArray<T, N: Int>(value: T) -> StaticArray<T, N>",
       "fn len<T, N: Int>(a: StaticArray<T, N>) -> Int",
-      "fn is_empty<T, N: Int>(a: StaticArray<T, N>) -> Bool",
       "fn get<T, N: Int>(a: StaticArray<T, N>, i: Int) -> T",
       "fn set<T, N: Int>(ref a: StaticArray<T, N>, i: Int, value: T) -> Unit",
       "fn to_vec<T, N: Int>(a: StaticArray<T, N>) -> Vec<T>",
@@ -4238,7 +4378,6 @@
       "#[derive(Copy)] struct Compress<T>",
       "fn Compress<T: Ord>(values: Vec<T>) -> Compress<T>",
       "fn len<T>(table: Compress<T>) -> Int",
-      "fn is_empty<T>(table: Compress<T>) -> Bool",
       "fn bisect_left<T: Ord>(table: Compress<T>, key: T) -> Int",
       "fn bisect_right<T: Ord>(table: Compress<T>, key: T) -> Int",
       "fn id<T: Ord>(table: Compress<T>, key: T) -> Int",
@@ -4267,7 +4406,6 @@
       "fn Counter<K>() -> Counter<K>",
       "fn Counter<K: Ord>(values: Vec<K>) -> Counter<K>",
       "fn len<K>(counter: Counter<K>) -> Int",
-      "fn is_empty<K>(counter: Counter<K>) -> Bool",
       "fn get<K: Ord>(counter: Counter<K>, key: K) -> Int",
       "fn lower_bound<K: Ord>(counter: Counter<K>, key: K) -> Option<K>",
       "fn upper_bound<K: Ord>(counter: Counter<K>, key: K) -> Option<K>",
@@ -4334,7 +4472,6 @@
       "fn Deque<T>() -> Deque<T>",
       "fn Deque<T>(values: Vec<T>) -> Deque<T>",
       "fn len<T>(q: Deque<T>) -> Int",
-      "fn is_empty<T>(q: Deque<T>) -> Bool",
       "fn get<T>(q: Deque<T>, i: Int) -> T",
       "fn set<T>(ref q: Deque<T>, i: Int, value: T) -> Unit"
     ],
@@ -4435,7 +4572,6 @@
       "#[derive(Copy)] struct MultiSet<K>",
       "fn MultiSet<K>() -> MultiSet<K>",
       "fn len<K>(s: MultiSet<K>) -> Int",
-      "fn is_empty<K>(s: MultiSet<K>) -> Bool",
       "fn contains<K: Ord>(s: MultiSet<K>, key: K) -> Bool",
       "fn count<K: Ord>(s: MultiSet<K>, key: K) -> Int",
       "fn clear<K>(ref s: MultiSet<K>) -> Unit",
@@ -4498,7 +4634,6 @@
       "#[derive(Copy)] struct OrderedDict<K, V>",
       "fn OrderedDict<K, V>() -> OrderedDict<K, V>",
       "fn len<K, V>(tree: OrderedDict<K, V>) -> Int",
-      "fn is_empty<K, V>(tree: OrderedDict<K, V>) -> Bool",
       "fn clear<K, V>(ref tree: OrderedDict<K, V>) -> Unit",
       "fn set<K: Ord, V>(ref tree: OrderedDict<K, V>, key: K, value: V) -> Unit",
       "fn erase<K: Ord, V>(ref tree: OrderedDict<K, V>, key: K) -> Bool",
@@ -4558,7 +4693,6 @@
       "#[derive(Copy)] struct OrderedSetIter<K>",
       "fn OrderedSet<K>() -> OrderedSet<K>",
       "fn len<K>(s: OrderedSet<K>) -> Int",
-      "fn is_empty<K>(s: OrderedSet<K>) -> Bool",
       "fn clear<K>(ref s: OrderedSet<K>) -> Unit",
       "fn contains<K: Ord>(s: OrderedSet<K>, key: K) -> Bool",
       "fn count<K: Ord>(s: OrderedSet<K>, key: K) -> Int",
@@ -4694,7 +4828,6 @@
       "PriorityQueue::compare: F",
       "fn PriorityQueue<T, F: Callable>(values: Vec<T>, compare: F) -> PriorityQueue<T, F>",
       "fn len<T, F>(queue: PriorityQueue<T, F>) -> Int",
-      "fn is_empty<T, F>(queue: PriorityQueue<T, F>) -> Bool",
       "fn push<T, F: Callable>(ref queue: PriorityQueue<T, F>, value: T) -> Unit",
       "fn top<T, F>(queue: PriorityQueue<T, F>) -> T",
       "fn pop<T, F: Callable>(ref queue: PriorityQueue<T, F>) -> T"
@@ -4859,7 +4992,6 @@
       "fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, directed: Bool) -> Graph",
       "fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, *, directed: Bool = false) -> Graph",
       "fn len(ref graph: Graph) -> Int",
-      "fn is_empty(ref graph: Graph) -> Bool",
       "fn edge_count(ref graph: Graph) -> Int"
     ],
     "requires": "頂点数 V は非負で、各頂点の番号は 0 以上 V 未満。内部配列は変更せず、辺の追加は専用関数で行う。",

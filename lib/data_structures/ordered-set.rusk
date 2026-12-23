@@ -22,10 +22,6 @@ fn OrderedSet<K>() -> OrderedSet<K> {
 fn len<K>(s: OrderedSet<K>) -> Int {
     return s.tree.len();
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<K>(s: OrderedSet<K>) -> Bool {
-    return s.tree.is_empty();
-}
 /// すべての要素を削除します。
 fn clear<K>(ref s: OrderedSet<K>) {
     s = OrderedSet::<K>();
@@ -99,5 +95,11 @@ impl<K> Iterator for OrderedSetIter<K> {
     fn next(ref self) -> Self::Item {
         let (key, _) = self.entries.next();
         return key;
+    }
+}
+
+impl<K> HasLen for OrderedSet<K> {
+    fn len(self) -> Int {
+        return len(self);
     }
 }

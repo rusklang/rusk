@@ -211,8 +211,13 @@ pub(super) const MODULES: &[Module] = &[
         ..module!("iter/range.rusk", "slice_bounds", "copy_range")
     },
     Module {
-        opaque: &["Iter", "ReverseVecIter", "ReverseStrIter"],
-        ..module!("iter/sequences.rusk", "__next_index__", "__prev_index__")
+        opaque: &["Iter", "SequenceIter", "ReverseVecIter", "ReverseStrIter"],
+        ..module!(
+            "iter/sequences.rusk",
+            "sequence_iter",
+            "__next_index__",
+            "__prev_index__"
+        )
     },
     Module {
         opaque: &["Enumerated", "Zipped", "Filtered", "Mapped"],

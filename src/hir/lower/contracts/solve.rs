@@ -286,16 +286,25 @@ impl<'a> Contracts<'a> {
                 .diagnostic(sources, "no matching implementation of this trait"));
         };
         for (name, expected) in &goal.associated {
-            if !implementation
+            let actual = implementation
                 .rule
                 .associated
                 .get(name)
-                .is_some_and(|value| value.substitute(&bindings) == *expected)
-            {
+                .map(|value| value.substitute(&bindings));
+            if actual.as_ref() != Some(expected) {
+                let detail = match (
+                    actual.as_ref().and_then(Term::as_argument),
+                    expected.as_argument(),
+                ) {
+                    (Some(item), Some(binding)) => {
+                        format!(" (implementation: {item:?}, required: {binding:?})")
+                    }
+                    _ => String::new(),
+                };
                 return Err(error(
                     sources,
                     implementation.name,
-                    format!("associated type '{name}' does not match the required binding"),
+                    format!("associated type '{name}' does not match the required binding{detail}"),
                 ));
             }
         }

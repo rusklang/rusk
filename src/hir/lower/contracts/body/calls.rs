@@ -159,7 +159,11 @@ impl Body<'_> {
             || crate::hir::lower::coalescing::is_constructor(&call.name.text)
             || generics::builtin_type(&call.name.text).is_some()
             || self.bounds.contains_key(&call.name.text);
-        let (priority, result) = self.symbolic_call(
+        let native_search = matches!(args.first(), Some(Some(Term::Atom(ty)))
+            if crate::hir::lower::calls::string_search(&call.name.text, Some(ty)))
+            && call.keywords.is_empty()
+            && call.type_arguments.is_empty();
+        let resolved = self.symbolic_call(
             &call.name,
             &call.keywords,
             &call.type_arguments,
@@ -171,16 +175,52 @@ impl Body<'_> {
                 .flatten()
                 .chain(self.signatures.named(&call.name, self.sources))
                 .map(|d| (d, None)),
-        )?;
+        );
+        let (priority, result) = match resolved {
+            Ok((Some(rank), ty)) => (Some(rank), ty),
+            _ if native_search => return Ok(Some(Term::Atom(crate::hir::Type::Bool))),
+            other => other?,
+        };
         if include_methods && priority == Some(MethodPriority::Free) {
             self.dispatch.fixed.insert(call.name.position, Target::Free);
         }
         let viable = priority.is_some();
+        // Preserve the element type through builtins only after ordinary
+        // overload resolution has declined the call.
+        if !viable && !call.method && matches!(call.name.text.as_str(), "Some" | "None" | "Option")
+        {
+            let element = match (call.type_arguments.as_slice(), args) {
+                ([t], _) => self.annotation(t),
+                ([], [Some(t)]) if call.name.text == "Some" => Some(t.clone()),
+                _ => None,
+            };
+            return Ok(element.map(|t| Term::Composite(terms::Constructor::Option, vec![t])));
+        }
+        if !viable && let [Some(Term::Composite(terms::Constructor::Option, fields))] = args {
+            use crate::hir::lower::coalescing::OptionOperation;
+            if let Some(op) = OptionOperation::named(&call.name.text) {
+                return Ok(match op {
+                    OptionOperation::Unwrap => fields.first().cloned(),
+                    OptionOperation::IsSome | OptionOperation::IsNone => {
+                        Some(Term::Atom(crate::hir::Type::Bool))
+                    }
+                });
+            }
+        }
         if !viable && sequence_builtin && args.len() == 1 {
             use crate::hir::Type;
             match call.name.text.as_str() {
                 "len" => return Ok(Some(Term::Atom(Type::Int))),
                 "is_empty" => return Ok(Some(Term::Atom(Type::Bool))),
+                "pop" | "pop_back" => {
+                    return Ok(match &args[0] {
+                        Some(Term::Composite(terms::Constructor::Vector, fields)) => {
+                            fields.first().cloned()
+                        }
+                        Some(Term::Atom(Type::Str)) => Some(Term::Atom(Type::Char)),
+                        _ => None,
+                    });
+                }
                 _ => {}
             }
         }

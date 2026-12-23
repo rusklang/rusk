@@ -29,10 +29,6 @@ impl<T> Assign for Compress<T> {
 fn len<T>(table: Compress<T>) -> Int {
     return table.keys.len();
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<T>(table: Compress<T>) -> Bool {
-    return table.len() == 0;
-}
 
 fn compress_boundary<T: Ord>(table: Compress<T>, key: T, upper: Bool) -> Int {
     let lo = 0;
@@ -84,5 +80,11 @@ impl<T> Index<Int, T> for Compress<T> {
     fn index(self, index: Int) -> T {
         __require__(0 <= index && index < self.keys.len(), "array index out of range");
         return self.keys[index];
+    }
+}
+
+impl<T> HasLen for Compress<T> {
+    fn len(self) -> Int {
+        return len(self);
     }
 }

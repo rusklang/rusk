@@ -182,3 +182,141 @@ impl Iterator for ReverseStrIter {
         return self.source[i];
     }
 }
+
+/// 列を展開せず、次に必要な位置だけを get で読み取ります。
+#[derive(Copy)]
+struct SequenceIter<S, T> {
+    source: S;
+    pos: Int;
+    end: Int;
+}
+
+fn sequence_iter<S: Sequence<Item = T>, T>(source: S) -> SequenceIter<S, T> {
+    let n = source.len();
+    return SequenceIter::<S, T> {
+        source: source,
+        pos: 0,
+        end: n
+    };
+}
+
+impl<S: Sequence<Item = T>, T> IntoIterator for SequenceIter<S, T> {
+    type IntoIter = Self;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
+}
+impl<S: Sequence<Item = T>, T> Iterator for SequenceIter<S, T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.pos < self.end, "iterator exhausted");
+        let i = self.pos;
+        self.pos += 1;
+        return self.source.get(i);
+    }
+}
+
+impl<T> IntoIterator for DynamicSequence<T> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M: Monoid<Value = T>> IntoIterator for FoldableArray<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M: Monoid<Value = T>> IntoIterator for FoldableDynamicSequence<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<S, F, M: ActedMonoid<S, Action = F>> IntoIterator for LazyFoldableArray<S, F, M> {
+    type IntoIter = SequenceIter<Self, S>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for LazyFoldableDynamicSequence<T, F, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T> IntoIterator for PersistentArray<T> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T> IntoIterator for PersistentDynamicSequence<T> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M> IntoIterator for PersistentFoldableArray<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M: Monoid<Value = T>> IntoIterator for PersistentFoldableDynamicSequence<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableArray<T, F, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T> IntoIterator for SparseArray<T> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M> IntoIterator for SparseFoldableArray<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for SparseLazyFoldableArray<T, F, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}

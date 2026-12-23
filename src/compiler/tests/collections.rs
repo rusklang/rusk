@@ -233,6 +233,9 @@ fn checks_readonly_slice_indices() {
 #[test]
 fn diagnoses_invalid_array_operations() {
     let path = Path::new("example.rusk");
+    let error = transpile("wt [1].contains(false);", path).unwrap_err();
+    assert!(error.starts_with("example.rusk:1:8: trait requirement 'Sequence' not satisfied for 'contains' with [Vec<Int>, Bool]"), "{error}");
+    assert!(error.contains("associated type 'Item' does not match the required binding (implementation: Int, required: Bool)"), "{error}");
     for (source, diagnostic) in [
         ("in a: Vec<Int>;", "array input requires a length"),
         ("in a(1): Int;", "scalar input cannot specify a length"),
@@ -253,8 +256,10 @@ fn diagnoses_invalid_array_operations() {
             "expected Vec<Bool>, got Vec<Int>",
         ),
         ("let a = [false]; a[0] = 1;", "expected Bool"),
-        ("wt contains(1, 2);", "'contains' expects a vector or Str"),
-        ("wt [1].contains(false);", "expected Int, got Bool"),
+        (
+            "wt contains(1, 2);",
+            "trait requirement 'Sequence' not satisfied for 'contains' with [Int, Int]",
+        ),
         (
             r#"wt "abc".contains(0);"#,
             "string search expects Char or Str",

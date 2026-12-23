@@ -10,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
     "collections": [("", output) for output in [
+        "0 0 2 1\n3 2 2\n",
         "8\n", "1 2 3\n5 2 7\n", "14\nabab\n", "8 9\n", "3000000000 3000000002\n0 6\n",
         "1 3 4\n", "4 16\n-12\n20\n", "3\n2\n1\n",
     ]],

@@ -29,7 +29,7 @@ let word: Str = read_one();
 let line: Vec<Str> = [empty(); 2];
 line[0] = read_one();
 wt word, line.len(), line[0], flags(empty());
-wt contains::<Char>([], 'x'), pass::<Vec<Vec<Bool>>>([[true]])[0][0];
+wt contains::<Vec<Char>, Char>([], 'x'), pass::<Vec<Vec<Bool>>>([[true]])[0][0];
 fn equal<T: PartialEq>(a: T, b: T) -> Bool {
     return a == b;
 }

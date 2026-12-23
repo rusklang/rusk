@@ -1,9 +1,4 @@
-/// 配列に needle が含まれていれば真を返します。
-fn contains<T: PartialEq>(a: Vec<T>, needle: T) -> Bool {
-    rep i, a.len() {
-        if a[i] == needle {
-            return true;
-        }
-    }
-    return false;
+/// 列に needle が含まれていれば真を返します。
+fn contains<S: Sequence<Item = T>, T: PartialEq>(a: S, needle: T) -> Bool {
+    return find::<S, T>(a, needle).is_some();
 }

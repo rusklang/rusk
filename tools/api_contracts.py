@@ -1,6 +1,6 @@
 """Audit declaration contracts and compiler protocols against the native catalog."""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import re
@@ -105,6 +105,55 @@ def trait_index():
     return index
 
 
+def sequence_contracts(entries):
+    """Check public impls, including negative requirements for immutable types."""
+    required = defaultdict(set)
+    for name in ("Str Dict Set Compress Counter MultiSet OrderedDict OrderedSet "
+                 "PriorityQueue Graph Tree").split():
+        required[name].add("HasLen")
+    for name in "Vec StaticArray Deque Slice ReadonlySlice BitVec Bits".split():
+        required[name].update(("HasLen", "Sequence", "IntoIterator"))
+        if name != "ReadonlySlice":
+            required[name].add("SequenceMut")
+    for persistent in ("", "Persistent"):
+        for prefix, kind in (("", "Array"), ("Sparse", "Array"), ("", "DynamicSequence")):
+            for fold in ("", "Foldable", "LazyFoldable"):
+                # Persistent arrays share the same type for dense and sparse construction.
+                name = persistent + ("" if persistent else prefix) + fold + kind
+                traits = required[name]
+                traits.update(("HasLen", "Sequence", "IntoIterator"))
+                traits.add("PersistentSequence" if persistent else "SequenceMut")
+                if kind == "DynamicSequence":
+                    traits.update(("SplitSequence", persistent + "Editable"))
+                if fold:
+                    traits.add("Foldable")
+                if fold == "LazyFoldable":
+                    traits.add(persistent + fold)
+    actual = defaultdict(set)
+    for entry in entries:
+        if entry["internal"]:
+            continue
+        if entry["kind"] == "impl":
+            # Parse the trait head after any bounded impl parameters.
+            head, sep, _ = entry["signature"].partition(" for ")
+            if sep:
+                trait = head.rsplit("> ", 1)[-1].removeprefix("impl ").split("<")[0]
+                actual[entry["name"]].add(trait)
+        elif entry["kind"] == "function" and entry["name"] == "len":
+            owner = entry["parameters"][0]["type"].split("<")[0]
+            required[owner].add("HasLen")
+    tracked = set().union(*required.values()) - {"IntoIterator"}
+    for name, traits in actual.items():
+        if "Sequence" in traits:
+            required[name].update(("HasLen", "IntoIterator"))
+    for name, traits in required.items():
+        missing = traits - actual[name]
+        extra = (actual[name] & tracked) - traits
+        if missing or extra:
+            raise ValueError(f"{name}: missing {sorted(missing)}, unexpected {sorted(extra)}")
+    return {name: sorted(traits) for name, traits in sorted(required.items())}
+
+
 def audit(binary):
     data = subprocess.check_output([binary, "doc", "--all", "--json"], cwd=ROOT)
     entries = json.loads(data)["entries"]
@@ -158,7 +207,7 @@ def audit(binary):
         raise ValueError("duplicate public API id")
     if guides or families != FAMILIES.keys():
         raise ValueError((guides.keys(), families ^ FAMILIES.keys()))
-    return {"public": public, "generic_families": FAMILIES, "protocols": protocols, "traits": traits,
+    return {"sequence_contracts": sequence_contracts(entries), "public": public, "generic_families": FAMILIES, "protocols": protocols, "traits": traits,
             "internal_declarations": internal}
 
 

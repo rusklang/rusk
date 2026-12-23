@@ -208,6 +208,13 @@ fn candidates<'a>(
                 else {
                     continue;
                 };
+                context.signatures.contracts.infer_literal_arguments(
+                    decl,
+                    values,
+                    &order,
+                    &mut initial,
+                    context.sources,
+                );
                 let inferred = decl.infer_into(values, &order, &mut initial, expected.cloned());
                 // Preserve ties between equally direct generic overloads. A
                 // source adapter may additionally need the cursor and item
@@ -274,6 +281,15 @@ fn candidates<'a>(
         }
     }
     matches.retain(viable);
+    // String search is a native overload alongside the generic Sequence
+    // algorithm. A failed Sequence bound must not hide the native overload.
+    if matches.is_empty()
+        && builtins::string_search(&name.text, values.first().map(|v| &v.ty))
+        && explicit.is_empty()
+        && keywords.is_empty()
+    {
+        return Ok(matches);
+    }
     if matches.is_empty()
         && let Some(e) = constraint_error
     {

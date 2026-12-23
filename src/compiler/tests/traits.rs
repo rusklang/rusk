@@ -1168,3 +1168,45 @@ fn trait_paths_disambiguate_methods_and_require_the_selected_bound() {
     )
     .unwrap();
 }
+
+#[test]
+fn builtin_results_keep_generic_obligations_before_instantiation() {
+    let path = Path::new("builtin_bounds.rusk");
+    for (body, bound) in [
+        ("wt Some(x)?!;", "Writable"),
+        ("wt Some(x).unwrap();", "Writable"),
+        ("wt None::<T>() ?? x;", "Writable"),
+        ("let a = [x]; wt a.pop();", "Writable"),
+        ("let a = [x]; let y = a.pop_back(); let z = y + y;", "Add"),
+    ] {
+        let msg = transpile(&format!("fn bad<T>(x:T) {{ {body} }}"), path).unwrap_err();
+        assert!(msg.contains(bound), "{body}: {msg}");
+    }
+    transpile(
+        "fn ok<T:Writable>(x:T){let a=[x]; wt Some(a.pop())?!;} ok(1);",
+        path,
+    )
+    .unwrap();
+}
+
+#[test]
+fn empty_literals_use_associated_equalities_before_defaulting() {
+    let path = Path::new("empty_literals.rusk");
+    transpile(
+        r#"trait Elements { type Element; }
+           impl<T> Elements for Vec<T> { type Element = T; }
+           fn pick<S: Elements<Element = T>, T>(s:S, x:T)->T {return x;}
+           let a: Str = pick([], "ok");
+           let b = pick([[true]], []);
+           let c = pick([[[]]], []);
+           wt a, b, c;"#,
+        path,
+    )
+    .unwrap();
+    let msg = transpile(
+        "fn bad<S: SequenceMut<Int>>(ref s:S){} let s=readonly_slice(slice([1])); bad(s);",
+        path,
+    )
+    .unwrap_err();
+    assert!(msg.contains("trait requirement 'SequenceMut'"), "{msg}");
+}

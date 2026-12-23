@@ -1,7 +1,7 @@
-/// 最初に target と等しくなる位置を返します。見つからなければ None です。
-fn find<T: PartialEq>(values: Vec<T>, target: T) -> Option<Int> {
+/// 列を先頭から調べ、最初に target と等しくなる位置を返します。
+fn find<S: Sequence<Item = T>, T: PartialEq>(values: S, target: T) -> Option<Int> {
     for i in 0 .. values.len() {
-        if values[i] == target {
+        if values.get(i) == target {
             return Some(i);
         }
     }

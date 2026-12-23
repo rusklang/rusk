@@ -37,10 +37,6 @@ fn len<S: HasLen, T>(view: Slice<S, T>) -> Int {
     assert(0 <= view.length && view.length <= view.owner.len() - view.start);
     return view.length;
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<S: HasLen, T>(view: Slice<S, T>) -> Bool {
-    return view.len() == 0;
-}
 fn slice_index<S: HasLen, T>(view: Slice<S, T>, index: Int) -> Int {
     let length = view.len();
     let i = if index < 0 {
@@ -83,10 +79,6 @@ fn readonly_slice<S, T>(view: Slice<S, T>) -> ReadonlySlice<S, T> {
 /// 要素数を返します。
 fn len<S: HasLen, T>(view: ReadonlySlice<S, T>) -> Int {
     return view.view.len();
-}
-/// 要素数が 0 なら真を返します。
-fn is_empty<S: HasLen, T>(view: ReadonlySlice<S, T>) -> Bool {
-    return view.view.is_empty();
 }
 /// 指定した位置の要素を返します。
 fn get<S: HasLen + Index<Int, T>, T>(view: ReadonlySlice<S, T>, index: Int) -> T {
@@ -212,4 +204,41 @@ fn slice<T>(owner: Array<T>) -> Slice<Array<T>, T> {
 /// 対象の列を読み取り用のスライスに変換します。
 fn readonly_slice<T>(owner: Array<T>) -> ReadonlySlice<Array<T>, T> {
     return readonly_slice(slice(owner));
+}
+
+impl<S: HasLen, T> HasLen for Slice<S, T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl<S: HasLen, T> HasLen for ReadonlySlice<S, T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl<S: HasLen + Index<Int, T>, T> Sequence for Slice<S, T> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return to_vec(self);
+    }
+}
+impl<S: HasLen + Index<Int, T> + IndexSet<Int, T>, T> SequenceMut<T> for Slice<S, T> {
+    fn set(ref self, i: Int, value: T) {
+        self[i] = value;
+    }
+}
+
+impl<S: HasLen + Index<Int, T>, T> Sequence for ReadonlySlice<S, T> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return to_vec(self);
+    }
 }

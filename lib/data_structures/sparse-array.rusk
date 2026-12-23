@@ -21,10 +21,6 @@ impl<T> Assign for SparseArray<T> {
 fn len<T>(a: SparseArray<T>) -> Int {
     return a.root.len();
 }
-/// 空の配列か調べます。
-fn is_empty<T>(a: SparseArray<T>) -> Bool {
-    return a.root.is_empty();
-}
 /// 未更新の添字では初期値を返します。
 fn get<T>(a: SparseArray<T>, i: Int) -> T {
     return a.root.get(i);

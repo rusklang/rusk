@@ -598,8 +598,11 @@ impl Body<'_> {
                 fallback: right,
                 ..
             } => {
-                self.expr(left, scope)?;
+                let option = self.expr(left, scope)?;
                 self.expr(right, scope)?;
+                if let Some(Term::Composite(terms::Constructor::Option, mut fields)) = option {
+                    return Ok(fields.pop());
+                }
             }
             E::Binary {
                 op,

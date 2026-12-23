@@ -70,12 +70,7 @@ impl Graph {
 
 /// 頂点数を返します。
 fn len(ref graph: Graph) -> Int {
-    return graph.adjacency.len();
-}
-
-/// 頂点を一つも持たない場合にtrueを返します。
-fn is_empty(ref graph: Graph) -> Bool {
-    return graph.len() == 0;
+    return graph.len();
 }
 
 /// 追加した辺を数えます。無向辺は1本と数えます。
@@ -175,4 +170,10 @@ fn minimum_spanning_forest(graph: Graph) -> (Int128, Vec<Int>) {
         weighted.push_back((from, to, weight));
     }
     return minimum_spanning_forest(graph.len(), weighted);
+}
+
+impl HasLen for Graph {
+    fn len(self) -> Int {
+        return self.adjacency.len();
+    }
 }

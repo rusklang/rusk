@@ -9,6 +9,11 @@ trait HasLen {
     }
 }
 
+/// 要素数がゼロかどうかを列の empty メソッドで判定します。
+fn is_empty<S: HasLen>(a: S) -> Bool {
+    return a.empty();
+}
+
 impl HasLen for Str {
     fn len(self) -> Int {
         return len(self);

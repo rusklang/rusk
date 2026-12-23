@@ -5,6 +5,76 @@ use crate::hir::types::GenericArgument;
 use terms::Constructor;
 
 impl Contracts<'_> {
+    // An empty literal fixes the outer Vec constructor, but not its element.
+    // Use the matching impl's associated equality before defaulting to Int.
+    // This also works for user traits whose associated type is the element.
+    pub(in crate::hir::lower) fn infer_literal_arguments(
+        &self,
+        decl: &generics::Declaration<'_>,
+        values: &[generics::ArgumentType],
+        order: &[usize],
+        types: &mut Vec<Option<GenericArgument>>,
+        sources: &SourceFiles,
+    ) {
+        if !decl
+            .requirements
+            .iter()
+            .any(|r| !r.goal.associated.is_empty())
+            || !values.iter().any(|v| v.inferable_depth.is_some())
+        {
+            return;
+        }
+        let mut hints = types.clone();
+        for (&i, value) in order.iter().zip(values) {
+            if value.inferable_depth.is_none()
+                && !decl.parameters[i].0.infer(value.ty.clone(), &mut hints)
+            {
+                return;
+            }
+        }
+        let mut defaults = hints.clone();
+        decl.default_empty_vectors(values, order, &mut defaults);
+        let params = &decl.function.type_parameters;
+        let index = |id| params.iter().position(|p| p.name.position == id);
+        for req in &decl.requirements {
+            let [Term::Variable(receiver)] = req.goal.arguments.as_slice() else {
+                continue;
+            };
+            let Some(i) = index(*receiver) else { continue };
+            let Some(GenericArgument::Type(crate::hir::Type::Vector(inner))) = &defaults[i] else {
+                continue;
+            };
+            if hints[i].is_some() {
+                continue;
+            }
+            // Project Vec<X> symbolically. Only a projection equal to X
+            // constrains the element directly; never invert arbitrary types.
+            let x = Term::Variable(*receiver);
+            let vector = Term::Composite(Constructor::Vector, vec![x.clone()]);
+            for (name, item) in &req.goal.associated {
+                let mut projected = Term::Composite(
+                    Constructor::Associated(req.goal.trait_id, name.clone()),
+                    vec![vector.clone()],
+                );
+                if self.normalize_term(&mut projected, &[], sources).is_err() || projected != x {
+                    continue;
+                }
+                let element = match item {
+                    Term::Variable(id) => index(*id).and_then(|j| defaults[j].clone()),
+                    other => other.as_argument(),
+                };
+                if let Some(GenericArgument::Type(ty)) = element
+                    && ty.vector_depth() >= inner.vector_depth()
+                {
+                    hints[i] = Some(GenericArgument::Type(crate::hir::Type::vector_of(ty)));
+                    break;
+                }
+                hints[i] = defaults[i].clone();
+            }
+        }
+        *types = self.infer_partial(decl, hints, sources);
+    }
+
     pub(in crate::hir::lower) fn complete_arguments(
         &self,
         decl: &generics::Declaration<'_>,

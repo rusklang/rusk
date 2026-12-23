@@ -35,10 +35,6 @@ fn Deque<T>(values: Vec<T>) -> Deque<T> {
 fn len<T>(q: Deque<T>) -> Int {
     return q.size;
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<T>(q: Deque<T>) -> Bool {
-    return q.size == 0;
-}
 fn __sequence_version__<T>(q: Deque<T>) -> Int {
     return q.version;
 }
@@ -210,5 +206,20 @@ impl<T> Assign for DequeIter<T> {
 impl<T> HasLen for Deque<T> {
     fn len(self) -> Int {
         return len(self);
+    }
+}
+
+impl<T> Sequence for Deque<T> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return to_vec(self);
+    }
+}
+impl<T> SequenceMut<T> for Deque<T> {
+    fn set(ref self, i: Int, value: T) {
+        set(self, i, value);
     }
 }

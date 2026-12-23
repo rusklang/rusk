@@ -34,11 +34,6 @@ fn len<K>(counter: Counter<K>) -> Int {
     return counter.counts.len();
 }
 
-/// どのキーも出現しなければtrueです。
-fn is_empty<K>(counter: Counter<K>) -> Bool {
-    return counter.counts.is_empty();
-}
-
 /// キーの個数を返します。不在なら0です。
 fn get<K: Ord>(counter: Counter<K>, key: K) -> Int {
     return counter.counts.get(key) ?? 0;
@@ -127,4 +122,10 @@ fn most_common<K>(counter: Counter<K>, limit: Int) -> Vec<(K, Int)> {
 /// 頻度降順・キー昇順で全ての(キー, 個数)を返します。
 fn most_common<K>(counter: Counter<K>) -> Vec<(K, Int)> {
     return counter.most_common(counter.len());
+}
+
+impl<K> HasLen for Counter<K> {
+    fn len(self) -> Int {
+        return len(self);
+    }
 }

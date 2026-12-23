@@ -11,6 +11,10 @@ pub(in crate::hir::lower) fn is_sequence_builtin(name: &str) -> bool {
     )
 }
 
+pub(in crate::hir::lower) fn string_search(name: &str, receiver: Option<&Type>) -> bool {
+    name == "contains" && receiver == Some(&Type::Str)
+}
+
 pub(super) struct CallTypes<'a> {
     pub(super) explicit: &'a [GenericArgument],
     pub(super) arguments: &'a [ArgumentType],

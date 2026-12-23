@@ -34,10 +34,6 @@ fn MultiSet<K>() -> MultiSet<K> {
 fn len<K>(s: MultiSet<K>) -> Int {
     return s.size;
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<K>(s: MultiSet<K>) -> Bool {
-    return s.size == 0;
-}
 /// 指定したキーが登録されていれば真を返します。
 fn contains<K: Ord>(s: MultiSet<K>, key: K) -> Bool {
     return s.groups.contains(key);
@@ -201,5 +197,11 @@ impl<K> Iterator for MultiSetIter<K> {
         let index = self.index;
         self.index += 1;
         return self.values[index];
+    }
+}
+
+impl<K> HasLen for MultiSet<K> {
+    fn len(self) -> Int {
+        return len(self);
     }
 }

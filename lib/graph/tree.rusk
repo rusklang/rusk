@@ -50,10 +50,16 @@ impl Tree {
 
 /// 要素数を返します。
 fn len(ref tree: Tree) -> Int {
-    return tree.graph.adjacency.len();
+    return tree.len();
 }
 /// 指定した頂点に隣接する頂点と辺の重みの組を返します。
 fn neighbors(ref tree: Tree, vertex: Int) -> Vec<(Int, Int)> {
     assert(0 <= vertex && vertex < tree.len());
     return tree.graph.adjacency[vertex];
+}
+
+impl HasLen for Tree {
+    fn len(self) -> Int {
+        return self.graph.adjacency.len();
+    }
 }
