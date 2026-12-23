@@ -12,9 +12,10 @@ fn int_merge_sort<S: SequenceMut<T>, T, F: Callable>(
         return 0i128;
     }
     if hi - lo == 2 {
-        if before(values.get(lo + 1), values.get(lo)) {
-            let first = values.get(lo);
-            values.set(lo, values.get(lo + 1));
+        let second = values.get(lo + 1);
+        let first = values.get(lo);
+        if before(second, first) {
+            values.set(lo, second);
             values.set(lo + 1, first);
             if count {
                 return 1i128;
@@ -29,22 +30,32 @@ fn int_merge_sort<S: SequenceMut<T>, T, F: Callable>(
         return inversions;
     }
 
+    // Save only the left run. The write cursor stays before right until
+    // this run is exhausted, leaving any remaining right suffix in place.
+    for i in lo .. mid {
+        scratch[i] = values.get(i);
+    }
     let left = lo;
     let right = mid;
-    for index in lo .. hi {
-        if right == hi || (left < mid && !before(values.get(right), values.get(left))) {
-            scratch[index] = values.get(left);
+    let index = lo;
+    while left < mid {
+        if right == hi {
+            values.set(index, scratch[left]);
             left += 1;
         } else {
-            scratch[index] = values.get(right);
-            right += 1;
-            if count {
-                inversions += Int128(mid - left);
+            let item = values.get(right);
+            if before(item, scratch[left]) {
+                values.set(index, item);
+                right += 1;
+                if count {
+                    inversions += Int128(mid - left);
+                }
+            } else {
+                values.set(index, scratch[left]);
+                left += 1;
             }
         }
-    }
-    for index in lo .. hi {
-        values.set(index, scratch[index]);
+        index += 1;
     }
     return inversions;
 }

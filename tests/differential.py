@@ -36,14 +36,18 @@ def sequence_operations(seed, lines, output):
         "wt seq.to_vec();",
         "seq.sort_by_key(v => v % 3);",
         "wt seq.to_vec();",
+        "wt seq.inversion_number();",
         "seq.sort();",
         "wt seq.to_vec();",
         f"wt seq.bisect_left({target}), seq.bisect_right({target});",
     ])
     rotated = values[middle:] + values[:middle]
     ordered = sorted(values)
-    for row in (rotated, sorted(rotated, key=lambda x: x % 3), ordered):
+    keyed = sorted(rotated, key=lambda x: x % 3)
+    for row in (rotated, keyed):
         output.append(" ".join(map(str, row)))
+    output.append(str(sum(x > y for i, x in enumerate(keyed) for y in keyed[i+1:])))
+    output.append(" ".join(map(str, ordered)))
     output.append(f"{bisect_left(ordered, target)} {bisect_right(ordered, target)}")
 
 
