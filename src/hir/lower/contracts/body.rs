@@ -217,13 +217,21 @@ impl<'a> Body<'a> {
         Ok(())
     }
 
-    fn resolve(&mut self, owner: &str, call: MemberCall<'_>) -> Result<Option<Term>, String> {
+    fn resolve(
+        &mut self,
+        owner: &str,
+        call: MemberCall<'_>,
+        provider: Option<&Lexeme>,
+    ) -> Result<Option<Term>, String> {
         let name = call.name;
         let dot = call.dot;
         let Some(bounds) = self.bounds.get(owner) else {
             return Ok(None);
         };
         let member = |def: &'a Contract| {
+            if provider.is_some_and(|p| p.text != trait_name(def).text) {
+                return None;
+            }
             def.items.iter().find_map(|item| {
                 if let ast::AssociatedItem::Function { declaration: f, .. } = item
                     && f.name.text == name.text
@@ -261,6 +269,7 @@ impl<'a> Body<'a> {
             return self.check_method_arguments(owner, &call, f, order);
         }
         if dot
+            && provider.is_none()
             && self.signatures.named(name, self.sources).any(|decl| {
                 matches!(
                     self.infer_call(decl, call.keywords, call.type_arguments, call.args, None),

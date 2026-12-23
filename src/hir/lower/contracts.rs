@@ -338,6 +338,23 @@ fn duplicate(sources: &SourceFiles, kind: &str, name: &Lexeme, first: &Lexeme) -
 }
 
 impl Contracts<'_> {
+    // A type (including a generic parameter) owns its existing path. Only
+    // an otherwise unbound path can select a trait by name.
+    pub(super) fn trait_path(
+        &self,
+        owner: &TypeName,
+        types: &TypeBindings<'_>,
+    ) -> Option<Position> {
+        let name = owner.name.text.as_str();
+        if !owner.arguments.is_empty()
+            || types.contains_key(name)
+            || generics::builtin_type(name).is_some()
+        {
+            return None;
+        }
+        self.trait_id(name)
+    }
+
     pub(super) fn trait_id(&self, name: &str) -> Option<Position> {
         self.traits.get(name).map(|def| trait_name(def).position)
     }

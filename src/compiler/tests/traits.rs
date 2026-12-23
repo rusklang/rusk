@@ -1141,3 +1141,30 @@ fn callable_constraint_is_required_and_reserved_for_function_values() {
     )
     .unwrap();
 }
+
+#[test]
+fn trait_paths_disambiguate_methods_and_require_the_selected_bound() {
+    let prelude = "trait Left {fn read_it(self)->Int;} trait Right {fn read_it(self)->Int;}
+        impl Left for Int {fn read_it(self)->Int{return self;}}
+        impl Right for Int {fn read_it(self)->Int{return 0;}}";
+    let path = Path::new("provider.rusk");
+    for (body, expected) in [
+        ("fn bad<T:Left>(x:T){Right::read_it(x);}", "T: Right"),
+        ("wt Right::read_it(true);", "no method 'Right::read_it'"),
+        ("wt Left::read_it();", "positional receiver"),
+        (
+            "fn bad<T:Left+Right>(x:T){x.read_it();}",
+            "ambiguous method",
+        ),
+    ] {
+        let message = transpile(&format!("{prelude} {body}"), path).unwrap_err();
+        assert!(message.contains(expected), "{message}");
+    }
+    transpile(
+        &format!(
+            "{prelude} fn ok<T:Left+Right>(x:T){{wt Left::read_it(x),Right::read_it(x);}} ok(1);"
+        ),
+        path,
+    )
+    .unwrap();
+}

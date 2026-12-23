@@ -372,6 +372,7 @@ impl Body<'_> {
                     expressions: &c.arguments,
                     args: &args,
                 },
+                None,
             )?;
             if !matches!(
                 self.dispatch.fixed.get(&c.name.position),
@@ -425,6 +426,28 @@ impl Body<'_> {
                                 expressions: payload,
                                 args: &args,
                             },
+                            None,
+                        );
+                    }
+                    if self
+                        .signatures
+                        .contracts
+                        .trait_path(owner, self.aliases)
+                        .is_some()
+                        && let Some(Some(receiver)) = args.first()
+                        && let Some(subject) = self.owner_name(receiver)
+                    {
+                        return self.resolve(
+                            &subject,
+                            MemberCall {
+                                name: variant,
+                                dot: true,
+                                keywords,
+                                type_arguments: &[],
+                                expressions: payload,
+                                args: &args,
+                            },
+                            Some(&owner.name),
                         );
                     }
                     return self.associated_call(owner, variant, keywords, &args);

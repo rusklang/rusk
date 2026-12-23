@@ -26,20 +26,38 @@ pub(in crate::hir::lower) fn qualified(
     if owner.name.text == "Option" && matches!(name.text.as_str(), "Some" | "None") {
         return Ok(None);
     }
-    let ty = resolve_type(owner, context.types, sources)?;
-    let Some(choices) = choices(
-        &ty,
-        name,
-        arguments.len(),
-        keywords,
-        Lookup::Qualified,
-        context,
-    )?
-    else {
+    let mut lowered = Vec::with_capacity(arguments.len());
+    let (ty, mode) = if let Some(id) = context
+        .signatures
+        .contracts
+        .trait_path(owner, context.types)
+    {
+        let receiver = arguments
+            .first()
+            .filter(|_| arguments.len() > keywords.len())
+            .ok_or_else(|| error(sources, name, "trait method requires a positional receiver"))?;
+        let value = lower_expected(receiver, bindings, locals, context, None)?;
+        let ty = value.ty(locals);
+        lowered.push(value);
+        (ty, Lookup::Trait(id))
+    } else {
+        (
+            resolve_type(owner, context.types, sources)?,
+            Lookup::Qualified,
+        )
+    };
+    let trait_call = matches!(mode, Lookup::Trait(_));
+    let Some(choices) = choices(&ty, name, arguments.len(), keywords, mode, context)? else {
+        if trait_call {
+            return Err(error(
+                sources,
+                name,
+                format!("no method '{}::{}' for {ty:?}", owner.name.text, name.text),
+            ));
+        }
         return Ok(None);
     };
-    let mut lowered = Vec::new();
-    for (i, expr) in arguments.iter().enumerate() {
+    for (i, expr) in arguments.iter().enumerate().skip(lowered.len()) {
         let hint = match choices.as_slice() {
             [(d, types, order)] => d.parameters[order[i]].0.substitute(types),
             _ => None,
@@ -63,6 +81,7 @@ pub(in crate::hir::lower) fn qualified(
 
 pub(in crate::hir::lower) enum Lookup {
     Qualified,
+    Trait(crate::source::Position),
     Reader,
 }
 pub(in crate::hir::lower) type Choices<'a> = Vec<(
@@ -84,6 +103,17 @@ pub(in crate::hir::lower) fn choices<'a>(
     let mut found_owner = false;
     for (decl, receiver) in context.signatures.associated(&name.text) {
         let accepts = match mode {
+            Lookup::Trait(id) => {
+                context.signatures.method_trait(decl.index) == Some(id)
+                    && decl
+                        .function
+                        .parameters
+                        .first()
+                        .is_some_and(|p| p.name.text == "self")
+                    && context
+                        .signatures
+                        .accepts(context.dispatch, name, decl.index)
+            }
             Lookup::Qualified => context
                 .signatures
                 .accepts(context.dispatch, name, decl.index),

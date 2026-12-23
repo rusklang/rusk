@@ -204,3 +204,27 @@ fn take(ref counter: Int) -> Int {
 }
 let counter = 3;
 wt pt.plus(3), 7.plus(3), take(counter).plus(take(counter)), counter;
+trait OtherValue {
+    fn value(self) -> Int;
+}
+impl OtherValue for Point {
+    fn value(self) -> Int {
+        return self.x * 2;
+    }
+}
+fn both<T: Value<Item = Int> + OtherValue>(x: T) {
+    wt Value::value(x), OtherValue::value(x);
+}
+both(pt);
+wt pt.value(), Value::value(pt), OtherValue::value(pt), value(pt);
+trait Change {
+    fn add(ref self, *, delta: Int = 2);
+}
+impl Change for Point {
+    fn add(ref self, *, delta: Int) {
+        self.x += delta;
+    }
+}
+Change::add(pt);
+Change::add(pt, delta: take(counter));
+wt pt.x, counter;
