@@ -98,8 +98,8 @@ pub(super) fn lower(
                 }
                 .lower(bindings, locals, context, statements)?
             } else {
-                calls::index_method(
-                    site,
+                let mut setter = calls::index_method(
+                    site.clone(),
                     arguments,
                     Value::Local(vector, None),
                     bindings,
@@ -107,7 +107,18 @@ pub(super) fn lower(
                     context,
                     None,
                 )?
-                .0
+                .0;
+                if setter.arguments[2].may_write(vector) {
+                    indexed_update::freeze_position(
+                        vector,
+                        &mut setter.arguments[1],
+                        &site,
+                        &receiver,
+                        locals,
+                        context,
+                    )?;
+                }
+                setter
             };
             let result = if capture {
                 // The assigned value is the final argument. Save it at its normal

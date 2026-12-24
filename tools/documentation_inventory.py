@@ -77,7 +77,7 @@ NATIVE = {
     "functions": "trait_inherited_item trait_methods trait_result_inference lambda_inference call_statements read_into_ref",
     "errors": "caller_locations failure_cleanup ref_index_error value_array_error",
     "io": "trait_output readable_dispatch integer_input interactive_io vector_input write_bool write_character write_escaped_character write_integer",
-    "operators": "derive_order trait_add_sub trait_bits trait_equality trait_extrema trait_hash trait_index trait_mul_div trait_order trait_pow_rem trait_truth trait_unary scalar_updates wide_overloads integer_overflow_modes checked_arithmetic", "patterns": "pattern_forms", "control-flow": "conditionals",
+    "operators": "derive_order trait_add_sub trait_bits trait_equality trait_extrema trait_hash trait_index index_replacement trait_mul_div trait_order trait_pow_rem trait_truth trait_unary scalar_updates wide_overloads integer_overflow_modes checked_arithmetic", "patterns": "pattern_forms", "control-flow": "conditionals",
     "modules": "dijkstra int_dictionary", "tutorial": "static_range_sum",
 }
 

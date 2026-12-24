@@ -145,6 +145,11 @@ pub(crate) fn value_flow(value: &Value) -> Flow {
             })
         }
         Binary { left, right, .. }
+        | CheckedIndex {
+            index: left,
+            length: right,
+            ..
+        }
         | Overflowing { left, right, .. }
         | Index {
             vector: left,

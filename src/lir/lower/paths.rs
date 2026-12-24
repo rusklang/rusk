@@ -16,6 +16,16 @@ impl FunctionLowering<'_> {
         position: Position,
     ) -> Operand {
         let length = self.path_length(path);
+        self.normalize_index(index, length, position, path.ty(&self.locals) == Type::Str)
+    }
+
+    pub(super) fn normalize_index(
+        &mut self,
+        index: Operand,
+        length: Operand,
+        position: Position,
+        string: bool,
+    ) -> Operand {
         let negative = self.binary(BinaryOp::LessThan, index, Operand::Int(0), Type::Bool);
         let from_end = self.binary(BinaryOp::Add, length, index, Type::Int);
         let normalized = self.local(Type::Int);
@@ -26,18 +36,18 @@ impl FunctionLowering<'_> {
             if_false: index,
         });
         let index = Operand::Local(normalized);
-        self.check_index_bounds(path.ty(&self.locals), index, length, position);
+        self.check_index_bounds(string, index, length, position);
         index
     }
 
     fn check_index_bounds(
         &mut self,
-        ty: Type,
+        string: bool,
         index: Operand,
         length: Operand,
         position: Position,
     ) {
-        let error = if ty == Type::Str {
+        let error = if string {
             RuntimeError::StringIndexOutOfRange(position)
         } else {
             RuntimeError::IndexOutOfRange(position)
@@ -154,7 +164,12 @@ impl FunctionLowering<'_> {
                 (step, projection)
             {
                 let length = self.path_length(&parent);
-                self.check_index_bounds(parent.ty(&self.locals), index, length, *position);
+                self.check_index_bounds(
+                    parent.ty(&self.locals) == Type::Str,
+                    index,
+                    length,
+                    *position,
+                );
             }
             parent.indices.push(step);
         }

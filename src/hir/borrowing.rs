@@ -139,6 +139,11 @@ impl Value {
                 sequence: left,
                 needle: right,
             }
+            | Self::CheckedIndex {
+                index: left,
+                length: right,
+                ..
+            }
             | Self::Overflowing { left, right, .. }
             | Self::Binary { left, right, .. } => left.may_write(local) || right.may_write(local),
             Self::If {

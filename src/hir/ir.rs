@@ -273,6 +273,11 @@ pub(crate) enum Value {
         element: Type,
     },
     Length(Box<Value>),
+    CheckedIndex {
+        index: Box<Value>,
+        length: Box<Value>,
+        position: Position,
+    },
     CountBits(BitCount, Box<Value>),
     Overflowing {
         op: crate::types::CheckedOp,
@@ -555,7 +560,9 @@ impl Value {
             Self::Variant { kind, .. } => Type::Enum(kind.clone()),
             Self::Int128(_) => Type::Int128,
             Self::Float(_) => Type::Float,
-            Self::Int(_) | Self::Length(_) | Self::CountBits(_, _) => Type::Int,
+            Self::Int(_) | Self::CheckedIndex { .. } | Self::Length(_) | Self::CountBits(_, _) => {
+                Type::Int
+            }
             Self::Pop { vector, .. } => vector
                 .ty
                 .sequence_element()

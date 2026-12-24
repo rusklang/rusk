@@ -47,6 +47,17 @@ impl IndexedUpdate<'_> {
 
         // Evaluate the key and getter before the RHS, even when the RHS changes
         // the receiver or the variable originally used as the key.
+        let mut rhs = lower_expression(args[2], bindings, locals, context)?;
+        if rhs.may_write(receiver) {
+            freeze_position(
+                receiver,
+                &mut getter.arguments[1],
+                &site,
+                args[0],
+                locals,
+                context,
+            )?;
+        }
         let Argument::Value(value) = &mut getter.arguments[1] else {
             return Err(position.diagnostic(context.sources, "index keys must be passed by value"));
         };
@@ -65,7 +76,6 @@ impl IndexedUpdate<'_> {
                 result: result.clone(),
             },
         });
-        let mut rhs = lower_expression(args[2], bindings, locals, context)?;
         rhs.infer_vector_type(result.clone());
         let updated = if calls::builtin_update(op, &result, &rhs, locals, context) {
             Value::Binary {
@@ -98,4 +108,63 @@ impl IndexedUpdate<'_> {
         )?;
         Ok(setter)
     }
+}
+
+// Positional library setters normally normalize their own keys. When the
+// RHS can replace the receiver, freeze the position before evaluating it.
+// Dictionary keys and user-defined integer keys are never offsets.
+pub(super) fn freeze_position(
+    receiver: LocalId,
+    key: &mut Argument,
+    site: &ast::Lexeme,
+    expression: &ast::Expression,
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) -> Result<(), String> {
+    let Type::Record { definition, .. } = &locals[receiver.0] else {
+        return Ok(());
+    };
+    if !context
+        .sources
+        .is_standard_definition(definition.position.file)
+        || !matches!(
+            definition.name.as_str(),
+            "Array"
+                | "StaticArray"
+                | "SparseArray"
+                | "Deque"
+                | "BitVec"
+                | "Bits"
+                | "Slice"
+                | "FoldableArray"
+                | "LazyFoldableArray"
+                | "SparseFoldableArray"
+                | "SparseLazyFoldableArray"
+                | "DynamicSequence"
+                | "FoldableDynamicSequence"
+                | "LazyFoldableDynamicSequence"
+        )
+    {
+        return Ok(());
+    }
+    let Argument::Value(raw) = key else {
+        return Ok(());
+    };
+    if raw.ty(locals) != Type::Int {
+        return Ok(());
+    }
+    let length = calls::trait_operator(
+        ("HasLen", "len"),
+        site,
+        [expression],
+        [Value::Local(receiver, None)],
+        locals,
+        context,
+    )?;
+    *raw = Value::CheckedIndex {
+        index: Box::new(std::mem::replace(raw, Value::Unit)),
+        length: Box::new(length),
+        position: site.position,
+    };
+    Ok(())
 }
