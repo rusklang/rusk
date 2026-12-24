@@ -1218,6 +1218,32 @@ fn empty_literals_use_associated_equalities_before_defaulting() {
 }
 
 #[test]
+fn rejects_impossible_calls_even_in_unused_generics() {
+    let path = Path::new("call_shape.rusk");
+    for (statement, expected) in [
+        ("a.no_such_method();", "undefined function 'no_such_method'"),
+        ("let b=missing(x);", "undefined function 'missing'"),
+        ("a.sort::<T>();", "no matching specialization of 'sort'"),
+        (
+            "let b=a.find::<T>(x);",
+            "no matching specialization of 'find'",
+        ),
+        ("let b=Some::<T,Int>(x);", "invalid arguments to 'Some'"),
+        ("let b=Some(x,x);", "invalid arguments to 'Some'"),
+        (
+            "let b=Some(x).is_some::<T,Int>();",
+            "invalid arguments to 'is_some'",
+        ),
+        ("let b=None::<T>(x);", "invalid arguments to 'None'"),
+    ] {
+        let code = format!("fn unused<T>(x:T){{let a=[x]; {statement}}}");
+        let error = transpile(&code, path).unwrap_err();
+        assert!(error.contains(expected), "{statement}: {error}");
+    }
+    transpile("fn ok<T:Ord>(x:T){let a=[x]; a.sort::<Vec<T>,T>(); let b=Some::<T>(x); wt b.is_some::<T>();} ok(3);", path).unwrap();
+}
+
+#[test]
 fn checks_function_values_before_generic_specialization() {
     let path = Path::new("callback_values.rusk");
     for (statements, expected) in [

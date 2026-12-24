@@ -130,6 +130,12 @@ impl Body<'_> {
 
     fn block(&mut self, stmts: &[S], mut scope: Scope, tail: Option<&E>) -> ResultType {
         let local_base = self.local_types.len();
+        // Local functions are hoisted and may shadow a top-level overload.
+        for statement in stmts {
+            if let S::Function(f) = statement {
+                bind(&mut scope, &f.name, None);
+            }
+        }
         for s in stmts {
             match s {
                 S::Function(f) => self.function(f, scope.clone())?,

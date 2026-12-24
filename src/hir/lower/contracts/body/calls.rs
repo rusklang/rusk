@@ -153,12 +153,13 @@ impl Body<'_> {
         args: &[Option<Term>],
         include_methods: bool,
     ) -> Result<Option<Term>, String> {
-        // A user overload and the built-in Option constructor can both be
-        // viable until the argument type (e.g. a field) is known.
+        // An unresolved argument may select either a user overload or an
+        // Option constructor. Validate arity before deferring that choice.
         if !call.method
             && crate::hir::lower::coalescing::is_constructor(&call.name.text)
             && args.iter().any(Option::is_none)
         {
+            self.check_call_shape(call, args, include_methods)?;
             return Ok(None);
         }
         // Built-in constructors and conversions can be selected after a
@@ -203,6 +204,9 @@ impl Body<'_> {
         let viable = priority.is_some();
         if !viable && sequence_builtin {
             return self.sequence_fallback(call, args);
+        }
+        if !viable {
+            self.check_call_shape(call, args, include_methods)?;
         }
         // Preserve the element type through builtins only after ordinary
         // overload resolution has declined the call.
