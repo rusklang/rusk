@@ -74,9 +74,46 @@ pub(super) fn lower(
         statements.push(store);
         Ok(Value::Local(destination, None))
     } else {
-        let vector = resolve(name, bindings, sources)?;
+        Place {
+            vector: resolve(name, bindings, sources)?,
+            assignment,
+            indices,
+            capture,
+        }
+        .lower(bindings, locals, context, statements)
+    }
+}
+
+struct Place<'a> {
+    vector: LocalId,
+    assignment: &'a ast::Assignment,
+    indices: &'a [ast::Projection],
+    capture: bool,
+}
+
+impl Place<'_> {
+    fn lower(
+        self,
+        bindings: &HashMap<&str, LocalId>,
+        locals: &mut Vec<Type>,
+        context: &Lowering<'_, '_>,
+        statements: &mut Vec<Statement>,
+    ) -> Result<Value, String> {
+        let Self {
+            vector,
+            assignment,
+            indices,
+            capture,
+        } = self;
+        let ast::Assignment {
+            name,
+            value,
+            compound,
+            ..
+        } = assignment;
+        let sources = context.sources;
         let mut element = locals[vector.0].clone();
-        if let [ast::Projection::Index(position, key)] = indices.as_slice()
+        if let [ast::Projection::Index(position, key), rest @ ..] = indices
             && matches!(element, Type::Record { .. } | Type::Enum(_))
         {
             let receiver = ast::Expression::Name(ast::Lexeme {
@@ -88,18 +125,34 @@ pub(super) fn lower(
                 position: *position,
             };
             let arguments = [&receiver, key, value];
-            let mut call = if let Some((op, position)) = compound {
-                indexed_update::IndexedUpdate {
-                    site,
-                    args: arguments,
-                    receiver: vector,
-                    op: lower_integer_op(*op),
-                    position: *position,
+            let place = indexed_update::IndexedPlace {
+                site,
+                args: arguments,
+                receiver: vector,
+            };
+            if !rest.is_empty() {
+                let (saved, child) = place.read(true, bindings, locals, context, statements)?;
+                let setter = place.setter(saved, Value::Local(child, None), locals, context)?;
+                let result = Self {
+                    vector: child,
+                    indices: rest,
+                    ..self
                 }
-                .lower(bindings, locals, context, statements)?
+                .lower(bindings, locals, context, statements)?;
+                statements.push(Statement::Call(setter));
+                return Ok(result);
+            }
+            let mut call = if let Some((op, position)) = compound {
+                place.compound(
+                    (lower_integer_op(*op), *position),
+                    bindings,
+                    locals,
+                    context,
+                    statements,
+                )?
             } else {
                 let mut setter = calls::index_method(
-                    site.clone(),
+                    place.site.clone(),
                     arguments,
                     Value::Local(vector, None),
                     bindings,
@@ -112,7 +165,7 @@ pub(super) fn lower(
                     indexed_update::freeze_position(
                         vector,
                         &mut setter.arguments[1],
-                        &site,
+                        &place.site,
                         &receiver,
                         locals,
                         context,
@@ -147,7 +200,7 @@ pub(super) fn lower(
             return Ok(result);
         }
         let mut path = Vec::new();
-        for projection in indices {
+        for (depth, projection) in indices.iter().enumerate() {
             let ast::Projection::Index(position, index) = projection else {
                 let ast::Projection::Field(field) = projection else {
                     unreachable!()
@@ -164,8 +217,36 @@ pub(super) fn lower(
                 path.push(crate::hir::Projection::Field { index, ty });
                 continue;
             }
+            if matches!(element, Type::Record { .. } | Type::Enum(_)) {
+                // Native projections keep their checked path until store.
+                // Treat the remaining trait operations as one update.
+                let child = LocalId(locals.len());
+                locals.push(element);
+                let mut inner = Vec::new();
+                let result = Self {
+                    vector: child,
+                    indices: &indices[depth..],
+                    ..self
+                }
+                .lower(bindings, locals, context, &mut inner)?;
+                statements.push(Statement::SetIndex {
+                    position: name.position,
+                    result: None,
+                    vector,
+                    indices: path,
+                    compound: Some(crate::hir::IndexUpdate::Capture(child)),
+                    value: Value::Block {
+                        statements: inner,
+                        tail: Box::new(Value::Local(child, None)),
+                    },
+                });
+                return Ok(result);
+            }
             element = element.sequence_element().ok_or_else(|| {
-                error(sources, name, "indexed assignment requires a vector or Str")
+                position.diagnostic(
+                    sources,
+                    format!("indexed assignment requires IndexSet for {element:?}"),
+                )
             })?;
             path.push(crate::hir::Projection::Index(
                 *position,

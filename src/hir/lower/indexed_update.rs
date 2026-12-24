@@ -6,29 +6,29 @@ use crate::{
 };
 use std::collections::HashMap;
 
-pub(super) struct IndexedUpdate<'a> {
+pub(super) struct IndexedPlace<'a> {
     pub(super) site: ast::Lexeme,
     pub(super) args: [&'a ast::Expression; 3],
     pub(super) receiver: LocalId,
-    pub(super) op: IntegerOp,
-    pub(super) position: Position,
 }
 
-impl IndexedUpdate<'_> {
-    pub(super) fn lower(
-        self,
+impl IndexedPlace<'_> {
+    // Reuse the same key and intermediate value for both the read and
+    // write, even if evaluating the rest of the path changes the owner.
+    pub(super) fn read(
+        &self,
+        freeze: bool,
         bindings: &HashMap<&str, LocalId>,
         locals: &mut Vec<Type>,
         context: &Lowering<'_, '_>,
         statements: &mut Vec<Statement>,
-    ) -> Result<Call, String> {
+    ) -> Result<(LocalId, LocalId), String> {
         let Self {
-            site,
+            ref site,
             args,
             receiver,
-            op,
-            position,
-        } = self;
+        } = *self;
+        let position = site.position;
         let name = ast::Lexeme {
             text: "index".into(),
             position: site.position,
@@ -45,14 +45,11 @@ impl IndexedUpdate<'_> {
         let result = result
             .ok_or_else(|| position.diagnostic(context.sources, "'index' must return a value"))?;
 
-        // Evaluate the key and getter before the RHS, even when the RHS changes
-        // the receiver or the variable originally used as the key.
-        let mut rhs = lower_expression(args[2], bindings, locals, context)?;
-        if rhs.may_write(receiver) {
+        if freeze {
             freeze_position(
                 receiver,
                 &mut getter.arguments[1],
-                &site,
+                site,
                 args[0],
                 locals,
                 context,
@@ -73,9 +70,30 @@ impl IndexedUpdate<'_> {
             destination: old,
             value: Value::Call {
                 call: getter,
-                result: result.clone(),
+                result,
             },
         });
+        Ok((key, old))
+    }
+
+    pub(super) fn compound(
+        self,
+        (op, position): (IntegerOp, Position),
+        bindings: &HashMap<&str, LocalId>,
+        locals: &mut Vec<Type>,
+        context: &Lowering<'_, '_>,
+        statements: &mut Vec<Statement>,
+    ) -> Result<Call, String> {
+        let args = self.args;
+        let mut rhs = lower_expression(args[2], bindings, locals, context)?;
+        let (key, old) = self.read(
+            rhs.may_write(self.receiver),
+            bindings,
+            locals,
+            context,
+            statements,
+        )?;
+        let result = locals[old.0].clone();
         rhs.infer_vector_type(result.clone());
         let updated = if calls::builtin_update(op, &result, &rhs, locals, context) {
             Value::Binary {
@@ -94,6 +112,21 @@ impl IndexedUpdate<'_> {
                 context,
             )?
         };
+        self.setter(key, updated, locals, context)
+    }
+
+    pub(super) fn setter(
+        self,
+        key: LocalId,
+        updated: Value,
+        locals: &[Type],
+        context: &Lowering<'_, '_>,
+    ) -> Result<Call, String> {
+        let Self {
+            site,
+            args,
+            receiver,
+        } = self;
         let (setter, _) = calls::bind_index_method(
             site,
             args,

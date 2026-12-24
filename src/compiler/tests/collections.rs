@@ -268,7 +268,7 @@ fn diagnoses_invalid_array_operations() {
         ("wt [true] == [1];", "requires operands of the same type"),
         (
             "let a = 1; a[0] = 2;",
-            "indexed assignment requires a vector or Str",
+            "indexed assignment requires IndexSet for Int",
         ),
         ("wt [1]['a'];", "expected Int"),
         (r#"let s = "x"; s[0] = 1;"#, "expected Char"),
@@ -354,6 +354,18 @@ fn checks_generic_index_reads_and_writes_independently() {
         (
             "fn f<T:IndexSet<Int,Int>>(ref x:T){x[0]+=1;}",
             "T: Index<Int, _>",
+        ),
+        (
+            "fn f<T:Index<Int,Vec<Int>>>(ref x:T){x[0][0]=1;}",
+            "T: IndexSet<Int, _>",
+        ),
+        (
+            "fn f<T:IndexSet<Int,Vec<Int>>>(ref x:T){x[0][0]=1;}",
+            "T: Index<Int, _>",
+        ),
+        (
+            "let x=PersistentArray([[1]]); x[0][0]+=1;",
+            "indexed assignment requires IndexSet",
         ),
         ("fn f<T:Index<Bool,Int>>(x:T){wt x[0];}", "T: Index<Int, _>"),
         (

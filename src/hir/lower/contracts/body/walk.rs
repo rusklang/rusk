@@ -283,8 +283,8 @@ impl Body<'_> {
             target = if let ast::Projection::Index(site, e) = i {
                 let key = self.expr(e, scope)?;
                 let write = depth + 1 == a.indices.len();
-                let item = self.index_type(target.as_ref(), key.as_ref(), e, *site, write)?;
-                if write && a.compound.is_some() {
+                let item = self.index_type(target.as_ref(), key.as_ref(), e, *site, true)?;
+                if !write || a.compound.is_some() {
                     let read = self.index_type(target.as_ref(), key.as_ref(), e, *site, false)?;
                     if let (Some(r), Some(w)) = (&read, &item)
                         && r != w
