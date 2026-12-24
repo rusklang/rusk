@@ -24,7 +24,7 @@ impl Body<'_> {
         {
             let f = decl.function;
             if (call.type_arguments.is_empty()
-                || call.type_arguments.len() == f.type_parameters.len())
+                || self.accepts_specialization(decl, &call.type_arguments))
                 && decl.argument_order(args.len(), &call.keywords).is_ok()
             {
                 return Ok(());

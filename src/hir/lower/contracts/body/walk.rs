@@ -441,7 +441,12 @@ impl Body<'_> {
             E::ThreeWay(c) => {
                 let left = self.expr(&c.arguments[0], scope)?;
                 let right = self.expr(&c.arguments[1], scope)?;
-                self.check_comparison(left.as_ref(), &c.name, right.as_ref(), "Ord")?;
+                self.check_comparison(
+                    (&c.arguments[0], left.as_ref()),
+                    &c.name,
+                    (&c.arguments[1], right.as_ref()),
+                    "Ord",
+                )?;
             }
             E::Variant {
                 owner,
@@ -651,6 +656,7 @@ impl Body<'_> {
                 return self.binary(lower_integer_op(*op), operator.position, false, left, right);
             }
             E::Compare { left, first, rest } => {
+                let mut prev_expr = left.as_ref();
                 let mut prev = self.expr(left, scope)?;
                 for part in std::iter::once(first.as_ref()).chain(rest) {
                     let next = self.expr(&part.right, scope)?;
@@ -658,13 +664,35 @@ impl Body<'_> {
                         ast::ComparisonOp::Equal | ast::ComparisonOp::NotEqual => "PartialEq",
                         _ => "PartialOrd",
                     };
-                    self.check_comparison(prev.as_ref(), &part.operator, next.as_ref(), provider)?;
+                    self.check_comparison(
+                        (prev_expr, prev.as_ref()),
+                        &part.operator,
+                        (&part.right, next.as_ref()),
+                        provider,
+                    )?;
+                    prev_expr = &part.right;
                     prev = next;
                 }
                 return Ok(Some(Term::Atom(crate::hir::Type::Bool)));
             }
             E::Unit(_) => return Ok(Some(Term::Atom(Type::Unit))),
-            E::SpecializedFunction(n, types) => return Ok(self.family_value(n, types)),
+            E::SpecializedFunction(n, types) => {
+                if scope.contains_key(&n.text) {
+                    return Ok(None);
+                }
+                if !self
+                    .signatures
+                    .named(n, self.sources)
+                    .any(|d| self.accepts_specialization(d, types))
+                {
+                    return Err(error(
+                        self.sources,
+                        n,
+                        format!("no matching function specialization for '{}'", n.text),
+                    ));
+                }
+                return Ok(self.family_value(n, types));
+            }
             E::Number(token) => {
                 return Ok(Some(Term::Atom(if token.text.ends_with("i128") {
                     Type::Int128

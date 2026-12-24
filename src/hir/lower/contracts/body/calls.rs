@@ -81,6 +81,37 @@ impl Body<'_> {
         })
     }
 
+    // Reject shape mismatches before overload selection. A type parameter
+    // and an Int or Bool constant parameter are different even when their
+    // concrete values are unknown.
+    pub(super) fn accepts_specialization(
+        &self,
+        decl: &Declaration<'_>,
+        types: &[TypeName],
+    ) -> bool {
+        decl.kinds.len() == types.len()
+            && decl.kinds.iter().zip(types).all(|(expected, t)| {
+                let actual = if let Some(i) = self
+                    .decl
+                    .function
+                    .type_parameters
+                    .iter()
+                    .position(|q| q.name.text == t.name.text)
+                {
+                    self.decl.kinds[i]
+                } else if let Some(Some(projection)) = self.decl.projections.get(&t.name.text) {
+                    projection.constant
+                } else {
+                    match self.explicit_argument(t) {
+                        Some(Term::Constant(value)) => Some(value.kind()),
+                        Some(_) => None,
+                        None => return true,
+                    }
+                };
+                *expected == actual
+            })
+    }
+
     pub(super) fn infer_call(
         &self,
         callee: &Declaration<'_>,
@@ -95,7 +126,7 @@ impl Body<'_> {
         };
         let mut bindings = HashMap::new();
         if !type_arguments.is_empty() {
-            if params.len() != type_arguments.len() {
+            if !self.accepts_specialization(callee, type_arguments) {
                 return Ok(None);
             }
             for (p, t) in params.iter().zip(type_arguments) {
@@ -207,6 +238,28 @@ impl Body<'_> {
         }
         if !viable {
             self.check_call_shape(call, args, include_methods)?;
+        }
+        if !viable && matches!(call.name.text.as_str(), "assert" | "read_line") {
+            let assertion = call.name.text == "assert";
+            if args.len() != usize::from(assertion)
+                || !call.keywords.is_empty()
+                || !call.type_arguments.is_empty()
+            {
+                return Err(error(
+                    self.sources,
+                    &call.name,
+                    format!("invalid arguments to '{}'", call.name.text),
+                ));
+            }
+            if assertion {
+                self.check_known_type(
+                    &call.arguments[0],
+                    Some(&Term::Atom(crate::hir::Type::Bool)),
+                    args[0].as_ref(),
+                )?;
+                return Ok(None);
+            }
+            return Ok(Some(Term::Atom(crate::hir::Type::Str)));
         }
         // Preserve the element type through builtins only after ordinary
         // overload resolution has declined the call.

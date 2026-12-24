@@ -20,7 +20,7 @@ pub(in crate::hir::lower) struct Declaration<'ast> {
     pub(in crate::hir::lower) parameters: Vec<(Pattern, bool)>,
     pub(in crate::hir::lower) result: Option<Pattern>,
     pub(in crate::hir::lower) rank: usize,
-    kinds: Vec<Option<ConstantKind>>,
+    pub(in crate::hir::lower) kinds: Vec<Option<ConstantKind>>,
 }
 
 impl<'ast> Declaration<'ast> {

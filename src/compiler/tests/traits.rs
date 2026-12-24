@@ -1218,6 +1218,31 @@ fn empty_literals_use_associated_equalities_before_defaulting() {
 }
 
 #[test]
+fn comparison_bounds_do_not_unify_distinct_rigid_parameters() {
+    let path = Path::new("comparison_types.rusk");
+    for expr in [
+        "x==y",
+        "x==true",
+        "x<y",
+        "x<=x<y",
+        "x<=>y",
+        "[x].any(v=>v==y)",
+    ] {
+        let code = format!("fn unused<T:Ord,U:Ord>(x:T,y:U){{let b={expr};}}");
+        let diagnostic = transpile(&code, path).unwrap_err();
+        assert!(
+            diagnostic.contains("requires operands of the same type"),
+            "{expr}: {diagnostic}"
+        );
+    }
+    transpile(
+        "fn same<T:PartialEq>(x:T,y:T)->Bool{return x==y;} wt same(1,2);",
+        path,
+    )
+    .unwrap();
+}
+
+#[test]
 fn rejects_impossible_calls_even_in_unused_generics() {
     let path = Path::new("call_shape.rusk");
     for (statement, expected) in [
@@ -1247,6 +1272,19 @@ fn rejects_impossible_calls_even_in_unused_generics() {
 fn checks_function_values_before_generic_specialization() {
     let path = Path::new("callback_values.rusk");
     for (statements, expected) in [
+        (
+            "let f=identity::<T,Int>; let bad=f(x);",
+            "no matching function specialization",
+        ),
+        (
+            "let z=[x].map(identity::<T,Int>);",
+            "no matching function specialization",
+        ),
+        (
+            "let z=[x].map(identity::<3>);",
+            "no matching function specialization",
+        ),
+        ("assert(x);", "expects Bool, got T"),
         ("let id=(y:T)=>y; let bad=id(x)+x;", "T: Add<T>"),
         (
             "let id=(y:T)=>y; let z=[x].map(id).map(y=>y+y);",

@@ -6,21 +6,37 @@ use terms::Constructor;
 impl Body<'_> {
     pub(super) fn check_comparison(
         &self,
-        left: Option<&Term>,
+        left: (&ast::Expression, Option<&Term>),
         operator: &Lexeme,
-        right: Option<&Term>,
+        right: (&ast::Expression, Option<&Term>),
         provider: &str,
     ) -> Result<(), String> {
         // A comparison always requires the trait on the operand type, even
         // when the other expression has no symbolic type (e.g. a literal).
-        let Some(ty) = [left, right]
+        let Some(ty) = [left.1, right.1]
             .into_iter()
             .flatten()
             .find(|ty| !ty.bound_by(&HashMap::new()))
         else {
             return Ok(());
         };
-        self.check_operator(ty, operator, provider)
+        self.check_operator(ty, operator, provider)?;
+        if let (Some(a), Some(b)) = (left.1, right.1)
+            && !values::compatible(left.0, b, a)
+        {
+            self.check_known_type(right.0, Some(a), Some(b))
+                .map_err(|why| {
+                    format!(
+                        "{}\n{why}",
+                        error(
+                            self.sources,
+                            operator,
+                            format!("'{}' requires operands of the same type", operator.text)
+                        )
+                    )
+                })?;
+        }
+        Ok(())
     }
 
     pub(super) fn check_operator(
