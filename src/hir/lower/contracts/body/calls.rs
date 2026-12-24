@@ -128,12 +128,16 @@ impl Body<'_> {
                 }
             }
         }
-        // The standard map's last parameter R is supplied by the closure
-        // body. Function families still depend on concrete overload selection.
+        // Use the result at this argument site: one named function can map
+        // several different element types in the same body.
         if callee.function.origin == ast::FunctionOrigin::Library
             && callee.function.name.text == "map"
             && let [_, Some(Term::Lambda(site))] = args
-            && let Some(result) = self.lambda_results.get(site)
+            && let Some(result) = self.lambda_results.get(
+                &expressions
+                    .and_then(|es| es.last())
+                    .map_or(*site, ast::Expression::position),
+            )
             && let Some(output) = params.last()
         {
             bindings
@@ -298,7 +302,7 @@ impl Body<'_> {
         Ok(result)
     }
 
-    fn symbolic_call<'a>(
+    pub(super) fn symbolic_call<'a>(
         &self,
         name: &Lexeme,
         keywords: &[Lexeme],

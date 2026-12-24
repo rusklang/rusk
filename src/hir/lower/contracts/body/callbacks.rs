@@ -6,6 +6,90 @@ use crate::hir::{Type, lower::calls::iterators::CallbackInputs};
 use ast::Expression as E;
 
 impl Body<'_> {
+    pub(super) fn family_value(&mut self, name: &Lexeme, types: &[TypeName]) -> Option<Term> {
+        self.signatures.named(name, self.sources).next()?;
+        self.families
+            .insert(name.position, (name.clone(), types.to_vec()));
+        Some(Term::Lambda(name.position))
+    }
+
+    // A named function can be used at several different types. Resolve it
+    // per invocation, keeping only a result common to all viable overloads.
+    pub(super) fn invoke_known(
+        &self,
+        site: Position,
+        name: &Lexeme,
+        args: &[Option<Term>],
+        call: Option<&ast::Call>,
+    ) -> ResultType {
+        if let Some((family, types)) = self.families.get(&site) {
+            let (_, result) = self.symbolic_call(
+                name,
+                call.map_or(&[], |c| &c.keywords),
+                types,
+                args,
+                call.map(|c| c.arguments.as_slice()),
+                self.signatures
+                    .named(family, self.sources)
+                    .map(|d| (d, None)),
+            )?;
+            return Ok(result);
+        }
+        if let Some(expected) = self.lambda_parameters.get(&site) {
+            if expected.len() != args.len() {
+                return Err(error(
+                    self.sources,
+                    name,
+                    format!(
+                        "expected {} callback parameters, got {}",
+                        expected.len(),
+                        args.len()
+                    ),
+                ));
+            }
+            for (i, (want, got)) in expected.iter().zip(args).enumerate() {
+                self.check_known_type(
+                    call.map(|c| &c.arguments[i])
+                        .unwrap_or(&E::Name(name.clone())),
+                    want.as_ref(),
+                    got.as_ref(),
+                )?;
+            }
+        }
+        Ok(self.lambda_results.get(&site).cloned())
+    }
+
+    pub(super) fn callback_argument(
+        &mut self,
+        callee: &Lexeme,
+        e: &E,
+        scope: &Scope,
+        hints: Option<&[Term]>,
+    ) -> ResultType {
+        let (site, body, result) = if let E::Lambda {
+            parameters, body, ..
+        } = e
+        {
+            (
+                e.position(),
+                body.as_ref(),
+                self.lambda_body(parameters, body, scope, hints)?,
+            )
+        } else {
+            let arg = self.expr(e, scope)?;
+            let (Some(Term::Lambda(site)), Some(inputs)) = (&arg, hints) else {
+                return Ok(arg);
+            };
+            let args = inputs.iter().cloned().map(Some).collect::<Vec<_>>();
+            (*site, e, self.invoke_known(*site, callee, &args, None)?)
+        };
+        self.check_callback(callee, body, hints, result.as_ref())?;
+        if let Some(result) = result {
+            self.lambda_results.insert(e.position(), result);
+        }
+        Ok(Some(Term::Lambda(site)))
+    }
+
     pub(super) fn callback_hints(
         &self,
         inputs: CallbackInputs,

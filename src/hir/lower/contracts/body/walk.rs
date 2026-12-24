@@ -328,12 +328,14 @@ impl Body<'_> {
         };
         let mut args = Vec::with_capacity(c.arguments.len());
         for e in &c.arguments {
-            let arg = if callable.is_none()
+            let inputs = (callable.is_none()
                 && args.len() + 1 == c.arguments.len()
-                && let E::Lambda {
-                    parameters, body, ..
-                } = e
-                && let Some(inputs) = crate::hir::lower::calls::iterators::callback_inputs(
+                && matches!(
+                    e,
+                    E::Lambda { .. } | E::Name(_) | E::SpecializedFunction(..)
+                ))
+            .then(|| {
+                crate::hir::lower::calls::iterators::callback_inputs(
                     c,
                     signatures,
                     sources,
@@ -343,14 +345,12 @@ impl Body<'_> {
                             c.name.position,
                         )
                     },
-                ) {
+                )
+            })
+            .flatten();
+            let arg = if let Some(inputs) = inputs {
                 let hints = self.callback_hints(inputs, &args);
-                let result = self.lambda_body(parameters, body, scope, hints.as_deref())?;
-                self.check_callback(&c.name, body, hints.as_deref(), result.as_ref())?;
-                if let Some(result) = result {
-                    self.lambda_results.insert(e.position(), result);
-                }
-                Some(Term::Lambda(e.position()))
+                self.callback_argument(&c.name, e, scope, hints.as_deref())?
             } else {
                 self.expr(e, scope)?
             };
@@ -358,6 +358,9 @@ impl Body<'_> {
         }
         if let Some(ty) = callable {
             if let Some(ty) = ty {
+                if let Term::Lambda(site) = ty {
+                    return self.invoke_known(site, &c.name, &args, Some(c));
+                }
                 self.prove_operator(&ty, None, &c.name, "Callable")?;
             }
             return Ok(None);
@@ -422,7 +425,12 @@ impl Body<'_> {
 
     fn infer_expr(&mut self, e: &E, scope: &Scope) -> ResultType {
         match e {
-            E::Name(n) => return Ok(scope.get(&n.text).cloned().flatten()),
+            E::Name(n) => {
+                if let Some(ty) = scope.get(&n.text) {
+                    return Ok(ty.clone());
+                }
+                return Ok(self.family_value(n, &[]));
+            }
             E::Call(c) => return self.call(c, scope),
             E::ThreeWay(c) => {
                 let left = self.expr(&c.arguments[0], scope)?;
@@ -484,7 +492,15 @@ impl Body<'_> {
             E::Lambda {
                 parameters, body, ..
             } => {
-                self.lambda_body(parameters, body, scope, None)?;
+                let result = self.lambda_body(parameters, body, scope, None)?;
+                if let Some(ty) = result {
+                    self.lambda_results.insert(e.position(), ty);
+                }
+                if let ast::LambdaParameters::Typed(params) = parameters {
+                    let inputs = params.iter().map(|p| self.annotation(&p.ty)).collect();
+                    self.lambda_parameters.insert(e.position(), inputs);
+                }
+                return Ok(Some(Term::Lambda(e.position())));
             }
             E::Match(m) => {
                 let ty = self.expr(&m.subject, scope)?;
@@ -642,7 +658,7 @@ impl Body<'_> {
                 return Ok(Some(Term::Atom(crate::hir::Type::Bool)));
             }
             E::Unit(_) => return Ok(Some(Term::Atom(Type::Unit))),
-            E::SpecializedFunction(..) => {}
+            E::SpecializedFunction(n, types) => return Ok(self.family_value(n, types)),
             E::Number(token) => {
                 return Ok(Some(Term::Atom(if token.text.ends_with("i128") {
                     Type::Int128

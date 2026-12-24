@@ -1218,6 +1218,38 @@ fn empty_literals_use_associated_equalities_before_defaulting() {
 }
 
 #[test]
+fn checks_function_values_before_generic_specialization() {
+    let path = Path::new("callback_values.rusk");
+    for (statements, expected) in [
+        ("let id=(y:T)=>y; let bad=id(x)+x;", "T: Add<T>"),
+        (
+            "let id=(y:T)=>y; let z=[x].map(id).map(y=>y+y);",
+            "T: Add<T>",
+        ),
+        (
+            "let id=(y:T)=>y; let z=[x].map(id).to_vec(); wt z[0];",
+            "Writable",
+        ),
+        ("let z=[x].map(identity).map(y=>y+y);", "T: Add<T>"),
+        (
+            "let f=identity; let z=[x].map(f).any(y=>y==y);",
+            "T: PartialEq",
+        ),
+        (
+            "let f=identity::<T>; let z=[x].map(f).map(y=>y+y);",
+            "T: Add<T>",
+        ),
+        ("let f=(y:Int)=>y; let z=[x].map(f);", "expects Int, got T"),
+        ("let f=(y:T)=>y; let z=[x].all(f);", "expects Bool, got T"),
+    ] {
+        let code = format!("fn identity<U>(x:U)->U{{return x;}} fn unused<T>(x:T){{{statements}}}");
+        let error = transpile(&code, path).unwrap_err();
+        assert!(error.contains(expected), "{statements}: {error}");
+    }
+    transpile("fn identity<U>(x:U)->U{return x;} fn ok<T:Add<T,Output=T>>(x:T){let f=identity; let a=[true].map(f).all(y=>y); let b=[x].map(f).map(y=>y+y).collect();} ok(1);", path).unwrap();
+}
+
+#[test]
 fn checks_inferred_lambda_obligations_in_unused_definitions() {
     let path = Path::new("callback_bounds.rusk");
     for (expr, expected) in [
