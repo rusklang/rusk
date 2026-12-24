@@ -176,7 +176,8 @@ wt a == b, a != b;
 | `==`、`!=` | `PartialEq` の `eq` とその否定 |
 | `<`、`<=`、`>`、`>=` | `PartialOrd` の `lt`、`le`、`gt`、`ge` |
 | `<=>`、条件への変換 | `Ord` の `cmp`、`Truth::truth` |
-| 代入、添字の読み書き | `Assign` の `assign`、`Index::index` または `IndexMut::index`、`IndexSet::index_set` |
+| 変数・フィールドへの `=` | 右辺の値をコピーする。オーバーロード不可 |
+| 添字の読み書き | 読み取りは `Index::index` または `IndexMut::index`、書き込みは `IndexSet::index_set` |
 | `??` の有無の判定と値の取得、`?!` | `__coalesce_test__`、`__coalesce_value__`、`__unwrap__` |
 
 `if`、`while`、`&&`、`||` の条件には `Truth` が必要です。`!x` は `Not` があればその関連型 `Output` の値を返し、`Truth` のみなら真偽を反転した `Bool` を返します。[否定の例](../tests/cases/trait_truth/main.rusk) では、同じ `Flag` を渡しても `invert<T: Truth>` の結果は `Bool`、`negate<T: Not>` の結果は `Int` です。演算子は同名の固有メソッドや自由関数の影響を受けません。

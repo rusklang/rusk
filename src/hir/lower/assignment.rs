@@ -69,19 +69,7 @@ pub(super) fn lower(
                     ),
                 ));
             }
-            if let Some(hook) = calls::MutationHook::assignment(name.position, &expected, context)?
-            {
-                let call = hook.bind(
-                    (&ast::Expression::Name(name.clone()), rhs_expression),
-                    destination,
-                    value,
-                    locals,
-                    context,
-                )?;
-                Statement::AssignHook { destination, call }
-            } else {
-                Statement::Assign { destination, value }
-            }
+            Statement::Assign { destination, value }
         };
         statements.push(store);
         Ok(Value::Local(destination, None))
@@ -204,22 +192,7 @@ pub(super) fn lower(
             if actual != element {
                 return Err(position_of_value.diagnostic(sources, format!("expected {element:?}")));
             }
-            if let Some(hook) =
-                calls::MutationHook::assignment(position_of_value, &element, context)?
-            {
-                let previous = LocalId(locals.len());
-                locals.push(element.clone());
-                value = hook.apply(
-                    (&ast::Expression::Name(name.clone()), rhs_expression),
-                    previous,
-                    value,
-                    locals,
-                    context,
-                )?;
-                Some(crate::hir::IndexUpdate::Capture(previous))
-            } else {
-                None
-            }
+            None
         };
         let result = capture.then(|| {
             let slot = LocalId(locals.len());

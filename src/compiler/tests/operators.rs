@@ -84,12 +84,12 @@ fn checks_assignment_expressions_and_mutating_hooks() {
             "incompatible declaration of 'add_assign' for trait 'AddAssign'",
         ),
         (
-            "struct A{n:Int;} impl Assign for A {fn assign(ref self,b:Self)->Int{return 1;}} let a=A{n:0};a=a;",
-            "example.rusk:1:65: trait 'Assign' expects Unit, got Int",
+            "struct A{n:Int;} impl Assign for A {fn assign(ref self,b:Self){}}",
+            "unknown trait 'Assign'",
         ),
         (
-            "struct A{n:Int;} impl Assign for A {fn assign(self,b:Self){}}",
-            "incompatible declaration of 'assign' for trait 'Assign'",
+            "fn f<T: Assign>(ref dest:T, value:T){dest=value;}",
+            "unknown trait 'Assign'",
         ),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();

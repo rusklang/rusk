@@ -88,7 +88,7 @@ TRAITS = {
     "反復": "Iterator IntoIterator IntoIteratorMut",
     "関数呼び出し": "Callable",
     "出力": "Writable WritableMut",
-    "既定値・コピー・代入": "Default Copy Assign",
+    "既定値・コピー": "Default Copy",
     "比較・ハッシュ": "PartialEq Eq PartialOrd Ord Hash",
     "条件・否定": "Truth Not",
     "変換": "Into From",

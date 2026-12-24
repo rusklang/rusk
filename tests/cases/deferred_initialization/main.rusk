@@ -1,5 +1,5 @@
 struct Cell { n: Int; }
-impl Assign for Cell {
+impl Cell {
     fn assign(ref self, other: Self) { self.n = self.n + other.n; }
 }
 fn make(ref hits: Int) -> Cell { hits += 1; return Cell { n: 5 }; }

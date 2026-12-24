@@ -41,7 +41,6 @@ pub(super) fn writes(block: &[Statement], local: LocalId) -> bool {
     use Statement::*;
     block.iter().any(|statement| match statement {
         Uninitialized { local: id, .. } => *id == local,
-        AssignHook { destination, call } => *destination == local || call.may_write(local),
         Assign { destination, value }
         | Update {
             destination, value, ..

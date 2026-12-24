@@ -128,7 +128,6 @@ pub(super) fn lower_block_items<'ast>(
                     &mut declared,
                 );
                 Statement::Uninitialized {
-                    can_have_hook: matches!(locals[local.0], Type::Record { .. } | Type::Enum(_)),
                     local,
                     name: name.text.clone(),
                     position: name.position,

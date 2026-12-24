@@ -30,3 +30,17 @@ for c in text {
 }
 wt text;
 for c in "" { wt c; } else { wt "empty"; }
+
+let twice = (x: Int) => x * 2;
+let mapped = [1, 2, 3].map(twice);
+let saved = mapped;
+assert(mapped.next() == 2);
+saved = mapped;
+assert(mapped.next() == 4 && saved.next() == 4);
+let even = (x: Int) => x % 2 == 0;
+let filtered = [1, 2, 3, 4].filter(even);
+let pending = filtered;
+assert(filtered.has_next());
+pending = filtered;
+assert(filtered.next() == 2 && filtered.next() == 4);
+assert(pending.next() == 2 && pending.next() == 4);

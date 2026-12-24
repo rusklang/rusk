@@ -1,14 +1,10 @@
-use super::{
-    BasicBlock, BlockId, CallArgument, FunctionId, FunctionLowering, LocalId, Operand, Operation,
-    Terminator, Type, hir,
-};
+use super::{BasicBlock, BlockId, FunctionLowering, hir};
 use crate::source::Position;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 struct Binding {
     name: String,
     declaration: Position,
-    flag: Option<LocalId>,
 }
 
 enum Access {
@@ -81,22 +77,12 @@ impl FunctionLowering<'_> {
         local: hir::LocalId,
         name: &str,
         position: Position,
-        can_have_hook: bool,
     ) {
-        let flag = can_have_hook.then(|| {
-            let flag = self.local(Type::Bool);
-            self.operations.push(Operation::Assign {
-                destination: flag,
-                value: Operand::Bool(false),
-            });
-            flag
-        });
         self.initialization.bindings.insert(
             local.0,
             Binding {
                 name: name.into(),
                 declaration: position,
-                flag,
             },
         );
         self.initialization
@@ -104,17 +90,6 @@ impl FunctionLowering<'_> {
     }
 
     pub(super) fn write_local(&mut self, local: hir::LocalId) {
-        if let Some(flag) = self
-            .initialization
-            .bindings
-            .get(&local.0)
-            .and_then(|binding| binding.flag)
-        {
-            self.operations.push(Operation::Assign {
-                destination: flag,
-                value: Operand::Bool(true),
-            });
-        }
         self.initialization
             .record(self.active_block, local.0, Access::Write);
     }
@@ -122,44 +97,5 @@ impl FunctionLowering<'_> {
     pub(super) fn read_local(&mut self, local: hir::LocalId, position: Option<Position>) {
         self.initialization
             .record(self.active_block, local.0, Access::Read(position));
-    }
-
-    pub(super) fn assign_with_hook(&mut self, destination: hir::LocalId, call: &hir::Call) {
-        let Some(binding) = self.initialization.bindings.get(&destination.0) else {
-            self.call(call, None);
-            return;
-        };
-        let flag = binding
-            .flag
-            .expect("assignment hook has an initialization flag");
-        let dst = LocalId(destination.0);
-        let rhs = self.call_argument(call, 1, &call.arguments[1]);
-        let update = self.new_block();
-        let first = self.new_block();
-        let done = self.new_block();
-        self.branch(Operand::Local(flag), update, first);
-        self.start_block(update);
-        self.operations.push(Operation::Call {
-            destination: None,
-            function: FunctionId(call.function.0),
-            position: Some(call.position),
-            arguments: vec![CallArgument::Ref(dst), rhs],
-        });
-        self.end_block(Terminator::Jump(done));
-        self.start_block(first);
-        let value = match rhs {
-            CallArgument::Value(value) => value,
-            CallArgument::Ref(local) => Operand::Local(local),
-            CallArgument::FieldRef { root, index, ty } => {
-                self.field_load(Operand::Local(root).into(), index, ty)
-            }
-        };
-        self.operations.push(Operation::Assign {
-            destination: dst,
-            value,
-        });
-        self.end_block(Terminator::Jump(done));
-        self.start_block(done);
-        self.write_local(destination);
     }
 }

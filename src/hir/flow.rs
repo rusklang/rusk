@@ -188,7 +188,6 @@ pub(crate) fn value_flow(value: &Value) -> Flow {
 pub(crate) fn statement_flow(statement: &Statement) -> Flow {
     match statement {
         Statement::Uninitialized { .. } => Flow::next(),
-        Statement::AssignHook { call, .. } => call_flow(call),
         Statement::Return(value) => values(value).then(Flow::default),
         Statement::Continue(depth) => Flow {
             next: false,

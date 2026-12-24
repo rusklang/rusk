@@ -5,14 +5,10 @@ impl FunctionLowering<'_> {
         for statement in statements {
             match statement {
                 hir::Statement::Uninitialized {
-                    can_have_hook,
                     local,
                     name,
                     position,
-                } => self.declare_uninitialized(*local, name, *position, *can_have_hook),
-                hir::Statement::AssignHook { destination, call } => {
-                    self.assign_with_hook(*destination, call)
-                }
+                } => self.declare_uninitialized(*local, name, *position),
                 hir::Statement::Match(branches) => {
                     if !self.match_arms(branches, |this, body| this.statements(body)) {
                         return false;

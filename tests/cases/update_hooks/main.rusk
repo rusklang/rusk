@@ -87,7 +87,7 @@ wt (t >?= 1).key;
 let row = [Token {key: 5}];
 wt (row[0] += 1).key, row[0].key, t.key;
 struct Cell { n:Int; }
-impl Assign for Cell {
+impl Cell {
     fn assign(ref self, other: Self) { self.n=other.n+3; }
 }
 impl Add<Cell> for Cell {

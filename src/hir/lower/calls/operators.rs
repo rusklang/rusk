@@ -65,69 +65,6 @@ pub(in crate::hir::lower) fn binary_method(
     }
 }
 
-pub(in crate::hir::lower) struct MutationHook {
-    name: ast::Lexeme,
-    signature: std::rc::Rc<Signature>,
-}
-
-impl MutationHook {
-    pub(in crate::hir::lower) fn assignment(
-        position: crate::source::Position,
-        ty: &Type,
-        context: &Lowering<'_, '_>,
-    ) -> Result<Option<Self>, String> {
-        if !matches!(ty, Type::Record { .. } | Type::Enum(_)) {
-            return Ok(None);
-        }
-        let name = ast::Lexeme {
-            text: "assign".into(),
-            position,
-        };
-        let args = [
-            ArgumentType::known(ty.clone()),
-            ArgumentType::known(ty.clone()),
-        ];
-        let signature =
-            context
-                .signatures
-                .trait_method("Assign", true, &name, &args, context.sources)?;
-        Ok(signature.map(|signature| Self { name, signature }))
-    }
-
-    pub(in crate::hir::lower) fn bind(
-        self,
-        (lhs, rhs): (&ast::Expression, &ast::Expression),
-        left: LocalId,
-        right: Value,
-        locals: &[Type],
-        context: &Lowering<'_, '_>,
-    ) -> Result<Call, String> {
-        bind_arguments(
-            &self.name,
-            [lhs, rhs].into_iter(),
-            &self.signature,
-            vec![Value::Local(left, None), right],
-            locals,
-            context,
-        )
-    }
-
-    pub(in crate::hir::lower) fn apply(
-        self,
-        (lhs, rhs): (&ast::Expression, &ast::Expression),
-        left: LocalId,
-        right: Value,
-        locals: &[Type],
-        context: &Lowering<'_, '_>,
-    ) -> Result<Value, String> {
-        let call = self.bind((lhs, rhs), left, right, locals, context)?;
-        Ok(Value::Block {
-            statements: vec![super::super::Statement::Call(call)],
-            tail: Box::new(Value::Local(left, None)),
-        })
-    }
-}
-
 pub(in crate::hir::lower) fn builtin_update(
     op: crate::hir::IntegerOp,
     target: &Type,
@@ -171,7 +108,18 @@ pub(in crate::hir::lower) fn compound_hook(
                 format!("missing {provider}::{method}"),
             )
         })?;
-    MutationHook { name, signature }.apply((lhs, rhs), left, right, locals, context)
+    let call = bind_arguments(
+        &name,
+        [lhs, rhs].into_iter(),
+        &signature,
+        vec![Value::Local(left, None), right],
+        locals,
+        context,
+    )?;
+    Ok(Value::Block {
+        statements: vec![super::super::Statement::Call(call)],
+        tail: Box::new(Value::Local(left, None)),
+    })
 }
 
 pub(super) fn bind_operator<const N: usize>(

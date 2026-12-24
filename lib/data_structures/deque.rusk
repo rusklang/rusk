@@ -4,7 +4,6 @@ struct Deque<T> {
     slots: Vec<Option<T>>;
     head: Int;
     size: Int;
-    version: Int;
 }
 
 /// 空の Deque を作ります。
@@ -12,8 +11,7 @@ fn Deque<T>() -> Deque<T> {
     return Deque::<T> {
         slots: [],
         head: 0,
-        size: 0,
-        version: 0
+        size: 0
     };
 }
 
@@ -26,17 +24,13 @@ fn Deque<T>(values: Vec<T>) -> Deque<T> {
     return Deque::<T> {
         slots: slots,
         head: 0,
-        size: values.len(),
-        version: 0
+        size: values.len()
     };
 }
 
 /// 要素数を返します。
 fn len<T>(q: Deque<T>) -> Int {
     return q.size;
-}
-fn __sequence_version__<T>(q: Deque<T>) -> Int {
-    return q.version;
 }
 
 fn deque_index<T>(q: Deque<T>, index: Int) -> Int {
@@ -87,7 +81,6 @@ fn push_back<T>(ref q: Deque<T>, value: T) {
     let pos = (q.head + q.size) % q.slots.len();
     q.slots[pos] = Some(value);
     q.size += 1;
-    q.version += 1;
 }
 /// 先頭に要素を追加します。
 fn push_front<T>(ref q: Deque<T>, value: T) {
@@ -99,7 +92,6 @@ fn push_front<T>(ref q: Deque<T>, value: T) {
     };
     q.slots[q.head] = Some(value);
     q.size += 1;
-    q.version += 1;
 }
 
 /// 先頭要素を返します。空の場合は実行時エラーです。
@@ -119,7 +111,6 @@ fn pop_back<T>(ref q: Deque<T>) -> T {
     let result = q.slots[pos]?!;
     q.slots[pos] = None::<T>();
     q.size -= 1;
-    q.version += 1;
     return result;
 }
 /// 先頭要素を削除して返します。空の場合は実行時エラーです。
@@ -129,7 +120,6 @@ fn pop_front<T>(ref q: Deque<T>) -> T {
     q.slots[q.head] = None::<T>();
     q.head = (q.head + 1) % q.slots.len();
     q.size -= 1;
-    q.version += 1;
     return result;
 }
 /// すべての要素を削除します。
@@ -137,7 +127,6 @@ fn clear<T>(ref q: Deque<T>) {
     q.slots = [];
     q.head = 0;
     q.size = 0;
-    q.version += 1;
 }
 
 /// 走査順に要素をコピーした配列を返します。
@@ -153,16 +142,6 @@ impl<T> Copy for Deque<T> {
         return Deque(self.to_vec());
     }
 }
-impl<T> Assign for Deque<T> {
-    fn assign(ref self, other: Self) {
-        let version = self.version + 1;
-        self.slots = other.slots;
-        self.head = other.head;
-        self.size = other.size;
-        self.version = version;
-    }
-}
-
 /// 走査を開始した時点の値と位置を保持します。
 #[derive(Copy)]
 struct DequeIter<T> {
@@ -195,12 +174,6 @@ impl<T> Iterator for DequeIter<T> {
         let i = self.pos;
         self.pos += 1;
         return self.values[i];
-    }
-}
-impl<T> Assign for DequeIter<T> {
-    fn assign(ref self, other: Self) {
-        self.values = other.values;
-        self.pos = other.pos;
     }
 }
 impl<T> HasLen for Deque<T> {

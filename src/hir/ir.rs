@@ -86,13 +86,8 @@ pub(crate) enum IndexUpdate {
 pub(crate) enum Statement {
     Uninitialized {
         local: LocalId,
-        can_have_hook: bool,
         name: String,
         position: Position,
-    },
-    AssignHook {
-        destination: LocalId,
-        call: Call,
     },
     Match(Match<Vec<Statement>>),
     Assign {

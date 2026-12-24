@@ -19,12 +19,6 @@ fn Compress<T: Ord>(values: Vec<T>) -> Compress<T> {
     };
 }
 
-impl<T> Assign for Compress<T> {
-    fn assign(ref self, other: Self) {
-        self.keys = other.keys;
-    }
-}
-
 /// 要素数を返します。
 fn len<T>(table: Compress<T>) -> Int {
     return table.keys.len();
