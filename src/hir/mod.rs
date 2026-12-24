@@ -4,6 +4,7 @@ mod ir;
 mod lower;
 mod types;
 
+pub(crate) use borrowing::writes;
 pub(crate) use flow::{flow, statement_flow, value_flow};
 pub(crate) use ir::{
     Argument, Call, ComparisonOp, ComparisonResult, ForSource, Function, FunctionId, IndexUpdate,

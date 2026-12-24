@@ -79,8 +79,9 @@ pub(crate) enum BinaryOp {
     BoolOr,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(crate) enum CallArgument {
+    PathRef(Box<SequencePath>),
     // A vector value transfers an owned temporary to the callee.
     Value(Operand),
     Ref(LocalId),

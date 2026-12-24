@@ -73,6 +73,36 @@ impl FunctionLowering<'_> {
         i: usize,
         argument: &hir::Argument,
     ) -> CallArgument {
+        // These locals are synthetic receivers for mixed native and trait
+        // paths. Only a borrowed or ref parameter may point at the path.
+        if i == 0 && !self.nested_places.is_empty() {
+            let receiver = match argument {
+                hir::Argument::Ref(id) | hir::Argument::Value(hir::Value::Local(id, _)) => {
+                    Some(*id)
+                }
+                _ => None,
+            };
+            if let Some((_, path)) = self
+                .nested_places
+                .iter()
+                .rev()
+                .find(|(id, _)| Some(*id) == receiver)
+            {
+                if matches!(argument, hir::Argument::Ref(_))
+                    || self.storage.borrowed[call.function.0][i]
+                {
+                    return CallArgument::PathRef(Box::new(path.clone()));
+                }
+                let mut owner = path.clone();
+                let value = match owner.indices.pop().expect("nested receiver") {
+                    super::super::PathStep::Index(key) => self.path_load(&owner, key),
+                    super::super::PathStep::Field { index, ty } => {
+                        self.field_load(owner, index, ty)
+                    }
+                };
+                return CallArgument::Value(value);
+            }
+        }
         match argument {
             hir::Argument::Value(arg) => {
                 if self.storage.borrowed[call.function.0][i]

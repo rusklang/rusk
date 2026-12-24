@@ -176,3 +176,17 @@ impl IndexSet<Int, Vec<Int>> for Logged {
 let logged = Logged { row: [8], reads: 0, writes: 0 };
 logged[0][0] += 1;
 assert(logged.reads == 1 && logged.writes == 1 && logged.row[0] == 9);
+
+// A mutating getter on an intermediate copy must not change what the RHS sees.
+let log_rows = [Logged { row: [8], reads: 0, writes: 0 }];
+log_rows[0][0][0] += log_rows[0].reads;
+assert(log_rows[0].row[0] == 8 && log_rows[0].reads == 1 && log_rows[0].writes == 1);
+
+// The RHS replaces the root. Write the updated snapshot back to the saved position.
+fn replace_rows(ref owners: Vec<Array<Int>>) -> Int {
+    owners = [Array([70, 80]), Array([90])];
+    return 4;
+}
+let owners = [Array([1, 2])];
+owners[-1][0] += replace_rows(owners);
+assert(owners[0][0] == 5 && owners[0][1] == 2 && owners[1][0] == 90);

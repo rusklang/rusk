@@ -37,7 +37,7 @@ impl Argument {
     }
 }
 
-pub(super) fn writes(block: &[Statement], local: LocalId) -> bool {
+pub(crate) fn writes(block: &[Statement], local: LocalId) -> bool {
     use Statement::*;
     block.iter().any(|statement| match statement {
         Uninitialized { local: id, .. } => *id == local,

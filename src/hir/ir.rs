@@ -81,6 +81,8 @@ pub(crate) enum IndexUpdate {
     Builtin(IntegerOp, Position),
     // Save the element before evaluating an overloaded operator and its RHS.
     Capture(LocalId),
+    // Update a native subobject through its index methods, then store it back.
+    Nested(LocalId),
 }
 
 pub(crate) enum Statement {

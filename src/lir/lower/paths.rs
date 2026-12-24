@@ -209,13 +209,35 @@ impl FunctionLowering<'_> {
         result_slot: Option<LocalId>,
     ) {
         let mut path = self.place_path(root, projections);
+        // A compiler-generated child is only visible to its index methods.
+        // Borrow the checked path if no key or RHS can invalidate it, and
+        // the first mutation is the final setter. In particular, IndexMut
+        // getters that could be observed by the RHS keep copy/writeback.
+        if let Some(hir::IndexUpdate::Nested(child)) = compound
+            && let hir::Value::Block { statements, .. } = value
+            && let Some((hir::Statement::Call(_), prefix)) = statements.split_last()
+            && !value.may_write(root)
+            && !hir::writes(prefix, child)
+        {
+            self.nested_places.push((child, path));
+            if !self.statements(statements) {
+                let dead = self.new_block();
+                self.start_block(dead);
+            }
+            self.nested_places.pop();
+            return;
+        }
         let last = path.indices.pop().expect("assignment projection");
         let load = |this: &mut Self, path: &SequencePath| match last {
             PathStep::Index(i) => this.path_load(path, i),
             PathStep::Field { index, ty } => this.field_load(path.clone(), index, ty),
         };
         let left = compound.map(|_| load(self, &path));
-        if let (Some(hir::IndexUpdate::Capture(destination)), Some(previous)) = (compound, left) {
+        if let (
+            Some(hir::IndexUpdate::Capture(destination) | hir::IndexUpdate::Nested(destination)),
+            Some(previous),
+        ) = (compound, left)
+        {
             self.operations.push(Operation::Assign {
                 destination: LocalId(destination.0),
                 value: previous,

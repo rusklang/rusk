@@ -39,6 +39,7 @@ impl Operation {
             Call { arguments, .. } => {
                 for arg in arguments {
                     match arg {
+                        CallArgument::PathRef(place) => path(place, &mut visit),
                         CallArgument::Value(value) => visit(value),
                         CallArgument::Ref(id) | CallArgument::FieldRef { root: id, .. } => {
                             visit(&mut Operand::Local(*id))
@@ -209,6 +210,11 @@ impl Effects<'_> {
                     match *arg {
                         CallArgument::Ref(id) | CallArgument::FieldRef { root: id, .. } => {
                             visit(id, true)
+                        }
+                        CallArgument::PathRef(ref place) => {
+                            if let Operand::Local(id) = place.root {
+                                visit(id, true)
+                            }
                         }
                         CallArgument::Value(_) => {}
                     }

@@ -12,7 +12,11 @@ impl FunctionEmitter<'_, '_> {
         let return_type = callee.return_type;
         let mut arguments = arguments
             .iter()
-            .map(|&argument| match argument {
+            .map(|argument| match *argument {
+                CallArgument::PathRef(ref path) => {
+                    let (slot, _) = self.path_slot(path);
+                    format!("ptr {slot}")
+                }
                 CallArgument::Ref(LocalId(slot)) => format!("ptr %slot{slot}"),
                 CallArgument::FieldRef { root, index, .. } => {
                     let owner = self.locals[root.0];

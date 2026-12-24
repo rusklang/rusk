@@ -43,7 +43,7 @@ impl Program {
                 arguments.len() == callee.ref_parameters.len(),
                 "LIR invariant violated: wrong argument count for function {id}"
             );
-            for (i, &argument) in arguments.iter().enumerate() {
+            for (i, argument) in arguments.iter().enumerate() {
                 let actual = self.argument_type(argument, &caller.locals, callee.ref_parameters[i]);
                 assert!(
                     actual == Some(callee.locals[i]),
@@ -53,8 +53,40 @@ impl Program {
         }
     }
 
-    fn argument_type(&self, argument: CallArgument, locals: &[Type], by_ref: bool) -> Option<Type> {
-        match argument {
+    fn argument_type(
+        &self,
+        argument: &CallArgument,
+        locals: &[Type],
+        by_ref: bool,
+    ) -> Option<Type> {
+        match *argument {
+            CallArgument::PathRef(ref path) => {
+                let Operand::Local(root) = path.root else {
+                    return None;
+                };
+                if !by_ref || path.indices.is_empty() {
+                    return None;
+                }
+                let mut current = *locals.get(root.0)?;
+                for step in &path.indices {
+                    current = match *step {
+                        super::PathStep::Field { index, ty } => {
+                            let Type::Record(id) = current else {
+                                return None;
+                            };
+                            if self.records.get(&id)?.fields.get(index) != Some(&ty) {
+                                return None;
+                            }
+                            ty
+                        }
+                        super::PathStep::Index(key) if key.ty(locals) == Type::Int => {
+                            current.sequence_element()?
+                        }
+                        _ => return None,
+                    }
+                }
+                Some(current)
+            }
             CallArgument::Value(value) => (!by_ref).then(|| value.ty(locals)),
             CallArgument::Ref(slot) => by_ref.then(|| locals[slot.0]),
             CallArgument::FieldRef { root, index, ty } => {

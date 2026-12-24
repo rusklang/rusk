@@ -161,6 +161,7 @@ pub(super) fn emit_operation(
                         write!(output, "std::move({})", operand(value)).unwrap();
                     }
                     CallArgument::Value(value) => output.push_str(&operand(value)),
+                    CallArgument::PathRef(ref path) => output.push_str(&sequence_path(path)),
                     CallArgument::FieldRef {
                         root: LocalId(root),
                         index,

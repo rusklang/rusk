@@ -76,6 +76,10 @@ if mode == 0 {
         let pair = read_pair(values, i);
         total += pair.a.value() + pair.b.value();
     }
+} else if mode == 11 {
+    let trees = [RSumQ([0; 4096], 0)];
+    for i in 0 .. n { trees[0][i % 4096] += 1; }
+    total = trees[0].all_prod();
 } else {
     let keys = Set::<Int>();
     for i in 0 .. n { keys.insert(i); }
@@ -122,8 +126,17 @@ def check(rusk, work):
                 raise RuntimeError(f"{backend} {opt}: unexpected scalar/vector counts {counts}")
             if sets[0] < 1 or sets[0] != sets[1]:
                 raise RuntimeError(f"{backend} {opt}: Set allocated during lookups and updates: {sets}")
+            nested = []
+            for updates in (0, 1000):
+                out = subprocess.run([work / "probe"], input=f"11 {updates}\n", cwd=work,
+                                     capture_output=True, text=True, timeout=10, check=True)
+                if out.stdout != f"{updates}\n":
+                    raise RuntimeError(f"{backend} {opt}: incorrect nested sum {out.stdout!r}")
+                nested.append(int(out.stderr))
+            if nested[0] != nested[1]:
+                raise RuntimeError(f"{backend} {opt}: nested updates allocated: {nested}")
             print(f"{backend} {opt}: {scalars} scalar/aggregate allocations, {vectors} vector allocations, "
-                  f"{sets} Set allocations before/after updates")
+                  f"{sets} Set and {nested} nested tree allocations before/after updates")
 
 
 if __name__ == "__main__":

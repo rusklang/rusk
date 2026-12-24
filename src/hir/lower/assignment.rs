@@ -234,7 +234,7 @@ impl Place<'_> {
                     result: None,
                     vector,
                     indices: path,
-                    compound: Some(crate::hir::IndexUpdate::Capture(child)),
+                    compound: Some(crate::hir::IndexUpdate::Nested(child)),
                     value: Value::Block {
                         statements: inner,
                         tail: Box::new(Value::Local(child, None)),
