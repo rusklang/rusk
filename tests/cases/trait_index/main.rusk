@@ -103,3 +103,31 @@ impl IndexSet<Int, Bool> for Switch {
 let sw = Switch::Off;
 sw[0] = true;
 wt sw[0];
+
+let points = Dict::<(Int, Int), Int>();
+points[(1, 2)] = 7;
+points[(2, 1)] = 11;
+let calls = 0;
+let updated = (points[(next(calls), next(calls))] += next(calls));
+assert(calls == 3 && updated == 10);
+assert(points[(1, 2)] == 10 && points[(2, 1)] == 11);
+
+struct Grid {
+    cells: Vec<Vec<Int>>;
+}
+impl Index<(Int, Int), Int> for Grid {
+    fn index(self, key: (Int, Int)) -> Int {
+        let (i, j) = key;
+        return self.cells[i][j];
+    }
+}
+impl IndexSet<(Int, Int), Int> for Grid {
+    fn index_set(ref self, key: (Int, Int), value: Int) {
+        let (i, j) = key;
+        self.cells[i][j] = value;
+    }
+}
+let grid = Grid { cells: [[1, 2], [3, 4]] };
+grid[(0, 1)] = 8;
+grid[(0, 1)] += 3;
+assert(grid[(0, 1)] == 11 && grid[(1, 0)] == 3);

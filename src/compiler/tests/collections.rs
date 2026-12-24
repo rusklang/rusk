@@ -323,6 +323,15 @@ fn iterator_constraints_reuse_parameter_indices_across_distinct_calls() {
 }
 
 #[test]
+fn tuple_keys_require_explicit_parentheses() {
+    for statement in ["wt d[1, 2];", "d[1, 2] = 7;", "d[1, 2] += 3;", "wt d[1,];"] {
+        let source = format!("let d = Dict::<(Int, Int), Int>(); {statement}");
+        let diagnostic = transpile(&source, Path::new("tuple_key.rusk")).unwrap_err();
+        assert!(diagnostic.contains("syntax error"), "{diagnostic}");
+    }
+}
+
+#[test]
 fn checks_generic_index_reads_and_writes_independently() {
     for (source, reason) in [
         (
