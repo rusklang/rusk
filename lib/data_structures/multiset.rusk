@@ -1,16 +1,19 @@
 //! 同値なキーも挿入した順序と値を保つ順序付き多重集合です。
 /// 多重集合で同じ順序のキーをまとめるバケットです。
+#[derive(Copy)]
 struct MultiSetBucket {
     head: Int;
     tail: Int;
     count: Int;
 }
 /// 多重集合の要素と同じバケット内の接続情報を保持します。
+#[derive(Copy)]
 struct MultiSetSlot<K> {
     key: Option<K>;
     next: Int;
 }
 /// 重複するキーを個別に保持する順序付き多重集合です。
+#[derive(Copy)]
 struct MultiSet<K> {
     groups: OrderedDict<K, MultiSetBucket>;
     slots: Vec<MultiSetSlot<K>>;
@@ -31,16 +34,12 @@ fn MultiSet<K>() -> MultiSet<K> {
 fn len<K>(s: MultiSet<K>) -> Int {
     return s.size;
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<K>(s: MultiSet<K>) -> Bool {
-    return s.size == 0;
-}
 /// 指定したキーが登録されていれば真を返します。
-fn contains<K>(s: MultiSet<K>, key: K) -> Bool {
+fn contains<K: Ord>(s: MultiSet<K>, key: K) -> Bool {
     return s.groups.contains(key);
 }
 /// 指定キーの出現回数を返します。
-fn count<K>(s: MultiSet<K>, key: K) -> Int {
+fn count<K: Ord>(s: MultiSet<K>, key: K) -> Int {
     if let Some(group) = s.groups.get(key) {
         return group.count;
     }
@@ -52,7 +51,7 @@ fn clear<K>(ref s: MultiSet<K>) {
 }
 
 /// 指定したキーの出現回数を 1 増やします。
-fn insert<K>(ref s: MultiSet<K>, key: K) {
+fn insert<K: Ord>(ref s: MultiSet<K>, key: K) {
     let slot = MultiSetSlot::<K> {
         key: Some(key),
         next: -1
@@ -93,7 +92,7 @@ fn multiset_release<K>(ref s: MultiSet<K>, index: Int) -> Int {
     return next;
 }
 /// 一致するキーを一つ削除し、削除できたかを返します。
-fn erase_one<K>(ref s: MultiSet<K>, key: K) -> Bool {
+fn erase_one<K: Ord>(ref s: MultiSet<K>, key: K) -> Bool {
     if let Some(group) = s.groups.get(key) {
         group.head = multiset_release(s, group.head);
         group.count -= 1;
@@ -108,7 +107,7 @@ fn erase_one<K>(ref s: MultiSet<K>, key: K) -> Bool {
     return false;
 }
 /// 一致するキーをすべて削除し、削除した個数を返します。
-fn erase_all<K>(ref s: MultiSet<K>, key: K) -> Int {
+fn erase_all<K: Ord>(ref s: MultiSet<K>, key: K) -> Int {
     if let Some(group) = s.groups.get(key) {
         let i = group.head;
         while i >= 0 {
@@ -121,7 +120,7 @@ fn erase_all<K>(ref s: MultiSet<K>, key: K) -> Int {
     return 0;
 }
 
-fn multiset_bound_value<K>(s: MultiSet<K>, bound: Option<K>, last: Bool) -> Option<K> {
+fn multiset_bound_value<K: Ord>(s: MultiSet<K>, bound: Option<K>, last: Bool) -> Option<K> {
     if let Some(key) = bound {
         let group = s.groups.get(key)?!;
         return s.slots[
@@ -135,19 +134,19 @@ fn multiset_bound_value<K>(s: MultiSet<K>, bound: Option<K>, last: Bool) -> Opti
     return None::<K>();
 }
 /// 指定キー以上の最小のキーを返します。存在しなければ None です。
-fn lower_bound<K>(s: MultiSet<K>, key: K) -> Option<K> {
+fn lower_bound<K: Ord>(s: MultiSet<K>, key: K) -> Option<K> {
     return multiset_bound_value(s, s.groups.lower_bound(key), false);
 }
 /// 指定キーより大きい最小のキーを返します。存在しなければ None です。
-fn upper_bound<K>(s: MultiSet<K>, key: K) -> Option<K> {
+fn upper_bound<K: Ord>(s: MultiSet<K>, key: K) -> Option<K> {
     return multiset_bound_value(s, s.groups.upper_bound(key), false);
 }
 /// 最小のキーを返します。空なら None です。
-fn first<K>(s: MultiSet<K>) -> Option<K> {
+fn first<K: Ord>(s: MultiSet<K>) -> Option<K> {
     return multiset_bound_value(s, s.groups.first(), false);
 }
 /// 最大のキーを返します。空なら None です。
-fn last<K>(s: MultiSet<K>) -> Option<K> {
+fn last<K: Ord>(s: MultiSet<K>) -> Option<K> {
     return multiset_bound_value(s, s.groups.last(), true);
 }
 
@@ -168,25 +167,41 @@ fn to_vec<K>(s: MultiSet<K>) -> Vec<K> {
     return s.keys();
 }
 /// 多重集合のキーを重複も含めて昇順に走査します。
+#[derive(Copy)]
 struct MultiSetIter<K> {
     values: Vec<K>;
     index: Int;
 }
-fn __iter__<K>(s: MultiSet<K>) -> MultiSetIter<K> {
-    return MultiSetIter::<K> {
-        values: s.keys(),
-        index: 0
-    };
+impl<K> IntoIterator for MultiSet<K> {
+    type IntoIter = MultiSetIter<K>;
+    fn into_iter(self) -> Self::IntoIter {
+        return MultiSetIter::<K> {
+            values: self.keys(),
+            index: 0
+        };
+    }
 }
-fn __iter__<K>(it: MultiSetIter<K>) -> MultiSetIter<K> {
-    return it;
+impl<K> IntoIterator for MultiSetIter<K> {
+    type IntoIter = MultiSetIter<K>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<K>(it: MultiSetIter<K>) -> Bool {
-    return it.index < it.values.len();
+impl<K> Iterator for MultiSetIter<K> {
+    type Item = K;
+    fn has_next(ref self) -> Bool {
+        return self.index < self.values.len();
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.index < self.values.len(), "iterator exhausted");
+        let index = self.index;
+        self.index += 1;
+        return self.values[index];
+    }
 }
-fn __iter_next__<K>(ref it: MultiSetIter<K>) -> K {
-    __require__(it.index < it.values.len(), "iterator exhausted");
-    let index = it.index;
-    it.index += 1;
-    return it.values[index];
+
+impl<K> HasLen for MultiSet<K> {
+    fn len(self) -> Int {
+        return len(self);
+    }
 }

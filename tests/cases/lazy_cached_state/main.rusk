@@ -6,11 +6,11 @@ let selected = values.filter(
     }
 );
 wt "start";
-wt __iter_has_next__(selected);
-wt __iter_has_next__(selected);
+wt selected.has_next();
+wt selected.has_next();
 let alias = selected;
 let copied = selected;
-wt __iter_next__(alias), __iter_next__(copied);
+wt alias.next(), copied.next();
 let first = selected.to_vec();
 wt first;
 let second = copied.to_vec();
@@ -20,7 +20,7 @@ fn twice(x: Int) -> Int {
 }
 let mapped = values.map(twice);
 let snapshot = mapped;
-wt __iter_next__(mapped), __iter_next__(snapshot), __iter_next__(snapshot);
+wt mapped.next(), snapshot.next(), snapshot.next();
 let outer = mapped;
 mapped = snapshot;
 wt outer.to_vec(), snapshot.to_vec();
@@ -29,9 +29,9 @@ let held: Char;
 {
     let chars = [text[0], text[1]];
     let source = chars.filter((ch: Char) => true);
-    __iter_has_next__(source);
+    source.has_next();
     let detached = source;
-    held = __iter_next__(detached);
+    held = detached.next();
 }
 text.push_back('!');
 wt held, text;

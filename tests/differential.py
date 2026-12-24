@@ -1,5 +1,6 @@
 """Generate deterministic Rusk programs and compare LLVM and C++ with Python."""
 import argparse
+from bisect import bisect_left, bisect_right
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import random
@@ -7,7 +8,7 @@ import tempfile
 
 from checks.common import ROOT, CLANG, CXX, command, execute
 
-HEADER = """fn change<T, F>(ref live: Vec<T>, copy: Vec<T>, i: Int, f: F) -> Vec<T> {
+HEADER = """fn change<T, F: Callable>(ref live: Vec<T>, copy: Vec<T>, i: Int, f: F) -> Vec<T> {
     live[i] = f(copy[i]);
     return copy;
 }
@@ -18,6 +19,36 @@ fn grow(ref rows: Vec<Vec<Int>>, row: Int, value: Int) -> Int {
 in x, y, z: Int;
 let a = [x, y, z];
 """
+
+
+def sequence_operations(seed, lines, output):
+    # Exercise distinct storage and access costs with duplicates and empty inputs.
+    rng = random.Random(seed + 1024)
+    kind = ("Array", "DynamicSequence", "Deque", "FoldableArray")[seed % 4]
+    values = [rng.randrange(-5, 6) for _ in range(seed % 16)]
+    middle = rng.randrange(len(values) + 1)
+    target = rng.randrange(-5, 6)
+    extra = ", SumMonoid(0)" if kind == "FoldableArray" else ""
+    lines.extend([
+        f"let input: Vec<Int> = {values};",
+        f"let seq = {kind}(input{extra});",
+        f"seq.rotate({middle});",
+        "wt seq.to_vec();",
+        "seq.sort_by_key(v => v % 3);",
+        "wt seq.to_vec();",
+        "wt seq.inversion_number();",
+        "seq.sort();",
+        "wt seq.to_vec();",
+        f"wt seq.bisect_left({target}), seq.bisect_right({target});",
+    ])
+    rotated = values[middle:] + values[:middle]
+    ordered = sorted(values)
+    keyed = sorted(rotated, key=lambda x: x % 3)
+    for row in (rotated, keyed):
+        output.append(" ".join(map(str, row)))
+    output.append(str(sum(x > y for i, x in enumerate(keyed) for y in keyed[i+1:])))
+    output.append(" ".join(map(str, ordered)))
+    output.append(f"{bisect_left(ordered, target)} {bisect_right(ordered, target)}")
 
 
 def generate(seed):
@@ -72,6 +103,7 @@ def generate(seed):
         rows[row].append(delta)
     lines.append("wt rows[0], rows[1], a;")
     output.append(" ".join(map(str, rows[0] + rows[1] + state)))
+    sequence_operations(seed, lines, output)
     error = ""
     if seed % 4 == 0:
         lines.append("wt a[3];")

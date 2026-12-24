@@ -171,7 +171,7 @@ def check_sequence_rejections(rusk, work, reference_root):
         (reads[0], "undefined function 'IntArray'"),
         (reads[5], "ReadonlySlice"),
         (reads[6], "ReadonlySlice"),
-        (reads[7], "expected Array<Int, 3>, got Array<Int, 2>"),
+        (reads[7].replace("Array", "StaticArray"), "expected StaticArray<Int, 3>, got StaticArray<Int, 2>"),
         *((mutations[i][0].replace("IntArray([1,2])", "[1,2]"), "captured variable 'a' is read-only") for i in (0, 3, 4)),
     ]
     source, output = work / "sequence.rusk", work / "sequence.out"
@@ -271,8 +271,8 @@ def check_minmax_rejections(rusk, work, reference_root):
     suite = (reference_root / "tests/minmax.rs").read_text()
     body = suite.split("fn invalid_operands_targets", 1)[1].split(" in [", 1)[1].split("] {", 1)[0]
     cases = ast.literal_eval("[" + body + "]")
-    messages = ["requires ordered operands", "before initialization", 'unexpected "<?="',
-                "do not support ordering", "expects Bool from '__lt__'"]
+    messages = ["trait requirement 'Min<Str>' not satisfied for Int", "before initialization", 'unexpected "<?="',
+                "trait requirement 'PartialOrd'", "trait requirement 'PartialOrd'"]
     for (case, message), native in zip(cases, messages, strict=True):
         compare_migrated_diagnostic(rusk, reference_root, work / "invalid-minmax.rusk",
                                     case, case.replace(":=", "="), message, native)
@@ -282,9 +282,21 @@ def check_generic_specializations(rusk, work, reference_root, old):
     compare_invalid_programs(rusk, work, reference_root, "generics",
                              "generic_specialization_failures_have_source_context", 12)
     source = work / "bad-specialization.rusk"
-    source.write_text("fn bad<T>(value:T)->Int { return value.missing; }\nwt bad(1);")
+    missing = "fn bad<T>(value:T)->Int { return value.missing; }"
+    output = work / "bad-specialization.out"
+    # Unknown fields are now rejected even when no specialization exists.
+    # Keep a separate late failure to exercise both locations on each backend.
     for driver in ([old, "compile"], [rusk, "transpile"], [rusk, "transpile", "--target", "cpp"]):
-        output = work / "bad-specialization.out"
+        if driver[0] == old:
+            source.write_text(missing + "\nwt bad(1);")
+        else:
+            source.write_text(missing)
+            early = subprocess.run([*driver, source, "-o", output], capture_output=True, text=True, timeout=30)
+            if (early.returncode != 1 or output.exists()
+                    or f"{source}:1:40: T has no field 'missing'" not in early.stderr):
+                raise RuntimeError(f"{driver}: missing definition context: {early}")
+            source.write_text("fn bad<F:Callable>(f:F)->Int { return f(1); }\n"
+                              "fn takes_str(x:Str)->Int{return 1;} wt bad(takes_str);")
         result = subprocess.run([*driver, source, "-o", output], capture_output=True, text=True, timeout=30)
         if (result.returncode != 1 or output.exists() or "while instantiating" not in result.stderr
                 or not all(f"{source}:{line}:" in result.stderr for line in (1, 2))):
@@ -357,7 +369,7 @@ def check_callback_errors(rusk, work, reference_root):
          "ambiguous call to 'choose'"),
         ("{let n:=0;let operation:=next;fn next(value:Int)->Int{return n;}operation(0);}",
          "before initialization: 'next'"),
-        ("fn apply<F,R>(f:F,x:Int)->R{return f(x);}fn select<T>(x:T)->Int{return 1;}"
+        ("fn apply<F:Callable,R>(f:F,x:Int)->R{return f(x);}fn select<T>(x:T)->Int{return 1;}"
          'fn select<T>(x:T)->Str{return "a";}let result:Int=apply(select,0);',
          "ambiguous generic call to 'select'"),
     ])
@@ -391,11 +403,29 @@ def check_grammar_boundaries(rusk, old, work):
 
 
 def check_type_operations(rusk, reference_root, work):
+    # Keep the pinned rejections and execute the newly valid programs.
+    old = reference_root / "target/release/rusk"
+    for name, code, reason, expected in [
+        ("unit-equality", "wt {}=={};", "__eq__", b"Yes\n"),
+        ("option-unit-equality", "wt Some({})==Some({});", "__eq__", b"Yes\n"),
+        ("vec-slice", "let x:=[1];wt x[0..1];", "__getitem__", b"1\n"),
+    ]:
+        source = work / f"{name}.rusk"
+        source.write_text(code)
+        artifact = source.with_suffix(".cpp")
+        result = subprocess.run([old, "compile", source, "-o", artifact],
+                                text=True, capture_output=True, timeout=30)
+        if (result.returncode != 1 or f"{source}:1:" not in result.stderr
+                or reason not in result.stderr or artifact.exists()):
+            raise RuntimeError(f"expected old {reason} diagnostic for {code}: {result.stderr}")
+        source.write_text(code.replace(":=", "="))
+        program = work / name
+        command(rusk, "compile", source, "-o", program)
+        compare_result(str(source), execute(program, b""), (0, expected, b""))
     for code, old_message, message in [
         ('wt "あ";', "ASCII", "ASCII"),
-        ("wt 1+2.0;", "__add__", "unsupported operand types"),
+        ("wt 1+2.0;", "__add__", "trait requirement 'Add<Float>' not satisfied for Int"),
         ("let x:=None;", "None", "cannot infer"),
-        ("let x:=[1];wt x[0..1];", "__getitem__", "expected Int"),
         ("wt 1<=>2<=>3;", "cannot be chained", "syntax error"),
         ("wt 1..2..3;", "cannot be chained", "syntax error"),
         ("in x:Vec<Int>;", "array input requires", "array input requires"),
@@ -403,10 +433,10 @@ def check_type_operations(rusk, reference_root, work):
         *((f"if {x} {{}}", "__bool__", "no truth conversion") for x in ("1.0", "(1,2)", "{}")),
         *((f"wt {x};", "__write__", "no output writer")
           for x in ("Some(1)", "Dict::<Int,Int>()", "Set::<Int>()", "{}")),
-        *((f"wt {x}=={x};", "__eq__", "do not support equality")
-          for x in ("{}", "Some({})", "Dict::<Int,Int>()", "Set::<Int>()", "Some(Set::<Int>())")),
-        ("struct R{d:Dict<Int,Int>;}let v:=R{d:Dict::<Int,Int>()};wt v==v;", "__eq__", "do not support equality"),
-        ("let s:=Set::<Int>();wt s!=s;", "__ne__", "do not support equality"),
+        *((f"wt {x}=={x};", "__eq__", "trait requirement 'PartialEq' not satisfied")
+          for x in ("Dict::<Int,Int>()", "Set::<Int>()", "Some(Set::<Int>())")),
+        ("struct R{d:Dict<Int,Int>;}let v:=R{d:Dict::<Int,Int>()};wt v==v;", "__eq__", "trait requirement 'PartialEq' not satisfied"),
+        ("let s:=Set::<Int>();wt s!=s;", "__ne__", "trait requirement 'PartialEq' not satisfied"),
     ]:
         compare_migrated_diagnostic(rusk, reference_root, work / "type-operation.rusk",
                                     code, code.replace(":=", "="), old_message, message)

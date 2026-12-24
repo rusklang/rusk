@@ -3,7 +3,17 @@ mod conversion;
 mod intrinsics;
 
 use super::*;
-use crate::hooks;
+
+pub(in crate::hir::lower) fn is_sequence_builtin(name: &str) -> bool {
+    matches!(
+        name,
+        "contains" | "len" | "is_empty" | "push" | "push_back" | "pop" | "pop_back"
+    )
+}
+
+pub(in crate::hir::lower) fn string_search(name: &str, receiver: Option<&Type>) -> bool {
+    name == "contains" && receiver == Some(&Type::Str)
+}
 
 pub(super) struct CallTypes<'a> {
     pub(super) explicit: &'a [GenericArgument],
@@ -16,7 +26,7 @@ pub(super) fn resolve(
     expression: &ast::Call,
     types: CallTypes<'_>,
     mut values: Vec<Value>,
-    locals: &mut Vec<Type>,
+    locals: &[Type],
     context: &Lowering<'_, '_>,
 ) -> Result<ResolvedCall, String> {
     let ast::Call {
@@ -46,43 +56,6 @@ pub(super) fn resolve(
             name.text
         )));
     }
-    if context.standard_library
-        && name.text == "__check_hash_key__"
-        && let [GenericArgument::Type(key)] = explicit
-        && values.is_empty()
-    {
-        hashing::field_function(key, name, context)?;
-        return Ok(ResolvedCall::BuiltinValue(Value::Unit));
-    }
-    if name.text == "__hash__"
-        && explicit.is_empty()
-        && values.len() == 1
-        && matches!(values[0].ty(locals), Type::Record { .. } | Type::Enum(_))
-    {
-        return hashing::derive(values.remove(0), name, locals, context)
-            .map(ResolvedCall::BuiltinValue);
-    }
-    // The argument to the library's copy<T> already has value semantics.
-    // Fall back only after trying concrete and generic __copy__ overloads.
-    if context.standard_library
-        && name.text == "__copy__"
-        && explicit.is_empty()
-        && values.len() == 1
-    {
-        return Ok(ResolvedCall::BuiltinValue(values.remove(0)));
-    }
-    if name.text == hooks::READ
-        && values.is_empty()
-        && explicit.is_empty()
-        && let Some(ty) = expected.clone()
-    {
-        let reader = super::super::readers::resolve(&ty, name.position, context)?;
-        return Ok(ResolvedCall::BuiltinValue(Value::Read {
-            ty,
-            reader,
-            position: name.position,
-        }));
-    }
     if values.is_empty()
         && let Some(ty) = super::super::records::record_type(name, explicit, context)?
         && let Type::Record { definition, .. } = &ty
@@ -99,20 +72,6 @@ pub(super) fn resolve(
             fields: Vec::new(),
         }));
     }
-    if name.text == hooks::WRITE
-        && explicit.is_empty()
-        && values.len() == 1
-        && values[0].ty(locals).has_builtin_writer()
-    {
-        let output = crate::hir::OutputValue {
-            value: values.pop().unwrap(),
-            writer: None,
-        };
-        return Ok(ResolvedCall::Statement(Box::new(
-            super::super::Statement::Write(vec![output], ast::OutputMode::Raw),
-        )));
-    }
-
     // Built-in type constructors and sequence methods take only type arguments.
     let explicit = explicit
         .iter()
@@ -186,10 +145,9 @@ pub(super) fn resolve(
         return Ok(ResolvedCall::BuiltinValue(result));
     }
     if !explicit.is_empty() {
-        let is_vec_builtin = matches!(
-            name.text.as_str(),
-            "contains" | "len" | "is_empty" | "push" | "push_back" | "pop" | "pop_back"
-        );
+        // Vector membership is a library operation with a PartialEq bound.
+        // Never let a rejected specialization fall through to raw equality.
+        let is_vec_builtin = name.text != "contains" && is_sequence_builtin(&name.text);
         if let ([element], Some(first), true) =
             (explicit.as_slice(), values.first_mut(), is_vec_builtin)
         {
@@ -214,6 +172,10 @@ pub(super) fn resolve(
         .get(name.text.as_str())
         .and_then(super::super::generics::TypeBinding::parameter)
     {
+        Some(ty) if arguments.len() == 1 => {
+            return conversion::via_into(ty, expression, values.pop().unwrap(), locals, context)
+                .map(ResolvedCall::BuiltinValue);
+        }
         Some(Type::Int) => "Int",
         Some(Type::Int128) => "Int128",
         Some(Type::Float) => "Float",
@@ -274,28 +236,17 @@ pub(super) fn resolve(
     }
     match (builtin, arguments.as_slice()) {
         ("contains", [sequence, needle]) => {
-            let mut collection = lowered.next().expect("arity checked");
-            let mut sought = lowered.next().expect("arity checked");
-            collection.infer_vector_type(Type::vector_of(sought.ty(locals)));
-            let ty = collection.ty(locals);
-            let element = ty.sequence_element().ok_or_else(|| {
-                sequence
-                    .position()
-                    .diagnostic(sources, "'contains' expects a vector or Str")
-            })?;
-            sought.infer_vector_type(element.clone());
-            let needle_type = sought.ty(locals);
-            if ty == Type::Str {
-                if !matches!(needle_type, Type::Char | Type::Str) {
-                    return Err(needle
-                        .position()
-                        .diagnostic(sources, "string search expects Char or Str"));
-                }
-            } else if needle_type != element {
-                return Err(needle.position().diagnostic(
-                    sources,
-                    format!("expected {element:?}, got {needle_type:?}"),
+            let collection = lowered.next().expect("arity checked");
+            let sought = lowered.next().expect("arity checked");
+            if collection.ty(locals) != Type::Str {
+                return Err(sequence.position().diagnostic(
+                    sources, "no matching 'contains' overload; sequence search requires Sequence<Item = T> and T: PartialEq",
                 ));
+            }
+            if !matches!(sought.ty(locals), Type::Char | Type::Str) {
+                return Err(needle
+                    .position()
+                    .diagnostic(sources, "string search expects Char or Str"));
             }
             return Ok(ResolvedCall::BuiltinValue(Value::Contains {
                 sequence: Box::new(collection),
@@ -381,7 +332,7 @@ pub(super) fn resolve(
         }
         _ => {}
     }
-    let mut declarations = context.signatures.named(name);
+    let mut declarations = context.signatures.named(name, context.sources);
     let first = declarations
         .next()
         .ok_or_else(|| error(sources, name, format!("undefined function '{}'", name.text)))?;

@@ -1,0 +1,32 @@
+struct NoDefault {
+    value: Int;
+}
+impl Add<NoDefault> for NoDefault {
+    type Output = NoDefault;
+    fn add(self, rhs: NoDefault) -> NoDefault {
+        return NoDefault {
+            value: self.value + rhs.value
+        };
+    }
+}
+fn initial<T: Default>() -> T {
+    return T::default();
+}
+let values = initial::<Vec<NoDefault>>();
+let seed = NoDefault {
+    value: 7
+};
+wt values.sum(seed).value, initial::<Option<NoDefault>>().is_none();
+let table = initial::<Dict<Int, NoDefault>>();
+table.set(1, seed);
+wt table.get(1)?!.value, table.get(2).is_none();
+let tree = initial::<OrderedDict<Int, NoDefault>>();
+tree.set(1, seed);
+wt tree.get(1)?!.value, tree.get(2).is_none();
+let dict = Dict::<Int, Vec<NoDefault>>();
+wt dict[2].len(), dict.contains(2);
+let nums = OrderedDict::<Int, Int>();
+wt nums[1], nums.contains(1);
+wt initial::<Int>(), initial::<Bool>(), initial::<Str>().len(), Int(initial::<Char>());
+wt initial::<Int128>(), initial::<Float>() == 0.0, initial::<BigInt>();
+wt initial::<Deque<Int>>().len(), initial::<BitVec>().len(), initial::<Set<Int>>().len();

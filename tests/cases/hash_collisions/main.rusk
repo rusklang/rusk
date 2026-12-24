@@ -1,6 +1,11 @@
 struct Key { id: Int; tag: Str; }
-fn __hash__(key: Key) -> Int { return -1; }
-fn __eq__(a: Key, b: Key) -> Bool { return a.id == b.id; }
+impl Eq for Key {}
+impl Hash for Key { fn hash(self) -> Int { return -1; } }
+impl PartialEq for Key {
+    fn eq(self, b: Self) -> Bool {
+        return self.id == b.id;
+    }
+}
 let d = Dict::<Key, Vec<Int>>();
 let s = Set::<Key>();
 for i in 0 .. 128 {
@@ -25,10 +30,10 @@ wt d[absent].len(), d.len();
 let held = d[found];
 d[found] = [1000];
 wt held, d[found];
-let saved = __iter__(d);
+let saved = d.into_iter();
 d.clear();
 let count = 0;
-while __iter_has_next__(saved) { let entry = __iter_next__(saved); count += 1; }
+while saved.has_next() { let entry = saved.next(); count += 1; }
 wt count, d.is_empty();
 let vectors = Set::<Vec<Int>>();
 let first = [1, 2];

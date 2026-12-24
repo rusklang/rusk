@@ -1,5 +1,6 @@
 //! 所有元の値をコピーして半開区間を保持します。
 /// 所有元のコピーと、その中の連続した区間を保持します。
+#[derive(Copy)]
 struct Slice<S, T> {
     /// 区間の元になった列のコピーです。
     owner: S;
@@ -9,10 +10,12 @@ struct Slice<S, T> {
     length: Int;
 }
 /// 読み取り用のスライスです。
+#[derive(Copy)]
 struct ReadonlySlice<S, T> {
     view: Slice<S, T>;
 }
 /// スライスの先頭から要素を取り出すイテレーターです。
+#[derive(Copy)]
 struct SliceIter<S, T> {
     /// 走査するスライスです。
     view: Slice<S, T>;
@@ -20,7 +23,7 @@ struct SliceIter<S, T> {
     index: Int;
 }
 
-fn make_slice<S, T>(owner: S, left: Int, right: Int) -> Slice<S, T> {
+fn make_slice<S: HasLen, T>(owner: S, left: Int, right: Int) -> Slice<S, T> {
     assert(0 <= left && left <= right && right <= owner.len());
     return Slice::<S, T> {
         owner: owner,
@@ -29,16 +32,12 @@ fn make_slice<S, T>(owner: S, left: Int, right: Int) -> Slice<S, T> {
     };
 }
 /// 要素数を返します。
-fn len<S, T>(view: Slice<S, T>) -> Int {
+fn len<S: HasLen, T>(view: Slice<S, T>) -> Int {
     assert(0 <= view.start && view.start <= view.owner.len());
     assert(0 <= view.length && view.length <= view.owner.len() - view.start);
     return view.length;
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<S, T>(view: Slice<S, T>) -> Bool {
-    return view.len() == 0;
-}
-fn slice_index<S, T>(view: Slice<S, T>, index: Int) -> Int {
+fn slice_index<S: HasLen, T>(view: Slice<S, T>, index: Int) -> Int {
     let length = view.len();
     let i = if index < 0 {
         index + length
@@ -49,28 +48,25 @@ fn slice_index<S, T>(view: Slice<S, T>, index: Int) -> Int {
     return view.start + i;
 }
 /// 指定した位置の要素を返します。
-fn get<S, T>(view: Slice<S, T>, index: Int) -> T {
+fn get<S: HasLen + Index<Int, T>, T>(view: Slice<S, T>, index: Int) -> T {
     return view.owner[slice_index(view, index)];
 }
-fn __getitem__<S, T>(view: Slice<S, T>, index: Int) -> T {
-    return view.get(index);
+impl<S: HasLen + Index<Int, T>, T> Index<Int, T> for Slice<S, T> {
+    fn index(self, index: Int) -> T {
+        return self.get(index);
+    }
 }
-fn slice_store<T>(ref owner: Vec<T>, i: Int, value: T) {
+fn slice_store<S: IndexSet<Int, T>, T>(ref owner: S, i: Int, value: T) {
     owner[i] = value;
 }
-fn slice_store<T>(ref owner: Deque<T>, i: Int, value: T) {
-    owner.set(i, value);
-}
-fn slice_store<T, N: Int>(ref owner: Array<T, N>, i: Int, value: T) {
-    owner.set(i, value);
-}
-fn __setitem__<S, T>(ref view: Slice<S, T>, index: Int, value: T) -> T {
-    let i = slice_index(view, index);
-    slice_store(view.owner, i, value);
-    return value;
+impl<S: HasLen + IndexSet<Int, T>, T> IndexSet<Int, T> for Slice<S, T> {
+    fn index_set(ref self, index: Int, value: T) {
+        let i = slice_index(self, index);
+        slice_store(self.owner, i, value);
+    }
 }
 /// 半開区間 [left, right) を表すスライスを作ります。
-fn slice<S, T>(view: Slice<S, T>, left: Int, right: Int) -> Slice<S, T> {
+fn slice<S: HasLen, T>(view: Slice<S, T>, left: Int, right: Int) -> Slice<S, T> {
     assert(0 <= left && left <= right && right <= view.len());
     return make_slice::<S, T>(view.owner, view.start + left, view.start + right);
 }
@@ -81,22 +77,20 @@ fn readonly_slice<S, T>(view: Slice<S, T>) -> ReadonlySlice<S, T> {
     };
 }
 /// 要素数を返します。
-fn len<S, T>(view: ReadonlySlice<S, T>) -> Int {
+fn len<S: HasLen, T>(view: ReadonlySlice<S, T>) -> Int {
     return view.view.len();
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<S, T>(view: ReadonlySlice<S, T>) -> Bool {
-    return view.view.is_empty();
-}
 /// 指定した位置の要素を返します。
-fn get<S, T>(view: ReadonlySlice<S, T>, index: Int) -> T {
+fn get<S: HasLen + Index<Int, T>, T>(view: ReadonlySlice<S, T>, index: Int) -> T {
     return view.view.get(index);
 }
-fn __getitem__<S, T>(view: ReadonlySlice<S, T>, index: Int) -> T {
-    return view.get(index);
+impl<S: HasLen + Index<Int, T>, T> Index<Int, T> for ReadonlySlice<S, T> {
+    fn index(self, index: Int) -> T {
+        return self.get(index);
+    }
 }
 /// 半開区間 [left, right) を表すスライスを作ります。
-fn slice<S, T>(view: ReadonlySlice<S, T>, left: Int, right: Int) -> ReadonlySlice<S, T> {
+fn slice<S: HasLen, T>(view: ReadonlySlice<S, T>, left: Int, right: Int) -> ReadonlySlice<S, T> {
     return readonly_slice(slice(view.view, left, right));
 }
 /// 対象の列を読み取り用のスライスに変換します。
@@ -105,7 +99,7 @@ fn readonly_slice<S, T>(view: ReadonlySlice<S, T>) -> ReadonlySlice<S, T> {
 }
 
 /// 走査順に要素をコピーした配列を返します。
-fn copy_to_vec<S, T>(view: Slice<S, T>) -> Vec<T> {
+fn copy_to_vec<S: HasLen + Index<Int, T>, T>(view: Slice<S, T>) -> Vec<T> {
     let result: Vec<T> = [];
     let size = view.len();
     for i in 0 .. size {
@@ -114,38 +108,50 @@ fn copy_to_vec<S, T>(view: Slice<S, T>) -> Vec<T> {
     return result;
 }
 /// 走査順に要素をコピーした配列を返します。
-fn copy_to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T> {
+fn copy_to_vec<S: HasLen + Index<Int, T>, T>(view: ReadonlySlice<S, T>) -> Vec<T> {
     return view.view.copy_to_vec();
 }
 /// 走査順に要素をコピーした配列を返します。
-fn to_vec<S, T>(view: Slice<S, T>) -> Vec<T> {
+fn to_vec<S: HasLen + Index<Int, T>, T>(view: Slice<S, T>) -> Vec<T> {
     return view.copy_to_vec();
 }
 /// 走査順に要素をコピーした配列を返します。
-fn to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T> {
+fn to_vec<S: HasLen + Index<Int, T>, T>(view: ReadonlySlice<S, T>) -> Vec<T> {
     return view.copy_to_vec();
 }
 
-fn __iter__<S, T>(view: Slice<S, T>) -> SliceIter<S, T> {
-    return SliceIter::<S, T> {
-        view: view,
-        index: 0
-    };
+impl<S: HasLen + Index<Int, T>, T> IntoIterator for Slice<S, T> {
+    type IntoIter = SliceIter<S, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return SliceIter::<S, T> {
+            view: self,
+            index: 0
+        };
+    }
 }
-fn __iter__<S, T>(view: ReadonlySlice<S, T>) -> SliceIter<S, T> {
-    return __iter__(view.view);
+impl<S: HasLen + Index<Int, T>, T> IntoIterator for ReadonlySlice<S, T> {
+    type IntoIter = SliceIter<S, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self.view.into_iter();
+    }
 }
-fn __iter__<S, T>(it: SliceIter<S, T>) -> SliceIter<S, T> {
-    return it;
+impl<S: HasLen + Index<Int, T>, T> IntoIterator for SliceIter<S, T> {
+    type IntoIter = SliceIter<S, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<S, T>(it: SliceIter<S, T>) -> Bool {
-    return it.index < it.view.len();
-}
-fn __iter_next__<S, T>(ref it: SliceIter<S, T>) -> T {
-    __require__(it.index < it.view.len(), "iterator exhausted");
-    let i = it.index;
-    it.index += 1;
-    return it.view[i];
+impl<S: HasLen + Index<Int, T>, T> Iterator for SliceIter<S, T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.index < self.view.len();
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.index < self.view.len(), "iterator exhausted");
+        let i = self.index;
+        self.index += 1;
+        return self.view[i];
+    }
 }
 
 /// 半開区間 [left, right) を表すスライスを作ります。
@@ -175,14 +181,64 @@ fn readonly_slice<T>(owner: Deque<T>) -> ReadonlySlice<Deque<T>, T> {
 }
 
 /// 半開区間 [left, right) を表すスライスを作ります。
-fn slice<T, N: Int>(owner: Array<T, N>, left: Int, right: Int) -> Slice<Array<T, N>, T> {
-    return make_slice::<Array<T, N>, T>(owner, left, right);
+fn slice<T, N: Int>(owner: StaticArray<T, N>, left: Int, right: Int) -> Slice<StaticArray<T, N>, T> {
+    return make_slice::<StaticArray<T, N>, T>(owner, left, right);
 }
 /// 列全体を表すスライスを作ります。
-fn slice<T, N: Int>(owner: Array<T, N>) -> Slice<Array<T, N>, T> {
+fn slice<T, N: Int>(owner: StaticArray<T, N>) -> Slice<StaticArray<T, N>, T> {
     return slice(owner, 0, owner.len());
 }
 /// 対象の列を読み取り用のスライスに変換します。
-fn readonly_slice<T, N: Int>(owner: Array<T, N>) -> ReadonlySlice<Array<T, N>, T> {
+fn readonly_slice<T, N: Int>(owner: StaticArray<T, N>) -> ReadonlySlice<StaticArray<T, N>, T> {
     return readonly_slice(slice(owner));
+}
+
+/// 半開区間 [left, right) を表すスライスを作ります。
+fn slice<T>(owner: Array<T>, left: Int, right: Int) -> Slice<Array<T>, T> {
+    return make_slice::<Array<T>, T>(owner, left, right);
+}
+/// 列全体を表すスライスを作ります。
+fn slice<T>(owner: Array<T>) -> Slice<Array<T>, T> {
+    return slice(owner, 0, owner.len());
+}
+/// 対象の列を読み取り用のスライスに変換します。
+fn readonly_slice<T>(owner: Array<T>) -> ReadonlySlice<Array<T>, T> {
+    return readonly_slice(slice(owner));
+}
+
+impl<S: HasLen, T> HasLen for Slice<S, T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl<S: HasLen, T> HasLen for ReadonlySlice<S, T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl<S: HasLen + Index<Int, T>, T> Sequence for Slice<S, T> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return to_vec(self);
+    }
+}
+impl<S: HasLen + Index<Int, T> + IndexSet<Int, T>, T> SequenceMut<T> for Slice<S, T> {
+    fn set(ref self, i: Int, value: T) {
+        self[i] = value;
+    }
+}
+
+impl<S: HasLen + Index<Int, T>, T> Sequence for ReadonlySlice<S, T> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return to_vec(self);
+    }
 }

@@ -1,13 +1,18 @@
 // Break ties by the original index so argsort is stable.
-fn permutation_before<T>(ref values: Vec<T>, i: Int, j: Int) -> Bool {
-    let order = values[i] <=> values[j];
+fn permutation_before<S: Sequence<Item = T>, T: Ord>(ref values: S, i: Int, j: Int) -> Bool {
+    let order = values.get(i) <=> values.get(j);
     if is_equal(order) {
         return i < j;
     }
     return is_less(order);
 }
 
-fn permutation_sift<T>(ref values: Vec<T>, ref order: Vec<Int>, root: Int, end: Int) {
+fn permutation_sift<S: Sequence<Item = T>, T: Ord>(
+    ref values: S,
+    ref order: Vec<Int>,
+    root: Int,
+    end: Int
+) {
     let index = order[root];
     while root < end / 2 {
         let child = 2 * root + 1;
@@ -24,7 +29,7 @@ fn permutation_sift<T>(ref values: Vec<T>, ref order: Vec<Int>, root: Int, end: 
 }
 
 /// 値を昇順に並べるための添字列を返します。
-fn argsort<T>(values: Vec<T>) -> Vec<Int> {
+fn argsort<S: Sequence<Item = T>, T: Ord>(values: S) -> Vec<Int> {
     let n = values.len();
     let order = [0; n];
     for i in 0 .. n {
@@ -47,10 +52,10 @@ fn argsort<T>(values: Vec<T>) -> Vec<Int> {
 }
 
 /// 結果の p[i] 番目が i となる逆順列を返します。
-fn inverse_permutation(p: Vec<Int>) -> Vec<Int> {
+fn inverse_permutation<S: Sequence<Item = Int>>(p: S) -> Vec<Int> {
     let inverse = [-1; p.len()];
     for i in 0 .. p.len() {
-        let target = p[i];
+        let target = p.get(i);
         assert(0 <= target && target < p.len());
         assert(inverse[target] == -1);
         inverse[target] = i;
@@ -59,25 +64,25 @@ fn inverse_permutation(p: Vec<Int>) -> Vec<Int> {
 }
 
 /// 半開区間 [left, right) の要素を逆順に並べ替えます。
-fn reverse_range<T>(ref values: Vec<T>, left: Int, right: Int) {
+fn reverse_range<S: SequenceMut<T>, T>(ref values: S, left: Int, right: Int) {
     assert(0 <= left && left <= right && right <= values.len());
     while right - left > 1 {
         right -= 1;
-        let held = values[left];
-        values[left] = values[right];
-        values[right] = held;
+        let held = values.get(left);
+        values.set(left, values.get(right));
+        values.set(right, held);
         left += 1;
     }
 }
 
-fn advance_permutation<T, F>(ref values: Vec<T>, backward: Bool, before: F) -> Bool {
+fn advance_permutation<S: SequenceMut<T>, T, F: Callable>(ref values: S, backward: Bool, before: F) -> Bool {
     let pivot = values.len() - 2;
     while pivot >= 0 {
         if (
             if backward {
-                before(values[pivot + 1], values[pivot])
+                before(values.get(pivot + 1), values.get(pivot))
             } else {
-                before(values[pivot], values[pivot + 1])
+                before(values.get(pivot), values.get(pivot + 1))
             }
         ) {
             break;
@@ -91,35 +96,35 @@ fn advance_permutation<T, F>(ref values: Vec<T>, backward: Bool, before: F) -> B
     let last = values.len() - 1;
     while (
         if backward {
-            !before(values[last], values[pivot])
+            !before(values.get(last), values.get(pivot))
         } else {
-            !before(values[pivot], values[last])
+            !before(values.get(pivot), values.get(last))
         }
     ) {
         last -= 1;
     }
-    let held = values[pivot];
-    values[pivot] = values[last];
-    values[last] = held;
+    let held = values.get(pivot);
+    values.set(pivot, values.get(last));
+    values.set(last, held);
     reverse_range(values, pivot + 1, values.len());
     return true;
 }
 
 /// 辞書順で次の順列に並べ替えます。次の順列がなければ偽を返します。
-fn next_permutation<T>(ref values: Vec<T>) -> Bool {
+fn next_permutation<S: SequenceMut<T>, T: Ord>(ref values: S) -> Bool {
     return advance_permutation(values, false, __total_less__);
 }
 /// 辞書順で前の順列に並べ替えます。前の順列がなければ偽を返します。
-fn prev_permutation<T>(ref values: Vec<T>) -> Bool {
+fn prev_permutation<S: SequenceMut<T>, T: Ord>(ref values: S) -> Bool {
     return advance_permutation(values, true, __total_less__);
 }
 
 /// 辞書順で次の順列に並べ替えます。次の順列がなければ偽を返します。
-fn next_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool {
+fn next_permutation_by_comp<S: SequenceMut<T>, T, F: Callable>(ref values: S, before: F) -> Bool {
     return advance_permutation(values, false, before);
 }
 /// 辞書順で前の順列に並べ替えます。前の順列がなければ偽を返します。
-fn prev_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool {
+fn prev_permutation_by_comp<S: SequenceMut<T>, T, F: Callable>(ref values: S, before: F) -> Bool {
     return advance_permutation(values, true, before);
 }
 
@@ -134,8 +139,8 @@ struct Permutations<T> {
 }
 
 /// 要素を小さい順に並べた状態から辞書順に順列を列挙します。
-fn permutations<T>(values: Vec<T>) -> Permutations<T> {
-    let initial = values;
+fn permutations<S: Sequence<Item = T>, T: Ord>(values: S) -> Permutations<T> {
+    let initial = values.to_vec();
     initial.sort();
     return Permutations::<T> {
         values: initial,
@@ -144,33 +149,40 @@ fn permutations<T>(values: Vec<T>) -> Permutations<T> {
     };
 }
 
-fn __iter__<T>(it: Permutations<T>) -> Permutations<T> {
-    return it;
+impl<T: Ord> IntoIterator for Permutations<T> {
+    type IntoIter = Permutations<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
 
-fn __iter_has_next__<T>(it: Permutations<T>) -> Bool {
-    assert(!it.busy);
-    return it.available;
+impl<T: Ord> Iterator for Permutations<T> {
+    type Item = Vec<T>;
+    fn has_next(ref self) -> Bool {
+        assert(!self.busy);
+        return self.available;
+    }
+    fn next(ref self) -> Self::Item {
+        assert(!self.busy && self.available);
+        self.busy = true;
+        let result = self.values;
+        let next = self.values;
+        self.available = next_permutation(next);
+        self.values = next;
+        self.busy = false;
+        return result;
+    }
 }
 
-fn __iter_next__<T>(ref it: Permutations<T>) -> Vec<T> {
-    assert(!it.busy && it.available);
-    it.busy = true;
-    let result = it.values;
-    let next = it.values;
-    it.available = next_permutation(next);
-    it.values = next;
-    it.busy = false;
-    return result;
-}
-
-fn __copy__<T>(it: Permutations<T>) -> Permutations<T> {
-    assert(!it.busy);
-    return it;
+impl<T> Copy for Permutations<T> {
+    fn copy(self) -> Self {
+        assert(!self.busy);
+        return self;
+    }
 }
 
 /// 走査順に要素をコピーした配列を返します。
-fn to_vec<T>(it: Permutations<T>) -> Vec<Vec<T>> {
+fn to_vec<T: Ord>(it: Permutations<T>) -> Vec<Vec<T>> {
     let values: Vec<Vec<T>> = [];
     for item in it {
         values.push_back(item);

@@ -5,3 +5,21 @@ wt rows.contains(take(rows)), rows;
 let text = "old value";
 wt text.contains(swapped(text)), text;
 wt [].contains("z"), [[[]]].contains([]), [[], [true]].contains([]);
+
+fn haystack(ref count: Int) -> Vec<Int> {
+    count = 10 * count + 1;
+    return [2, 4];
+}
+fn needle(ref count: Int) -> Int {
+    count = 10 * count + 2;
+    return 4;
+}
+let calls = 0;
+assert(contains(haystack(calls), needle(calls)));
+assert(calls == 12);
+calls = 0;
+assert(haystack(calls).contains::<Vec<Int>, Int>(needle(calls)));
+assert(calls == 12);
+calls = 0;
+assert(contains::<Vec<Int>, Int>(haystack(calls), needle(calls)));
+assert(calls == 12);

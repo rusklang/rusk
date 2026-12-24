@@ -26,19 +26,25 @@ struct Cursor<T> {
     values: Vec<T>;
     position: Int;
 }
-fn __iter__<T>(s: Feed<T>) -> Cursor<T> {
-    return Cursor::<T> {
-        values: s.values,
-        position: 0
-    };
+impl<T> IntoIterator for Feed<T> {
+    type IntoIter = Cursor<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return Cursor::<T> {
+            values: self.values,
+            position: 0
+        };
+    }
 }
-fn __iter_has_next__<T>(ref it: Cursor<T>) -> Bool {
-    return it.position < it.values.len();
-}
-fn __iter_next__<T>(ref it: Cursor<T>) -> T {
-    let value = it.values[it.position];
-    it.position += 1;
-    return value;
+impl<T> Iterator for Cursor<T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.position < self.values.len();
+    }
+    fn next(ref self) -> Self::Item {
+        let value = self.values[self.position];
+        self.position += 1;
+        return value;
+    }
 }
 let source = Feed::<Int> {
     values: [1, 2, 3]
@@ -88,11 +94,9 @@ struct Row {
     key: Int;
     id: Int;
 }
+#[derive(Ord)]
 struct Key {
     value: Int;
-}
-fn __cmp__(a: Key, b: Key) -> Ordering {
-    return a.value <=> b.value;
 }
 let rows = [
     Row {
@@ -138,17 +142,24 @@ for row in rows {
 let ordered = arranged([3, 1, 2]);
 arrange(ordered);
 wt ordered, lower(ordered, 2), upper(ordered, 2), has(ordered, 2);
+// Exercise all six comparisons through user functions with explicit bounds.
+fn equal_items<T: PartialEq>(a: Vec<T>, b: Vec<T>) -> Bool { return a == b; }
+fn different_items<T: PartialEq>(a: Vec<T>, b: Vec<T>) -> Bool { return a != b; }
+fn less_items<T: PartialOrd>(a: Vec<T>, b: Vec<T>) -> Bool { return a < b; }
+fn at_most<T: PartialOrd>(a: Vec<T>, b: Vec<T>) -> Bool { return a <= b; }
+fn greater_items<T: PartialOrd>(a: Vec<T>, b: Vec<T>) -> Bool { return a > b; }
+fn at_least<T: PartialOrd>(a: Vec<T>, b: Vec<T>) -> Bool { return a >= b; }
 wt equal_items([1, 2], [1, 2]), different_items([1], [2]), less_items([1], [2]), at_most([1], [1]), greater_items(
     [2],
     [1]
 ), at_least([1], [1]);
 
 // Two independent input protocols and a type supplied by the return context.
-fn unpack<RightItem, R, L, LeftItem, LI, RI, V>(left: L, right: R) -> (LeftItem, RightItem, Vec<V>) {
-    let a: LI = __iter__(left);
-    let b: RI = __iter__(right);
-    let x: LeftItem = __iter_next__(a);
-    let y: RightItem = __iter_next__(b);
+fn unpack<RightItem, R: IntoIterator<IntoIter = RI>, L: IntoIterator<IntoIter = LI>, LeftItem, LI: Iterator<Item = LeftItem>, RI: Iterator<Item = RightItem>, V>(left: L, right: R) -> (LeftItem, RightItem, Vec<V>) {
+    let a: LI = left.into_iter();
+    let b: RI = right.into_iter();
+    let x: LeftItem = a.next();
+    let y: RightItem = b.next();
     let extra: Vec<V> = [];
     return (x, y, extra);
 }

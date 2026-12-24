@@ -1,4 +1,5 @@
 type Flag = State;
+#[derive(PartialEq)]
 enum State { Off, Ready, Done, }
 enum Request { Ready, Done }
 fn code(value: State) -> Int {
@@ -26,7 +27,7 @@ for state in states {
 {
     enum State { Off, On }
     let local = State::On;
-    wt local == identity::<State>(State::On), Flag::Ready == original;
+    wt match (local, identity::<State>(State::On)) { (On, On) | (Off, Off) => true, _ => false, }, Flag::Ready == original;
 }
 wt [detached, original] == [State::Done, State::Ready];
 fn finish(ref state: State) { state = State::Done; }

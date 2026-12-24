@@ -7,18 +7,47 @@ let orders = [Ordering::Greater, Ordering::Less, Ordering::Equal];
 sort(orders);
 wt orders, is_equal(orders[1]), is_greater(orders[-1]);
 wt orders[0] < orders[1] < orders[2], is_greater(orders[1] <=> orders[0]);
-wt Str(Ordering::Greater), match (5 <=> 2) { Less => 0, Equal => 1, Greater => 2, };
-enum Shade { Light, Dark }
-fn __cmp__(left: Shade, right: Shade) -> Ordering {
-    if left == right { return Ordering::Equal; }
-    if left == Shade::Dark { return Ordering::Less; }
-    return Ordering::Greater;
+wt Str(Ordering::Greater), match (5 <=> 2) {
+    Less => 0,
+    Equal => 1,
+    Greater => 2,
+};
+#[derive(PartialEq)]
+enum Shade {
+    Light,
+    Dark
 }
-fn __write__(shade: Shade) { __write__(if shade == Shade::Light { "light" } else { "dark" }); }
+impl Eq for Shade {}
+impl PartialOrd for Shade {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Shade {
+    fn cmp(self, right: Self) -> Ordering {
+        if self == right {
+            return Ordering::Equal;
+        }
+        if self == Shade::Dark {
+            return Ordering::Less;
+        }
+        return Ordering::Greater;
+    }
+}
+impl Writable for Shade {
+    fn write(self) {
+        wr (
+            if self == Shade::Light {
+                "light"
+            } else {
+                "dark"
+            }
+        );
+    }
+}
 wt Shade::Dark <=> Shade::Light, [Shade::Light] <=> [Shade::Dark];
 wt Shade::Light, [Shade::Dark, Shade::Light];
 
-fn __lt__(a: Shade, b: Shade) -> Bool { return is_greater(a <=> b); }
 wt Shade::Dark < Shade::Light, Shade::Dark <= Shade::Light, Shade::Dark > Shade::Light, Shade::Dark >= Shade::Light;
 wt [Shade::Dark] <= [Shade::Light], Shade::Dark <= Shade::Light >= Shade::Dark;
 let shades = [Shade::Light, Shade::Dark, Shade::Dark];
@@ -41,12 +70,36 @@ let right = [Shade::Dark];
 wt merge_sorted(left, right), set_intersection(left, right), set_union(left, right);
 wt set_difference(left, right), set_symmetric_difference(left, right);
 
-enum Bucket { A, B, C }
-fn __lt__(a: Bucket, b: Bucket) -> Bool { return a != Bucket::C && b == Bucket::C; }
+#[derive(PartialEq)]
+enum Bucket {
+    A,
+    B,
+    C
+}
+impl PartialOrd for Bucket {
+    fn partial_cmp(self, b: Self) -> Option<Ordering> {
+        if self == b {
+            return Some(Ordering::Equal);
+        }
+        if self == Bucket::C {
+            return Some(Ordering::Greater);
+        }
+        if b == Bucket::C {
+            return Some(Ordering::Less);
+        }
+        return None;
+    }
+}
 let buckets = [Bucket::A, Bucket::B, Bucket::C];
 wt buckets.bisect_left(Bucket::A), buckets.bisect_right(Bucket::A);
-enum Group { X, Y }
-fn __eq__(a: Group, b: Group) -> Bool { return true; }
-fn __ne__(a: Group, b: Group) -> Bool { return true; }
+enum Group {
+    X,
+    Y
+}
+impl PartialEq for Group {
+    fn eq(self, b: Self) -> Bool {
+        return true;
+    }
+}
 let same = [Group::X, Group::Y];
 wt same.unique(), same.len();

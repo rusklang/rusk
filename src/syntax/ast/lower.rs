@@ -6,6 +6,7 @@ mod expressions;
 mod operators;
 mod patterns;
 mod statements;
+mod traits;
 mod types;
 
 use super::{
@@ -64,6 +65,15 @@ impl Lowering<'_, '_> {
                     Statement::Function(function) => super::Item::Function(*function),
                     statement => super::Item::Statement(statement),
                 },
+                Item::TraitDeclaration(item) => {
+                    super::Item::Contract(Box::new(self.trait_declaration(&item.trait_declaration)))
+                }
+                Item::Implementation(item) => {
+                    super::Item::Contract(Box::new(self.implementation(&item.implementation)))
+                }
+                Item::DerivedType(item) => super::Item::Statement(Statement::TypeDeclaration(
+                    self.derived_type(&item.derived_type),
+                )),
                 Item::Include(item) => {
                     super::Item::Include(self.lexeme(&item.include.string_literal.string_literal))
                 }

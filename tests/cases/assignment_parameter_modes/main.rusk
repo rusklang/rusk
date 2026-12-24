@@ -1,6 +1,7 @@
 struct Row {
     n: Int;
 }
+#[derive(PartialEq)]
 enum E {
     Value(Int),
     Empty

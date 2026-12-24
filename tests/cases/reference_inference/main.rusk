@@ -9,7 +9,7 @@ a = [];
 a = [];
 let pair: (Vec<Int>, Int) = ([], 1);
 wt a.len(), empty().len(), count_items([]), pair[1];
-fn twice<T>(x: T) -> T {
+fn twice<T: Add<T, Output = T>>(x: T) -> T {
     return x + x;
 }
 fn twice(x: Int) -> Int {

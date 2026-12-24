@@ -1,0 +1,36 @@
+struct Point {
+    x: Int;
+}
+impl Neg for Point {
+    type Output = Int;
+    fn neg(self) -> Int {
+        return -self.x;
+    }
+}
+impl Point {
+    fn neg(self) -> Int {
+        return 99;
+    }
+}
+fn __neg__(x: Point) -> Int {
+    return 77;
+}
+fn negative<T: Neg>(x: T) -> T::Output {
+    return -x;
+}
+fn complement<T: BitNot>(x: T) -> T::Output {
+    return ~x;
+}
+fn positive<T: Pos>(x: T) -> T::Output {
+    return +x;
+}
+fn next(ref n: Int) -> Point {
+    n += 1;
+    return Point {
+        x: n
+    };
+}
+let n = 4;
+let p = next(n);
+wt -p, p.neg(), negative(p), -next(n), n;
+wt negative(8), complement(8i128), positive(BigInt(8));

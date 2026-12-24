@@ -1,0 +1,192 @@
+struct Box {
+    v: Int;
+}
+impl Index<Int, Int> for Box {
+    fn index(self, k: Int) -> Int {
+        return self.v + k;
+    }
+}
+impl IndexSet<Int, Int> for Box {
+    fn index_set(ref self, k: Int, x: Int) {
+        self.v = x - k;
+    }
+}
+impl Box {
+    fn index(self, k: Int) -> Int {
+        return 99;
+    }
+}
+fn __getitem__(b: Box, k: Int) -> Int {
+    return -1;
+}
+fn __setitem__(ref b: Box, k: Int, x: Int) {
+    b.v = -1;
+}
+fn read_at<S: Index<K, V>, K, V>(a: S, k: K, tag: V) -> V {
+    return a[k];
+}
+fn save<S: IndexSet<K, V>, K, V>(ref a: S, k: K, x: V) {
+    a[k] = x;
+}
+fn increment<S: Index<Int, Int> + IndexSet<Int, Int>>(ref a: S, i: Int) {
+    a[i] += 1;
+}
+fn touch<S: IndexMut<Int, Int>>(ref a: S, k: Int) -> Int {
+    return a[k];
+}
+fn next(ref n: Int) -> Int {
+    n += 1;
+    return n;
+}
+let b = Box {
+    v: 10
+};
+let n = 0;
+wt b[2], b.index(2), read_at(b, 3, 0);
+wt (b[next(n)] += next(n)), n, b.v;
+save(b, 3, 45);
+increment(b, 1);
+wt b.v;
+let a = [3, 8];
+increment(a, 0);
+save(a, -1, 7);
+wt a, read_at(a, -1, 0);
+let s = "abc";
+save(s, 1, 'Z');
+wt s;
+let d = Dict::<Int, Int>();
+wt touch(d, 9), d.len();
+d[9] += 12;
+wt touch(d, 9);
+struct NoDefault {
+    x: Int;
+}
+let raw = Dict::<Int, NoDefault>();
+save(
+    raw,
+    1,
+    NoDefault {
+        x: 11
+    }
+);
+wt raw.get(1)?!.x;
+impl Index<Int128, Int128> for Box {
+    fn index(self, key: Int128) -> Int128 {
+        return Int128(self.v) + key;
+    }
+}
+fn wide<S: Index<Int128, Int128>>(a: S) -> Int128 {
+    return a[9223372036854775808];
+}
+wt wide(b);
+enum Switch {
+    Off,
+    On
+}
+impl Index<Int, Bool> for Switch {
+    fn index(self, k: Int) -> Bool {
+        return match self {
+            Switch::Off => false,
+            Switch::On => true,
+        };
+    }
+}
+impl IndexSet<Int, Bool> for Switch {
+    fn index_set(ref self, k: Int, value: Bool) {
+        self = if value {
+            Switch::On
+        } else {
+            Switch::Off
+        };
+    }
+}
+let sw = Switch::Off;
+sw[0] = true;
+wt sw[0];
+
+let points = Dict::<(Int, Int), Int>();
+points[(1, 2)] = 7;
+points[(2, 1)] = 11;
+let calls = 0;
+let updated = (points[(next(calls), next(calls))] += next(calls));
+assert(calls == 3 && updated == 10);
+assert(points[(1, 2)] == 10 && points[(2, 1)] == 11);
+
+struct Grid {
+    cells: Vec<Vec<Int>>;
+}
+impl Index<(Int, Int), Int> for Grid {
+    fn index(self, key: (Int, Int)) -> Int {
+        let (i, j) = key;
+        return self.cells[i][j];
+    }
+}
+impl IndexSet<(Int, Int), Int> for Grid {
+    fn index_set(ref self, key: (Int, Int), value: Int) {
+        let (i, j) = key;
+        self.cells[i][j] = value;
+    }
+}
+let grid = Grid { cells: [[1, 2], [3, 4]] };
+grid[(0, 1)] = 8;
+grid[(0, 1)] += 3;
+assert(grid[(0, 1)] == 11 && grid[(1, 0)] == 3);
+
+struct Row {
+    cells: Array<Int>;
+}
+let rows = Array([Row {cells: Array([1, 2])}, Row {cells: Array([3, 4])}]);
+let saved_rows = rows;
+let events = 0;
+let result = (rows[next(events)].cells[next(events) - 2] += next(events));
+assert(events == 3 && result == 6);
+assert(rows[1].cells[0] == 6 && saved_rows[1].cells[0] == 3);
+rows[0].cells = Array([9]);
+assert(rows[0].cells.len() == 1);
+let trees = [RSumQ([1, 2], 0)];
+let previous = trees;
+trees[0][-1] = 5;
+trees[0][0] += 4;
+assert(trees[0].all_prod() == 10 && previous[0].all_prod() == 3);
+
+fn change_cell<S: Index<Int, Vec<Int>> + IndexSet<Int, Vec<Int>>>(ref table: S) {
+    table[0][1] += 7;
+}
+let matrix = Array([[1, 2]]);
+change_cell(matrix);
+assert(matrix[0][1] == 9);
+
+struct Logged {
+    row: Vec<Int>;
+    reads: Int;
+    writes: Int;
+}
+impl IndexMut<Int, Vec<Int>> for Logged {
+    fn index(ref self, i: Int) -> Vec<Int> {
+        self.reads += 1;
+        return self.row;
+    }
+}
+impl IndexSet<Int, Vec<Int>> for Logged {
+    fn index_set(ref self, i: Int, value: Vec<Int>) {
+        self.writes += 1;
+        self.row = value;
+    }
+}
+let logged = Logged { row: [8], reads: 0, writes: 0 };
+logged[0][0] += 1;
+assert(logged.reads == 1 && logged.writes == 1 && logged.row[0] == 9);
+
+// A mutating getter on an intermediate copy must not change what the RHS sees.
+let log_rows = [Logged { row: [8], reads: 0, writes: 0 }];
+log_rows[0][0][0] += log_rows[0].reads;
+assert(log_rows[0].row[0] == 8 && log_rows[0].reads == 1 && log_rows[0].writes == 1);
+
+// The RHS replaces the root. Write the updated snapshot back to the saved position.
+fn replace_rows(ref owners: Vec<Array<Int>>) -> Int {
+    owners = [Array([70, 80]), Array([90])];
+    return 4;
+}
+let owners = [Array([1, 2])];
+owners[-1][0] += replace_rows(owners);
+assert(owners[0][0] == 5 && owners[0][1] == 2 && owners[1][0] == 90);

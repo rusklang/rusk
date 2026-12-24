@@ -41,7 +41,6 @@ pub(crate) struct MatchArm<T> {
 pub(crate) enum ComparisonResult {
     Predicate,
     NegatedPredicate,
-    Ordering(ComparisonOp),
 }
 
 #[derive(Clone, Copy)]
@@ -50,7 +49,6 @@ pub(crate) enum Relation {
     Hook {
         position: Position,
         function: FunctionId,
-        references: [Option<LocalId>; 2],
         result: ComparisonResult,
     },
 }
@@ -83,18 +81,15 @@ pub(crate) enum IndexUpdate {
     Builtin(IntegerOp, Position),
     // Save the element before evaluating an overloaded operator and its RHS.
     Capture(LocalId),
+    // Update a native subobject through its index methods, then store it back.
+    Nested(LocalId),
 }
 
 pub(crate) enum Statement {
     Uninitialized {
         local: LocalId,
-        can_have_hook: bool,
         name: String,
         position: Position,
-    },
-    AssignHook {
-        destination: LocalId,
-        call: Call,
     },
     Match(Match<Vec<Statement>>),
     Assign {
@@ -237,11 +232,6 @@ pub(crate) enum Value {
         element: Type,
         position: Position,
     },
-    Read {
-        ty: Type,
-        reader: Reader,
-        position: Position,
-    },
     ReadLine(Position),
     Record {
         ty: Type,
@@ -285,6 +275,11 @@ pub(crate) enum Value {
         element: Type,
     },
     Length(Box<Value>),
+    CheckedIndex {
+        index: Box<Value>,
+        length: Box<Value>,
+        position: Position,
+    },
     CountBits(BitCount, Box<Value>),
     Overflowing {
         op: crate::types::CheckedOp,
@@ -351,22 +346,43 @@ pub(crate) enum IntegerOp {
     Maximum,
 }
 
+pub(super) struct BinaryContract {
+    pub(super) symbol: &'static str,
+    pub(super) binary: (&'static str, &'static str),
+    pub(super) update: (&'static str, &'static str),
+}
+
 impl IntegerOp {
-    pub(super) fn hook(self) -> &'static str {
-        match self {
-            Self::Add => "__add__",
-            Self::Subtract => "__sub__",
-            Self::Multiply => "__mul__",
-            Self::Divide => "__div__",
-            Self::Remainder => "__mod__",
-            Self::Power => "__pow__",
-            Self::BitAnd => "__bitand__",
-            Self::BitOr => "__bitor__",
-            Self::BitXor => "__bitxor__",
-            Self::ShiftLeft => "__shl__",
-            Self::ShiftRight => "__shr__",
-            Self::Minimum => "__min__",
-            Self::Maximum => "__max__",
+    pub(super) fn contract(self) -> BinaryContract {
+        let (symbol, binary, update) = match self {
+            Self::Add => ("+", ("Add", "add"), ("AddAssign", "add_assign")),
+            Self::Subtract => ("-", ("Sub", "sub"), ("SubAssign", "sub_assign")),
+            Self::Multiply => ("*", ("Mul", "mul"), ("MulAssign", "mul_assign")),
+            Self::Divide => ("/", ("Div", "div"), ("DivAssign", "div_assign")),
+            Self::Power => ("**", ("Pow", "pow"), ("PowAssign", "pow_assign")),
+            Self::Remainder => ("%", ("Rem", "rem"), ("RemAssign", "rem_assign")),
+            Self::ShiftLeft => ("<<", ("Shl", "shl"), ("ShlAssign", "shl_assign")),
+            Self::ShiftRight => (">>", ("Shr", "shr"), ("ShrAssign", "shr_assign")),
+            Self::BitAnd => ("&", ("BitAnd", "bitand"), ("BitAndAssign", "bitand_assign")),
+            Self::BitOr => ("|", ("BitOr", "bitor"), ("BitOrAssign", "bitor_assign")),
+            Self::BitXor => ("^", ("BitXor", "bitxor"), ("BitXorAssign", "bitxor_assign")),
+            Self::Minimum => ("<?", ("Min", "min"), ("MinAssign", "min_assign")),
+            Self::Maximum => (">?", ("Max", "max"), ("MaxAssign", "max_assign")),
+        };
+        BinaryContract {
+            symbol,
+            binary,
+            update,
+        }
+    }
+
+    pub(super) fn ordered_method(self, update: bool) -> Option<&'static str> {
+        match (self, update) {
+            (Self::Minimum, false) => Some("ordered_min"),
+            (Self::Maximum, false) => Some("ordered_max"),
+            (Self::Minimum, true) => Some("ordered_min_assign"),
+            (Self::Maximum, true) => Some("ordered_max_assign"),
+            _ => None,
         }
     }
 
@@ -546,14 +562,15 @@ impl Value {
             Self::Variant { kind, .. } => Type::Enum(kind.clone()),
             Self::Int128(_) => Type::Int128,
             Self::Float(_) => Type::Float,
-            Self::Int(_) | Self::Length(_) | Self::CountBits(_, _) => Type::Int,
+            Self::Int(_) | Self::CheckedIndex { .. } | Self::Length(_) | Self::CountBits(_, _) => {
+                Type::Int
+            }
             Self::Pop { vector, .. } => vector
                 .ty
                 .sequence_element()
                 .expect("pop target must be a vector"),
             Self::Vector { ty, .. } | Self::RepeatVector { ty, .. } => ty.clone(),
             Self::Char(_) => Type::Char,
-            Self::Read { ty, .. } => ty.clone(),
             Self::ReadLine(_) | Self::Str { .. } => Type::Str,
             Self::Index { element, .. } => element.clone(),
             Self::Matches { .. } | Self::Bool(_) | Self::Compare { .. } | Self::Contains { .. } => {

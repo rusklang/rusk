@@ -6,6 +6,37 @@ impl Lowering<'_, '_> {
         self.assignment_expression(expression, false)
     }
 
+    pub(super) fn lower_index(
+        &self,
+        index: &crate::syntax::parser::rusk_grammar_trait::IndexBody<'_>,
+    ) -> Expression {
+        use crate::syntax::parser::rusk_grammar_trait::{IndexBody, PrefixRange};
+        match index {
+            IndexBody::ExpressionIndexBodyOpt(part) => {
+                let value = self.lower_expression(&part.expression);
+                if let Some(end) = &part.index_body_opt {
+                    Self::range(
+                        self.position(&end.slice_end.range_dots),
+                        "__range_from__",
+                        Some(value),
+                        None,
+                    )
+                } else {
+                    value
+                }
+            }
+            IndexBody::PrefixRange(part) => match part.prefix_range.as_ref() {
+                PrefixRange::RangeEnd(expr) => self.range_end(None, &expr.range_end),
+                PrefixRange::SliceEnd(expr) => Self::range(
+                    self.position(&expr.slice_end.range_dots),
+                    "__range_from__",
+                    None,
+                    None,
+                ),
+            },
+        }
+    }
+
     pub(super) fn lower_postfix(&self, postfix: &Postfix<'_>) -> Expression {
         let mut value = self.lower_primary(&postfix.primary);
         for (index, tail) in self
@@ -27,16 +58,12 @@ impl Lowering<'_, '_> {
     ) -> Expression {
         let (arguments, keywords) = self.call_body(body);
         match value {
-            Expression::Variant { owner, variant, .. } if direct => {
-                if let Some(key) = keywords.first() {
-                    self.syntax_error(key.position, "variant fields are positional");
-                }
-                Expression::Variant {
-                    owner,
-                    variant,
-                    payload: arguments,
-                }
-            }
+            Expression::Variant { owner, variant, .. } if direct => Expression::Variant {
+                owner,
+                variant,
+                invocation: Some(keywords.into_boxed_slice()),
+                payload: arguments,
+            },
             other => {
                 let (callee, name, type_arguments) = match other {
                     Expression::Name(name) if direct => (None, name, Vec::new()),
@@ -88,7 +115,7 @@ impl Lowering<'_, '_> {
             PostfixPart::Index(tail) => Expression::Index {
                 position: self.position(&tail.index.l_bracket),
                 vector: Box::new(value),
-                index: Box::new(self.lower_expression(&tail.index.expression)),
+                index: Box::new(self.lower_index(&tail.index.index_body)),
             },
             PostfixPart::MethodCall(tail) => {
                 Expression::Call(self.lower_method_call(value, &tail.method_call))
@@ -237,6 +264,7 @@ impl Lowering<'_, '_> {
                         arguments: type_arguments,
                     },
                     variant: self.lexeme(&p.variant.identifier),
+                    invocation: None,
                     payload: Vec::new(),
                 }
             }
@@ -292,7 +320,29 @@ impl Lowering<'_, '_> {
         for item in iter::once(items.call_item.as_ref())
             .chain(items.call_items_list.iter().map(|p| p.call_item.as_ref()))
         {
-            let value = self.lower_expression(&item.expression);
+            let mut value = self.lower_expression(&item.expression);
+            if let Some(tail) = &item.call_item_opt0 {
+                let position = value.position();
+                let parameters = match value {
+                    Expression::Tuple { elements, .. } => elements,
+                    single => vec![single],
+                };
+                let names = parameters
+                    .into_iter()
+                    .filter_map(|e| match e {
+                        Expression::Name(name) => Some(name),
+                        _ => {
+                            self.syntax_error(e.position(), "expected a lambda parameter name");
+                            None
+                        }
+                    })
+                    .collect();
+                value = Expression::Lambda {
+                    position,
+                    parameters: ast::LambdaParameters::Inferred(names),
+                    body: Box::new(self.lower_expression(&tail.inferred_body.expression)),
+                };
+            }
             if let Some(label) = &item.call_item_opt {
                 let key = self.lexeme(&label.argument_label.identifier.identifier);
                 if keywords.iter().any(|k| k.text == key.text) {

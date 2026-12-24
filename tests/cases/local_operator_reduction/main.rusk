@@ -4,10 +4,13 @@ fn add_fields(a: Int, b: Int) -> Int {
 struct Point {
     value: Int;
 }
-fn __add__(a: Point, b: Point) -> Point {
-    return Point {
-        value: add_fields(a.value, b.value)
-    };
+impl Add<Point> for Point {
+    type Output = Point;
+    fn add(self, rhs: Point) -> Point {
+        return Point {
+            value: add_fields(self.value, rhs.value)
+        };
+    }
 }
 {
     let p = Point {

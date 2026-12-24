@@ -72,22 +72,43 @@ impl Lowering<'_, '_> {
                             CallStart::MethodCall(action) => Expression::Call(
                                 self.lower_method_call(receiver, &action.method_call),
                             ),
-                            CallStart::CallArguments(action) => {
-                                let args = &action.call_arguments;
-                                let mut receiver = receiver;
-                                if args.call_arguments_opt.is_some() {
+                            CallStart::NamedCall(action) => {
+                                let args = &action.named_call;
+                                let receiver = if args.named_call_opt.is_some()
+                                    || args.named_call_opt0.is_some()
+                                {
                                     if let Expression::Name(name) = receiver {
-                                        receiver = Expression::SpecializedFunction(
-                                            name,
-                                            self.lower_type_arguments(args),
-                                        );
+                                        let types = args
+                                            .named_call_opt
+                                            .as_ref()
+                                            .map_or_else(Vec::new, |p| {
+                                                self.type_arguments(&p.type_arguments)
+                                            });
+                                        if let Some(member) = &args.named_call_opt0 {
+                                            Expression::Variant {
+                                                owner: TypeName {
+                                                    name,
+                                                    arguments: types,
+                                                },
+                                                variant: self.lexeme(
+                                                    &member.variant_constructor.variant.identifier,
+                                                ),
+                                                invocation: None,
+                                                payload: Vec::new(),
+                                            }
+                                        } else {
+                                            Expression::SpecializedFunction(name, types)
+                                        }
                                     } else {
                                         self.syntax_error(
                                             position,
                                             "type arguments require a named function",
                                         );
+                                        receiver
                                     }
-                                }
+                                } else {
+                                    receiver
+                                };
                                 self.application(receiver, &args.call_body, direct)
                             }
                         };
@@ -96,6 +117,10 @@ impl Lowering<'_, '_> {
                         }
                         return match self.checked_expression(value) {
                             Expression::Call(call) => Statement::Call(call),
+                            qualified @ Expression::Variant {
+                                invocation: Some(_),
+                                ..
+                            } => Statement::Discard(qualified),
                             value => {
                                 self.syntax_error(
                                     position,
@@ -130,68 +155,14 @@ impl Lowering<'_, '_> {
                 Statement::Function(Box::new(self.lower_function(&item.function_declaration)))
             }
             CommonStatement::StructDeclaration(item) => {
-                let decl = &item.struct_declaration;
-                Statement::TypeDeclaration(ast::TypeDeclaration {
-                    access: crate::types::RecordAccess::Public,
-                    name: self.lexeme(&decl.name.identifier),
-                    definition: ast::TypeDefinition::Record {
-                        parameters: decl
-                            .struct_declaration_opt
-                            .as_ref()
-                            .map_or_else(Vec::new, |p| self.type_parameters(&p.type_parameters)),
-                        fields: decl
-                            .struct_declaration_list
-                            .iter()
-                            .map(|item| {
-                                let field = &item.struct_field;
-                                (
-                                    self.lexeme(&field.name.identifier),
-                                    self.lower_type_name(&field.ty),
-                                )
-                            })
-                            .collect(),
-                    },
-                })
+                Statement::TypeDeclaration(self.struct_declaration(&item.struct_declaration))
             }
             CommonStatement::EnumDeclaration(item) => {
-                let decl = &item.enum_declaration;
-                let parameters = decl
-                    .enum_declaration_opt
-                    .as_ref()
-                    .map_or_else(Vec::new, |p| self.type_parameters(&p.type_parameters));
-                let variants = decl
-                    .enum_declaration_opt0
-                    .iter()
-                    .flat_map(|part| {
-                        let items = &part.enum_variants;
-                        iter::once(items.enum_variant.as_ref()).chain(
-                            items
-                                .enum_variants_list
-                                .iter()
-                                .map(|part| part.enum_variant.as_ref()),
-                        )
-                    })
-                    .map(|item| {
-                        let fields = item
-                            .enum_variant_opt
-                            .iter()
-                            .flat_map(|p| p.enum_variant_opt0.iter())
-                            .flat_map(|p| self.lower_type_list(&p.type_list))
-                            .collect();
-                        (self.lexeme(&item.identifier.identifier), fields)
-                    })
-                    .collect();
-                Statement::TypeDeclaration(ast::TypeDeclaration {
-                    access: crate::types::RecordAccess::Public,
-                    name: self.lexeme(&decl.name.identifier),
-                    definition: ast::TypeDefinition::Enum {
-                        parameters,
-                        variants,
-                    },
-                })
+                Statement::TypeDeclaration(self.enum_declaration(&item.enum_declaration))
             }
             CommonStatement::TypeAlias(item) => Statement::TypeDeclaration(ast::TypeDeclaration {
                 access: crate::types::RecordAccess::Public,
+                derives: Vec::new(),
                 name: self.lexeme(&item.type_alias.name.identifier),
                 definition: ast::TypeDefinition::Alias(
                     self.lower_type_name(&item.type_alias.target),
@@ -395,6 +366,73 @@ impl Lowering<'_, '_> {
                 statements,
                 tail: Box::new(tail),
             }
+        }
+    }
+    pub(super) fn struct_declaration(
+        &self,
+        decl: &crate::syntax::parser::rusk_grammar_trait::StructDeclaration<'_>,
+    ) -> ast::TypeDeclaration {
+        ast::TypeDeclaration {
+            derives: Vec::new(),
+            access: crate::types::RecordAccess::Public,
+            name: self.lexeme(&decl.name.identifier),
+            definition: ast::TypeDefinition::Record {
+                parameters: decl
+                    .struct_declaration_opt
+                    .as_ref()
+                    .map_or_else(Vec::new, |p| self.type_parameters(&p.type_parameters)),
+                fields: decl
+                    .struct_declaration_list
+                    .iter()
+                    .map(|item| {
+                        let field = &item.struct_field;
+                        (
+                            self.lexeme(&field.name.identifier),
+                            self.lower_type_name(&field.ty),
+                        )
+                    })
+                    .collect(),
+            },
+        }
+    }
+    pub(super) fn enum_declaration(
+        &self,
+        decl: &crate::syntax::parser::rusk_grammar_trait::EnumDeclaration<'_>,
+    ) -> ast::TypeDeclaration {
+        let parameters = decl
+            .enum_declaration_opt
+            .as_ref()
+            .map_or_else(Vec::new, |p| self.type_parameters(&p.type_parameters));
+        let variants = decl
+            .enum_declaration_opt0
+            .iter()
+            .flat_map(|part| {
+                let items = &part.enum_variants;
+                iter::once(items.enum_variant.as_ref()).chain(
+                    items
+                        .enum_variants_list
+                        .iter()
+                        .map(|part| part.enum_variant.as_ref()),
+                )
+            })
+            .map(|item| {
+                let fields = item
+                    .enum_variant_opt
+                    .iter()
+                    .flat_map(|p| p.enum_variant_opt0.iter())
+                    .flat_map(|p| self.lower_type_list(&p.type_list))
+                    .collect();
+                (self.lexeme(&item.identifier.identifier), fields)
+            })
+            .collect();
+        ast::TypeDeclaration {
+            derives: Vec::new(),
+            access: crate::types::RecordAccess::Public,
+            name: self.lexeme(&decl.name.identifier),
+            definition: ast::TypeDefinition::Enum {
+                parameters,
+                variants,
+            },
         }
     }
 }

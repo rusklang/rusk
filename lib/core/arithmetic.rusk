@@ -1,128 +1,569 @@
+/// 加算を定義します。
+trait Add<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `+` の結果を返します。
+    fn add(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 加算による複合代入を定義します。
+trait AddAssign<Rhs> {
+    /// 演算子 `+=` で左辺を更新します。
+    fn add_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 減算を定義します。
+trait Sub<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `-` の結果を返します。
+    fn sub(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 減算による複合代入を定義します。
+trait SubAssign<Rhs> {
+    /// 演算子 `-=` で左辺を更新します。
+    fn sub_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 乗算を定義します。
+trait Mul<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `*` の結果を返します。
+    fn mul(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 乗算による複合代入を定義します。
+trait MulAssign<Rhs> {
+    /// 演算子 `*=` で左辺を更新します。
+    fn mul_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 除算を定義します。
+trait Div<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `/` の結果を返します。
+    fn div(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 除算による複合代入を定義します。
+trait DivAssign<Rhs> {
+    /// 演算子 `/=` で左辺を更新します。
+    fn div_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 累乗を定義します。
+trait Pow<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `**` の結果を返します。
+    fn pow(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 累乗による複合代入を定義します。
+trait PowAssign<Rhs> {
+    /// 演算子 `**=` で左辺を更新します。
+    fn pow_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 剰余を定義します。
+trait Rem<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `%` の結果を返します。
+    fn rem(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 剰余による複合代入を定義します。
+trait RemAssign<Rhs> {
+    /// 演算子 `%=` で左辺を更新します。
+    fn rem_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 左シフトを定義します。
+trait Shl<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `<<` の結果を返します。
+    fn shl(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 左シフトによる複合代入を定義します。
+trait ShlAssign<Rhs> {
+    /// 演算子 `<<=` で左辺を更新します。
+    fn shl_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 右シフトを定義します。
+trait Shr<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `>>` の結果を返します。
+    fn shr(self, rhs: Rhs) -> Self::Output;
+}
+
+/// 右シフトによる複合代入を定義します。
+trait ShrAssign<Rhs> {
+    /// 演算子 `>>=` で左辺を更新します。
+    fn shr_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// ビットごとの論理積を定義します。
+trait BitAnd<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `&` の結果を返します。
+    fn bitand(self, rhs: Rhs) -> Self::Output;
+}
+
+/// ビットごとの論理積による複合代入を定義します。
+trait BitAndAssign<Rhs> {
+    /// 演算子 `&=` で左辺を更新します。
+    fn bitand_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// ビットごとの論理和を定義します。
+trait BitOr<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `|` の結果を返します。
+    fn bitor(self, rhs: Rhs) -> Self::Output;
+}
+
+/// ビットごとの論理和による複合代入を定義します。
+trait BitOrAssign<Rhs> {
+    /// 演算子 `|=` で左辺を更新します。
+    fn bitor_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// ビットごとの排他的論理和を定義します。
+trait BitXor<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 演算子 `^` の結果を返します。
+    fn bitxor(self, rhs: Rhs) -> Self::Output;
+}
+
+/// ビットごとの排他的論理和による複合代入を定義します。
+trait BitXorAssign<Rhs> {
+    /// 演算子 `^=` で左辺を更新します。
+    fn bitxor_assign(ref self, rhs: Rhs) -> Unit;
+}
+
+/// 単項の正号を定義します。
+trait Pos {
+    /// 演算結果の型です。
+    type Output;
+    /// 単項演算子 `+` の結果を返します。
+    fn pos(self) -> Self::Output;
+}
+
+/// 符号反転を定義します。
+trait Neg {
+    /// 演算結果の型です。
+    type Output;
+    /// 単項演算子 `-` の結果を返します。
+    fn neg(self) -> Self::Output;
+}
+
+/// ビット反転を定義します。
+trait BitNot {
+    /// 演算結果の型です。
+    type Output;
+    /// 単項演算子 `~` の結果を返します。
+    fn bitnot(self) -> Self::Output;
+}
+
 //! 演算子を関数名で呼び出す場合と、関数値として渡す場合に使います。
 
-fn __bitand__(a: Int, b: Int) -> Int {
-    return a & b;
+impl BitAnd<Int> for Int {
+    type Output = Int;
+    fn bitand(self, rhs: Int) -> Int {
+        return self & rhs;
+    }
 }
-fn __bitor__(a: Int, b: Int) -> Int {
-    return a | b;
+impl BitAndAssign<Int> for Int {
+    fn bitand_assign(ref self, rhs: Int) -> Unit {
+        self = self & rhs;
+    }
 }
-fn __bitxor__(a: Int, b: Int) -> Int {
-    return a ^ b;
+impl BitOr<Int> for Int {
+    type Output = Int;
+    fn bitor(self, rhs: Int) -> Int {
+        return self | rhs;
+    }
 }
-fn __add__(a: Int, b: Int) -> Int {
-    return a + b;
+impl BitOrAssign<Int> for Int {
+    fn bitor_assign(ref self, rhs: Int) -> Unit {
+        self = self | rhs;
+    }
 }
-fn __sub__(a: Int, b: Int) -> Int {
-    return a - b;
+impl BitXor<Int> for Int {
+    type Output = Int;
+    fn bitxor(self, rhs: Int) -> Int {
+        return self ^ rhs;
+    }
 }
-fn __mul__(a: Int, b: Int) -> Int {
-    return a * b;
+impl BitXorAssign<Int> for Int {
+    fn bitxor_assign(ref self, rhs: Int) -> Unit {
+        self = self ^ rhs;
+    }
 }
-fn __div__(a: Int, b: Int) -> Int {
-    return a / b;
+impl Add<Int> for Int {
+    type Output = Int;
+    fn add(self, rhs: Int) -> Int {
+        return self + rhs;
+    }
 }
-fn __mod__(a: Int, b: Int) -> Int {
-    return a % b;
+impl AddAssign<Int> for Int {
+    fn add_assign(ref self, rhs: Int) -> Unit {
+        self = self + rhs;
+    }
 }
-fn __neg__(x: Int) -> Int {
-    return -x;
+impl Sub<Int> for Int {
+    type Output = Int;
+    fn sub(self, rhs: Int) -> Int {
+        return self - rhs;
+    }
 }
-fn __pos__(x: Int) -> Int {
-    return +x;
+impl SubAssign<Int> for Int {
+    fn sub_assign(ref self, rhs: Int) -> Unit {
+        self = self - rhs;
+    }
 }
-fn __pow__(x: Int, amount: Int) -> Int {
-    return x ** amount;
+impl Mul<Int> for Int {
+    type Output = Int;
+    fn mul(self, rhs: Int) -> Int {
+        return self * rhs;
+    }
 }
-fn __shl__(x: Int, amount: Int) -> Int {
-    return x << amount;
+impl MulAssign<Int> for Int {
+    fn mul_assign(ref self, rhs: Int) -> Unit {
+        self = self * rhs;
+    }
 }
-fn __shr__(x: Int, amount: Int) -> Int {
-    return x >> amount;
+impl Div<Int> for Int {
+    type Output = Int;
+    fn div(self, rhs: Int) -> Int {
+        return self / rhs;
+    }
 }
-fn __bitnot__(x: Int) -> Int {
-    return ~x;
+impl DivAssign<Int> for Int {
+    fn div_assign(ref self, rhs: Int) -> Unit {
+        self = self / rhs;
+    }
+}
+impl Rem<Int> for Int {
+    type Output = Int;
+    fn rem(self, rhs: Int) -> Int {
+        return self % rhs;
+    }
+}
+impl RemAssign<Int> for Int {
+    fn rem_assign(ref self, rhs: Int) -> Unit {
+        self = self % rhs;
+    }
+}
+impl Neg for Int {
+    type Output = Int;
+    fn neg(self) -> Int {
+        return -self;
+    }
+}
+impl Pos for Int {
+    type Output = Int;
+    fn pos(self) -> Int {
+        return +self;
+    }
+}
+impl Pow<Int> for Int {
+    type Output = Int;
+    fn pow(self, rhs: Int) -> Int {
+        return self ** rhs;
+    }
+}
+impl PowAssign<Int> for Int {
+    fn pow_assign(ref self, rhs: Int) -> Unit {
+        self = self ** rhs;
+    }
+}
+impl Shl<Int> for Int {
+    type Output = Int;
+    fn shl(self, rhs: Int) -> Int {
+        return self << rhs;
+    }
+}
+impl ShlAssign<Int> for Int {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl Shr<Int> for Int {
+    type Output = Int;
+    fn shr(self, rhs: Int) -> Int {
+        return self >> rhs;
+    }
+}
+impl ShrAssign<Int> for Int {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
+}
+impl BitNot for Int {
+    type Output = Int;
+    fn bitnot(self) -> Int {
+        return ~self;
+    }
 }
 
-fn __add__(a: Int128, b: Int128) -> Int128 {
-    return a + b;
+impl Add<Int128> for Int128 {
+    type Output = Int128;
+    fn add(self, rhs: Int128) -> Int128 {
+        return self + rhs;
+    }
 }
-fn __sub__(a: Int128, b: Int128) -> Int128 {
-    return a - b;
+impl AddAssign<Int128> for Int128 {
+    fn add_assign(ref self, rhs: Int128) -> Unit {
+        self = self + rhs;
+    }
 }
-fn __mul__(a: Int128, b: Int128) -> Int128 {
-    return a * b;
+impl Sub<Int128> for Int128 {
+    type Output = Int128;
+    fn sub(self, rhs: Int128) -> Int128 {
+        return self - rhs;
+    }
 }
-fn __div__(a: Int128, b: Int128) -> Int128 {
-    return a / b;
+impl SubAssign<Int128> for Int128 {
+    fn sub_assign(ref self, rhs: Int128) -> Unit {
+        self = self - rhs;
+    }
 }
-fn __mod__(a: Int128, b: Int128) -> Int128 {
-    return a % b;
+impl Mul<Int128> for Int128 {
+    type Output = Int128;
+    fn mul(self, rhs: Int128) -> Int128 {
+        return self * rhs;
+    }
 }
-fn __neg__(x: Int128) -> Int128 {
-    return -x;
+impl MulAssign<Int128> for Int128 {
+    fn mul_assign(ref self, rhs: Int128) -> Unit {
+        self = self * rhs;
+    }
 }
-fn __pos__(x: Int128) -> Int128 {
-    return +x;
+impl Div<Int128> for Int128 {
+    type Output = Int128;
+    fn div(self, rhs: Int128) -> Int128 {
+        return self / rhs;
+    }
 }
-fn __bitand__(a: Int128, b: Int128) -> Int128 {
-    return a & b;
+impl DivAssign<Int128> for Int128 {
+    fn div_assign(ref self, rhs: Int128) -> Unit {
+        self = self / rhs;
+    }
 }
-fn __bitor__(a: Int128, b: Int128) -> Int128 {
-    return a | b;
+impl Rem<Int128> for Int128 {
+    type Output = Int128;
+    fn rem(self, rhs: Int128) -> Int128 {
+        return self % rhs;
+    }
 }
-fn __bitxor__(a: Int128, b: Int128) -> Int128 {
-    return a ^ b;
+impl RemAssign<Int128> for Int128 {
+    fn rem_assign(ref self, rhs: Int128) -> Unit {
+        self = self % rhs;
+    }
 }
-fn __pow__(x: Int128, amount: Int) -> Int128 {
-    return x ** amount;
+impl Neg for Int128 {
+    type Output = Int128;
+    fn neg(self) -> Int128 {
+        return -self;
+    }
 }
-fn __shl__(x: Int128, amount: Int) -> Int128 {
-    return x << amount;
+impl Pos for Int128 {
+    type Output = Int128;
+    fn pos(self) -> Int128 {
+        return +self;
+    }
 }
-fn __shr__(x: Int128, amount: Int) -> Int128 {
-    return x >> amount;
+impl BitAnd<Int128> for Int128 {
+    type Output = Int128;
+    fn bitand(self, rhs: Int128) -> Int128 {
+        return self & rhs;
+    }
 }
-fn __bitnot__(x: Int128) -> Int128 {
-    return ~x;
+impl BitAndAssign<Int128> for Int128 {
+    fn bitand_assign(ref self, rhs: Int128) -> Unit {
+        self = self & rhs;
+    }
+}
+impl BitOr<Int128> for Int128 {
+    type Output = Int128;
+    fn bitor(self, rhs: Int128) -> Int128 {
+        return self | rhs;
+    }
+}
+impl BitOrAssign<Int128> for Int128 {
+    fn bitor_assign(ref self, rhs: Int128) -> Unit {
+        self = self | rhs;
+    }
+}
+impl BitXor<Int128> for Int128 {
+    type Output = Int128;
+    fn bitxor(self, rhs: Int128) -> Int128 {
+        return self ^ rhs;
+    }
+}
+impl BitXorAssign<Int128> for Int128 {
+    fn bitxor_assign(ref self, rhs: Int128) -> Unit {
+        self = self ^ rhs;
+    }
+}
+impl Pow<Int> for Int128 {
+    type Output = Int128;
+    fn pow(self, rhs: Int) -> Int128 {
+        return self ** rhs;
+    }
+}
+impl PowAssign<Int> for Int128 {
+    fn pow_assign(ref self, rhs: Int) -> Unit {
+        self = self ** rhs;
+    }
+}
+impl Shl<Int> for Int128 {
+    type Output = Int128;
+    fn shl(self, rhs: Int) -> Int128 {
+        return self << rhs;
+    }
+}
+impl ShlAssign<Int> for Int128 {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl Shr<Int> for Int128 {
+    type Output = Int128;
+    fn shr(self, rhs: Int) -> Int128 {
+        return self >> rhs;
+    }
+}
+impl ShrAssign<Int> for Int128 {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
+}
+impl BitNot for Int128 {
+    type Output = Int128;
+    fn bitnot(self) -> Int128 {
+        return ~self;
+    }
 }
 
-fn __add__(a: Float, b: Float) -> Float {
-    return a + b;
+impl Add<Float> for Float {
+    type Output = Float;
+    fn add(self, rhs: Float) -> Float {
+        return self + rhs;
+    }
 }
-fn __sub__(a: Float, b: Float) -> Float {
-    return a - b;
+impl AddAssign<Float> for Float {
+    fn add_assign(ref self, rhs: Float) -> Unit {
+        self = self + rhs;
+    }
 }
-fn __mul__(a: Float, b: Float) -> Float {
-    return a * b;
+impl Sub<Float> for Float {
+    type Output = Float;
+    fn sub(self, rhs: Float) -> Float {
+        return self - rhs;
+    }
 }
-fn __div__(a: Float, b: Float) -> Float {
-    return a / b;
+impl SubAssign<Float> for Float {
+    fn sub_assign(ref self, rhs: Float) -> Unit {
+        self = self - rhs;
+    }
 }
-fn __pow__(base: Float, exponent: Float) -> Float {
-    return base ** exponent;
+impl Mul<Float> for Float {
+    type Output = Float;
+    fn mul(self, rhs: Float) -> Float {
+        return self * rhs;
+    }
+}
+impl MulAssign<Float> for Float {
+    fn mul_assign(ref self, rhs: Float) -> Unit {
+        self = self * rhs;
+    }
+}
+impl Div<Float> for Float {
+    type Output = Float;
+    fn div(self, rhs: Float) -> Float {
+        return self / rhs;
+    }
+}
+impl DivAssign<Float> for Float {
+    fn div_assign(ref self, rhs: Float) -> Unit {
+        self = self / rhs;
+    }
+}
+impl Pow<Float> for Float {
+    type Output = Float;
+    fn pow(self, rhs: Float) -> Float {
+        return self ** rhs;
+    }
+}
+impl PowAssign<Float> for Float {
+    fn pow_assign(ref self, rhs: Float) -> Unit {
+        self = self ** rhs;
+    }
 }
 
-fn __add__(c: Char, n: Int) -> Char {
-    return c + n;
+impl Add<Int> for Char {
+    type Output = Char;
+    fn add(self, rhs: Int) -> Char {
+        return self + rhs;
+    }
 }
-fn __sub__(c: Char, n: Int) -> Char {
-    return c - n;
+impl AddAssign<Int> for Char {
+    fn add_assign(ref self, rhs: Int) -> Unit {
+        self = self + rhs;
+    }
 }
-fn __sub__(a: Char, b: Char) -> Int {
-    return a - b;
+impl Sub<Int> for Char {
+    type Output = Char;
+    fn sub(self, rhs: Int) -> Char {
+        return self - rhs;
+    }
+}
+impl SubAssign<Int> for Char {
+    fn sub_assign(ref self, rhs: Int) -> Unit {
+        self = self - rhs;
+    }
+}
+impl Sub<Char> for Char {
+    type Output = Int;
+    fn sub(self, rhs: Char) -> Int {
+        return self - rhs;
+    }
 }
 
-fn __add__(a: Str, b: Str) -> Str {
-    return a + b;
+impl Add<Str> for Str {
+    type Output = Str;
+    fn add(self, rhs: Str) -> Str {
+        return self + rhs;
+    }
 }
 
-fn __add__<T>(a: Vec<T>, b: Vec<T>) -> Vec<T> {
-    return a + b;
+impl<T> Add<Vec<T>> for Vec<T> {
+    type Output = Vec<T>;
+    fn add(self, rhs: Vec<T>) -> Vec<T> {
+        return self + rhs;
+    }
 }
 
-fn __iadd__(ref a: Str, b: Str) -> Unit {
-    a += b;
+impl AddAssign<Str> for Str {
+    fn add_assign(ref self, rhs: Str) -> Unit {
+        self += rhs;
+    }
 }
-fn __iadd__<T>(ref a: Vec<T>, b: Vec<T>) -> Unit {
-    a += b;
+impl<T> AddAssign<Vec<T>> for Vec<T> {
+    fn add_assign(ref self, rhs: Vec<T>) -> Unit {
+        self += rhs;
+    }
 }

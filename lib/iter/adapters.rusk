@@ -1,10 +1,12 @@
 /// 走査の進行に合わせて値を計算・選別します。
+#[derive(Copy)]
 struct Mapped<I, F, T, R> {
     source: I;
     callback: F;
     finished: Bool;
 }
 /// 条件に合う要素だけを順に取り出すイテレーターです。
+#[derive(Copy)]
 struct Filtered<I, F, T> {
     source: I;
     callback: F;
@@ -12,6 +14,7 @@ struct Filtered<I, F, T> {
     finished: Bool;
 }
 /// 各要素に連番を付けて取り出すイテレーターです。
+#[derive(Copy)]
 struct Enumerated<I, T> {
     source: I;
     index: Int;
@@ -20,6 +23,7 @@ struct Enumerated<I, T> {
     finished: Bool;
 }
 /// 二つの列から要素を一つずつ組にして取り出すイテレーターです。
+#[derive(Copy)]
 struct Zipped<I, J, A, B> {
     left: I;
     right: J;
@@ -28,75 +32,90 @@ struct Zipped<I, J, A, B> {
 }
 
 /// 要素を取り出すたびに callback で変換するイテレーターを返します。
-fn map<S, F, I, T, R>(source: S, callback: F) -> Mapped<I, F, T, R> {
+fn map<S: IntoIterator<IntoIter = I>, F: Callable, I: Iterator<Item = T>, T, R>(
+    source: S,
+    callback: F
+) -> Mapped<I, F, T, R> {
     return Mapped::<I, F, T, R> {
-        source: __iter__(source),
+        source: source.into_iter(),
         callback: callback,
         finished: false
     };
 }
-fn __iter__<I, F, T, R>(it: Mapped<I, F, T, R>) -> Mapped<I, F, T, R> {
-    return it;
-}
-fn __copy__<I, F, T, R>(it: Mapped<I, F, T, R>) -> Mapped<I, F, T, R> {
-    return it;
-}
-fn __iter_has_next__<I, F, T, R>(ref it: Mapped<I, F, T, R>) -> Bool {
-    if it.finished {
-        return false;
+impl<I: Iterator<Item = T>, F: Callable, T, R> IntoIterator for Mapped<I, F, T, R> {
+    type IntoIter = Mapped<I, F, T, R>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
     }
-    it.finished = !__iter_has_next__(it.source);
-    return !it.finished;
 }
-fn __iter_next__<I, F, T, R>(ref it: Mapped<I, F, T, R>) -> R {
-    __require__(__iter_has_next__(it), "iterator exhausted");
-    let value: T = __iter_next__(it.source);
-    return it.callback(value);
+impl<I: Iterator<Item = T>, F: Callable, T, R> Iterator for Mapped<I, F, T, R> {
+    type Item = R;
+    fn has_next(ref self) -> Bool {
+        if self.finished {
+            return false;
+        }
+        self.finished = !self.source.has_next();
+        return !self.finished;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.has_next(), "iterator exhausted");
+        let value: T = self.source.next();
+        return self.callback(value);
+    }
 }
 
 /// callback が真を返す要素だけを取り出すイテレーターを返します。
-fn filter<S, F, I, T>(source: S, callback: F) -> Filtered<I, F, T> {
+fn filter<S: IntoIterator<IntoIter = I>, F: Callable, I: Iterator<Item = T>, T>(
+    source: S,
+    callback: F
+) -> Filtered<I, F, T> {
     return Filtered::<I, F, T> {
-        source: __iter__(source),
+        source: source.into_iter(),
         callback: callback,
         cached: None,
         finished: false
     };
 }
-fn __iter__<I, F, T>(it: Filtered<I, F, T>) -> Filtered<I, F, T> {
-    return it;
-}
-fn __copy__<I, F, T>(it: Filtered<I, F, T>) -> Filtered<I, F, T> {
-    return it;
-}
-fn __iter_has_next__<I, F, T>(ref it: Filtered<I, F, T>) -> Bool {
-    if it.cached.is_some() {
-        return true;
+impl<I: Iterator<Item = T>, F: Callable, T> IntoIterator for Filtered<I, F, T> {
+    type IntoIter = Filtered<I, F, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
     }
-    if it.finished {
-        return false;
-    }
-    while __iter_has_next__(it.source) {
-        let value: T = __iter_next__(it.source);
-        if it.callback(value) {
-            it.cached = Some(value);
+}
+impl<I: Iterator<Item = T>, F: Callable, T> Iterator for Filtered<I, F, T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        if self.cached.is_some() {
             return true;
         }
+        if self.finished {
+            return false;
+        }
+        while self.source.has_next() {
+            let value: T = self.source.next();
+            if self.callback(value) {
+                self.cached = Some(value);
+                return true;
+            }
+        }
+        self.finished = true;
+        return false;
     }
-    it.finished = true;
-    return false;
-}
-fn __iter_next__<I, F, T>(ref it: Filtered<I, F, T>) -> T {
-    __require__(__iter_has_next__(it), "iterator exhausted");
-    let value = it.cached?!;
-    it.cached = None;
-    return value;
+    fn next(ref self) -> Self::Item {
+        __require__(self.has_next(), "iterator exhausted");
+        let value = self.cached?!;
+        self.cached = None;
+        return value;
+    }
 }
 
 /// start から始まる連番と各要素の組を順に返します。
-fn enumerate<S, I, T>(source: S, start: Int) -> Enumerated<I, T> {
+fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, start: Int) -> Enumerated<
+    I,
+    T
+> {
     return Enumerated::<I, T> {
-        source: __iter__(source),
+        source: source.into_iter(),
         index: start,
         overflow: false,
         ready: false,
@@ -104,90 +123,96 @@ fn enumerate<S, I, T>(source: S, start: Int) -> Enumerated<I, T> {
     };
 }
 /// start から始まる連番と各要素の組を順に返します。
-fn enumerate<S, I, T>(source: S, *, start: Int = 0) -> Enumerated<I, T> {
+fn enumerate<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S, *, start: Int = 0) -> Enumerated<
+    I,
+    T
+> {
     return enumerate::<S, I, T>(source, start);
 }
-fn __iter__<I, T>(it: Enumerated<I, T>) -> Enumerated<I, T> {
-    return it;
-}
-fn __copy__<I, T>(it: Enumerated<I, T>) -> Enumerated<I, T> {
-    return it;
-}
-fn __iter_has_next__<I, T>(ref it: Enumerated<I, T>) -> Bool {
-    if !it.ready && !it.finished {
-        it.ready = __iter_has_next__(it.source);
-        it.finished = !it.ready;
+impl<I: Iterator<Item = T>, T> IntoIterator for Enumerated<I, T> {
+    type IntoIter = Enumerated<I, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
     }
-    return it.ready;
 }
-fn __iter_next__<I, T>(ref it: Enumerated<I, T>) -> (Int, T) {
-    __require__(__iter_has_next__(it), "iterator exhausted");
-    __require__(!it.overflow, "enumerate index overflow");
-    let i = it.index;
-    if i == 9223372036854775807 {
-        it.overflow = true;
-    } else {
-        it.index += 1;
+impl<I: Iterator<Item = T>, T> Iterator for Enumerated<I, T> {
+    type Item = (Int, T);
+    fn has_next(ref self) -> Bool {
+        if !self.ready && !self.finished {
+            self.ready = self.source.has_next();
+            self.finished = !self.ready;
+        }
+        return self.ready;
     }
-    it.ready = false;
-    return (i, __iter_next__(it.source));
+    fn next(ref self) -> Self::Item {
+        __require__(self.has_next(), "iterator exhausted");
+        __require__(!self.overflow, "enumerate index overflow");
+        let i = self.index;
+        if i == 9223372036854775807 {
+            self.overflow = true;
+        } else {
+            self.index += 1;
+        }
+        self.ready = false;
+        return (i, self.source.next());
+    }
 }
 
 /// 二つの列の要素を先頭から組にします。走査中に片方だけが尽きると実行時エラーになります。
-fn zip<S, U, I, J, A, B>(left: S, right: U) -> Zipped<I, J, A, B> {
+fn zip<
+    S: IntoIterator<IntoIter = I>,
+    U: IntoIterator<IntoIter = J>,
+    I: Iterator<Item = A>,
+    J: Iterator<Item = B>,
+    A,
+    B
+>(left: S, right: U) -> Zipped<I, J, A, B> {
     return Zipped::<I, J, A, B> {
-        left: __iter__(left),
-        right: __iter__(right),
+        left: left.into_iter(),
+        right: right.into_iter(),
         ready: false,
         finished: false
     };
 }
-fn __iter__<I, J, A, B>(it: Zipped<I, J, A, B>) -> Zipped<I, J, A, B> {
-    return it;
-}
-fn __copy__<I, J, A, B>(it: Zipped<I, J, A, B>) -> Zipped<I, J, A, B> {
-    return it;
-}
-fn __iter_has_next__<I, J, A, B>(ref it: Zipped<I, J, A, B>) -> Bool {
-    if !it.ready && !it.finished {
-        let left = __iter_has_next__(it.left);
-        let right = __iter_has_next__(it.right);
-        __require__(left == right, "zip inputs have different lengths");
-        it.ready = left;
-        it.finished = !it.ready;
+impl<I: Iterator<Item = A>, J: Iterator<Item = B>, A, B> IntoIterator for Zipped<I, J, A, B> {
+    type IntoIter = Zipped<I, J, A, B>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
     }
-    return it.ready;
 }
-fn __iter_next__<I, J, A, B>(ref it: Zipped<I, J, A, B>) -> (A, B) {
-    __require__(__iter_has_next__(it), "iterator exhausted");
-    let a = __iter_next__(it.left);
-    let b = __iter_next__(it.right);
-    it.ready = false;
-    return (a, b);
+impl<I: Iterator<Item = A>, J: Iterator<Item = B>, A, B> Iterator for Zipped<I, J, A, B> {
+    type Item = (A, B);
+    fn has_next(ref self) -> Bool {
+        if !self.ready && !self.finished {
+            let left = self.left.has_next();
+            let right = self.right.has_next();
+            __require__(left == right, "zip inputs have different lengths");
+            self.ready = left;
+            self.finished = !self.ready;
+        }
+        return self.ready;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.has_next(), "iterator exhausted");
+        let a = self.left.next();
+        let b = self.right.next();
+        self.ready = false;
+        return (a, b);
+    }
 }
 
 /// 走査順に要素をコピーした配列を返します。
-fn to_vec<S, I, T>(source: S) -> Vec<T> {
+fn to_vec<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S) -> Vec<T> {
     let values: Vec<T> = [];
-    let cursor: I = __iter__(source);
-    while __iter_has_next__(cursor) {
-        let item: T = __iter_next__(cursor);
+    let cursor: I = source.into_iter();
+    while cursor.has_next() {
+        let item: T = cursor.next();
         values.push(item);
     }
     return values;
 }
 
-fn __assign__<I, F, T, R>(ref target: Mapped<I, F, T, R>, other: Mapped<I, F, T, R>) {
-    target.source = other.source;
-    target.callback = other.callback;
-    target.finished = other.finished;
-}
-fn __assign__<I, F, T>(ref target: Filtered<I, F, T>, other: Filtered<I, F, T>) {
-    target.source = other.source;
-    target.callback = other.callback;
-    target.cached = other.cached;
-    target.finished = other.finished;
-}
-fn __enumerate__<S, I, T>(source: S, start: Int) -> Enumerated<I, T> {
-    return enumerate::<S, I, T>(source, start);
+/// 走査元の残りの要素を先頭から順に Vec に集めます。
+fn collect<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S) -> Vec<T> {
+    return to_vec::<S, I, T>(source);
 }

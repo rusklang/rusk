@@ -25,6 +25,7 @@ pub(super) fn load(source: &str, path: &Path) -> Result<Loaded, String> {
         &loader.explicit_modules,
         loader.tuple_arities,
     )?;
+    super::derive::expand(&mut loader.loaded.ast, &loader.loaded.sources)?;
     Ok(loader.loaded)
 }
 
@@ -60,6 +61,7 @@ impl<'a> Loader<'a> {
             visitor,
             loaded: Loaded {
                 ast: ast::Program {
+                    contracts: Vec::new(),
                     statements: Vec::new(),
                     functions: Vec::new(),
                     library_types: Vec::new(),
@@ -86,13 +88,14 @@ impl<'a> Loader<'a> {
         canonical: PathBuf,
     ) -> Result<(), String> {
         let module = super::stdlib::bundled_module(source);
-        if let Some(module) = module {
-            self.explicit_modules.insert(module.path);
-        }
         let file = self.loaded.sources.add(
             display_path.unwrap_or(&canonical).to_owned(),
             Some(source.to_owned()),
         );
+        if let Some(module) = module {
+            self.explicit_modules.insert(module.path);
+            self.loaded.sources.mark_included_module(file);
+        }
         self.loaded.dependencies.push(canonical.clone());
         self.active.push(canonical);
 
@@ -116,6 +119,7 @@ impl<'a> Loader<'a> {
                 continue;
             }
             match item {
+                ast::Item::Contract(item) => self.loaded.ast.contracts.push(*item),
                 ast::Item::Include(path) => self.include(&path)?,
                 ast::Item::Statement(ast::Statement::TypeDeclaration(alias)) => {
                     self.loaded.ast.type_declarations.push(alias)

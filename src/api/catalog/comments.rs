@@ -22,6 +22,7 @@ pub(super) fn collect(text: &str) -> (String, Notes) {
     let mut notes = Notes::new();
     let mut pending = Vec::new();
     let mut first = true;
+    let mut in_attribute = false;
     let mut name_note = None;
     let mut line = 1u32;
     let mut start = 0;
@@ -37,6 +38,14 @@ pub(super) fn collect(text: &str) -> (String, Notes) {
         last = offset;
         if line > previous + 1 {
             pending.clear();
+        }
+        if token.text == "#[" {
+            in_attribute = true;
+            continue;
+        }
+        if in_attribute {
+            in_attribute = token.text != "]";
+            continue;
         }
         if let Some(kind) = token.comment_kind() {
             let separate = own_line(text, &token);
@@ -57,7 +66,10 @@ pub(super) fn collect(text: &str) -> (String, Notes) {
         first = false;
         let leading = (!pending.is_empty()).then(|| pending.join("\n"));
         pending.clear();
-        if matches!(token.text, "fn" | "type" | "struct" | "enum") {
+        if matches!(
+            token.text,
+            "fn" | "type" | "struct" | "enum" | "trait" | "const"
+        ) {
             name_note = leading;
         } else if let Some(description) = name_note.take().or(leading) {
             let column = text[start..offset].chars().count() as u32 + 1;

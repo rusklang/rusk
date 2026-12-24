@@ -1,6 +1,10 @@
+#[derive(Eq, Hash)]
 enum Side { Left, Right }
+#[derive(Eq, Hash)]
 struct Node { label: Int; children: Vec<Node>; }
+#[derive(Eq, Hash)]
 struct Holder<T> { value: T; }
+#[derive(Eq, Hash)]
 enum Key<T> { Single(T), Pair(T, T), Missing }
 let a = Node {label: 1, children: []};
 let b = Node {label: 2, children: [a]};

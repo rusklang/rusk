@@ -1,14 +1,17 @@
 /// start..end は end を含まない整数範囲です。
+#[derive(Copy)]
 struct Range {
     start: Int;
     end: Int;
 }
 /// 範囲内の整数を小さい順に走査します。
+#[derive(Copy)]
 struct RangeIter {
     next: Int;
     end: Int;
 }
 /// 範囲内の整数を大きい順に走査します。
+#[derive(Copy)]
 struct ReverseRangeIter {
     start: Int;
     end: Int;
@@ -20,23 +23,32 @@ fn __range__(start: Int, end: Int) -> Range {
         end: end
     };
 }
-fn __iter__(range: Range) -> RangeIter {
-    return RangeIter {
-        next: range.start,
-        end: range.end
-    };
+impl IntoIterator for Range {
+    type IntoIter = RangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return RangeIter {
+            next: self.start,
+            end: self.end
+        };
+    }
 }
-fn __iter__(it: RangeIter) -> RangeIter {
-    return it;
+impl IntoIterator for RangeIter {
+    type IntoIter = RangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__(it: RangeIter) -> Bool {
-    return it.next < it.end;
-}
-fn __iter_next__(ref it: RangeIter) -> Int {
-    __require__(it.next < it.end, "iterator exhausted");
-    let value = it.next;
-    it.next += 1;
-    return value;
+impl Iterator for RangeIter {
+    type Item = Int;
+    fn has_next(ref self) -> Bool {
+        return self.next < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.next < self.end, "iterator exhausted");
+        let value = self.next;
+        self.next += 1;
+        return value;
+    }
 }
 
 /// 要素を逆順に取り出すイテレーターを返します。
@@ -46,19 +58,26 @@ fn reversed(range: Range) -> ReverseRangeIter {
         end: range.end
     };
 }
-fn __iter__(it: ReverseRangeIter) -> ReverseRangeIter {
-    return it;
+impl IntoIterator for ReverseRangeIter {
+    type IntoIter = ReverseRangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__(it: ReverseRangeIter) -> Bool {
-    return it.start < it.end;
-}
-fn __iter_next__(ref it: ReverseRangeIter) -> Int {
-    __require__(it.start < it.end, "iterator exhausted");
-    it.end -= 1;
-    return it.end;
+impl Iterator for ReverseRangeIter {
+    type Item = Int;
+    fn has_next(ref self) -> Bool {
+        return self.start < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.start < self.end, "iterator exhausted");
+        self.end -= 1;
+        return self.end;
+    }
 }
 
 /// 一定の間隔で整数を取り出す範囲です。
+#[derive(Copy)]
 struct SteppedRange {
     first: Int;
     last: Int;
@@ -66,6 +85,7 @@ struct SteppedRange {
     empty: Bool;
 }
 /// 指定した間隔で範囲を走査します。
+#[derive(Copy)]
 struct SteppedRangeIter {
     remaining: SteppedRange;
 }
@@ -86,10 +106,13 @@ fn step_by(range: Range, step: Int) -> SteppedRange {
         empty: range.start >= range.end
     };
 }
-fn __iter__(range: SteppedRange) -> SteppedRangeIter {
-    return SteppedRangeIter {
-        remaining: range
-    };
+impl IntoIterator for SteppedRange {
+    type IntoIter = SteppedRangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return SteppedRangeIter {
+            remaining: self
+        };
+    }
 }
 /// 要素を逆順に取り出すイテレーターを返します。
 fn reversed(range: SteppedRange) -> SteppedRangeIter {
@@ -102,32 +125,141 @@ fn reversed(range: SteppedRange) -> SteppedRangeIter {
         }
     };
 }
-fn __iter__(it: SteppedRangeIter) -> SteppedRangeIter {
-    return it;
-}
-fn __iter_has_next__(it: SteppedRangeIter) -> Bool {
-    return !it.remaining.empty;
-}
-fn __iter_next__(ref it: SteppedRangeIter) -> Int {
-    __require__(!it.remaining.empty, "iterator exhausted");
-    let value = it.remaining.first;
-    if value == it.remaining.last {
-        it.remaining.empty = true;
-    } else {
-        it.remaining.first += it.remaining.step;
+impl IntoIterator for SteppedRangeIter {
+    type IntoIter = SteppedRangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
     }
-    return value;
+}
+impl Iterator for SteppedRangeIter {
+    type Item = Int;
+    fn has_next(ref self) -> Bool {
+        return !self.remaining.empty;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(!self.remaining.empty, "iterator exhausted");
+        let value = self.remaining.first;
+        if value == self.remaining.last {
+            self.remaining.empty = true;
+        } else {
+            self.remaining.first += self.remaining.step;
+        }
+        return value;
+    }
 }
 
-fn __copy__(it: RangeIter) -> RangeIter {
-    return it;
+/// start..=end は end を含む整数範囲です。
+#[derive(Copy)]
+struct RangeInclusive {
+    start: Int;
+    end: Int;
 }
-fn __copy__(it: ReverseRangeIter) -> ReverseRangeIter {
-    return it;
+/// a[start..] の終端を省略した範囲です。
+#[derive(Copy)]
+struct RangeFrom {
+    start: Int;
 }
-fn __copy__(range: SteppedRange) -> SteppedRange {
-    return range;
+
+fn __range_inclusive__(start: Int, end: Int) -> RangeInclusive {
+    return RangeInclusive {
+        start: start,
+        end: end
+    };
 }
-fn __copy__(it: SteppedRangeIter) -> SteppedRangeIter {
-    return it;
+fn __range_from__(start: Int) -> RangeFrom {
+    return RangeFrom {
+        start: start
+    };
+}
+
+/// 閉区間の先頭から正の step ごとに進みます。
+fn step_by(range: RangeInclusive, step: Int) -> SteppedRange {
+    __require__(step > 0, "step_by requires a positive step");
+    let last = range.start;
+    if range.start <= range.end {
+        let distance = Int128(range.end) - Int128(range.start);
+        last = Int(Int128(range.end) - distance % Int128(step));
+    }
+    return SteppedRange {
+        first: range.start,
+        last: last,
+        step: step,
+        empty: range.start > range.end
+    };
+}
+impl IntoIterator for RangeInclusive {
+    type IntoIter = SteppedRangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self.step_by(1).into_iter();
+    }
+}
+/// 閉区間の末尾から逆順に取り出します。
+fn reversed(range: RangeInclusive) -> SteppedRangeIter {
+    return range.step_by(1).reversed();
+}
+
+// 負の端点を先に正規化し、閉区間の最終位置を検査してから 1 を足す。
+fn slice_bounds(length: Int, bounds: Range, inclusive: Bool) -> (Int, Int) {
+    let left = bounds.start;
+    let right = bounds.end;
+    if left < 0 {
+        left += length;
+    }
+    if right < 0 {
+        right += length;
+    }
+    __require__(0 <= left && left <= right && right <= length, "slice bounds out of range");
+    if inclusive {
+        __require__(right < length, "slice bounds out of range");
+        right += 1;
+    }
+    return (left, right);
+}
+
+fn copy_range<T>(source: Vec<T>, bounds: Range, inclusive: Bool) -> Vec<T> {
+    let (left, right) = slice_bounds(source.len(), bounds, inclusive);
+    let result: Vec<T> = [];
+    for i in left .. right {
+        result.push_back(source[i]);
+    }
+    return result;
+}
+impl<T> Index<Range, Vec<T>> for Vec<T> {
+    fn index(self, key: Range) -> Vec<T> {
+        return copy_range(self, key, false);
+    }
+}
+impl<T> Index<RangeFrom, Vec<T>> for Vec<T> {
+    fn index(self, key: RangeFrom) -> Vec<T> {
+        return copy_range(self, __range__(key.start, self.len()), false);
+    }
+}
+impl<T> Index<RangeInclusive, Vec<T>> for Vec<T> {
+    fn index(self, key: RangeInclusive) -> Vec<T> {
+        return copy_range(self, __range__(key.start, key.end), true);
+    }
+}
+
+fn copy_range(source: Str, bounds: Range, inclusive: Bool) -> Str {
+    let (left, right) = slice_bounds(source.len(), bounds, inclusive);
+    let result: Str = "";
+    for i in left .. right {
+        result.push_back(source[i]);
+    }
+    return result;
+}
+impl Index<Range, Str> for Str {
+    fn index(self, key: Range) -> Str {
+        return copy_range(self, key, false);
+    }
+}
+impl Index<RangeFrom, Str> for Str {
+    fn index(self, key: RangeFrom) -> Str {
+        return copy_range(self, __range__(key.start, self.len()), false);
+    }
+}
+impl Index<RangeInclusive, Str> for Str {
+    fn index(self, key: RangeInclusive) -> Str {
+        return copy_range(self, __range__(key.start, key.end), true);
+    }
 }

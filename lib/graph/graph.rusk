@@ -1,6 +1,7 @@
 //! グラフの構築と隣接辺の取得です。
 
 /// 0始まりの頂点と、Intの重みを持つグラフです。
+#[derive(Copy)]
 struct Graph {
     /// 各頂点から出る辺の内部表です。直接変更しないでください。
     adjacency: Vec<Vec<(Int, Int)>>;
@@ -34,37 +35,42 @@ fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, *, directed: Bool = false) -> Grap
     return Graph(n, edges, directed);
 }
 
-fn __read__(n: Int, m: Int, padding: Int, weighted: Bool, directed: Bool) -> Graph {
-    assert(m >= 0);
-    let graph = Graph(n);
-    rep m {
-        in from, to: Int;
-        let weight = 1;
-        if weighted {
-            rd weight;
+/// 辺の重みと頂点番号の補正を指定して標準入力から読み取ります。
+impl Graph {
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, m: Int, padding: Int, weighted: Bool, directed: Bool) -> Self {
+        assert(m >= 0);
+        let graph = Graph(n);
+        rep m {
+            in from, to: Int;
+            let weight = 1;
+            if weighted {
+                rd weight;
+            }
+            graph_add_edge(graph, from + padding, to + padding, weight, directed);
         }
-        graph_add_edge(graph, from + padding, to + padding, weight, directed);
+        return graph;
     }
-    return graph;
-}
-fn __read__(n: Int, m: Int, padding: Int, weighted: Bool) -> Graph {
-    return __read__(n, m, padding, weighted, false);
-}
-fn __read__(n: Int, m: Int, padding: Int) -> Graph {
-    return __read__(n, m, padding, false, false);
-}
-fn __read__(n: Int, m: Int, *, padding: Int = -1, weighted: Bool = false, directed: Bool = false) -> Graph {
-    return __read__(n, m, padding, weighted, directed);
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, m: Int, padding: Int, weighted: Bool) -> Self {
+        return Graph::read(n, m, padding, weighted, false);
+    }
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, m: Int, padding: Int) -> Self {
+        return Graph::read(n, m, padding, false, false);
+    }
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, m: Int, *, padding: Int = -1, weighted: Bool = false, directed: Bool = false) -> Self {
+        return Graph::read(n, m, padding, weighted, directed);
+    }
 }
 
 /// 頂点数を返します。
 fn len(ref graph: Graph) -> Int {
-    return graph.adjacency.len();
-}
-
-/// 頂点を一つも持たない場合にtrueを返します。
-fn is_empty(ref graph: Graph) -> Bool {
-    return graph.len() == 0;
+    return graph.len();
 }
 
 /// 追加した辺を数えます。無向辺は1本と数えます。
@@ -164,4 +170,10 @@ fn minimum_spanning_forest(graph: Graph) -> (Int128, Vec<Int>) {
         weighted.push_back((from, to, weight));
     }
     return minimum_spanning_forest(graph.len(), weighted);
+}
+
+impl HasLen for Graph {
+    fn len(self) -> Int {
+        return self.adjacency.len();
+    }
 }

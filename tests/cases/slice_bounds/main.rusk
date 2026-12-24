@@ -1,0 +1,7 @@
+in mode, l, r: Int;
+if mode == 0 {
+    wt [1, 2, 3][l..r];
+} else if mode == 1 {
+    wt "abc"[l..r];
+}
+if mode == 2 { wt [1, 2, 3][l..=r]; }

@@ -1,0 +1,247 @@
+//! 同じ長さでは構築方法にかかわらず分割位置を揃え、部分木を共有します。
+/// 区間の集約値と変更できない子を保持します。
+#[derive(Copy)]
+struct PersistentFoldableArrayNode<T> {
+    /// 区間全体の集約値です。
+    value: T;
+    /// 左右の子です。葉は空です。
+    children: Vec<PersistentFoldableArrayNode<T>>;
+}
+/// 点更新や区間コピーの後も各版を使える固定長の集約列です。
+#[derive(Copy)]
+struct PersistentFoldableArray<T, M> {
+    length: Int;
+    root: PersistentFoldableArrayNode<T>;
+    monoid: M;
+}
+fn pf_leaf<T>(value: T) -> PersistentFoldableArrayNode<T> {
+    return PersistentFoldableArrayNode::<T> {
+        value: value,
+        children: []
+    };
+}
+fn pf_branch<T, M: Monoid<Value = T>>(
+    left: PersistentFoldableArrayNode<T>,
+    right: PersistentFoldableArrayNode<T>,
+    m: M
+) -> PersistentFoldableArrayNode<T> {
+    return PersistentFoldableArrayNode::<T> {
+        value: m.op(left.value, right.value),
+        children: [left, right]
+    };
+}
+fn pf_width(n: Int) -> Int {
+    return 1 << (bit_width(n - 1) - 1);
+}
+fn pf_build<T, M: Monoid<Value = T>>(ref values: Vec<T>, i: Int, n: Int, m: M) -> PersistentFoldableArrayNode<
+    T
+> {
+    if n == 0 {
+        return pf_leaf(m.e());
+    }
+    if n == 1 {
+        return pf_leaf(values[i]);
+    }
+    let w = pf_width(n);
+    let left = pf_build(values, i, w, m);
+    let right = pf_build(values, i + w, n - w, m);
+    return pf_branch(left, right, m);
+}
+/// 要素列とモノイドから初版を作ります。
+fn PersistentFoldableArray<T, M: Monoid<Value = T>>(values: Vec<T>, m: M) -> PersistentFoldableArray<
+    T,
+    M
+> {
+    let n = values.len();
+    return PersistentFoldableArray::<T, M> {
+        length: n,
+        root: pf_build(values, 0, n, m),
+        monoid: m
+    };
+}
+/// 単位元と二項関数を指定して構築します。
+fn PersistentFoldableArray<T, F: Callable>(values: Vec<T>, identity: T, op: F) -> PersistentFoldableArray<
+    T,
+    BinaryMonoid<T, F>
+> {
+    return PersistentFoldableArray(values, BinaryMonoid(identity, op));
+}
+/// n 個の初期値を同じ部分木で表し、全要素を展開せず構築します。
+fn PersistentFoldableArray<T, M: Monoid<Value = T>>(n: Int, value: T, m: M) -> PersistentFoldableArray<
+    T,
+    M
+> {
+    __require__(n >= 0, "negative array length");
+    let result = pf_leaf(m.e());
+    let block = pf_leaf(value);
+    let remaining = n;
+    let empty = true;
+    while remaining > 0 {
+        if remaining % 2 == 1 {
+            result = if empty {
+                block
+            } else {
+                pf_branch(block, result, m)
+            };
+            empty = false;
+        }
+        remaining /= 2;
+        if remaining > 0 {
+            block = pf_branch(block, block, m);
+        }
+    }
+    return PersistentFoldableArray::<T, M> {
+        length: n,
+        root: result,
+        monoid: m
+    };
+}
+fn pf_index(n: Int, i: Int) -> Int {
+    let k = if i < 0 {
+        n + i
+    } else {
+        i
+    };
+    assert(0 <= k && k < n);
+    return k;
+}
+fn pf_set<T, M: Monoid<Value = T>>(node: PersistentFoldableArrayNode<T>, n: Int, i: Int, x: T, m: M) -> PersistentFoldableArrayNode<
+    T
+> {
+    if n == 1 {
+        return pf_leaf(x);
+    }
+    let w = pf_width(n);
+    let a = node.children[0];
+    let b = node.children[1];
+    if i < w {
+        return pf_branch(pf_set(a, w, i, x, m), b, m);
+    }
+    return pf_branch(a, pf_set(b, n - w, i - w, x, m), m);
+}
+fn pf_prod<T, M: Monoid<Value = T>>(
+    node: PersistentFoldableArrayNode<T>,
+    n: Int,
+    l: Int,
+    r: Int,
+    m: M
+) -> T {
+    if l == 0 && r == n {
+        return node.value;
+    }
+    let w = pf_width(n);
+    if r <= w {
+        return pf_prod(node.children[0], w, l, r, m);
+    }
+    if l >= w {
+        return pf_prod(node.children[1], n - w, l - w, r - w, m);
+    }
+    return m.op(
+        pf_prod(node.children[0], w, l, w, m),
+        pf_prod(node.children[1], n - w, 0, r - w, m)
+    );
+}
+fn pf_copy<T, M: Monoid<Value = T>>(
+    a: PersistentFoldableArrayNode<T>,
+    b: PersistentFoldableArrayNode<T>,
+    n: Int,
+    l: Int,
+    r: Int,
+    m: M
+) -> PersistentFoldableArrayNode<T> {
+    if l >= n || r <= 0 {
+        return a;
+    }
+    if l <= 0 && r >= n {
+        return b;
+    }
+    let w = pf_width(n);
+    let left = pf_copy(a.children[0], b.children[0], w, l, r, m);
+    let right = pf_copy(a.children[1], b.children[1], n - w, l - w, r - w, m);
+    return pf_branch(left, right, m);
+}
+/// 同じ長さ・演算の other から [l, r) を差し替えた版を返します。
+fn copy<T, M: Monoid<Value = T>>(
+    a: PersistentFoldableArray<T, M>,
+    other: PersistentFoldableArray<T, M>,
+    l: Int,
+    r: Int
+) -> PersistentFoldableArray<T, M> {
+    __require__(a.length == other.length, "persistent array length mismatch");
+    __require__(0 <= l && l <= r && r <= a.length, "slice bounds out of range");
+    if l == r {
+        return a;
+    }
+    return PersistentFoldableArray::<T, M> {
+        length: a.length,
+        root: pf_copy(a.root, other.root, a.length, l, r, a.monoid),
+        monoid: a.monoid
+    };
+}
+fn pf_append<T>(node: PersistentFoldableArrayNode<T>, ref values: Vec<T>) {
+    if node.children.is_empty() {
+        values.push_back(node.value);
+    } else {
+        pf_append(node.children[0], values);
+        pf_append(node.children[1], values);
+    }
+}
+impl<T, M> HasLen for PersistentFoldableArray<T, M> {
+    fn len(self) -> Int {
+        return self.length;
+    }
+}
+impl<T, M> Sequence for PersistentFoldableArray<T, M> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        let n = self.length;
+        i = pf_index(n, i);
+        let node = self.root;
+        while n > 1 {
+            let w = pf_width(n);
+            if i < w {
+                node = node.children[0];
+                n = w;
+            } else {
+                node = node.children[1];
+                i -= w;
+                n -= w;
+            }
+        }
+        return node.value;
+    }
+    fn to_vec(self) -> Vec<T> {
+        let values: Vec<T> = [];
+        if self.length > 0 {
+            pf_append(self.root, values);
+        }
+        return values;
+    }
+}
+impl<T, M> Index<Int, T> for PersistentFoldableArray<T, M> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T, M: Monoid<Value = T>> PersistentSequence<T> for PersistentFoldableArray<T, M> {
+    fn set(self, i: Int, value: T) -> Self {
+        let k = pf_index(self.length, i);
+        return PersistentFoldableArray::<T, M> {
+            length: self.length,
+            root: pf_set(self.root, self.length, k, value, self.monoid),
+            monoid: self.monoid
+        };
+    }
+}
+impl<T, M: Monoid<Value = T>> Foldable<T> for PersistentFoldableArray<T, M> {
+    fn prod(self, l: Int, r: Int) -> T {
+        assert(0 <= l && l <= r && r <= self.length);
+        if l == r {
+            return self.monoid.e();
+        }
+        return pf_prod(self.root, self.length, l, r, self.monoid);
+    }
+    fn all_prod(self) -> T {
+        return self.root.value;
+    }
+}

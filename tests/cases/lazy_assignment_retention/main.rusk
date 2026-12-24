@@ -8,7 +8,7 @@ let mapped_target = mapped;
 assign_state(mapped_target, mapped);
 wt mapped_target.to_vec(), mapped.to_vec();
 let filtered = (0 .. 5).filter((x: Int) => x % 2 == 1);
-__iter_has_next__(filtered);
+filtered.has_next();
 let filtered_target = filtered;
 assign_state(filtered_target, filtered);
 wt filtered_target.to_vec(), filtered.to_vec();

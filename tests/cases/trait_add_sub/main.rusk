@@ -1,0 +1,44 @@
+struct Weight {
+    n: Int;
+}
+impl Add<Weight> for Weight {
+    type Output = Weight;
+    fn add(self, rhs: Weight) -> Weight {
+        self.n += rhs.n;
+        return self;
+    }
+}
+impl AddAssign<Int> for Weight {
+    fn add_assign(ref self, rhs: Int) {
+        self.n += 2 * rhs;
+    }
+}
+impl Sub<Weight> for Weight {
+    type Output = Int;
+    fn sub(self, rhs: Weight) -> Int {
+        return self.n - rhs.n;
+    }
+}
+fn difference<T: Sub<U>, U>(a: T, b: U) -> T::Output {
+    return a - b;
+}
+fn append<T: AddAssign<U>, U>(ref target: T, extra: U) {
+    target += extra;
+}
+let a = Weight {
+    n: 2
+};
+let b = a;
+append(a, 3);
+wt a.n, b.n, difference(a, b), (a + b).n;
+let values = [a, b];
+let zero = Weight {
+    n: 0
+};
+let fw = FenwickTree(values, zero);
+wt fw.prefix_prod(2).n, values.sum(zero).n;
+let s = "ab";
+let xs = [1, 2];
+append(s, s);
+append(xs, xs);
+wt s, xs, difference('z', 'a'), difference('z', 1);

@@ -37,13 +37,31 @@ impl Lowering<'_, '_> {
             }
             CstTypeName::NamedType(node) => {
                 let node = &node.named_type;
+                let mut name = self.lexeme(&node.identifier.identifier);
+                for path in &node.named_type_list {
+                    name.text.push_str("::");
+                    name.text.push_str(self.cst.text(path.member.as_ref()));
+                }
                 TypeName {
-                    name: self.lexeme(&node.identifier.identifier),
+                    name,
                     arguments: node
                         .named_type_opt
                         .as_ref()
                         .map(|p| self.lower_type_list(&p.type_list))
                         .unwrap_or_default(),
+                }
+            }
+            CstTypeName::StaticArrayType(node) => {
+                let array = &node.static_array_type;
+                TypeName {
+                    name: Lexeme {
+                        text: "StaticArray".into(),
+                        position: self.position(&array.l_bracket),
+                    },
+                    arguments: vec![
+                        self.lower_type_name(&array.element),
+                        self.lower_type_name(&array.length),
+                    ],
                 }
             }
             CstTypeName::TupleType(node) => {

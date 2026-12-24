@@ -1,0 +1,19 @@
+fn power<T: Pow<E>, E>(x: T, n: E) -> T::Output {
+    return x ** n;
+}
+fn reduce_power<T: PowAssign<Int> + RemAssign<T>>(x: T, n: Int, m: T) -> T {
+    x **= n;
+    x %= m;
+    return x;
+}
+fn residue<T: Pow<Int, Output = T> + Rem<T, Output = T>>(x: T, n: Int, m: T) -> T {
+    return (x ** n) % m;
+}
+let x = ModInt::<7>(3);
+wt x.pow(4), pow(x, 4), power(x, 4);
+x **= 3;
+wt x;
+wt power(2, 6), power(2i128, 80), power(4.0, 0.5);
+wt reduce_power(-3, 3, 5), residue(-3, 3, 5);
+let a = BigInt(3);
+wt reduce_power(a, 40, BigInt(13)), residue(a, 40, BigInt(13)), a;

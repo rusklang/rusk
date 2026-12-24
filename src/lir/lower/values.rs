@@ -80,15 +80,6 @@ impl FunctionLowering<'_> {
                 position,
                 reader,
             } => self.try_read(element, reader, *position),
-            hir::Value::Read {
-                ty,
-                reader,
-                position,
-            } => {
-                let dest = self.local(self.storage.ty(ty));
-                self.read_value(dest, reader, *position);
-                Operand::Local(dest)
-            }
             hir::Value::ReadLine(position) => {
                 let destination = self.local(Type::Str);
                 self.read_string(destination, *position, true);
@@ -147,6 +138,15 @@ impl FunctionLowering<'_> {
                 let sequence = self.value_before(sequence, needle);
                 let needle = self.value(needle);
                 self.contains(sequence, needle)
+            }
+            hir::Value::CheckedIndex {
+                index,
+                length,
+                position,
+            } => {
+                let raw = self.value_before(index, length);
+                let size = self.value(length);
+                self.normalize_index(raw, size, *position, false)
             }
             hir::Value::Length(vector) => {
                 let path = self.index_path(vector);

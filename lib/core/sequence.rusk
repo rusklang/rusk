@@ -1,0 +1,83 @@
+//! 列の読み取り、破壊的な更新、以前の版を残す更新を区別します。
+/// 要素数を取得できる型です。
+trait HasLen {
+    /// 要素数を返します。
+    fn len(self) -> Int;
+    /// 要素数がゼロか判定します。
+    fn empty(self) -> Bool {
+        return self.len() == 0;
+    }
+}
+
+/// 要素数がゼロかどうかを列の empty メソッドで判定します。
+fn is_empty<S: HasLen>(a: S) -> Bool {
+    return a.empty();
+}
+
+impl HasLen for Str {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+/// 添字で要素を読み取れる列です。
+trait Sequence: HasLen {
+    /// 各位置に格納する型です。
+    type Item;
+    /// 位置 i の値を返します。負の添字は末尾から数えます。
+    fn get(self, i: Int) -> Self::Item;
+    /// 添字順に全要素を取り出します。
+    fn to_vec(self) -> Vec<Self::Item>;
+}
+
+/// 位置を指定して元の列を書き換えます。
+trait SequenceMut<T>: Sequence<Item = T> {
+    /// i 番目を value に置き換えます。
+    fn set(ref self, i: Int, value: T);
+}
+
+/// 更新前の列を保持して新しい版を作ります。
+trait PersistentSequence<T>: Sequence<Item = T> {
+    /// i 番目が value の新しい版を返します。
+    fn set(self, i: Int, value: T) -> Self;
+}
+
+impl<T> HasLen for Vec<T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+impl<T> Sequence for Vec<T> {
+    type Item = T;
+    fn get(self, i: Int) -> Self::Item {
+        return self[i];
+    }
+    fn to_vec(self) -> Vec<Self::Item> {
+        return self;
+    }
+}
+impl<T> SequenceMut<T> for Vec<T> {
+    fn set(ref self, i: Int, value: T) {
+        self[i] = value;
+    }
+}
+
+/// 半開区間の集約と列全体の集約を提供します。
+trait Foldable<T>: Sequence<Item = T> {
+    /// 区間 [l, r) を左から右に集約します。
+    fn prod(self, l: Int, r: Int) -> T;
+    /// 列全体を集約します。
+    fn all_prod(self) -> T;
+}
+
+/// 区間への作用と集約の両方を扱う列です。
+trait LazyFoldable<T, F>: Foldable<T> + SequenceMut<T> {
+    /// 半開区間 [l, r) に作用 f を適用します。
+    fn apply(ref self, l: Int, r: Int, f: F);
+}
+
+/// 区間作用を適用して新しい版を作る列です。
+trait PersistentLazyFoldable<T, F>: Foldable<T> + PersistentSequence<T> {
+    /// 半開区間 [l, r) に作用 f を適用した版を返します。
+    fn apply(self, l: Int, r: Int, f: F) -> Self;
+}

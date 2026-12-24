@@ -1,32 +1,55 @@
 // Express the legacy C++ callback adapters directly in Rusk.
-struct Increment { amount: Int; }
+struct Increment {
+    amount: Int;
+}
 fn step(ref count: Int, item: Increment) -> Int {
     count += item.amount;
     return count;
 }
-fn advance<T>(ref count: Int, item: T) -> Int { return step(count, item); }
-let run = (ref count: Int, amount: Int) => advance(count, Increment {amount: amount});
+fn advance(ref count: Int, item: Increment) -> Int {
+    return step(count, item);
+}
+let run = (ref count: Int, amount: Int) => advance(
+    count,
+    Increment {
+        amount: amount
+    }
+);
 let a = 0;
 let b = 100;
 wt run(a, 1), run(b, 2), run(a, 1);
 let detached = a;
 wt run(detached, 1), run(a, 1);
 
-struct Letter { value: Char; }
-fn first(item: Letter) -> Char { return item.value; }
-fn character<T>(item: T) -> Char { return first(item); }
+struct Letter {
+    value: Char;
+}
+fn first(item: Letter) -> Char {
+    return item.value;
+}
+fn character(item: Letter) -> Char {
+    return first(item);
+}
 let text = "ab";
 {
     let ch = text[0];
-    let read = () => character(Letter {value: ch});
+    let read = () => character(
+        Letter {
+            value: ch
+        }
+    );
     let independent = read;
     text[0] = 'Z';
-    wt character(Letter {value: text[0]}), independent();
+    wt character(
+        Letter {
+            value: text[0]
+        }
+    ), independent();
 }
 text.push_back('!');
 wt text;
 
-fn twice<F>(ref state: Int, callback: F) -> Int {
+fn twice<F: Callable>(ref state: Int, callback: F) -> Int {
     let one = callback(state);
     let two = callback(state);
     return one * 100 + two;
@@ -34,7 +57,9 @@ fn twice<F>(ref state: Int, callback: F) -> Int {
 fn recursive(start: Int) -> Int {
     fn tick(ref count: Int) -> Int {
         count += 1;
-        if count == 1 { wt recursive(10); }
+        if count == 1 {
+            wt recursive(10);
+        }
         return count;
     }
     return twice(start, tick);

@@ -1,11 +1,50 @@
-struct Key { rank: Int; tag: Int; }
-fn __cmp__(a: Key, b: Key) -> Ordering { return a.rank <=> b.rank; }
-fn __lt__(a: Key, b: Key) -> Bool { return a.tag < b.tag; }
-let a = Key {rank: 2, tag: 0};
-let b = Key {rank: 1, tag: 8};
-let c = Key {rank: 2, tag: 6};
-let d = Key {rank: 5, tag: 1};
+struct Key {
+    rank: Int;
+    tag: Int;
+}
+impl PartialEq for Key {
+    fn eq(self, other: Self) -> Bool {
+        return self.rank == other.rank;
+    }
+}
+impl Eq for Key {}
+impl PartialOrd for Key {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Key {
+    fn cmp(self, b: Self) -> Ordering {
+        return self.rank <=> b.rank;
+    }
+}
+let a = Key {
+    rank: 2,
+    tag: 0
+};
+let b = Key {
+    rank: 1,
+    tag: 8
+};
+let c = Key {
+    rank: 2,
+    tag: 6
+};
+let d = Key {
+    rank: 5,
+    tag: 1
+};
 let keys = Compress([a, b, c, d]);
 wt keys.len(), keys.ids([c, a, b, d]);
 wt keys.bisect_left(c), keys.bisect_right(c), keys[1].rank;
-wt keys.bisect_left(Key {rank: 0, tag: 7}), keys.bisect_right(Key {rank: 6, tag: 2});
+wt keys.bisect_left(
+    Key {
+        rank: 0,
+        tag: 7
+    }
+), keys.bisect_right(
+    Key {
+        rank: 6,
+        tag: 2
+    }
+);

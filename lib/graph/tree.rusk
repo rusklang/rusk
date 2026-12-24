@@ -1,5 +1,6 @@
 //! 無向木の構築と入力です。
 /// 木の辺と隣接関係を保持します。
+#[derive(Copy)]
 struct Tree {
     /// 木を表すグラフです。
     graph: Graph;
@@ -27,24 +28,38 @@ fn Tree(n: Int, edges: Vec<(Int, Int)>) -> Tree {
     return Tree(graph);
 }
 
-fn __read__(n: Int, padding: Int, weighted: Bool) -> Tree {
-    assert(n > 0);
-    let graph: Graph = __read__(n, n - 1, padding, weighted, false);
-    return Tree(graph);
-}
-fn __read__(n: Int, padding: Int) -> Tree {
-    return __read__(n, padding, false);
-}
-fn __read__(n: Int, *, padding: Int = -1, weighted: Bool = false) -> Tree {
-    return __read__(n, padding, weighted);
+/// 辺の重みと頂点番号の補正を指定して標準入力から読み取ります。
+impl Tree {
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, padding: Int, weighted: Bool) -> Self {
+        assert(n > 0);
+        let graph: Graph = Graph::read(n, n - 1, padding, weighted, false);
+        return Tree(graph);
+    }
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, padding: Int) -> Self {
+        return Tree::read(n, padding, false);
+    }
+
+    /// 指定した引数で標準入力から読み取ります。
+    fn read(n: Int, *, padding: Int = -1, weighted: Bool = false) -> Self {
+        return Tree::read(n, padding, weighted);
+    }
 }
 
 /// 要素数を返します。
 fn len(ref tree: Tree) -> Int {
-    return tree.graph.adjacency.len();
+    return tree.len();
 }
 /// 指定した頂点に隣接する頂点と辺の重みの組を返します。
 fn neighbors(ref tree: Tree, vertex: Int) -> Vec<(Int, Int)> {
     assert(0 <= vertex && vertex < tree.len());
     return tree.graph.adjacency[vertex];
+}
+
+impl HasLen for Tree {
+    fn len(self) -> Int {
+        return self.graph.adjacency.len();
+    }
 }

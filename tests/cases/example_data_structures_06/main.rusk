@@ -6,11 +6,17 @@ fn Weight(value: Int) -> Weight {
         value: value
     };
 }
-fn __add__(a: Weight, b: Weight) -> Weight {
-    return Weight(a.value + b.value);
+impl Add<Weight> for Weight {
+    type Output = Weight;
+    fn add(self, rhs: Weight) -> Weight {
+        return Weight(self.value + rhs.value);
+    }
 }
-fn __sub__(a: Weight, b: Weight) -> Weight {
-    return Weight(a.value - b.value);
+impl Sub<Weight> for Weight {
+    type Output = Weight;
+    fn sub(self, rhs: Weight) -> Weight {
+        return Weight(self.value - rhs.value);
+    }
 }
 let fw = FenwickTree([Weight(2), Weight(5)], Weight(0));
 fw.apply(0, Weight(3));

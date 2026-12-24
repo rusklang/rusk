@@ -1,11 +1,17 @@
-struct Packet { fields: (Int, Int, Int, Int, Int); }
+struct Packet {
+    fields: (Int, Int, Int, Int, Int);
+}
 fn trace(value: Int) -> Int {
     wt value;
     return value;
 }
-fn __read__(count: Int, *, first: Int = trace(4), second: Int = trace(5), third: Int = trace(6)) -> Packet {
-    in value: Int;
-    return Packet { fields: (count, first, second, third, value) };
+impl Packet {
+    fn read(count: Int, *, first: Int = trace(4), second: Int = trace(5), third: Int = trace(6)) -> Self {
+        in value: Int;
+        return Packet {
+            fields: (count, first, second, third, value)
+        };
+    }
 }
 in packet(trace(1), third: trace(3), first: trace(2)): Packet;
 wt packet.fields;

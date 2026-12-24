@@ -2,13 +2,17 @@ struct Key {
     value: Int;
     log: Vec<Int>;
 }
-fn __eq__(a: Key, b: Key) -> Bool {
-    a.log.push_back(1);
-    return a.value == b.value;
+impl PartialEq for Key {
+    fn eq(self, b: Self) -> Bool {
+        self.log.push_back(1);
+        return self.value == b.value;
+    }
 }
-fn __lt__(a: Key, b: Key) -> Bool {
-    a.log.push_back(2);
-    return a.value < b.value;
+impl PartialOrd for Key {
+    fn partial_cmp(self, b: Self) -> Option<Ordering> {
+        self.log.push_back(2);
+        return Some(self.value <=> b.value);
+    }
 }
 let log: Vec<Int> = [];
 let a = [

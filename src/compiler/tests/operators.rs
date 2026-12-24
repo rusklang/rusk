@@ -1,40 +1,54 @@
 use super::*;
 
 #[test]
-fn checks_truth_hooks_and_indexed_updates() {
+fn checks_truth_contracts_and_indexed_updates() {
     let path = Path::new("example.rusk");
     for (source, message) in [
         (
-            "fn __bool__(n:Int)->Bool{return false;} if 1 {}",
-            "ambiguous call to '__bool__'",
+            "impl Truth for Int {fn truth(self)->Bool{return false;}}",
+            "cannot implement a standard trait for a foreign type",
         ),
         (
-            "fn __not__(n:Int)->Int{return 7;} wt !1;",
-            "ambiguous call to '__not__'",
+            "impl Not for Int {type Output=Int; fn not(self)->Int{return 7;}}",
+            "cannot implement a standard trait for a foreign type",
         ),
         (
             "wt if 0.5 { 1 } else { 2 };",
             "no truth conversion for Float",
         ),
         (
-            "fn __bool__(p:(Int,Int))->Int{return 1;} if (1,2) {}",
-            "must return Bool",
+            "struct K{x:Int;} fn __bool__(x:K)->Bool{return true;} if K{x:1} {}",
+            "trait requirement 'Truth' not satisfied for K",
         ),
         (
-            "struct K{x:Int;} fn __bool__(x:K)->Int{return x.x;} if K{x:1} {}",
-            "'__bool__' must return Bool",
+            "struct K{x:Int;} impl Truth for K{fn truth(self)->Int{return self.x;}}",
+            "trait 'Truth' expects Bool, got Int",
         ),
         (
-            "struct K{x:Int;} fn __bool__(ref x:K)->Bool{return true;} if K{x:1} {}",
-            "must be a variable for a 'ref' parameter",
+            "struct K{x:Int;} impl Truth for K{fn truth(ref self)->Bool{return true;}}",
+            "incompatible declaration of 'truth' for trait 'Truth'",
         ),
+        (
+            "fn bad<T: Not>(x:T)->Bool{return !x;}",
+            "Require T: Not<Output = Bool>",
+        ),
+        (
+            "fn bad<T: Not>(x:T){if !x {}}",
+            "requires 'T::Output: Truth'",
+        ),
+        ("fn bad<T>(x:T){if x {}}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){while x {}}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){wt true && x;}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){wt x || false;}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){wt !x;}", "requires 'T: Truth'"),
+        ("fn bad<T>(x:T){wt !x;}", "requires 'T: Not'"),
         (
             "let d=Dict::<Int,Str>(); d[0]*=2;",
-            "invalid operand types for compound assignment",
+            "trait requirement 'MulAssign<Int>' not satisfied for Str at '*='",
         ),
         (
-            "struct P{x:Int;} fn __getitem__(p:P,k:Int)->Int{return p.x;} fn __setitem__(ref p:P,ref k:Int,v:Int){p.x=v;} let p=P{x:0}; p[1]+=2;",
-            "argument 2 of '__setitem__' must be a variable",
+            "struct P{x:Int;} impl IndexSet<Int,Int> for P{fn index_set(ref self,ref k:Int,v:Int){self.x=v;}}",
+            "incompatible declaration of 'index_set' for trait 'IndexSet'",
         ),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();
@@ -58,20 +72,24 @@ fn checks_assignment_expressions_and_mutating_hooks() {
         ("let a=[1]; wt (a[0]=false);", "expected Int"),
         ("fn f(ref n:Int){} let x=1; f((x=2));", "must be a variable"),
         (
-            "fn __iadd__(x:Int,y:Int){} let x=1; x+=2;",
-            "requires a ref receiver and must return Unit",
+            "impl AddAssign<Int> for Int {fn add_assign(ref self,y:Int){}}",
+            "cannot implement a standard trait for a foreign type",
         ),
         (
-            "fn __iadd__(ref x:Int,y:Int)->Int{return x+y;} let v=[1]; v[0]+=2;",
-            "requires a ref receiver and must return Unit",
+            "struct A{n:Int;} impl AddAssign<Int> for A{fn add_assign(ref self,y:Int)->Int{return y;}}",
+            "trait 'AddAssign' expects Unit, got Int",
         ),
         (
-            "struct A{n:Int;} fn __iadd__(a:A,n:Int){} let a=A{n:0};a+=1;",
-            "requires a ref receiver and must return Unit",
+            "struct A{n:Int;} impl AddAssign<Int> for A{fn add_assign(self,n:Int){}}",
+            "incompatible declaration of 'add_assign' for trait 'AddAssign'",
         ),
         (
-            "struct A{n:Int;} fn __assign__(ref a:A,b:A)->Int{return 1;} let a=A{n:0};a=a;",
-            "requires a ref receiver and must return Unit",
+            "struct A{n:Int;} impl Assign for A {fn assign(ref self,b:Self){}}",
+            "unknown trait 'Assign'",
+        ),
+        (
+            "fn f<T: Assign>(ref dest:T, value:T){dest=value;}",
+            "unknown trait 'Assign'",
         ),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();
@@ -83,16 +101,20 @@ fn validates_arithmetic_hooks_for_record_values() {
     let path = Path::new("operator.rusk");
     for (source, message) in [
         (
-            "struct A{} fn __add__(a:A,b:A){} let x=A()+A();",
-            "'__add__' does not return a value",
+            "struct A{} impl Add<A> for A{type Output=Int;fn add(self,rhs:A){}}",
+            "trait 'Add' expects Int, got Unit",
         ),
         (
-            "struct A{} fn __sub__(ref a:A,b:Int)->Int{return b;} wt A()-1;",
-            "must be a variable",
+            "struct A{} impl Sub<Int> for A{type Output=Int;fn sub(ref self,b:Int)->Int{return b;}}",
+            "incompatible declaration of 'sub' for trait 'Sub'",
         ),
         (
-            "struct A{} fn __add__(ref a:A,ref b:A)->Int{return 1;} let x=A(); wt x+x;",
-            "more than once",
+            "struct A{} impl Add<A> for A{type Output=Int;fn add(ref self,ref b:A)->Int{return 1;}}",
+            "incompatible declaration of 'add' for trait 'Add'",
+        ),
+        (
+            "struct A{} fn __add__(a:A,b:A)->A{return a;} let x=A(); wt x+x;",
+            "trait requirement 'Add<A>' not satisfied for A",
         ),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();
@@ -102,48 +124,45 @@ fn validates_arithmetic_hooks_for_record_values() {
 #[test]
 fn checks_total_order_and_output_hooks() {
     for (source, message) in [
-        ("wt (1.0,2) <=> (2.0,1);", "no matching overload"),
+        ("wt (1.0,2) <=> (2.0,1);", "trait requirement 'Ord'"),
         (
             "let xs:Vec<Float>=[];sort(xs);",
-            "order.rusk:1:22: while instantiating 'sort'",
+            "order.rusk:1:22: trait requirement 'Ord' not satisfied for 'sort'",
         ),
         ("wt 1 <=> 2 <=> 3;", "syntax error"),
-        ("wt Some(1) <=> Some(2);", "no matching overload"),
+        ("wt Some(1.0) <=> Some(2.0);", "trait requirement 'Ord'"),
         (
-            "enum E { A } fn __lt__(a:E,b:E)->Int {return 0;} wt E::A < E::A;",
-            "expects Bool",
+            "enum E { A } fn __lt__(a:E,b:E)->Bool {return true;} wt E::A < E::A;",
+            "trait requirement 'PartialOrd'",
         ),
         (
-            "enum E { A } fn __cmp__(a:E,b:E)->Bool {return true;} wt E::A >= E::A;",
-            "expects Ordering",
+            "enum E { A } fn __cmp__(a:E,b:E)->Ordering {return Ordering::Equal;} wt E::A <=> E::A;",
+            "trait requirement 'Ord'",
         ),
         (
-            "enum E { A } fn __lt__<T>(a:T,b:E)->Bool{return true;} fn __lt__<T>(a:E,b:T)->Bool{return false;} wt E::A < E::A;",
-            "ambiguous generic call to '__lt__'",
+            "#[derive(Eq)] struct A {} impl PartialOrd for A {fn partial_cmp(self,b:Self)->Option<Ordering>{return None;}} wt A() <=> A();",
+            "trait requirement 'Ord'",
         ),
         (
-            "enum E { A } fn __lt__(ref a:E,ref b:E)->Bool{return true;} let x=E::A; wt x < x;",
-            "passed by ref more than once",
+            "#[derive(Eq)] struct A {} impl PartialOrd for A {fn partial_cmp(self,b:Self)->Option<Ordering>{return None;}} impl Ord for A {fn cmp(self,b:Self)->Int{return 0;}}",
+            "trait 'Ord' expects Ordering, got Int",
         ),
         (
-            "enum E { A } fn __lt__(ref a:E,b:E)->Bool{return true;} wt E::A < E::A;",
-            "must be a variable",
+            "#[derive(PartialEq)] struct A {} impl PartialOrd for A {fn partial_cmp(ref self,b:Self)->Option<Ordering>{return None;}}",
+            "incompatible declaration of 'partial_cmp'",
+        ),
+        ("wt 1 <=> true;", "requires operands of the same type"),
+        (
+            "enum E { A } impl Writable for E {fn write(self)->Int{return 0;}} wt E::A;",
+            "trait 'Writable' expects Unit, got Int",
         ),
         (
-            "enum E { A } fn __cmp__(a:E,b:E)->Int {return 0;} wt E::A <=> E::A;",
-            "expects Ordering",
-        ),
-        (
-            "enum E { A } fn __write__(a:E)->Int {return 0;} wt E::A;",
-            "must return Unit",
-        ),
-        (
-            "enum E { A } fn __write__(ref a:E) {} wt E::A;",
+            "enum E { A } impl WritableMut for E {fn write_mut(ref self){}} wt E::A;",
             "requires a variable",
         ),
         (
             "{ enum Ordering { Less, Equal, Greater } wt Ordering::Less < Ordering::Greater; }",
-            "do not support ordering",
+            "trait requirement 'PartialOrd'",
         ),
     ] {
         let error = transpile(source, Path::new("order.rusk")).unwrap_err();
@@ -166,5 +185,36 @@ fn overflow_functions_require_matching_integers() {
             error.contains("no matching overload") || error.contains("undefined function"),
             "{source}: {error}"
         );
+    }
+}
+
+#[test]
+fn output_requires_explicit_implementations_and_checks_nested_values() {
+    for (source, why) in [
+        (
+            "struct Row{} wt (1,[(true,Row())]);",
+            "no output writer for Row at item[1][][1]",
+        ),
+        ("fn bad<T>(x:T){wt x;}", "requires 'T: Writable'"),
+        (
+            "fn bad<T:WritableMut>(x:T){wt [x];}",
+            "requires 'Vec<T>: Writable'",
+        ),
+        ("fn bad<T>(x:T){wr (x,1);}", "requires '(T, Int): Writable'"),
+        (
+            "struct Row{} fn __write__(x:Row){wr 1;} wt Row();",
+            "no output writer for Row",
+        ),
+        (
+            "struct Row{} impl Writable for Row{fn write(ref self){}}",
+            "incompatible declaration of 'write'",
+        ),
+        (
+            "struct Row{} impl Writable for Row{fn write(self){}} wt [Row(),Row()]; wt Some(Row());",
+            "no output writer for Option<Row>",
+        ),
+    ] {
+        let message = transpile(source, Path::new("output.rusk")).unwrap_err();
+        assert!(message.contains(why), "{source}: {message}");
     }
 }

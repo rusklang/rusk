@@ -1,11 +1,13 @@
 struct Row {
     value: Int;
 }
-fn __read__() -> Row {
-    in x: Int;
-    return Row {
-        value: x
-    };
+impl Readable for Row {
+    fn read() -> Self {
+        in x: Int;
+        return Row {
+            value: x
+        };
+    }
 }
 let n = 2;
 in rows(n): Vec<Row>;

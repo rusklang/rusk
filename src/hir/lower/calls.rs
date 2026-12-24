@@ -1,14 +1,19 @@
-use crate::hooks;
 mod arguments;
+pub(super) mod associated;
+pub(super) use associated::qualified;
 mod builtins;
+pub(super) use builtins::{is_sequence_builtin, string_search};
 mod callable;
 mod diagnostics;
 mod hashing;
+pub(super) use hashing::derive as derive_hash;
 mod indexing;
 mod inference;
-mod iterators;
+pub(super) mod iterators;
 mod operators;
-mod overload;
+mod output;
+pub(super) mod overload;
+pub(super) use output::output_value;
 
 use super::coalescing::OptionOperation;
 use super::functions::Signature;
@@ -25,12 +30,10 @@ use std::collections::{HashMap, HashSet};
 use arguments::bind_call;
 pub(super) use arguments::{bind_arguments, reference_argument, sequence_target};
 
-pub(super) use indexing::{bind_index_hook, index_hook};
+pub(super) use indexing::{bind_index_method, index_method};
 use inference::{accepts_hint, parameter_hints};
 pub(super) use inference::{argument_hints, known_argument_type};
-pub(super) use operators::{
-    MutationHook, bind_operator, builtin_update, compound_hook, operator_hook,
-};
+pub(super) use operators::{binary_method, builtin_update, compound_hook, trait_operator};
 pub(super) use overload::{resolve_at, resolve_overload};
 
 pub(super) enum ResolvedCall {
@@ -74,12 +77,15 @@ pub(super) fn lower_call(
                 explicit: &explicit,
                 expected,
             },
-            bindings,
+            callable::Inputs::Source(bindings),
             locals,
             context,
         );
     }
-    if let Some(&id) = bindings.get(name.text.as_str())
+    // A local function value can use dot syntax as a free function.
+    // Preserve receiver-method priority when both forms are in scope.
+    if (!expression.method || context.signatures.methods(name).next().is_none())
+        && let Some(&id) = bindings.get(name.text.as_str())
         && let Some(callee) = callable::Callee::resolve(&locals[id.0], context)
     {
         return callee.invoke(
@@ -91,7 +97,7 @@ pub(super) fn lower_call(
                 explicit: &explicit,
                 expected,
             },
-            bindings,
+            callable::Inputs::Source(bindings),
             locals,
             context,
         );
@@ -137,7 +143,33 @@ pub(super) fn lower_call(
     }
     let mut values = Vec::with_capacity(arguments.len());
     for (i, (argument, hint)) in arguments.iter().zip(hints).enumerate() {
-        let value = lower_expected(argument, bindings, locals, context, hint)?;
+        let value = if let ast::Expression::Lambda {
+            position,
+            parameters: ast::LambdaParameters::Inferred(names),
+            body,
+        } = argument
+        {
+            let types = iterators::callback_parameters(expression, &values, locals, context)
+                .ok_or_else(|| {
+                    position.diagnostic(
+                        sources,
+                        format!(
+                            "cannot infer lambda parameters for '{}'; add type annotations",
+                            name.text
+                        ),
+                    )
+                })?;
+            super::lambdas::lower(
+                *position,
+                super::lambdas::Parameters::Inferred(names, &types),
+                body,
+                bindings,
+                locals,
+                context,
+            )?
+        } else {
+            lower_expected(argument, bindings, locals, context, hint)?
+        };
         if expression.method
             && i == 0
             && let Ok((index, ty)) = super::records::field(&value.ty(locals), name, context)
@@ -157,7 +189,7 @@ pub(super) fn lower_call(
                     explicit: &explicit,
                     expected,
                 },
-                bindings,
+                callable::Inputs::Source(bindings),
                 locals,
                 context,
             );
@@ -186,8 +218,15 @@ pub(super) fn lower_call(
         .iter()
         .map(|value| ArgumentType::from_value(value, locals))
         .collect();
-    if let Some(signature) = resolve_at(
-        name,
+    match overload::resolve_call(
+        (
+            name,
+            if expression.method {
+                overload::Lookup::Method
+            } else {
+                overload::Lookup::Free
+            },
+        ),
         Some(name),
         &expression.keywords,
         &types,
@@ -195,11 +234,41 @@ pub(super) fn lower_call(
         expected.clone(),
         context,
     )? {
-        return bind_call(expression, &signature, values, locals, context);
+        overload::Resolution::Function(signature) => {
+            return bind_call(expression, &signature, values, locals, context);
+        }
+        overload::Resolution::NativeLength => {
+            return Ok(ResolvedCall::BuiltinValue(Value::Length(Box::new(
+                values.remove(0),
+            ))));
+        }
+        overload::Resolution::Fallback => {}
     }
 
-    // Resolve a generic V() against user constructors using the concrete type name.
-    if !expression.method
+    // A same-named method on another type must not hide a local callback.
+    // Reuse already lowered arguments, including mutations and captures.
+    if expression.method
+        && let Some(&id) = bindings.get(name.text.as_str())
+        && let Some(callee) = callable::Callee::resolve(&locals[id.0], context)
+    {
+        return callee.invoke(
+            super::lambdas::local(id, name.position, context),
+            callable::Site {
+                keywords: &expression.keywords,
+                name,
+                arguments,
+                explicit: &explicit,
+                expected,
+            },
+            callable::Inputs::Lowered(values),
+            locals,
+            context,
+        );
+    }
+
+    // Keep explicit conversions separate from zero-argument Default construction.
+    if !values.is_empty()
+        && !expression.method
         && explicit.is_empty()
         && let Some(ty) = context
             .types
@@ -241,62 +310,4 @@ pub(super) fn lower_call(
         locals,
         context,
     )
-}
-
-pub(super) fn output_value(
-    expression: &ast::Expression,
-    value: Value,
-    locals: &[Type],
-    context: &Lowering<'_, '_>,
-) -> Result<crate::hir::OutputValue, String> {
-    use crate::hir::OutputValue;
-    let ty = value.ty(locals);
-    if ty.has_builtin_writer() {
-        return Ok(OutputValue {
-            value,
-            writer: None,
-        });
-    }
-    let name = ast::Lexeme {
-        text: hooks::WRITE.into(),
-        position: expression.position(),
-    };
-    let signature = resolve_overload(
-        &name,
-        &[ArgumentType::known(ty.clone())],
-        &[],
-        None,
-        context,
-    )?
-    .ok_or_else(|| {
-        error(
-            context.sources,
-            &name,
-            format!("no output writer for {ty:?}"),
-        )
-    })?;
-    if !matches!(signature.result, None | Some(Type::Unit)) {
-        return Err(error(
-            context.sources,
-            &name,
-            "'__write__' must return Unit",
-        ));
-    }
-    let by_ref = signature.parameters[0].1;
-    if by_ref
-        && !matches!(
-            (expression, &value),
-            (ast::Expression::Name(_), Value::Local(_, _))
-        )
-    {
-        return Err(error(
-            context.sources,
-            &name,
-            "ref output writer requires a variable",
-        ));
-    }
-    Ok(OutputValue {
-        value,
-        writer: Some((signature.id, by_ref, expression.position())),
-    })
 }

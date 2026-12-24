@@ -1,45 +1,82 @@
 //! 等しいキーには同じハッシュ値が必要です。ハッシュと比較が定数時間で、分布が均一なら検索・挿入・削除は平均償却 O(1)、最悪 O(n) です。ハッシュ値の版をまたぐ安定性と辞書・集合の走査順は保証しません。
-fn __hash__(x: Int) -> Int {
-    return x;
+/// 値から整数のハッシュ値を計算します。等しい値には同じ値を返します。
+trait Hash {
+    /// 辞書・集合のキーに使うハッシュ値を返します。
+    fn hash(self) -> Int;
 }
-fn __hash__(x: Bool) -> Int {
-    return if x {
-        1
-    } else {
-        0
-    };
+impl Hash for Unit {
+    fn hash(self) -> Int {
+        return 0;
+    }
 }
-fn __hash__(x: Char) -> Int {
-    return Int(x);
+impl Hash for Int {
+    fn hash(self) -> Int {
+        return self;
+    }
+}
+impl Hash for Int128 {
+    fn hash(self) -> Int {
+        return hash_combine(Int(self >> 64), Int((self << 64) >> 64));
+    }
+}
+impl Hash for Bool {
+    fn hash(self) -> Int {
+        return if self {
+            1
+        } else {
+            0
+        };
+    }
+}
+impl Hash for Char {
+    fn hash(self) -> Int {
+        return Int(self);
+    }
+}
+impl Hash for Ordering {
+    fn hash(self) -> Int {
+        return match self {
+            Less => 0,
+            Equal => 1,
+            Greater => 2,
+        };
+    }
 }
 fn hash_combine(state: Int, part: Int) -> Int {
     return ((state & 4294967295) * 1000003) ^ part;
 }
-fn hash_field<T>(state: Int, item: T) -> Int {
-    return hash_combine(state, __hash__(item));
+fn hash_field<T: Hash>(state: Int, item: T) -> Int {
+    return hash_combine(state, item.hash());
 }
-fn __hash__(x: Str) -> Int {
-    let state = 0;
-    for ch in x {
-        state = hash_combine(state, Int(ch));
+impl Hash for Str {
+    fn hash(self) -> Int {
+        let state = 0;
+        for ch in self {
+            state = hash_combine(state, Int(ch));
+        }
+        return state;
     }
-    return state;
 }
-fn __hash__<T>(x: Vec<T>) -> Int {
-    let state = 0;
-    for item in x {
-        state = hash_combine(state, __hash__(item));
+impl<T: Hash> Hash for Vec<T> {
+    fn hash(self) -> Int {
+        let state = 0;
+        for item in self {
+            state = hash_field(state, item);
+        }
+        return state;
     }
-    return state;
 }
-fn __hash__<T>(x: Option<T>) -> Int {
-    if let Some(item) = x {
-        return hash_combine(1, __hash__(item));
+impl<T: Hash> Hash for Option<T> {
+    fn hash(self) -> Int {
+        if let Some(item) = self {
+            return hash_field(1, item);
+        }
+        return 0;
     }
-    return 0;
 }
 
 /// ハッシュ表のキーと値を格納する要素です。
+#[derive(Copy)]
 struct HashEntry<K, V> {
     key: K;
     value: V;
@@ -47,46 +84,44 @@ struct HashEntry<K, V> {
     next: Int;
 }
 /// ハッシュ値と等値比較でキーを検索する辞書です。
+#[derive(Copy)]
 struct Dict<K, V> {
     buckets: Vec<Int>;
     entries: Vec<HashEntry<K, V>>;
 }
 /// ハッシュ値と等値比較で重複を取り除く集合です。
+#[derive(Copy)]
 struct Set<K> {
-    buckets: Vec<Int>;
-    entries: Vec<HashEntry<K, Bool>>;
+    table: Dict<K, Bool>;
 }
 /// 空の Dict を作ります。
-fn Dict<K, V>() -> Dict<K, V> {
-    __check_hash_key__::<K>();
+fn Dict<K: Eq + Hash, V>() -> Dict<K, V> {
     return Dict::<K, V> {
         buckets: [],
         entries: []
     };
 }
 /// 空の Set を作ります。
-fn Set<K>() -> Set<K> {
-    __check_hash_key__::<K>();
+fn Set<K: Eq + Hash>() -> Set<K> {
     return Set::<K> {
-        buckets: [],
-        entries: []
+        table: Dict::<K, Bool>()
     };
 }
 
 /// 型の等値比較と整合するハッシュ値を取得します。
-fn hash<T>(value: T) -> Int {
-    return __hash__(value);
+fn hash<T: Hash>(value: T) -> Int {
+    return value.hash();
 }
 
-/// 型 V の引数なしコンストラクタを呼び出して初期値を作ります。
-fn hash_default_value<V>() -> V {
-    return V();
+/// 型 V の既定値を作ります。
+fn hash_default_value<V: Default>() -> V {
+    return V::default();
 }
 
 fn hash_bucket(hash: Int, size: Int) -> Int {
     return (hash ^ (hash >> 32) ^ (hash >> 16)) & (size - 1);
 }
-fn hash_find<D, K>(table: D, key: K, hash: Int) -> Int {
+fn hash_find<K: Eq + Hash, V>(table: Dict<K, V>, key: K, hash: Int) -> Int {
     if table.entries.is_empty() {
         return -1;
     }
@@ -99,7 +134,7 @@ fn hash_find<D, K>(table: D, key: K, hash: Int) -> Int {
     }
     return -1;
 }
-fn hash_grow<D>(ref table: D) {
+fn hash_grow<K, V>(ref table: Dict<K, V>) {
     let size = max(8, 2 * table.buckets.len());
     let buckets = [-1; size];
     for i in 0 .. table.entries.len() {
@@ -109,8 +144,8 @@ fn hash_grow<D>(ref table: D) {
     }
     table.buckets = buckets;
 }
-fn hash_put<D, K, V>(ref table: D, key: K, value: V) -> Bool {
-    let hash = __hash__(key);
+fn hash_put<K: Eq + Hash, V>(ref table: Dict<K, V>, key: K, value: V) -> Bool {
+    let hash = key.hash();
     let i = hash_find(table, key, hash);
     if i >= 0 {
         table.entries[i].value = value;
@@ -134,7 +169,7 @@ fn hash_put<D, K, V>(ref table: D, key: K, value: V) -> Bool {
 }
 
 // バケットまたは直前の要素が持つリンクを更新します。
-fn hash_relink<D>(ref table: D, b: Int, old: Int, replacement: Int) {
+fn hash_relink<K, V>(ref table: Dict<K, V>, b: Int, old: Int, replacement: Int) {
     let i = table.buckets[b];
     if i == old {
         table.buckets[b] = replacement;
@@ -145,8 +180,8 @@ fn hash_relink<D>(ref table: D, b: Int, old: Int, replacement: Int) {
     }
     table.entries[i].next = replacement;
 }
-fn hash_erase<D, K>(ref table: D, key: K) -> Bool {
-    let hash = __hash__(key);
+fn hash_erase<K: Eq + Hash, V>(ref table: Dict<K, V>, key: K) -> Bool {
+    let hash = key.hash();
     let i = hash_find(table, key, hash);
     if i < 0 {
         return false;
@@ -170,87 +205,92 @@ fn len<K, V>(d: Dict<K, V>) -> Int {
 }
 /// 要素数を返します。
 fn len<K>(s: Set<K>) -> Int {
-    return s.entries.len();
+    return s.table.entries.len();
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<K, V>(d: Dict<K, V>) -> Bool {
-    return d.entries.is_empty();
+impl<K, V> Truth for Dict<K, V> {
+    fn truth(self) -> Bool {
+        return !self.is_empty();
+    }
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<K>(s: Set<K>) -> Bool {
-    return s.entries.is_empty();
+impl<K> Truth for Set<K> {
+    fn truth(self) -> Bool {
+        return !self.is_empty();
+    }
 }
-fn __bool__<K, V>(d: Dict<K, V>) -> Bool {
-    return !d.is_empty();
+impl<K, V> Not for Dict<K, V> {
+    type Output = Bool;
+    fn not(self) -> Bool {
+        return self.is_empty();
+    }
 }
-fn __bool__<K>(s: Set<K>) -> Bool {
-    return !s.is_empty();
-}
-fn __not__<K, V>(d: Dict<K, V>) -> Bool {
-    return d.is_empty();
-}
-fn __not__<K>(s: Set<K>) -> Bool {
-    return s.is_empty();
+impl<K> Not for Set<K> {
+    type Output = Bool;
+    fn not(self) -> Bool {
+        return self.is_empty();
+    }
 }
 /// すべての要素を削除します。
-fn clear<K, V>(ref d: Dict<K, V>) {
+fn clear<K: Eq + Hash, V>(ref d: Dict<K, V>) {
     d = Dict::<K, V>();
 }
 /// すべての要素を削除します。
-fn clear<K>(ref s: Set<K>) {
+fn clear<K: Eq + Hash>(ref s: Set<K>) {
     s = Set::<K>();
 }
 /// 指定したキーが登録されていれば真を返します。
-fn contains<K, V>(d: Dict<K, V>, key: K) -> Bool {
-    return hash_find(d, key, __hash__(key)) >= 0;
+fn contains<K: Eq + Hash, V>(d: Dict<K, V>, key: K) -> Bool {
+    return hash_find(d, key, key.hash()) >= 0;
 }
 /// 指定したキーが登録されていれば真を返します。
-fn contains<K>(s: Set<K>, key: K) -> Bool {
-    return hash_find(s, key, __hash__(key)) >= 0;
+fn contains<K: Eq + Hash>(s: Set<K>, key: K) -> Bool {
+    return hash_find(s.table, key, key.hash()) >= 0;
 }
 /// 指定キーを削除し、削除できたかを返します。
-fn erase<K, V>(ref d: Dict<K, V>, key: K) -> Bool {
+fn erase<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K) -> Bool {
     return hash_erase(d, key);
 }
 /// 指定キーを削除し、削除できたかを返します。
-fn erase<K>(ref s: Set<K>, key: K) -> Bool {
-    return hash_erase(s, key);
+fn erase<K: Eq + Hash>(ref s: Set<K>, key: K) -> Bool {
+    return hash_erase(s.table, key);
 }
 /// キーに対応する値を更新します。未登録なら新たに追加します。
-fn set<K, V>(ref d: Dict<K, V>, key: K, value: V) {
+fn set<K: Eq + Hash, V>(ref d: Dict<K, V>, key: K, value: V) {
     hash_put(d, key, value);
 }
 /// キーを追加します。新規に登録したときだけ真を返します。
-fn insert<K>(ref s: Set<K>, key: K) -> Bool {
-    return hash_put(s, key, true);
+fn insert<K: Eq + Hash>(ref s: Set<K>, key: K) -> Bool {
+    return hash_put(s.table, key, true);
 }
 /// キーに対応する値を返します。未登録なら None です。
-fn get<K, V>(d: Dict<K, V>, key: K) -> Option<V> {
-    let i = hash_find(d, key, __hash__(key));
+fn get<K: Eq + Hash, V>(d: Dict<K, V>, key: K) -> Option<V> {
+    let i = hash_find(d, key, key.hash());
     if i < 0 {
         return None::<V>();
     }
     return Some(d.entries[i].value);
 }
 /// キーに対応する値を返します。未登録なら None です。
-fn get<K>(s: Set<K>, key: K) -> Option<K> {
-    let i = hash_find(s, key, __hash__(key));
+fn get<K: Eq + Hash>(s: Set<K>, key: K) -> Option<K> {
+    let i = hash_find(s.table, key, key.hash());
     if i < 0 {
         return None::<K>();
     }
-    return Some(s.entries[i].key);
+    return Some(s.table.entries[i].key);
 }
-fn __setitem__<K, V>(ref d: Dict<K, V>, key: K, value: V) -> V {
-    d.set(key, value);
-    return value;
+impl<K: Eq + Hash, V> IndexSet<K, V> for Dict<K, V> {
+    fn index_set(ref self, key: K, value: V) {
+        self.set(key, value);
+    }
 }
-fn __getitem__<K, V>(ref d: Dict<K, V>, key: K) -> V {
-    if let Some(value) = d.get(key) {
+impl<K: Eq + Hash, V: Default> IndexMut<K, V> for Dict<K, V> {
+    fn index(ref self, key: K) -> V {
+        if let Some(value) = self.get(key) {
+            return value;
+        }
+        let value = hash_default_value::<V>();
+        self.set(key, value);
         return value;
     }
-    let value = hash_default_value::<V>();
-    d.set(key, value);
-    return value;
 }
 
 /// キーを配列にして返します。
@@ -273,7 +313,7 @@ fn values<K, V>(d: Dict<K, V>) -> Vec<V> {
 fn keys<K>(s: Set<K>) -> Vec<K> {
     let result: Vec<K> = [];
     for i in 0 .. s.len() {
-        result.push_back(s.entries[i].key);
+        result.push_back(s.table.entries[i].key);
     }
     return result;
 }
@@ -286,23 +326,42 @@ fn __iter_item__<K, V>(ref d: Dict<K, V>, i: Int) -> (K, V) {
     return (d.entries[i].key, d.entries[i].value);
 }
 fn __iter_item__<K>(ref s: Set<K>, i: Int) -> K {
-    return s.entries[i].key;
+    return s.table.entries[i].key;
 }
 
 /// ハッシュ表から取り出した要素を順に走査します。
+#[derive(Copy)]
 struct HashIter<T> {
     items: Vec<T>;
     pos: Int;
 }
-fn __iter__<T>(it: HashIter<T>) -> HashIter<T> {
-    return it;
+impl<T> IntoIterator for HashIter<T> {
+    type IntoIter = HashIter<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<T>(it: HashIter<T>) -> Bool {
-    return it.pos < it.items.len();
+impl<T> Iterator for HashIter<T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.items.len();
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.has_next(), "iterator exhausted");
+        let i = self.pos;
+        self.pos += 1;
+        return self.items[i];
+    }
 }
-fn __iter_next__<T>(ref it: HashIter<T>) -> T {
-    __require__(it.__iter_has_next__(), "iterator exhausted");
-    let i = it.pos;
-    it.pos += 1;
-    return it.items[i];
+
+impl<K, V> HasLen for Dict<K, V> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl<K> HasLen for Set<K> {
+    fn len(self) -> Int {
+        return len(self);
+    }
 }

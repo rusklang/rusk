@@ -1,12 +1,12 @@
 Less 2
 Less Greater
 seen Yes
-pYes 2
-cYes 2
-cxcNo
+cYes 1
+cYes 0
+cxcYes
 cNo
 Yes
-Yes No Yes
-Yes No
+No Yes No
+No Yes
 0
 2 1 3

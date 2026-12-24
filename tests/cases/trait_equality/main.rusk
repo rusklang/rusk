@@ -1,0 +1,53 @@
+#[derive(Eq)]
+struct Pair<T> {
+    a: T;
+    b: T;
+}
+struct Parity {
+    n: Int;
+}
+impl PartialEq for Parity {
+    fn eq(self, other: Self) -> Bool {
+        return self.n % 2 == other.n % 2;
+    }
+}
+impl Eq for Parity {}
+fn same<T: Eq>(a: T, b: T) -> Bool {
+    return a.eq(b);
+}
+let x = Parity {
+    n: 1
+};
+let y = Parity {
+    n: 3
+};
+let p = Pair::<Parity> {
+    a: x,
+    b: y
+};
+let q = Pair::<Parity> {
+    a: y,
+    b: x
+};
+wt x == y, x != y, same(x, y), same(p, q), p == q, same([p], [q]);
+wt same((x, true), (y, true));
+// 同名の自由関数は比較演算子の解決に参加しない。
+fn __eq__(a: Parity, b: Parity) -> Bool {
+    return false;
+}
+fn __ne__(a: Parity, b: Parity) -> Bool {
+    return true;
+}
+assert(!__eq__(x, y) && __ne__(x, y));
+assert(x == y && !(x != y));
+
+// All forms must observe Parity::eq, including explicit type arguments.
+fn member<S: Sequence<Item = T>, T: PartialEq>(items: S, item: T) -> Bool {
+    return items.contains(item);
+}
+assert(PartialEq::eq(x, y) && x.eq(y));
+assert(contains([x], y) && [x].contains(y));
+assert(contains::<Vec<Parity>, Parity>([x], y));
+assert([x].contains::<Vec<Parity>, Parity>(y));
+assert(member([x], y) && member(Array([x]), y));
+assert([[x]].contains([y]));

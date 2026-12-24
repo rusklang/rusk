@@ -2,8 +2,15 @@ struct Entry {
     rank: Int;
     data: Vec<Int>;
 }
-fn __lt__(a: Entry, b: Entry) -> Bool {
-    return a.rank < b.rank;
+impl PartialEq for Entry {
+    fn eq(self, b: Self) -> Bool {
+        return self.rank == b.rank;
+    }
+}
+impl PartialOrd for Entry {
+    fn partial_cmp(self, b: Self) -> Option<Ordering> {
+        return Some(self.rank <=> b.rank);
+    }
 }
 let entry = Entry {
     rank: 1,

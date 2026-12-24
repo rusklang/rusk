@@ -1,5 +1,5 @@
-/// middle 番目が先頭に来るように配列を左に循環移動します。
-fn rotate<T>(ref values: Vec<T>, middle: Int) {
+/// middle 番目が先頭に来るように列を左に循環移動します。
+fn rotate<S: SequenceMut<T>, T>(ref values: S, middle: Int) {
     let n = values.len();
     __require__(0 <= middle && middle <= n, "rotation index out of range");
     if middle == 0 || middle == n {
@@ -9,7 +9,7 @@ fn rotate<T>(ref values: Vec<T>, middle: Int) {
     let moved = 0;
     let start = 0;
     while moved < n {
-        let first = values[start];
+        let first = values.get(start);
         let i = start;
         loop {
             let source = if i < n - middle {
@@ -19,44 +19,47 @@ fn rotate<T>(ref values: Vec<T>, middle: Int) {
             };
             moved += 1;
             if source == start {
-                values[i] = first;
+                values.set(i, first);
                 break;
             }
-            values[i] = values[source];
+            values.set(i, values.get(source));
             i = source;
         }
         start += 1;
     }
 }
 
-fn selection_swap<T>(ref values: Vec<T>, a: Int, b: Int) {
+fn selection_swap<S: SequenceMut<T>, T>(ref values: S, a: Int, b: Int) {
     if a == b {
         return;
     }
-    let held = values[a];
-    values[a] = values[b];
-    values[b] = held;
+    let held = values.get(a);
+    values.set(a, values.get(b));
+    values.set(b, held);
 }
 
 // Sift one element down the max-heap at values[start .. start + count].
-fn selection_sift<T>(ref values: Vec<T>, start: Int, root: Int, count: Int) {
-    let held = values[start + root];
+fn selection_sift<S: SequenceMut<T>, T: Ord>(ref values: S, start: Int, root: Int, count: Int) {
+    let held = values.get(start + root);
     while root < count / 2 {
         let child = root * 2 + 1;
-        if child + 1 < count && __total_less__(values[start + child], values[start + child + 1]) {
+        if child + 1 < count && __total_less__(
+            values.get(start + child),
+            values.get(start + child + 1)
+        ) {
             child += 1;
         }
-        if !__total_less__(held, values[start + child]) {
+        if !__total_less__(held, values.get(start + child)) {
             break;
         }
-        values[start + root] = values[start + child];
+        values.set(start + root, values.get(start + child));
         root = child;
     }
-    values[start + root] = held;
+    values.set(start + root, held);
 }
 
 // Keep the smallest count elements in the prefix heap, then sort that prefix.
-fn selection_heap<T>(ref values: Vec<T>, start: Int, end: Int, count: Int) {
+fn selection_heap<S: SequenceMut<T>, T: Ord>(ref values: S, start: Int, end: Int, count: Int) {
     if count == 0 {
         return;
     }
@@ -66,7 +69,7 @@ fn selection_heap<T>(ref values: Vec<T>, start: Int, end: Int, count: Int) {
         selection_sift(values, start, root, count);
     }
     for i in (start + count) .. end {
-        if __total_less__(values[i], values[start]) {
+        if __total_less__(values.get(i), values.get(start)) {
             selection_swap(values, start, i);
             selection_sift(values, start, 0, count);
         }
@@ -79,14 +82,14 @@ fn selection_heap<T>(ref values: Vec<T>, start: Int, end: Int, count: Int) {
 }
 
 /// 小さい方から n 個の要素を先頭に昇順で並べます。
-fn partial_sort<T>(ref values: Vec<T>, n: Int) {
+fn partial_sort<S: SequenceMut<T>, T: Ord>(ref values: S, n: Int) {
     let size = values.len();
     __require__(0 <= n && n <= size, "selection index out of range");
     selection_heap(values, 0, size, n);
 }
 
 /// 昇順に並べたときの n 番目の値をその位置に置き、前後を分割します。
-fn nth_element<T>(ref values: Vec<T>, n: Int) {
+fn nth_element<S: SequenceMut<T>, T: Ord>(ref values: S, n: Int) {
     let lo = 0;
     let hi = values.len();
     __require__(0 <= n && n <= hi, "selection index out of range");
@@ -105,16 +108,16 @@ fn nth_element<T>(ref values: Vec<T>, n: Int) {
             return;
         }
         budget -= 1;
-        let pivot = values[lo + (hi - lo) / 2];
+        let pivot = values.get(lo + (hi - lo) / 2);
         let less = lo;
         let scan = lo;
         let greater = hi;
         while scan < greater {
-            if __total_less__(values[scan], pivot) {
+            if __total_less__(values.get(scan), pivot) {
                 selection_swap(values, less, scan);
                 less += 1;
                 scan += 1;
-            } else if __total_less__(pivot, values[scan]) {
+            } else if __total_less__(pivot, values.get(scan)) {
                 greater -= 1;
                 selection_swap(values, scan, greater);
             } else {
@@ -132,16 +135,16 @@ fn nth_element<T>(ref values: Vec<T>, n: Int) {
 }
 
 /// 昇順の2列を重複を残したまま併合します。
-fn merge_sorted<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+fn merge_sorted<L: Sequence<Item = T>, R: Sequence<Item = T>, T: Ord>(left: L, right: R) -> Vec<T> {
     let result: Vec<T> = [];
     let i = 0;
     let j = 0;
     while i < left.len() || j < right.len() {
-        if j == right.len() || (i < left.len() && !__total_less__(right[j], left[i])) {
-            result.push(left[i]);
+        if j == right.len() || (i < left.len() && !__total_less__(right.get(j), left.get(i))) {
+            result.push(left.get(i));
             i += 1;
         } else {
-            result.push(right[j]);
+            result.push(right.get(j));
             j += 1;
         }
     }
@@ -150,9 +153,9 @@ fn merge_sorted<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
 
 // Consume one copy from each input on a tie. Unmatched occurrences
 // belong to the left or right remainder, including duplicate runs.
-fn selection_set<T>(
-    ref left: Vec<T>,
-    ref right: Vec<T>,
+fn selection_set<L: Sequence<Item = T>, R: Sequence<Item = T>, T: Ord>(
+    ref left: L,
+    ref right: R,
     keep_left: Bool,
     keep_both: Bool,
     keep_right: Bool
@@ -161,19 +164,19 @@ fn selection_set<T>(
     let i = 0;
     let j = 0;
     while i < left.len() || j < right.len() {
-        if j == right.len() || (i < left.len() && __total_less__(left[i], right[j])) {
+        if j == right.len() || (i < left.len() && __total_less__(left.get(i), right.get(j))) {
             if keep_left {
-                result.push(left[i]);
+                result.push(left.get(i));
             }
             i += 1;
-        } else if i == left.len() || __total_less__(right[j], left[i]) {
+        } else if i == left.len() || __total_less__(right.get(j), left.get(i)) {
             if keep_right {
-                result.push(right[j]);
+                result.push(right.get(j));
             }
             j += 1;
         } else {
             if keep_both {
-                result.push(left[i]);
+                result.push(left.get(i));
             }
             i += 1;
             j += 1;
@@ -183,38 +186,42 @@ fn selection_set<T>(
 }
 
 /// 昇順の2列の和集合を返します。同じ値は出現回数の大きい方を採用します。
-fn set_union<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+fn set_union<L: Sequence<Item = T>, R: Sequence<Item = T>, T: Ord>(left: L, right: R) -> Vec<T> {
     return selection_set(left, right, true, true, true);
 }
 /// 昇順の2列の共通部分を返します。同じ値は出現回数の小さい方を採用します。
-fn set_intersection<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+fn set_intersection<L: Sequence<Item = T>, R: Sequence<Item = T>, T: Ord>(left: L, right: R) -> Vec<
+    T
+> {
     return selection_set(left, right, false, true, false);
 }
 /// 昇順の左の列から右の列の要素を出現回数分取り除きます。
-fn set_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+fn set_difference<L: Sequence<Item = T>, R: Sequence<Item = T>, T: Ord>(left: L, right: R) -> Vec<T> {
     return selection_set(left, right, true, false, false);
 }
 /// 昇順の2列で出現回数の異なる値を、その差の個数だけ返します。
-fn set_symmetric_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T> {
+fn set_symmetric_difference<L: Sequence<Item = T>, R: Sequence<Item = T>, T: Ord>(left: L, right: R) -> Vec<
+    T
+> {
     return selection_set(left, right, true, false, true);
 }
 
 /// 条件を満たす要素を手前に集め、両側の順序を保ちます。
-fn partition<T, F>(ref values: Vec<T>, predicate: F) -> Int {
+fn partition<S: SequenceMut<T>, T, F: Callable>(ref values: S, predicate: F) -> Int {
     let tail: Vec<T> = [];
     let boundary = 0;
     for i in 0 .. values.len() {
-        let item = values[i];
+        let item = values.get(i);
         let keep: Bool = predicate(item);
         if keep {
-            values[boundary] = item;
+            values.set(boundary, item);
             boundary += 1;
         } else {
             tail.push(item);
         }
     }
     for i in 0 .. tail.len() {
-        values[boundary + i] = tail[i];
+        values.set(boundary + i, tail[i]);
     }
     return boundary;
 }

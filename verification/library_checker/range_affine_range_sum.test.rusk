@@ -1,0 +1,26 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/range_affine_range_sum
+include "affine-sum.rusk";
+in n, q: Int;
+let zero = ModInt998244353(0);
+let input = [zero; n];
+for i in 0 .. n {
+    in x: Int;
+    input[i] = ModInt998244353(x);
+}
+let lazy = LazyFoldableArray(input, AffineSum());
+rep q {
+    in t, l, r: Int;
+    if t == 0 {
+        in b, c: Int;
+        lazy.apply(
+            l,
+            r,
+            Action {
+                scale: ModInt998244353(b),
+                shift: ModInt998244353(c)
+            }
+        );
+    } else {
+        wt lazy.prod(l, r).value();
+    }
+}

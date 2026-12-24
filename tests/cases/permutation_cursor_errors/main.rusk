@@ -1,7 +1,7 @@
 in which: Int;
 let it = permutations([1]);
-if which == 0 { __iter_next__(it); __iter_next__(it); }
+if which == 0 { it.next(); it.next(); }
 it.busy = true;
-if which == 1 { wt __iter_has_next__(it); }
-if which == 2 { wt __iter_next__(it); }
-if which == 3 { let clone = __copy__(it); }
+if which == 1 { wt it.has_next(); }
+if which == 2 { wt it.next(); }
+if which == 3 { let clone = copy(it); }

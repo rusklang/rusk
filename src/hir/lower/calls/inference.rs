@@ -57,20 +57,33 @@ pub(in crate::hir::lower) fn argument_hints(
             |i, hint| accepts_hint(&arguments[i], hint, bindings),
         )
     };
-    let mut hints = infer(&known);
+    let hints = contextual_hints(arguments.iter(), &known, infer);
+    (known, hints)
+}
+
+pub(super) fn contextual_hints<'a>(
+    arguments: impl Iterator<Item = &'a ast::Expression> + Clone,
+    known: &[Option<Type>],
+    infer: impl Fn(&[Option<Type>]) -> Vec<Option<Type>>,
+) -> Vec<Option<Type>> {
+    let mut hints = infer(known);
     // An unsuffixed literal defaults to Int, but a unique Int128 parameter
     // provides a context before parsing even a literal outside the Int range.
-    if arguments.iter().zip(&hints).any(|(arg, hint)| {
-        hint.is_none()
-            && matches!(arg, ast::Expression::Number(token) if token.text.bytes().all(|b| b.is_ascii_digit()))
-    }) {
+    // Vector literals likewise default to Vec until a parameter supplies
+    // an array type. Prefer an already matching overload in either case.
+    let contextual = |arg: &ast::Expression| match arg {
+        ast::Expression::Number(token) => token.text.bytes().all(|b| b.is_ascii_digit()),
+        ast::Expression::Vector { .. } | ast::Expression::RepeatVector { .. } => true,
+        _ => false,
+    };
+    if arguments
+        .clone()
+        .zip(&hints)
+        .any(|(arg, hint)| hint.is_none() && contextual(arg))
+    {
         let relaxed: Vec<_> = arguments
-            .iter()
-            .zip(&known)
-            .map(|(arg, ty)| match arg {
-                ast::Expression::Number(token) if token.text.bytes().all(|b| b.is_ascii_digit()) => None,
-                _ => ty.clone(),
-            })
+            .zip(known)
+            .map(|(arg, ty)| if contextual(arg) { None } else { ty.clone() })
             .collect();
         for (hint, contextual) in hints.iter_mut().zip(infer(&relaxed)) {
             if hint.is_none() {
@@ -78,7 +91,7 @@ pub(in crate::hir::lower) fn argument_hints(
             }
         }
     }
-    (known, hints)
+    hints
 }
 
 pub(super) fn accepts_hint(
@@ -101,10 +114,26 @@ pub(super) fn parameter_hints(
 ) -> Vec<Option<Type>> {
     let mut candidates = context
         .signatures
-        .named(name)
+        .named(name, context.sources)
+        .chain(
+            context
+                .dispatch
+                .contains_key(&name.position)
+                .then(|| context.signatures.methods(name))
+                .into_iter()
+                .flatten(),
+        )
+        .filter(|d| context.signatures.accepts(context.dispatch, name, d.index))
         // Option supplies its own contextual payload hint after user candidates.
         .filter(|d| d.function.origin != ast::FunctionOrigin::Intrinsic)
-        .filter_map(|d| d.argument_hints(known, keywords, explicit, expected.clone()))
+        .filter_map(|d| {
+            d.argument_hints(
+                known,
+                keywords,
+                d.call_bindings(explicit, context.dispatch.get(&name.position))?,
+                expected.clone(),
+            )
+        })
         .filter(|hints| hints.iter().enumerate().all(|(i, h)| accepts(i, h)));
     let mut hints = candidates.next().unwrap_or_else(|| vec![None; known.len()]);
     for other in candidates {

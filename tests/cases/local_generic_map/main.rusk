@@ -1,4 +1,4 @@
-fn add<T>(value: T, offset: Int) -> T {
+fn add<T: Add<Int, Output = T>>(value: T, offset: Int) -> T {
     return value + offset;
 }
 {

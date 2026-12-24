@@ -1,4 +1,4 @@
-No Yes No No 103 0
-Yes 104 1 0
-No 1 1
-1 2
+1:Yes 1:Yes 1:No 1:No 0 0
+1:2:Yes 0 0 0
+3:No 0 0
+1:1 2

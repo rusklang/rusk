@@ -48,17 +48,17 @@ def compare_regressions(rusk, work, reference_root, groups=None, shard=None):
     if "hash_token" in selected:
         compare_migrated_diagnostic(
             rusk, reference_root, work / "unit-key.rusk",
-            "let unused:Dict<Unit,Int>;", "let unused=Dict::<Unit,Int>();",
-            "__hash__", "__hash__")
+            "let unused:Dict<Unit,Int>;", "#[derive(Eq)] struct Key{} let unused=Dict::<Key,Int>();",
+            "__hash__", "'Hash'")
     if "tuple_writers" in selected:
         source = "struct NoWriter{value:Int;}wt (1,NoWriter{value:2});"
         compare_migrated_diagnostic(rusk, reference_root, work / "tuple-write.rusk",
                                     source, source, "__write__", "no output writer for NoWriter")
     if "tuple_overloads" in selected:
         for name, hook, old_message, message in [
-            ("NoOrder", "", "no matching native callable '__lt__'", "NoOrder values do not support ordering"),
+            ("NoOrder", "", "no matching native callable '__lt__'", "trait requirement 'PartialOrd'"),
             ("WrongOrder", "fn __lt__(a:WrongOrder,b:WrongOrder)->Int{return 1;}",
-             "type mismatch", "expects Bool from '__lt__', got Int"),
+             "type mismatch", "trait requirement 'PartialOrd'"),
         ]:
             source = f"struct {name}{{value:Int;}}{hook}wt (1,{name}{{value:2}})<(1,{name}{{value:3}});"
             compare_migrated_diagnostic(rusk, reference_root, work / "tuple-order.rusk",
@@ -75,7 +75,7 @@ def compare_regressions(rusk, work, reference_root, groups=None, shard=None):
         compare_migrated_diagnostic(
             rusk, reference_root, work / "bad-copy.rusk",
             "struct Item{value:Int;}fn __copy__(x:Item)->Int{return 1;}let b=Item{value:2};",
-            "struct Item{value:Int;}fn __copy__(x:Item)->Int{return 1;}let b=copy(Item{value:2});",
+            "struct Item{value:Int;}impl Copy for Item {fn copy(self)->Self{return 1;}}let b=copy(Item{value:2});",
             "type mismatch", "return expects Item, got Int")
         declarations = work / "recursive.rusk"
         declarations.write_text("struct Direct{next:Direct;}enum Endless{Again(Endless)}"

@@ -1,9 +1,9 @@
 fn sum(a: Int, b: Int) -> Int { return a + b; }
 fn add_to_sum(a: Int, v: Int, n: Int) -> Int { return v + a*n; }
 let input = [1, 2, 3, 4, 5, 6, 7];
-let point = SegTree(input, 0, sum);
+let point = FoldableArray(input, 0, sum);
 let plain = input;
-let lazy = LazySegTree(input, 0, 0, sum, add_to_sum, sum);
+let lazy = LazyFoldableArray(input, 0, 0, sum, add_to_sum, sum);
 let range_values = input;
 input[0] = 99;
 wt point.get(0), lazy.get(0);
@@ -12,7 +12,7 @@ rep step, 24 {
     let end = min(7, start + step % 4 + 1);
     point.set(start, step % 9);
     plain[start] = step % 9;
-    lazy.apply_range(start, end, step % 6 - 2);
+    lazy.apply(start, end, step % 6 - 2);
     for i in start .. end { range_values[i] += step % 6 - 2; }
     if step % 3 == 0 {
         lazy.set(start, step);

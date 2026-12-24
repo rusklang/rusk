@@ -40,23 +40,53 @@ wt n * 2;
 
 `try_read::<T>()` は引数なしで読み取れる型 T の値を `Option<T>` で返します。`Int`、`Int128`、`BigInt`、`Float`、`Char`、`Bool`、`Str`、読み取り可能な要素のタプルなどが対象です。空白を読み飛ばして入力の終端に達すると `None` を返し、指定の型で読めないトークンは通常の入力と同じエラーになります。最初の値を読み始める前に EOF なら `None` です。タプルの途中で入力が尽きた場合はエラーになります。
 
-## 独自の型を読み書きする
+## 独自の型を読み書きする { #custom-io }
 
-座標の組を EOF まで読む例です。`__read__` の戻り値の型で読み方を選びます。`__write__` は 1 項分を出力するので、末尾の改行は外の `wt` に任せます。
+引数なしの `in`・`rd` と `try_read` は、入力先の型が実装した `Readable` の `read()` を呼びます。ジェネリック関数で型引数 `T` の値を読み取る場合は `T: Readable` と宣言します。
+
+次の例では座標の組を EOF まで読みます。`Writable` の `write` は 1 項分を出力するので、末尾の改行は外の `wt` に任せます。
 
 ```rusk
 struct Point { x: Int; y: Int; }
-fn __read__() -> Point {
-    in x, y: Int;
-    return Point { x: x, y: y };
+impl Readable for Point {
+    fn read() -> Self {
+        in x, y: Int;
+        return Point { x: x, y: y };
+    }
 }
-fn __write__(p: Point) { wr p.x, p.y; }
+impl Writable for Point {
+    fn write(self) { wr self.x, self.y; }
+}
 while let Some(p) = try_read::<Point>() {
     wt p;
 }
 ```
 
-入力が `1 2 3 4` なら、`1 2` と `3 4` の 2 行になります。最後に空白だけが残った場合、`try_read` は `__read__` を呼びません。1 回の読み取りで入力位置を進めない関数を EOF まで繰り返すと、同じ入力を見続けるので注意してください。
+入力が `1 2 3 4` なら、`1 2` と `3 4` の 2 行になります。最後に空白だけが残った場合、`try_read` は `read()` を呼びません。1 回の読み取りで入力位置を進めない関数を EOF まで繰り返すと、同じ入力を見続けるので注意してください。
+
+## 引数を付けて読み取る
+
+`in g(n, m, weighted: true): Graph;` は `Graph::read(n, m, weighted: true)` を使います。自作の型でも、型の `impl` に引数を取る `read` を定義できます。戻り値はその型自身です。引数は左から一度ずつ評価します。
+
+```rusk
+struct Score { value: Int; }
+impl Score {
+    fn read(k: Int, *, offset: Int = 0) -> Self {
+        in n: Int;
+        return Score { value: k * n + offset };
+    }
+}
+in a(3, offset: 1): Score;
+wt a.value;
+```
+
+入力が `4` なら `13` を出力します。`in rows(2, 3): Vec<Score>;` では外側の長さが 2 で、各要素を `Score::read(3)` で読み取ります。配列の内側に渡す長さは非負の `Int` の値引数です。内側の関数で名前付き引数や `ref` 引数を使う場合は、要素ごとにループ内で読み取ってください。
+
+### 出力とコピー
+
+`wt` と `wr` は各項目に `Writable` の `write(self)` を使います。`self` は値のコピーです。ベクターとタプルは各要素が `Writable` を実装していればそのまま出力できます。タプル全体に独自の書式を付ける場合は、[構造体で包む例](../tests/cases/tuple_writers/main.rusk) を参照してください。
+
+出力時に呼び出し元の変数を更新する必要がある型は `WritableMut` の `write_mut(ref self)` を実装します。この場合、出力する項目は変数に限ります。両方を実装した型の通常の出力では `Writable` を優先します。ジェネリック関数では宣言した制約に従います。[出力の例](../tests/cases/trait_output/main.rusk) の `advance<T: WritableMut>` は同じ変数を 2 回出力し、1 回目の更新が 2 回目の値に反映されます。
 
 ## 文字と文字列
 
@@ -76,4 +106,31 @@ while let Some(p) = try_read::<Point>() {
 
 文字列同士、または要素型が同じ配列同士の `a + b` は独立した連結結果を返します。`a += b` は末尾に追加し、`a += a` は元の内容を2回並べます。`push_back` または `push` は文字列に1文字、配列に1要素を追加します。
 
-`Char` に `Int` を加減すると文字が移動し、文字同士を引くとコードの差が `Int` で得られます。`Char(n)` と文字の加減算は結果が 0〜127 の範囲外なら実行時エラーになります。`Int(c)` は文字のコード、`Int(flag)` は偽なら 0、真なら 1 です。`Bool(x)` は条件式と同じ真偽変換を使います。
+`Char` に `Int` を加減すると文字が移動し、文字同士を引くとコードの差が `Int` で得られます。`Char(n)` と文字の加減算は結果が 0〜127 の範囲外なら実行時エラーになります。`Int(c)` は文字のコード、`Int(flag)` は偽なら 0、真なら 1 です。標準型の `Bool(x)` は条件式と同じ真偽判定を使います。ただし `Option` には `Bool(x)` を使えません。明示的に判定するには `x.is_some()` を使います。
+
+### Into と From
+
+`Into<D>` は変換元に、`From<S>` は変換先に実装します。`let n: Int = true.into();` は代入先から変換先を推論します。変換先が複数ある場合は `Int::from(true)` のように型名を指定することもできます。
+
+```rusk
+struct Score {
+    points: Int;
+}
+impl Into<Int> for Score {
+    fn into(self) -> Int {
+        return self.points;
+    }
+}
+fn cast<S: Into<D>, D>(x: S) -> D {
+    return D(x);
+}
+let score = Score { points: 42 };
+let n: Int = cast(score);
+wt Int(score), Int::from(score), n;
+```
+
+この例は `42 42 42` を出力します。型パラメーターを変換先にした `D(x)` は `Into<D>` の実装を使います。`fn as_type<T>(x: Int) -> T where Int: Into<T>` のように、変換元が決まっていても必要な制約を宣言します。`D::from(x)` を使う関数は変換先に `D: From<S>` を要求します。
+
+`Int`、`Int128`、`Float`、`Bool`、`Char`、`Str`、`BigInt` は変換元の `Into` に応じて `From` を提供します。独自型を変換先にするときは、その型に `From` を実装できます。独自型の条件判定は `Truth`、明示的な `Bool(x)` は `Into<Bool>` で定義します。変換に伴う数値範囲や文字列の検査は従来の関数と共通です。
+
+[独自型を使った例](../tests/cases/trait_conversion/main.rusk) と [標準型の変換一覧](../tests/cases/trait_conversion_table/main.rusk) も参照してください。

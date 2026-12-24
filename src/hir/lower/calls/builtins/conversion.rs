@@ -26,15 +26,22 @@ pub(super) fn lower(
                 value.infer_vector_type(Type::vector_of(Type::Char));
             }
             let source = value.ty(locals);
-            if builtin == "Bool"
-                && matches!(source, Type::Unit | Type::Record { .. } | Type::Enum(_))
-            {
+            if matches!(source, Type::Record { .. } | Type::Enum(_)) {
+                let dest = match builtin {
+                    "Int" => Type::Int,
+                    "Int128" => Type::Int128,
+                    "Bool" => Type::Bool,
+                    "Str" => Type::Str,
+                    "Char" => Type::Char,
+                    "Float" => Type::Float,
+                    _ => return Err(error(sources, name, "unknown conversion target")),
+                };
+                return via_into(&dest, expression, value, locals, context);
+            }
+            if builtin == "Bool" && source == Type::Unit {
                 return truth(value, locals, argument, context);
             }
-            if matches!(
-                source,
-                Type::Unit | Type::Tuple(_) | Type::Record { .. } | Type::Enum(_) | Type::Option(_)
-            ) {
+            if matches!(source, Type::Unit | Type::Tuple(_) | Type::Option(_)) {
                 return Err(error(
                     sources,
                     name,
@@ -97,4 +104,54 @@ pub(super) fn lower(
             format!("'{}' expects zero or one argument", name.text),
         )),
     }
+}
+
+// A type parameter can denote a library type as well as a primitive. Select
+// the trait directly, so an inherent method named into cannot intercept it.
+pub(super) fn via_into(
+    dest: &Type,
+    expression: &ast::Call,
+    value: Value,
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) -> Result<Value, String> {
+    let site = &expression.name;
+    let source = value.ty(locals);
+    context
+        .signatures
+        .contracts
+        .require_operation("Into", &source, Some(dest), site, context.sources)
+        .map_err(|why| {
+            format!(
+                "{why}\n{}",
+                error(
+                    context.sources,
+                    site,
+                    format!("cannot convert {source:?} to {dest:?}")
+                )
+            )
+        })?;
+    let name = ast::Lexeme {
+        text: "into".into(),
+        position: site.position,
+    };
+    let args = [ArgumentType::from_value(&value, locals)];
+    let signature = context
+        .signatures
+        .trait_method_for_result("Into", true, &name, &args, Some(dest), context.sources)?
+        .ok_or_else(|| {
+            error(
+                context.sources,
+                site,
+                format!("missing Into<{dest:?}>::into for {source:?}"),
+            )
+        })?;
+    operators::bind_operator(
+        &name,
+        &signature,
+        [&expression.arguments[0]],
+        [value],
+        locals,
+        context,
+    )
 }

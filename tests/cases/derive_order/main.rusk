@@ -1,0 +1,89 @@
+#[derive(Ord, Hash)]
+struct Pair<T> {
+    x: T;
+    y: Str;
+}
+let p = Pair::<Int> {
+    x: 1,
+    y: "b"
+};
+let q = Pair::<Int> {
+    x: 2,
+    y: "a"
+};
+let r = Pair::<Int> {
+    x: 1,
+    y: "a"
+};
+wt p <=> q, r < p, q > r, p == p;
+let rows = [q, p, r];
+rows.sort();
+wt rows[0].y, rows[1].y, rows[2].y;
+let s = Set::<Pair<Int>>();
+wt s.insert(p), s.insert(p), s.contains(q);
+#[derive(Ord)]
+struct Empty {}
+wt Empty() <=> Empty(), Empty() <= Empty();
+#[derive(Ord)]
+enum Side {
+    Right,
+    Left
+}
+wt Side::Right < Side::Left, Side::Left <=> Side::Right;
+#[derive(Ord)]
+enum Group<T> {
+    Empty,
+    One(T),
+    Two(T, T),
+    Last
+}
+let a = Group::<Str>::One("z");
+let b = Group::<Str>::Two("a", "b");
+let c = Group::<Str>::Two("a", "c");
+wt Group::<Str>::Empty < a, a < b, b < c, c < Group::<Str>::Last;
+wt a <=> b, b <=> c, c <=> c, Group::<Str>::Last <=> Group::<Str>::Empty;
+#[derive(PartialOrd)]
+struct Partial {
+    x: Float;
+    y: Int;
+}
+let nan = 0.0 / 0.0;
+let n = Partial {
+    x: nan,
+    y: 0
+};
+let v = Partial {
+    x: 1.0,
+    y: 1
+};
+wt n.partial_cmp(v).is_none(), n <= v, n >= v, n == n;
+#[derive(Ord)]
+struct Node {
+    value: Int;
+    children: Vec<Node>;
+}
+let leaf = Node {
+    value: 1,
+    children: []
+};
+let parent = Node {
+    value: 1,
+    children: [leaf]
+};
+wt leaf < parent, parent <=> parent;
+#[derive(Ord)]
+struct Boxed<T> {
+    item: T;
+}
+let fp = Boxed::<Float> {
+    item: nan
+};
+wt fp.partial_cmp(fp).is_none(), fp < fp;
+let missing: Option<Int> = None;
+let small = Some(1);
+let large = Some(2);
+wt missing < small, small <= small, large > small, small >= missing, missing <=> large;
+wt (missing <? small).is_none(), (small >? large)?!;
+small <?= missing;
+missing >?= large;
+wt small.is_none(), missing?!;

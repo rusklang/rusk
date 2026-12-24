@@ -1,0 +1,8 @@
+fn Some(x: Int) -> Int {
+    return x + 10;
+}
+fn __popcount__(x: Int) -> Str {
+    return "user";
+}
+wt Some(1), Option::<Int>::Some(1) ?? -1, [3, 1].argmin() ?? -1;
+wt __popcount__(7), popcount(7);

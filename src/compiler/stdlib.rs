@@ -49,6 +49,14 @@ impl Module {
         program: &mut ast::Program,
     ) -> Result<(), String> {
         match item {
+            ast::Item::Contract(mut contract) => {
+                for member in &mut contract.items {
+                    if let ast::AssociatedItem::Function { declaration, .. } = member {
+                        declaration.origin = ast::FunctionOrigin::Library;
+                    }
+                }
+                program.contracts.push(*contract);
+            }
             ast::Item::Statement(ast::Statement::TypeDeclaration(mut ty)) => {
                 use crate::types::RecordAccess;
                 let name = ty.name.text.as_str();
@@ -91,17 +99,55 @@ pub(crate) fn parse_library_file(
     syntax::parse_file(text, file, sources)
 }
 
+type ParsedModule = (&'static Module, Result<ast::File, String>);
+
+fn parse_bundled(sources: &mut SourceFiles, explicit: &HashSet<&'static str>) -> Vec<ParsedModule> {
+    // Assign IDs before parsing and restore declaration order afterwards.
+    // Scheduling must not affect diagnostic order or overload resolution.
+    let modules: Vec<_> = MODULES
+        .iter()
+        .filter(|m| !explicit.contains(m.path))
+        .map(|m| (m, sources.add(m.path.into(), None)))
+        .collect();
+    let workers = std::thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(4);
+    let parse = |worker| {
+        modules
+            .iter()
+            .enumerate()
+            .skip(worker)
+            .step_by(workers)
+            .map(|(i, &(m, id))| (i, (m, syntax::parse_file(m.source, id, sources))))
+            .collect::<Vec<_>>()
+    };
+    let mut units = std::thread::scope(|scope| {
+        let tasks: Vec<_> = (1..workers)
+            .map(|worker| std::thread::Builder::new().spawn_scoped(scope, move || parse(worker)))
+            .collect();
+        let mut units = parse(0);
+        for (worker, task) in tasks.into_iter().enumerate() {
+            units.extend(match task {
+                Ok(handle) => handle
+                    .join()
+                    .unwrap_or_else(|err| std::panic::resume_unwind(err)),
+                Err(_) => parse(worker + 1),
+            });
+        }
+        units
+    });
+    units.sort_unstable_by_key(|(i, _)| *i);
+    units.into_iter().map(|(_, unit)| unit).collect()
+}
+
 pub(super) fn append(
     program: &mut ast::Program,
     sources: &mut SourceFiles,
     explicit: &HashSet<&'static str>,
     mut tuple_arities: std::collections::BTreeSet<usize>,
 ) -> Result<(), String> {
-    for module in MODULES {
-        if explicit.contains(module.path) {
-            continue;
-        }
-        let unit = parse_library_file(sources, module.path, module.source)?;
+    for (module, result) in parse_bundled(sources, explicit) {
+        let unit = result?;
         tuple_arities.extend(unit.tuple_arities);
         for item in unit.items {
             module.declare(item, program)?;
@@ -111,11 +157,21 @@ pub(super) fn append(
         let path = format!("<stdlib/derive/tuple-{arity}.rusk>");
         let source = tuples::declarations(arity);
         for item in parse_library_file(sources, &path, &source)?.items {
-            let ast::Item::Function(mut function) = item else {
-                unreachable!()
-            };
-            function.origin = ast::FunctionOrigin::Derived;
-            program.functions.push(function);
+            match item {
+                ast::Item::Contract(mut c) => {
+                    for item in &mut c.items {
+                        if let ast::AssociatedItem::Function { declaration, .. } = item {
+                            declaration.origin = ast::FunctionOrigin::Derived;
+                        }
+                    }
+                    program.contracts.push(*c);
+                }
+                ast::Item::Function(mut function) => {
+                    function.origin = ast::FunctionOrigin::Derived;
+                    program.functions.push(function);
+                }
+                _ => unreachable!(),
+            }
         }
     }
     Ok(())
@@ -207,6 +263,11 @@ fn visibility_rules_name_real_declarations_once() {
                 }
                 ast::Item::Statement(ast::Statement::TypeDeclaration(t)) => {
                     types.insert(t.name.text);
+                }
+                ast::Item::Contract(c) => {
+                    if let ast::ContractHead::Trait { name, .. } = c.head {
+                        assert!(types.insert(name.text));
+                    }
                 }
                 _ => panic!("unexpected declaration in {}", module.path),
             }

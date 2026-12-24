@@ -6,8 +6,11 @@ fn Count(x: Int) -> Count {
         number: x
     };
 }
-fn __add__(a: Count, b: Count) -> Count {
-    return Count(a.number + b.number);
+impl Add<Count> for Count {
+    type Output = Count;
+    fn add(self, rhs: Count) -> Count {
+        return Count(self.number + rhs.number);
+    }
 }
 fn set_value(ref a: Count, x: Int) {
     a.number = x;

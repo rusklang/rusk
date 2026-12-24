@@ -9,7 +9,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
-    "collections": [("", "3\n2\n1\n")],
+    "collections": [("", output) for output in [
+        "0 0 2 1\n3 2 2\n",
+        "8\n", "1 2 3\n5 2 7\n", "14\nabab\n", "8 9\n", "3000000000 3000000002\n0 6\n",
+        "1 3 4\n", "4 16\n-12\n20\n", "3\n2\n1\n",
+    ]],
     "practice": [
         ("4 5\n0 0 1\n1 0 2\n0 2 1\n1 0 2\n1 3 3\n", "0\n1\n1\n"),
         ("4 4 0 3\n0 1 2\n0 2 7\n1 2 1\n2 3 4\n", "7 3\n0 1\n1 2\n2 3\n"),
@@ -32,18 +36,21 @@ CASES = {
     ],
     "README": [("10 32\n", "42\n")],
     "index": [("4\n3 1 4 2\n", "10\n")],
-    "language": [("", "1\n42\n")],
+    "language": [("", "1\n42\n"), ("", "Yes Less\n")],
     "operators": [
         ("", "-4 4 512\n-3 2 -3 -2\n8 3 1\n3 d\n"),
         ("", "-9223372036854775808\nYes\n-9223372036854775808 Yes\n9223372036854775807\n"),
         ("", "No\n1 3 2\nNo Yes\n7\n"),
-        ("", "8 12 13\n"),
+        ("", "8 12 13\n"), ("", "Yes Yes\n"), ("", "Yes No\n"), ("", "4 8\n"),
     ],
-    "io": [("3 -2\n", "1\n"), ("9\n", "Enter a number:\n18\n"), ("1 2 3 4\n", "1 2\n3 4\n")],
+    "io": [("3 -2\n", "1\n"), ("9\n", "Enter a number:\n18\n"), ("1 2 3 4\n", "1 2\n3 4\n"),
+           ("4\n", "13\n"), ("", "42 42 42\n")],
     "control-flow": [("", "0\n"), ("48 18\n", "6\n"), ("3 1 2 3\n", "6\n"),
                      ("1 7 4\n", "1 7\n"), ("", "end of input\n")],
-    "functions": [("", "5\n4\n"), ("", "5\n5 9\n"), ("", "Yes\n6\n"), ("", "2 1\n")],
+    "traits": [("", "2 Yes\n"), ("", "3 3\n"), ("", "3 3\n")],
+    "functions": [("", "5\n4\n"), ("", "5\n5 9\n"), ("", "Yes\n6\n"), ("", "5\n12\n"), ("", "20\n"), ("", "2 1\n")],
     "types": [("", "1 a\n2 b\na updated\n"), ("", "2 7\n")],
+    "migration-0.3": [("", "10 14\n"), ("", "12 abab\n")],
     "migration-0.2": [("", output) for output in [
         "4\n", "12 1 2 3\n", "1 Yes\n", "10 6\n", "17\n", "0\n2 4\n2\n2 4\n",
         "3 1 4\n", "15\n", "",
@@ -137,7 +144,7 @@ class Guides(unittest.TestCase):
         expressions = {
             "a[i]", "a.field", "f(...)", "a.f(...)", "?!", "**", "+x", "-x", "~", "!",
             "*", "/", "%", "+", "-", "<<", ">>", "<?", ">?", "a <=> b", "==", "!=",
-            "<", "<=", ">", ">=", "&", "^", "|", "&&", "||", "start..end", "??", "=",
+            "<", "<=", ">", ">=", "&", "^", "|", "&&", "||", "start..end", "start..=end", "??", "=",
         }
         expressions.update(op + "=" for op in "+ - * / % ** & ^ | << >> <? >?".split())
         cells = [line.split(" | ")[1] for line in table.splitlines() if re.match(r"^\| \d+ ", line)]

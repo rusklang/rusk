@@ -1,6 +1,6 @@
 fn square(x:Int)->Int{return x*x;}
-fn apply<T,F>(value:T,operation:F)->T{return operation(value);}
-fn twice<T,F>(value:T,operation:F)->T{return apply(operation(value),operation);}
+fn apply<T,F: Callable>(value:T,operation:F)->T{return operation(value);}
+fn twice<T,F: Callable>(value:T,operation:F)->T{return apply(operation(value),operation);}
 let f=square;let same=square;f=same;wt f(3),twice(2,square);
 let x=100;let shadow=(x:Int)=>x+1;wt shadow(3),x;
 wt ((x:Int)=>x*2)(7);

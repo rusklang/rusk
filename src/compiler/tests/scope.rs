@@ -135,6 +135,31 @@ fn protects_reserved_type_names_in_all_scopes() {
     }
 }
 #[test]
+fn generic_blocks_reserve_aliases_before_checking_bodies() {
+    let path = Path::new("forward_alias.rusk");
+    for body in [
+        "type A=B; type B=Int; let n:A=1; wt n;",
+        "struct S { y:A; } type A=Int; let a=S{y:1}; wt a.y;",
+        "let n:A=1; type A=Int; wt n;",
+        "fn id(a:A)->A{return a;} type A=Int; wt id(1);",
+        "let a:Item=x; type Item=T; wt a;",
+    ] {
+        let decl = format!("fn f<T:Writable>(x:T){{{body}}}");
+        for call in ["", "f(1);"] {
+            transpile(&format!("{decl}{call}"), path).unwrap_or_else(|e| panic!("{body}: {e}"));
+        }
+    }
+    for body in [
+        "type A=B; type B=Missing;",
+        "{type Missing=Int;} let n:Missing=1;",
+        "fn id(a:Missing)->Missing{return a;}",
+    ] {
+        let err = transpile(&format!("fn f<T>(x:T){{{body}}}"), path).unwrap_err();
+        assert!(err.contains("unknown type 'Missing'"), "{body}: {err}");
+    }
+}
+
+#[test]
 fn validates_unused_aliases_and_lexical_scope() {
     for (program, message) in [
         ("type A = Vec<B>; type B = A;", "cyclic type alias"),

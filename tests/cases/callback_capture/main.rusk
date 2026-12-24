@@ -2,7 +2,7 @@ let base = [3];
 let add = (x: Int) => base[0] + x;
 base[0] = 8;
 wt add(2), base[0];
-fn apply_twice<F>(f: F, x: Int) -> Int { return f(f(x)); }
+fn apply_twice<F: Callable>(f: F, x: Int) -> Int { return f(f(x)); }
 wt apply_twice(add, 2);
 let make = (bias: Int) => (x: Int) => add(x) + bias;
 let step = make(10);

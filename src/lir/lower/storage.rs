@@ -32,6 +32,9 @@ impl<'a> Storage<'a> {
     pub(super) fn ty(&self, ty: &hir::Type) -> Type {
         use hir::Type as H;
         match ty {
+            // Immutable records are always shared boxes. Reserve the null box
+            // for None, but keep the outer tag of Option<Option<Record>>.
+            H::Option(child) if Self::shared(child) => self.ty(child),
             H::Option(child) if !self.small_value(ty, &mut 8) => Type::vector_of(self.ty(child)),
             H::Tuple(_) | H::Record { .. } | H::Option(_) => {
                 let mut layouts = self.layouts.borrow_mut();
@@ -53,6 +56,14 @@ impl<'a> Storage<'a> {
         }
     }
 
+    fn shared(ty: &hir::Type) -> bool {
+        matches!(ty, hir::Type::Record { definition, .. } if definition.access == crate::types::RecordAccess::Immutable)
+    }
+
+    pub(super) fn nullable_payload(&self, id: usize) -> bool {
+        Self::shared(&self.layouts.borrow().types[id])
+    }
+
     // None must have a canonical payload without constructing a user value.
     // Use a bounded structural walk, even for recursive or expanding types.
     fn small_value(&self, ty: &hir::Type, budget: &mut usize) -> bool {
@@ -63,6 +74,7 @@ impl<'a> Storage<'a> {
         *budget -= 1;
         match ty {
             H::Str | H::Vector(_) => false,
+            _ if Self::shared(ty) => false,
             H::Option(child) => self.small_value(child, budget),
             H::Tuple(_) | H::Record { .. } => self
                 .hir
@@ -127,7 +139,7 @@ impl<'a> Storage<'a> {
                             .diagnostic(sources, "struct specialization limit exceeded"));
                     }
                 }
-                let immutable = matches!(&ty, hir::Type::Record { definition, .. } if definition.access == crate::types::RecordAccess::Immutable);
+                let immutable = Self::shared(&ty);
                 records.insert(
                     id,
                     crate::lir::ir::RecordLayout {

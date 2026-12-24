@@ -1,8 +1,10 @@
 struct Item {
     value: Int;
 }
-fn __copy__(x: Item) -> Item {
-    return x;
+impl Copy for Item {
+    fn copy(self) -> Self {
+        return self;
+    }
 }
 fn leak(x: Item) -> Item {
     let y = copy(x);
@@ -16,9 +18,6 @@ b.value = 2;
 let c = leak(a);
 c.value = 3;
 wt a.value, b.value, c.value;
-fn __copy__(v: Vec<Int>) -> Vec<Int> {
-    return v;
-}
 fn save(a: Vec<Int>, ref b: Vec<Int>) {
     b = copy(a);
 }

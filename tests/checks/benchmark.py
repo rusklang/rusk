@@ -96,7 +96,7 @@ def digest(path):
         return hashlib.file_digest(file, "sha256").digest()
 
 
-def benchmark(rusk, work, reference, baseline):
+def benchmark(rusk, work, reference, baseline, baseline_root=Path(".")):
     command(rusk, "--version")
     if baseline:
         command(baseline, "--version")
@@ -128,17 +128,17 @@ def benchmark(rusk, work, reference, baseline):
             builds[label] = (1000 * (perf_counter() - start), executable.stat().st_size)
             program[label] = executable
 
-        def llvm(compiler, flag, prefix=""):
+        def llvm(compiler, flag, prefix="", path=source):
             label = prefix + "LLVM " + flag
-            build(label, (compiler, "compile", flag, source, "-o", work / label))
+            build(label, (compiler, "compile", flag, path, "-o", work / label))
 
         llvm(rusk, "-O0")
         llvm(rusk, "-O2")
         cpp = work / "program.cpp"
         compilers = [("C++20 -O2", (rusk, "transpile", source, "--target", "cpp"))]
         if baseline:
-            llvm(baseline, "-O2", "baseline ")
-            compilers.append(("baseline C++20 -O2", (baseline, "transpile", source, "--target", "cpp")))
+            llvm(baseline, "-O2", "baseline ", baseline_root / source)
+            compilers.append(("baseline C++20 -O2", (baseline, "transpile", baseline_root / source, "--target", "cpp")))
         if old and original is not None:
             compilers.append(("0.1.1 C++20", (old, "compile", reference / original)))
         for label, compiler_command in compilers:

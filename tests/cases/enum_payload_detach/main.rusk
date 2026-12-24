@@ -1,3 +1,4 @@
+#[derive(Copy)]
 enum Choice {
     Pair(Int, Vec<Int>),
     Empty

@@ -4,7 +4,7 @@ use super::*;
 fn result_context_cannot_override_known_type_arguments() {
     let path = Path::new("context.rusk");
     let definitions = "struct Cell<T>{v:T;} fn cell<T>(x:T)->Cell<T>{return Cell::<T>{v:x};}
-            fn empty<T>()->Cell<T>{return cell(T());} fn same<T>(x:T)->T{return x;}";
+            fn empty<T: Default>()->Cell<T>{return cell(T::default());} fn same<T>(x:T)->T{return x;}";
     for call in ["empty::<Int>()", "cell(1)", "same::<Cell<Int>>(cell(1))"] {
         let source = format!("{definitions} let c:Cell<Str>={call};");
         let error = transpile(&source, path).unwrap_err();
@@ -52,7 +52,7 @@ fn checks_generic_specializations() {
             "no matching specialization of 'f'",
         ),
         (
-            "fn zero<T>()->T {return T();} zero();",
+            "fn zero<T: Default>()->T {return T::default();} zero();",
             "no matching overload of 'zero'",
         ),
         (
@@ -68,10 +68,23 @@ fn checks_generic_specializations() {
     }
     let declarations =
         "fn f<A,B>(x:A,y:B)->Int {return 1;} fn f<T>(x:T,y:Int)->Int {return missing;}";
-    transpile(declarations, path).unwrap();
-    let diagnostic = transpile(&format!("{declarations}\nwt f(1,2);"), path).unwrap_err();
+    let diagnostic = transpile(declarations, path).unwrap_err();
     assert!(
         diagnostic.contains("undefined variable 'missing'"),
+        "{diagnostic}"
+    );
+    assert_eq!(
+        transpile(&format!("{declarations}\nwt f(1,2);"), path).unwrap_err(),
+        diagnostic
+    );
+
+    // A Callable parameter's signature is known only after specialization.
+    // The more specific overload must still report the instantiation site.
+    let declarations = "fn f<A,B>(x:A,y:B)->Int {return 1;} fn f<T:Callable>(x:T,y:Int)->Int {return x(y);} fn pair(x:Int,y:Int)->Int{return x+y;}";
+    transpile(declarations, path).unwrap();
+    let diagnostic = transpile(&format!("{declarations}\nwt f(pair,2);"), path).unwrap_err();
+    assert!(
+        diagnostic.contains("no matching overload of 'pair'"),
         "{diagnostic}"
     );
     assert!(
@@ -162,7 +175,7 @@ fn validates_integer_parameters_and_specialization_identity() {
         ),
         (
             "wt ModInt::<7>(1) + ModInt::<11>(1);",
-            "unsupported operand",
+            "trait requirement 'Add<ModInt<11>>' not satisfied for ModInt<7>",
         ),
         (
             "fn update<N: Int>() {N = 1;} update::<2>();",
@@ -204,11 +217,11 @@ fn validates_bound_function_type_arguments() {
 #[test]
 fn generic_default_construction_uses_the_concrete_record() {
     let path = Path::new("default.rusk");
-    let factory = "fn zero<T>() -> T { return T(); }";
+    let factory = "fn zero<T: Default>() -> T { return T::default(); }";
     for valid in [
-        "struct Tag {} let value:Tag=zero();",
-        "struct Tag<T> {} let value:Tag<Int>=zero();",
-        "struct Box { n:Int; } fn Box()->Box { return Box { n:3 }; } let value:Box=zero();",
+        "struct Tag {} impl Default for Tag {fn default()->Self{return Tag();}} let value:Tag=zero();",
+        "struct Tag<T> {} impl<T> Default for Tag<T> {fn default()->Self{return Tag::<T>();}} let value:Tag<Int>=zero();",
+        "struct Box { n:Int; } impl Default for Box {fn default()->Self { return Box { n:3 }; }} let value:Box=zero();",
     ] {
         transpile(&format!("{factory} {valid}"), path).unwrap();
     }
@@ -217,10 +230,7 @@ fn generic_default_construction_uses_the_concrete_record() {
         path,
     )
     .unwrap_err();
-    assert!(
-        error.contains("no zero-argument constructor for Box"),
-        "{error}"
-    );
+    assert!(error.contains("trait requirement 'Default'"), "{error}");
 }
 #[test]
 fn validates_generic_record_fields_arguments_and_identity() {
@@ -314,11 +324,15 @@ fn specializations_distinguish_argument_order_but_share_default_evaluators() {
 #[test]
 fn unresolved_parameters_and_concrete_arguments_are_explained_at_the_call() {
     let path = Path::new("candidate.rusk");
-    let error = transpile("fn empty<T>() -> T {return T();} empty();", path).unwrap_err();
+    let error = transpile(
+        "fn empty<T: Default>() -> T {return T::default();} empty();",
+        path,
+    )
+    .unwrap_err();
     assert_eq!(
         error,
-        "candidate.rusk:1:34: no matching overload of 'empty' for ()\n\
-        candidate.rusk:1:34: candidate at candidate.rusk:1:4: cannot infer generic parameter 'T'"
+        "candidate.rusk:1:52: no matching overload of 'empty' for ()\n\
+        candidate.rusk:1:52: candidate at candidate.rusk:1:4: cannot infer generic parameter 'T'"
     );
     let source =
         "fn pick(x:Int){} fn pick(x:Str){} fn pick(x:Char){} fn pick(x:Float){}\npick(true);";

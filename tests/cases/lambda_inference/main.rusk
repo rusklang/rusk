@@ -1,0 +1,29 @@
+fn values(ref n: Int) -> Vec<Int> {
+    n += 1;
+    return [1, 2, 3, 4];
+}
+let calls = 0;
+let k = 10;
+let it = values(calls).filter(x => x % 2 == 0).map(x => x + k);
+k = 100;
+wt it.to_vec(), calls;
+wt (1 .. 4).fold(0, (s, x) => s + x);
+wt [1, 2].scan(1, (s, x) => s * x);
+wt "abc".map(c => c).to_vec();
+wt [1, 2, 3].all(n => n > 0), [1, 2].any(n => n == 2);
+wt first_true(0, 10, n => n * n >= 17);
+let keys = [2, 3, 1];
+keys.sort_by_comp((a, b) => a > b);
+wt keys;
+wt [4, 8].enumerate().map(pair => pair[0] + pair[1]).to_vec();
+keys.sort_by_key(x => x);
+wt keys.partition(x => x % 2 == 1), keys;
+wt keys.min_by_comp((a, b) => a < b)?!, keys.max_by_comp((a, b) => a < b)?!;
+wt keys.argmin_by_comp((a, b) => a < b)?!, keys.argmax_by_comp((a, b) => a < b)?!;
+wt zip([1, 2], [3, 4]).map(
+    t => {
+        let (a, b) = t;
+        a + b
+    }
+).to_vec();
+wt [1, 2].map(x => [2, 3].fold(x, (a, b) => a + b)).to_vec();

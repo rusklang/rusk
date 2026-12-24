@@ -1,0 +1,48 @@
+//! 引数なしの入力と EOF 判定に使われる共通の読み取り規則です。
+/// 値を 1 個読み取ります。タプルは要素を左から順に読みます。
+trait Readable {
+    /// 標準入力から値を読み取ります。
+    fn read() -> Self;
+}
+
+impl Readable for Int {
+    fn read() -> Self {
+        in value: Int;
+        return value;
+    }
+}
+
+impl Readable for Int128 {
+    fn read() -> Self {
+        in value: Int128;
+        return value;
+    }
+}
+
+impl Readable for Bool {
+    fn read() -> Self {
+        in value: Bool;
+        return value;
+    }
+}
+
+impl Readable for Char {
+    fn read() -> Self {
+        in value: Char;
+        return value;
+    }
+}
+
+impl Readable for Str {
+    fn read() -> Self {
+        in value: Str;
+        return value;
+    }
+}
+
+impl Readable for Float {
+    fn read() -> Self {
+        in value: Float;
+        return value;
+    }
+}

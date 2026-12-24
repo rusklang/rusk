@@ -1,12 +1,16 @@
 struct Score {
     value: Int;
 }
-fn __copy__(x: Score) -> Score {
-    wt x.value;
-    return x;
+impl Copy for Score {
+    fn copy(self) -> Self {
+        wt self.value;
+        return self;
+    }
 }
-fn __write__(x: Score) {
-    __write__(x.value);
+impl Writable for Score {
+    fn write(self) {
+        wr (self.value);
+    }
 }
 fn duplicate(rows: Vec<Score>) -> Vec<Score> {
     return rows.map((x: Score) => copy(x)).to_vec();

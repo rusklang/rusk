@@ -8,9 +8,12 @@ wt held;
 struct Weight {
     value: Int;
 }
-fn __add__(a: Weight, b: Weight) -> Weight {
-    a.value += b.value;
-    return a;
+impl Add<Weight> for Weight {
+    type Output = Weight;
+    fn add(self, rhs: Weight) -> Weight {
+        self.value += rhs.value;
+        return self;
+    }
 }
 let a = Weight {
     value: 1

@@ -15,8 +15,7 @@ NAMES = {
     "int_merge_sort": "combine_runs", "int_bisect": "locate",
     "sort_by_comp": "order_items", "sort_by_key": "order_keys",
     "sort": "arrange", "sorted": "arranged", "bisect_left": "lower", "bisect_right": "upper",
-    "contains": "has", "__eq__": "equal_items", "__ne__": "different_items",
-    "__lt__": "less_items", "__le__": "at_most", "__gt__": "greater_items", "__ge__": "at_least",
+    "contains": "has",
     "__total_less__": "total_before",
 }
 
@@ -37,7 +36,8 @@ def declarations():
     # The location-aware assertion intrinsic is private to the bundled library.
     code = code.replace('__require__(left <= right, "invalid binary search interval");',
                         'assert(left <= right);')
-    return re.sub(r"\b\w+\b", lambda m: NAMES.get(m[0], m[0]), code)
+    # A method on S: Sequence is distinct from the free IntoIterator adapter.
+    return re.sub(r"(?<!\.)\b\w+\b", lambda m: NAMES.get(m[0], m[0]), code)
 
 
 def check(rusk, work):

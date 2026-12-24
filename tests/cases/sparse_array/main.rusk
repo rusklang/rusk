@@ -1,0 +1,30 @@
+struct Point {
+    x: Int;
+}
+let n = 9223372036854775807;
+let a = SparseArray(
+    n,
+    Point {
+        x: 7
+    }
+);
+let b = a;
+a[-1] = Point {
+    x: 9
+};
+a.set(
+    -n,
+    Point {
+        x: 5
+    }
+);
+wt a.len(), a[0].x, a[n - 1].x, a[n / 2].x;
+wt b[-1].x, b[0].x, a.is_empty(), SparseArray(0, 1).is_empty();
+let c = SparseArray(5, 3);
+let d = c;
+c[1] = 8;
+d.set(4, 7);
+wt c.to_vec(), d.to_vec();
+c = d;
+d[-1] = 0;
+wt c.to_vec(), d.to_vec();

@@ -15,6 +15,7 @@ fn write_integer(digits_id: FunctionId) -> Function {
         track_caller: false,
         locals: vec![Type::Int, Type::Bool],
         ref_parameters: vec![false],
+        borrowed_parameters: vec![],
         return_type: None,
         blocks: vec![
             BasicBlock {
@@ -66,6 +67,7 @@ fn write_digits(digits_id: FunctionId) -> Function {
         track_caller: false,
         locals: vec![Type::Int, Type::Int, Type::Bool, Type::Int, Type::Char],
         ref_parameters: vec![false],
+        borrowed_parameters: vec![],
         return_type: None,
         blocks: vec![
             BasicBlock {

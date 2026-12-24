@@ -1,0 +1,31 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/persistent_range_affine_range_sum
+include "affine-sum.rusk";
+in n, q: Int;
+let zero = ModInt998244353(0);
+let input = [zero; n];
+for i in 0 .. n {
+    in x: Int;
+    input[i] = ModInt998244353(x);
+}
+let initial = PersistentLazyFoldableArray(input, AffineSum());
+let versions = [initial];
+rep q {
+    in kind, k: Int;
+    let a = versions[k + 1];
+    if kind == 0 {
+        in l, r, b, c: Int;
+        let f = Action {
+            scale: ModInt998244353(b),
+            shift: ModInt998244353(c)
+        };
+        versions.push_back(a.apply(l, r, f));
+    } else if kind == 1 {
+        in s, l, r: Int;
+        let other = versions[s + 1];
+        versions.push_back(a.copy(other, l, r));
+    } else {
+        in l, r: Int;
+        wt a.prod(l, r).value();
+        versions.push_back(a);
+    }
+}

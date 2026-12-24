@@ -1,85 +1,139 @@
 // 走査元のコピーと位置を保持するため、利用者側の更新とは独立して進みます。
 /// 配列の要素を先頭から順に取り出すイテレーターです。
+#[derive(Copy)]
 struct Iter<S> {
     source: S;
     pos: Int;
     end: Int;
 }
 /// 配列の要素を末尾から先頭へ走査します。
+#[derive(Copy)]
 struct ReverseVecIter<T> {
     source: Vec<T>;
     pos: Int;
 }
 /// 文字列を末尾の文字から順に走査します。
+#[derive(Copy)]
 struct ReverseStrIter {
     source: Str;
     pos: Int;
 }
 
-fn __next_index__<C>(ref it: C) -> Int {
+fn __next_index__<S>(ref it: Iter<S>) -> Int {
     __require__(it.pos < it.end, "iterator exhausted");
     let index = it.pos;
     it.pos += 1;
     return index;
 }
-fn __prev_index__<C>(ref it: C) -> Int {
-    __require__(it.pos > 0, "iterator exhausted");
-    it.pos -= 1;
-    return it.pos;
+fn __prev_index__(ref pos: Int) -> Int {
+    __require__(pos > 0, "iterator exhausted");
+    pos -= 1;
+    return pos;
 }
 
-fn __iter__<T>(v: Vec<T>) -> Iter<Vec<T>> {
-    return Iter::<Vec<T>> {
-        source: v,
-        pos: 0,
-        end: v.len()
-    };
+impl<T> IntoIterator for Vec<T> {
+    type IntoIter = Iter<Vec<T>>;
+    fn into_iter(self) -> Self::IntoIter {
+        return Iter::<Vec<T>> {
+            source: self,
+            pos: 0,
+            end: self.len()
+        };
+    }
 }
-fn __iter__(v: Str) -> Iter<Str> {
-    return Iter::<Str> {
-        source: v,
-        pos: 0,
-        end: v.len()
-    };
+impl IntoIterator for Str {
+    type IntoIter = Iter<Str>;
+    fn into_iter(self) -> Self::IntoIter {
+        return Iter::<Str> {
+            source: self,
+            pos: 0,
+            end: self.len()
+        };
+    }
 }
-fn __iter__<K, V>(d: Dict<K, V>) -> Iter<Dict<K, V>> {
-    return Iter::<Dict<K, V>> {
-        source: d,
-        pos: 0,
-        end: d.len()
-    };
+impl<K, V> IntoIterator for Dict<K, V> {
+    type IntoIter = Iter<Dict<K, V>>;
+    fn into_iter(self) -> Self::IntoIter {
+        return Iter::<Dict<K, V>> {
+            source: self,
+            pos: 0,
+            end: self.len()
+        };
+    }
 }
-fn __iter__<K>(s: Set<K>) -> Iter<Set<K>> {
-    return Iter::<Set<K>> {
-        source: s,
-        pos: 0,
-        end: s.len()
-    };
+impl<K> IntoIterator for Set<K> {
+    type IntoIter = Iter<Set<K>>;
+    fn into_iter(self) -> Self::IntoIter {
+        return Iter::<Set<K>> {
+            source: self,
+            pos: 0,
+            end: self.len()
+        };
+    }
 }
-fn __iter__<S>(it: Iter<S>) -> Iter<S> {
-    return it;
+impl<T> IntoIterator for Iter<Vec<T>> {
+    type IntoIter = Iter<Vec<T>>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __copy__<S>(it: Iter<S>) -> Iter<S> {
-    return it;
+impl<T> Iterator for Iter<Vec<T>> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        let i = __next_index__(self);
+        return self.source[i];
+    }
 }
-fn __iter_has_next__<S>(ref it: Iter<S>) -> Bool {
-    return it.pos < it.end;
+impl IntoIterator for Iter<Str> {
+    type IntoIter = Iter<Str>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_next__<T>(ref it: Iter<Vec<T>>) -> T {
-    let i = __next_index__(it);
-    return it.source[i];
+impl Iterator for Iter<Str> {
+    type Item = Char;
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        let i = __next_index__(self);
+        return self.source[i];
+    }
 }
-fn __iter_next__(ref it: Iter<Str>) -> Char {
-    let i = __next_index__(it);
-    return it.source[i];
+impl<K, V> IntoIterator for Iter<Dict<K, V>> {
+    type IntoIter = Iter<Dict<K, V>>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_next__<K, V>(ref it: Iter<Dict<K, V>>) -> (K, V) {
-    let i = __next_index__(it);
-    return __iter_item__(it.source, i);
+impl<K, V> Iterator for Iter<Dict<K, V>> {
+    type Item = (K, V);
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        let i = __next_index__(self);
+        return __iter_item__(self.source, i);
+    }
 }
-fn __iter_next__<K>(ref it: Iter<Set<K>>) -> K {
-    let i = __next_index__(it);
-    return __iter_item__(it.source, i);
+impl<K> IntoIterator for Iter<Set<K>> {
+    type IntoIter = Iter<Set<K>>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
+}
+impl<K> Iterator for Iter<Set<K>> {
+    type Item = K;
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        let i = __next_index__(self);
+        return __iter_item__(self.source, i);
+    }
 }
 
 /// 要素を逆順に取り出すイテレーターを返します。
@@ -96,29 +150,173 @@ fn reversed(v: Str) -> ReverseStrIter {
         pos: v.len()
     };
 }
-fn __iter__<T>(it: ReverseVecIter<T>) -> ReverseVecIter<T> {
-    return it;
+impl<T> IntoIterator for ReverseVecIter<T> {
+    type IntoIter = ReverseVecIter<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter__(it: ReverseStrIter) -> ReverseStrIter {
-    return it;
+impl IntoIterator for ReverseStrIter {
+    type IntoIter = ReverseStrIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __copy__<T>(it: ReverseVecIter<T>) -> ReverseVecIter<T> {
-    return it;
+impl<T> Iterator for ReverseVecIter<T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.pos > 0;
+    }
+    fn next(ref self) -> Self::Item {
+        let i = __prev_index__(self.pos);
+        return self.source[i];
+    }
 }
-fn __copy__(it: ReverseStrIter) -> ReverseStrIter {
-    return it;
+impl Iterator for ReverseStrIter {
+    type Item = Char;
+    fn has_next(ref self) -> Bool {
+        return self.pos > 0;
+    }
+    fn next(ref self) -> Self::Item {
+        let i = __prev_index__(self.pos);
+        return self.source[i];
+    }
 }
-fn __iter_has_next__<T>(ref it: ReverseVecIter<T>) -> Bool {
-    return it.pos > 0;
+
+/// 列を展開せず、次に必要な位置だけを get で読み取ります。
+#[derive(Copy)]
+struct SequenceIter<S, T> {
+    source: S;
+    pos: Int;
+    end: Int;
 }
-fn __iter_has_next__(ref it: ReverseStrIter) -> Bool {
-    return it.pos > 0;
+
+fn sequence_iter<S: Sequence<Item = T>, T>(source: S) -> SequenceIter<S, T> {
+    let n = source.len();
+    return SequenceIter::<S, T> {
+        source: source,
+        pos: 0,
+        end: n
+    };
 }
-fn __iter_next__<T>(ref it: ReverseVecIter<T>) -> T {
-    let i = __prev_index__(it);
-    return it.source[i];
+
+impl<S: Sequence<Item = T>, T> IntoIterator for SequenceIter<S, T> {
+    type IntoIter = Self;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_next__(ref it: ReverseStrIter) -> Char {
-    let i = __prev_index__(it);
-    return it.source[i];
+impl<S: Sequence<Item = T>, T> Iterator for SequenceIter<S, T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.end;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.pos < self.end, "iterator exhausted");
+        let i = self.pos;
+        self.pos += 1;
+        return self.source.get(i);
+    }
+}
+
+impl<T> IntoIterator for DynamicSequence<T> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M: Monoid<Value = T>> IntoIterator for FoldableArray<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M: Monoid<Value = T>> IntoIterator for FoldableDynamicSequence<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<S, F, M: ActedMonoid<S, Action = F>> IntoIterator for LazyFoldableArray<S, F, M> {
+    type IntoIter = SequenceIter<Self, S>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for LazyFoldableDynamicSequence<T, F, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T> IntoIterator for PersistentArray<T> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T> IntoIterator for PersistentDynamicSequence<T> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M> IntoIterator for PersistentFoldableArray<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M: Monoid<Value = T>> IntoIterator for PersistentFoldableDynamicSequence<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableArray<T, F, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for PersistentLazyFoldableDynamicSequence<
+    T,
+    F,
+    M
+> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T> IntoIterator for SparseArray<T> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, M> IntoIterator for SparseFoldableArray<T, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
+}
+
+impl<T, F, M: ActedMonoid<T, Action = F>> IntoIterator for SparseLazyFoldableArray<T, F, M> {
+    type IntoIter = SequenceIter<Self, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return sequence_iter(self);
+    }
 }

@@ -1,0 +1,209 @@
+//! 点更新と半開区間の集約、単調な述語による境界探索を提供します。
+/// 結合的な演算と単位元を保持する固定長の列です。
+#[derive(Copy)]
+struct FoldableArray<T, M> {
+    length: Int;
+    size: Int;
+    values: Vec<T>;
+    identity: T;
+    monoid: M;
+}
+
+/// 要素列とモノイドから構築します。
+fn FoldableArray<T, M: Monoid<Value = T>>(values: Vec<T>, monoid: M) -> FoldableArray<T, M> {
+    let identity = monoid.e();
+    let size = 1;
+    while size < values.len() {
+        size *= 2;
+    }
+    let data = [identity; 2 * size];
+    for i in 0 .. values.len() {
+        data[size + i] = values[i];
+    }
+    let index = size - 1;
+    while index > 0 {
+        data[index] = monoid.op(data[2 * index], data[2 * index + 1]);
+        index -= 1;
+    }
+    return FoldableArray::<T, M> {
+        length: values.len(),
+        size: size,
+        values: data,
+        identity: identity,
+        monoid: monoid
+    };
+}
+/// 指定位置の値をコピーして置き換えます。
+fn set<T, M: Monoid<Value = T>>(ref seg: FoldableArray<T, M>, position: Int, value: T) {
+    position = foldable_index(seg.length, position);
+    let index = position + seg.size;
+    seg.values[index] = value;
+    while index > 1 {
+        index /= 2;
+        seg.values[index] = seg.monoid.op(seg.values[2 * index], seg.values[2 * index + 1]);
+    }
+}
+/// 指定位置の値のコピーを返します。
+fn get<T, M: Monoid<Value = T>>(seg: FoldableArray<T, M>, position: Int) -> T {
+    position = foldable_index(seg.length, position);
+    return seg.values[seg.size + position];
+}
+/// 半開区間[left,right)の集計を独立した値として返します。
+fn prod<T, M: Monoid<Value = T>>(seg: FoldableArray<T, M>, left: Int, right: Int) -> T {
+    assert(0 <= left && left <= right && right <= seg.length);
+    let l = left + seg.size;
+    let r = right + seg.size;
+    let a = seg.identity;
+    let b = seg.identity;
+    while l < r {
+        if l % 2 == 1 {
+            a = seg.monoid.op(a, seg.values[l]);
+            l += 1;
+        }
+        if r % 2 == 1 {
+            r -= 1;
+            b = seg.monoid.op(seg.values[r], b);
+        }
+        l /= 2;
+        r /= 2;
+    }
+    return seg.monoid.op(a, b);
+}
+/// 述語を満たす最大の右端を返します。述語は単位元でtrueとなり、区間拡張に対して単調である必要があります。
+fn max_right<T, M: Monoid<Value = T>, P: Callable>(
+    seg: FoldableArray<T, M>,
+    left: Int,
+    predicate: P
+) -> Int {
+    assert(0 <= left && left <= seg.length);
+    assert(predicate(seg.identity));
+    if left == seg.length {
+        return seg.length;
+    }
+    let index = left + seg.size;
+    let total = seg.identity;
+    loop {
+        while index % 2 == 0 {
+            index /= 2;
+        }
+        let candidate = seg.monoid.op(total, seg.values[index]);
+        if !predicate(candidate) {
+            while index < seg.size {
+                index *= 2;
+                let next = seg.monoid.op(total, seg.values[index]);
+                if predicate(next) {
+                    total = next;
+                    index += 1;
+                }
+            }
+            return index - seg.size;
+        }
+        total = candidate;
+        index += 1;
+        if (index & -index) == index {
+            break;
+        }
+    }
+    return seg.length;
+}
+/// 述語を満たす最小の左端を返します。述語は単位元でtrueとなり、区間拡張に対して単調である必要があります。
+fn min_left<T, M: Monoid<Value = T>, P: Callable>(
+    seg: FoldableArray<T, M>,
+    right: Int,
+    predicate: P
+) -> Int {
+    assert(0 <= right && right <= seg.length);
+    assert(predicate(seg.identity));
+    if right == 0 {
+        return 0;
+    }
+    let index = right + seg.size;
+    let total = seg.identity;
+    loop {
+        index -= 1;
+        while index > 1 && index % 2 == 1 {
+            index /= 2;
+        }
+        let candidate = seg.monoid.op(seg.values[index], total);
+        if !predicate(candidate) {
+            while index < seg.size {
+                index = 2 * index + 1;
+                let next = seg.monoid.op(seg.values[index], total);
+                if predicate(next) {
+                    total = next;
+                    index -= 1;
+                }
+            }
+            return index + 1 - seg.size;
+        }
+        total = candidate;
+        if (index & -index) == index {
+            break;
+        }
+    }
+    return 0;
+}
+
+fn foldable_index(n: Int, i: Int) -> Int {
+    let index = if i < 0 {
+        n + i
+    } else {
+        i
+    };
+    assert(0 <= index && index < n);
+    return index;
+}
+
+/// 単位元と二項関数から構築します。
+fn FoldableArray<T, F: Callable>(values: Vec<T>, identity: T, operation: F) -> FoldableArray<
+    T,
+    BinaryMonoid<T, F>
+> {
+    return FoldableArray(values, BinaryMonoid(identity, operation));
+}
+impl<T, M> HasLen for FoldableArray<T, M> {
+    fn len(self) -> Int {
+        return self.length;
+    }
+}
+impl<T, M: Monoid<Value = T>> Sequence for FoldableArray<T, M> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return self.values[self.size..self.size + self.length];
+    }
+}
+impl<T, M: Monoid<Value = T>> SequenceMut<T> for FoldableArray<T, M> {
+    fn set(ref self, i: Int, value: T) {
+        set(self, i, value);
+    }
+}
+impl<T, M: Monoid<Value = T>> Index<Int, T> for FoldableArray<T, M> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T, M: Monoid<Value = T>> IndexSet<Int, T> for FoldableArray<T, M> {
+    fn index_set(ref self, key: Int, value: T) {
+        self.set(key, value);
+    }
+}
+impl<T, M: Monoid<Value = T>> Foldable<T> for FoldableArray<T, M> {
+    fn prod(self, l: Int, r: Int) -> T {
+        return prod(self, l, r);
+    }
+    fn all_prod(self) -> T {
+        return self.values[1];
+    }
+}
+
+/// 加算の単位元を指定して区間和を持つ配列を構築します。
+fn RSumQ<T: Add<T, Output = T>>(values: Vec<T>, zero: T) -> FoldableArray<T, SumMonoid<T>> {
+    return FoldableArray(values, SumMonoid(zero));
+}
+/// 既定値が加算の単位元となる型の区間和を構築します。
+fn RSumQ<T: Add<T, Output = T> + Default>(values: Vec<T>) -> FoldableArray<T, SumMonoid<T>> {
+    return RSumQ(values, T::default());
+}

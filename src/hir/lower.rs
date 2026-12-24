@@ -1,8 +1,10 @@
+mod arrays;
 mod assignment;
 mod calls;
 mod coalescing;
 mod comparison;
 mod conditions;
+mod contracts;
 mod enums;
 mod expressions;
 mod functions;
@@ -19,7 +21,7 @@ mod statements;
 mod type_declarations;
 
 use calls::{ResolvedCall, lower_call};
-use conditions::{builtin_truth, diverging_bool, lower_condition, truth};
+use conditions::{lower_condition, truth};
 use expressions::{lower_expected, lower_expression, lower_int, lower_integer_op, tuple_index};
 use patterns::{lower_pattern, lower_test};
 pub(super) use records::RecordFields;
@@ -30,7 +32,7 @@ use self::functions::{Signatures, collect_signatures, lower_functions};
 use self::generics::{TypeBindings, resolve_type};
 use super::{ComparisonOp, IntegerOp, LocalId, Program, Statement, Type, Value};
 use crate::{
-    source::{Position, SourceFiles},
+    source::SourceFiles,
     syntax::{
         ast,
         literal::{decode_char, decode_str},
@@ -56,9 +58,20 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
     }
     let types =
         type_declarations::scope(&library, ast.type_declarations.iter(), &records, sources)?;
-    let signatures = collect_signatures(&ast.functions, &types, &library, sources)?;
+    let contracts = contracts::Contracts::collect(ast, &types, &library, sources)?;
+    let methods = contracts::methods(ast, &contracts, sources)?;
+    let signatures = collect_signatures(
+        contracts,
+        &methods,
+        &ast.functions,
+        &records.borrow(),
+        &types,
+        &library,
+        sources,
+    )?;
     let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Hir);
     let context = Lowering {
+        dispatch: &Default::default(),
         captures: None,
         diverging_bindings: &Default::default(),
         sources,
@@ -84,6 +97,7 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
 
 #[derive(Clone)]
 struct Lowering<'context, 'ast> {
+    dispatch: &'context contracts::Dispatch,
     captures: Option<&'context lambdas::Captures>,
     // LIR has no reads for unreachable closures. Keep track of initializers
     // that can never produce a value while collecting their captures in HIR.

@@ -1,5 +1,6 @@
 // compare(a,b) means a has higher priority. Values are copied on insertion.
 /// 比較関数で優先順位を定める二分ヒープです。
+#[derive(Copy)]
 struct PriorityQueue<T, F> {
     /// 内部の要素配列。直接変更しないでください。
     values: Vec<T>;
@@ -7,7 +8,7 @@ struct PriorityQueue<T, F> {
     compare: F;
 }
 /// ヒープ内の指定位置から下向きに順序を復元する内部操作です。
-fn __priority_queue_sift_down__<T, F>(ref queue: PriorityQueue<T, F>, position: Int) {
+fn __priority_queue_sift_down__<T, F: Callable>(ref queue: PriorityQueue<T, F>, position: Int) {
     let index = position;
     while 2 * index + 1 < queue.values.len() {
         let child = 2 * index + 1;
@@ -27,9 +28,9 @@ fn __priority_queue_sift_down__<T, F>(ref queue: PriorityQueue<T, F>, position: 
     }
 }
 /// compare(a,b)がaの高優先度を表すヒープを構築し、入力要素をコピーします。
-fn PriorityQueue<T, F>(values: Vec<T>, compare: F) -> PriorityQueue<T, F> {
+fn PriorityQueue<T, F: Callable>(values: Vec<T>, compare: F) -> PriorityQueue<T, F> {
     let queue = PriorityQueue::<T, F> {
-        values: copy(values),
+        values: values,
         compare: compare
     };
     let index = values.len() / 2 - 1;
@@ -43,13 +44,9 @@ fn PriorityQueue<T, F>(values: Vec<T>, compare: F) -> PriorityQueue<T, F> {
 fn len<T, F>(queue: PriorityQueue<T, F>) -> Int {
     return queue.values.len();
 }
-/// 要素がないか返します。
-fn is_empty<T, F>(queue: PriorityQueue<T, F>) -> Bool {
-    return queue.values.len() == 0;
-}
 /// 値をコピーしてヒープへ追加します。
-fn push<T, F>(ref queue: PriorityQueue<T, F>, value: T) {
-    queue.values.push_back(copy(value));
+fn push<T, F: Callable>(ref queue: PriorityQueue<T, F>, value: T) {
+    queue.values.push_back(value);
     let index = queue.values.len() - 1;
     while index > 0 {
         let parent = (index - 1) / 2;
@@ -65,10 +62,10 @@ fn push<T, F>(ref queue: PriorityQueue<T, F>, value: T) {
 /// 最高優先度の要素のコピーを返します。空の場合は失敗します。
 fn top<T, F>(queue: PriorityQueue<T, F>) -> T {
     assert(!queue.is_empty());
-    return copy(queue.values[0]);
+    return queue.values[0];
 }
 /// 最高優先度の要素を取り出します。空の場合は失敗します。
-fn pop<T, F>(ref queue: PriorityQueue<T, F>) -> T {
+fn pop<T, F: Callable>(ref queue: PriorityQueue<T, F>) -> T {
     assert(!queue.is_empty());
     let answer = queue.values[0];
     let last = queue.values.pop_back();
@@ -77,4 +74,10 @@ fn pop<T, F>(ref queue: PriorityQueue<T, F>) -> T {
         queue.__priority_queue_sift_down__(0);
     }
     return answer;
+}
+
+impl<T, F> HasLen for PriorityQueue<T, F> {
+    fn len(self) -> Int {
+        return len(self);
+    }
 }

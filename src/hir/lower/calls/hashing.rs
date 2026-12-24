@@ -1,29 +1,22 @@
 use super::{ArgumentType, Lowering, error, resolve_overload};
-use crate::hooks;
 use crate::{
     hir::{Argument, Call, FunctionId, LocalId, Match, MatchArm, Pattern, Statement, Type, Value},
     syntax::ast::Lexeme,
     types::RecordAccess,
 };
 
-// Specializing this helper checks the key even for containers that stay empty.
 // Recursive fields go through a named specialization rather than expanding
 // their entire layout into a single expression.
-pub(super) fn field_function(
+fn field_function(
     ty: &Type,
     site: &Lexeme,
     context: &Lowering<'_, '_>,
 ) -> Result<FunctionId, String> {
-    let hash = Lexeme {
-        text: "hash".into(),
-        position: site.position,
-    };
     let position = context
         .signatures
-        .named(&hash)
-        .map(|d| d.function.name.position)
-        .find(|p| context.sources.is_library(p.file))
-        .ok_or_else(|| error(context.sources, site, "missing standard hash function"))?;
+        .contracts
+        .trait_id("Hash")
+        .ok_or_else(|| error(context.sources, site, "missing Hash trait"))?;
     let helper = Lexeme {
         text: "hash_field".into(),
         position,
@@ -37,7 +30,7 @@ pub(super) fn field_function(
     Ok(signature.id)
 }
 
-pub(super) fn derive(
+pub(in crate::hir::lower) fn derive(
     value: Value,
     site: &Lexeme,
     locals: &mut Vec<Type>,
@@ -45,19 +38,23 @@ pub(super) fn derive(
 ) -> Result<Value, String> {
     let ty = value.ty(locals);
     let position = site.position;
-    let eq = Lexeme {
-        text: hooks::EQUAL.into(),
-        position,
-    };
     let args = [
         ArgumentType::known(ty.clone()),
         ArgumentType::known(ty.clone()),
     ];
-    if resolve_overload(&eq, &args, &[], Some(Type::Bool), context)?.is_some() {
+    let method = Lexeme {
+        text: "eq".into(),
+        position,
+    };
+    if context
+        .signatures
+        .trait_method("PartialEq", false, &method, &args, context.sources)?
+        .is_some()
+    {
         return Err(error(
             context.sources,
             site,
-            format!("custom __eq__ for {ty:?} requires __hash__"),
+            format!("custom PartialEq for {ty:?} requires a handwritten Hash implementation"),
         ));
     }
     if let Type::Enum(kind) = &ty {
@@ -79,25 +76,17 @@ pub(super) fn derive(
             result: Type::Int,
         });
     }
-    let Type::Record {
-        definition,
-        arguments,
-    } = &ty
-    else {
+    let Type::Record { definition, .. } = &ty else {
         unreachable!()
     };
     if definition.access != RecordAccess::Public {
         return Err(error(
             context.sources,
             site,
-            format!("no __hash__ for {ty:?}"),
+            format!("cannot derive Hash for {ty:?}"),
         ));
     }
-    let bindings: Vec<_> = arguments.iter().cloned().map(Some).collect();
-    let fields: Vec<_> = context.records.borrow()[definition.id]
-        .iter()
-        .map(|(_, pattern)| pattern.substitute(&bindings).expect("concrete field type"))
-        .collect();
+    let fields = super::super::records::concrete_layout(&context.records.borrow(), &ty);
     let combine = |state: Value, item: Value, field: &Type| -> Result<Value, String> {
         Ok(Value::Call {
             call: Call {

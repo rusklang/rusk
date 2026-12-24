@@ -1,0 +1,19 @@
+let lo = -9223372036854775808;
+let hi = 9223372036854775807;
+for n in hi - 1 ..= hi {
+    wt n;
+}
+wt (lo ..= lo + 1).reversed().collect();
+wt (lo ..= hi).step_by(hi).collect();
+wt (3 ..= 2).collect().len();
+let a = [10, 20, 30, 40];
+let b = a[..=1];
+b[0] = 0;
+wt b, a;
+let span = 1 ..= -1;
+wt a[span], a[-2..=-2], a[..=-1];
+wt "abcde"[..=0], "abcde"[1..=-2];
+fn middle<T>(xs: Vec<T>) -> Vec<T> {
+    return xs[1..=-2];
+}
+wt middle(a);

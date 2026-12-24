@@ -1,71 +1,199 @@
-//! N は型の一部。構築後に要素数を変える操作は公開しない。
+//! 型または構築時に長さを決める配列です。
 /// 要素型 T と長さ N を型に持つ固定長配列です。
-struct Array<T, N: Int> {
+#[derive(Copy)]
+struct StaticArray<T, N: Int> {
     values: Vec<T>;
 }
 
-/// 配列の要素を順に格納した Array を作ります。
-fn Array<T, N: Int>(values: Vec<T>) -> Array<T, N> {
+/// 配列の要素を順に格納した StaticArray を作ります。
+fn StaticArray<T, N: Int>(values: Vec<T>) -> StaticArray<T, N> {
     __require__(values.len() == N, "array length mismatch");
-    return Array::<T, N> {
+    return StaticArray::<T, N> {
         values: values
     };
 }
-/// 全要素を value で初期化した Array を作ります。
-fn Array<T, N: Int>(value: T) -> Array<T, N> {
+/// 全要素を value で初期化した StaticArray を作ります。
+fn StaticArray<T, N: Int>(value: T) -> StaticArray<T, N> {
     __require__(N >= 0, "negative array length");
-    return Array::<T, N> {
+    return StaticArray::<T, N> {
         values: [value; N]
     };
 }
 /// 要素数を返します。
-fn len<T, N: Int>(a: Array<T, N>) -> Int {
+fn len<T, N: Int>(a: StaticArray<T, N>) -> Int {
     return N;
 }
-/// 要素数が 0 なら真を返します。
-fn is_empty<T, N: Int>(a: Array<T, N>) -> Bool {
-    return N == 0;
-}
 /// 指定した位置の要素を返します。
-fn get<T, N: Int>(a: Array<T, N>, i: Int) -> T {
+fn get<T, N: Int>(a: StaticArray<T, N>, i: Int) -> T {
     return a.values[i];
 }
-fn __getitem__<T, N: Int>(a: Array<T, N>, i: Int) -> T {
-    return a.values[i];
+impl<T, N: Int> Index<Int, T> for StaticArray<T, N> {
+    fn index(self, i: Int) -> T {
+        return self.values[i];
+    }
 }
 /// 指定した位置の要素を value で上書きします。
-fn set<T, N: Int>(ref a: Array<T, N>, i: Int, value: T) {
+fn set<T, N: Int>(ref a: StaticArray<T, N>, i: Int, value: T) {
     a.values[i] = value;
 }
-fn __setitem__<T, N: Int>(ref a: Array<T, N>, i: Int, value: T) -> T {
-    a.set(i, value);
-    return value;
+impl<T, N: Int> IndexSet<Int, T> for StaticArray<T, N> {
+    fn index_set(ref self, i: Int, value: T) {
+        self.set(i, value);
+    }
 }
 /// 走査順に要素をコピーした配列を返します。
-fn to_vec<T, N: Int>(a: Array<T, N>) -> Vec<T> {
+fn to_vec<T, N: Int>(a: StaticArray<T, N>) -> Vec<T> {
     return a.values;
 }
 
 /// 固定長配列を添字順に走査します。
-struct ArrayIter<T, N: Int> {
-    owner: Array<T, N>;
+#[derive(Copy)]
+struct StaticArrayIter<T, N: Int> {
+    owner: StaticArray<T, N>;
     index: Int;
 }
-fn __iter__<T, N: Int>(a: Array<T, N>) -> ArrayIter<T, N> {
-    return ArrayIter::<T, N> {
-        owner: a,
-        index: 0
+impl<T, N: Int> IntoIterator for StaticArray<T, N> {
+    type IntoIter = StaticArrayIter<T, N>;
+    fn into_iter(self) -> Self::IntoIter {
+        return StaticArrayIter::<T, N> {
+            owner: self,
+            index: 0
+        };
+    }
+}
+impl<T, N: Int> IntoIterator for StaticArrayIter<T, N> {
+    type IntoIter = StaticArrayIter<T, N>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
+}
+impl<T, N: Int> Iterator for StaticArrayIter<T, N> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.index < N;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.index < N, "iterator exhausted");
+        let index = self.index;
+        self.index += 1;
+        return self.owner[index];
+    }
+}
+
+/// 構築時に長さが決まる配列です。別の長さの配列も再代入できます。
+#[derive(Copy)]
+struct Array<T> {
+    values: Vec<T>;
+}
+
+/// 要素列をコピーして同じ長さの配列を作ります。
+fn Array<T>(values: Vec<T>) -> Array<T> {
+    return Array::<T> {
+        values: values
     };
 }
-fn __iter__<T, N: Int>(it: ArrayIter<T, N>) -> ArrayIter<T, N> {
-    return it;
+/// 長さ n の配列を value のコピーで初期化します。
+fn Array<T>(n: Int, value: T) -> Array<T> {
+    __require__(n >= 0, "negative array length");
+    return Array::<T>([value; n]);
 }
-fn __iter_has_next__<T, N: Int>(it: ArrayIter<T, N>) -> Bool {
-    return it.index < N;
+/// 要素数を返します。
+fn len<T>(a: Array<T>) -> Int {
+    return a.values.len();
 }
-fn __iter_next__<T, N: Int>(ref it: ArrayIter<T, N>) -> T {
-    __require__(it.index < N, "iterator exhausted");
-    let index = it.index;
-    it.index += 1;
-    return it.owner[index];
+/// 指定した位置の要素をコピーして返します。
+fn get<T>(a: Array<T>, i: Int) -> T {
+    return a.values[i];
+}
+/// 指定した位置を更新します。
+fn set<T>(ref a: Array<T>, i: Int, value: T) {
+    a.values[i] = value;
+}
+impl<T> Index<Int, T> for Array<T> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T> IndexSet<Int, T> for Array<T> {
+    fn index_set(ref self, key: Int, value: T) {
+        self.set(key, value);
+    }
+}
+/// 全要素をコピーした可変長配列を返します。
+fn to_vec<T>(a: Array<T>) -> Vec<T> {
+    return a.values;
+}
+impl<T> IntoIterator for Array<T> {
+    type IntoIter = Iter<Vec<T>>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self.values.into_iter();
+    }
+}
+impl<T, N: Int> Index<Range, Vec<T>> for StaticArray<T, N> {
+    fn index(self, key: Range) -> Vec<T> {
+        return self.values[key];
+    }
+}
+impl<T, N: Int> Index<RangeInclusive, Vec<T>> for StaticArray<T, N> {
+    fn index(self, key: RangeInclusive) -> Vec<T> {
+        return self.values[key];
+    }
+}
+impl<T, N: Int> Index<RangeFrom, Vec<T>> for StaticArray<T, N> {
+    fn index(self, key: RangeFrom) -> Vec<T> {
+        return self.values[key];
+    }
+}
+impl<T> Index<Range, Vec<T>> for Array<T> {
+    fn index(self, key: Range) -> Vec<T> {
+        return self.values[key];
+    }
+}
+impl<T> Index<RangeInclusive, Vec<T>> for Array<T> {
+    fn index(self, key: RangeInclusive) -> Vec<T> {
+        return self.values[key];
+    }
+}
+impl<T> Index<RangeFrom, Vec<T>> for Array<T> {
+    fn index(self, key: RangeFrom) -> Vec<T> {
+        return self.values[key];
+    }
+}
+impl<T, N: Int> HasLen for StaticArray<T, N> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+impl<T, N: Int> Sequence for StaticArray<T, N> {
+    type Item = T;
+    fn get(self, i: Int) -> Self::Item {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<Self::Item> {
+        return to_vec(self);
+    }
+}
+impl<T, N: Int> SequenceMut<T> for StaticArray<T, N> {
+    fn set(ref self, i: Int, value: T) {
+        set(self, i, value);
+    }
+}
+impl<T> HasLen for Array<T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+impl<T> Sequence for Array<T> {
+    type Item = T;
+    fn get(self, i: Int) -> Self::Item {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<Self::Item> {
+        return to_vec(self);
+    }
+}
+impl<T> SequenceMut<T> for Array<T> {
+    fn set(ref self, i: Int, value: T) {
+        set(self, i, value);
+    }
 }

@@ -1,7 +1,10 @@
 // Keep the index of the smallest tail for each length.
-fn lis_tails<T>(ref values: Vec<T>, strict: Bool, ref ends: Vec<Int>, ref parents: Vec<Int>) -> Vec<
-    Int
-> {
+fn lis_tails<T: PartialOrd>(
+    ref values: Vec<T>,
+    strict: Bool,
+    ref ends: Vec<Int>,
+    ref parents: Vec<Int>
+) -> Vec<Int> {
     let tails = [];
     for i in 0 .. values.len() {
         let value = values[i];
@@ -32,12 +35,12 @@ fn lis_tails<T>(ref values: Vec<T>, strict: Bool, ref ends: Vec<Int>, ref parent
 }
 
 /// 最長増加部分列の長さを返します。strict が偽なら等しい値も続けられます。
-fn longest_increasing_subsequence<T>(values: Vec<T>, *, strict: Bool = true) -> Int {
+fn longest_increasing_subsequence<T: PartialOrd>(values: Vec<T>, *, strict: Bool = true) -> Int {
     return longest_increasing_subsequence(values, strict);
 }
 
 /// 最長増加部分列の長さを返します。strict が偽なら等しい値も続けられます。
-fn longest_increasing_subsequence<T>(values: Vec<T>, strict: Bool) -> Int {
+fn longest_increasing_subsequence<T: PartialOrd>(values: Vec<T>, strict: Bool) -> Int {
     let ends = [];
     let parents = [];
     let tails = lis_tails(values, strict, ends, parents);
@@ -45,12 +48,14 @@ fn longest_increasing_subsequence<T>(values: Vec<T>, strict: Bool) -> Int {
 }
 
 /// 各位置を末尾とする最長増加部分列の長さを返します。strict が偽なら等しい値も続けられます。
-fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int> {
+fn longest_increasing_subsequence_lengths<T: PartialOrd>(values: Vec<T>, *, strict: Bool = true) -> Vec<
+    Int
+> {
     return longest_increasing_subsequence_lengths(values, strict);
 }
 
 /// 各位置を末尾とする最長増加部分列の長さを返します。strict が偽なら等しい値も続けられます。
-fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, strict: Bool) -> Vec<Int> {
+fn longest_increasing_subsequence_lengths<T: PartialOrd>(values: Vec<T>, strict: Bool) -> Vec<Int> {
     let ends = [0; values.len()];
     let parents = [];
     lis_tails(values, strict, ends, parents);
@@ -58,12 +63,14 @@ fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, strict: Bool) -> Ve
 }
 
 /// 最長増加部分列を一つ復元し、元の列での添字を順に返します。strict が偽なら等しい値も続けられます。
-fn longest_increasing_subsequence_restore<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int> {
+fn longest_increasing_subsequence_restore<T: PartialOrd>(values: Vec<T>, *, strict: Bool = true) -> Vec<
+    Int
+> {
     return longest_increasing_subsequence_restore(values, strict);
 }
 
 /// 最長増加部分列を一つ復元し、元の列での添字を順に返します。strict が偽なら等しい値も続けられます。
-fn longest_increasing_subsequence_restore<T>(values: Vec<T>, strict: Bool) -> Vec<Int> {
+fn longest_increasing_subsequence_restore<T: PartialOrd>(values: Vec<T>, strict: Bool) -> Vec<Int> {
     let ends = [];
     let parents = [-1; values.len()];
     let tails = lis_tails(values, strict, ends, parents);

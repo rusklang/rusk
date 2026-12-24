@@ -1,0 +1,279 @@
+//! 区間作用を保持した不変の部分木を共有します。
+/// 値に反映済みで、子には未適用の作用を保持する節点です。
+#[derive(Copy)]
+struct LazyArrayNode<T, F> {
+    length: Int;
+    value: T;
+    pending: Option<F>;
+    children: Vec<LazyArrayNode<T, F>>;
+}
+/// 過去の任意の版に対して区間更新と集約ができる固定長の列です。
+#[derive(Copy)]
+struct PersistentLazyFoldableArray<T, F, M> {
+    root: LazyArrayNode<T, F>;
+    monoid: M;
+}
+fn pl_leaf<T, F>(n: Int, value: T) -> LazyArrayNode<T, F> {
+    return LazyArrayNode::<T, F> {
+        length: n,
+        value: value,
+        pending: None,
+        children: []
+    };
+}
+fn pl_join<T, F, M: ActedMonoid<T, Action = F>>(
+    a: LazyArrayNode<T, F>,
+    b: LazyArrayNode<T, F>,
+    m: M
+) -> LazyArrayNode<T, F> {
+    return LazyArrayNode::<T, F> {
+        length: a.length + b.length,
+        value: m.op(a.value, b.value),
+        pending: None,
+        children: [a, b]
+    };
+}
+fn pl_build<T, F, M: ActedMonoid<T, Action = F>>(ref values: Vec<T>, i: Int, n: Int, m: M) -> LazyArrayNode<
+    T,
+    F
+> {
+    if n == 0 {
+        return pl_leaf::<T, F>(0, m.e());
+    }
+    if n == 1 {
+        return pl_leaf::<T, F>(1, values[i]);
+    }
+    let w = 1 << (bit_width(n - 1) - 1);
+    let a = pl_build::<T, F, M>(values, i, w, m);
+    let b = pl_build::<T, F, M>(values, i + w, n - w, m);
+    return pl_join(a, b, m);
+}
+/// 指定した要素列から初版を作ります。
+fn PersistentLazyFoldableArray<T, F, M: ActedMonoid<T, Action = F>>(values: Vec<T>, m: M) -> PersistentLazyFoldableArray<
+    T,
+    F,
+    M
+> {
+    let n = values.len();
+    return PersistentLazyFoldableArray::<T, F, M> {
+        root: pl_build::<T, F, M>(values, 0, n, m),
+        monoid: m
+    };
+}
+/// 同じ初期値が並ぶ部分木を共有し、全要素を展開せず構築します。
+fn PersistentLazyFoldableArray<T, F, M: ActedMonoid<T, Action = F>>(n: Int, value: T, m: M) -> PersistentLazyFoldableArray<
+    T,
+    F,
+    M
+> {
+    __require__(n >= 0, "negative array length");
+    let root = pl_leaf::<T, F>(0, m.e());
+    let block = pl_leaf::<T, F>(1, value);
+    while n > 0 {
+        if n % 2 == 1 {
+            root = if root.length == 0 {
+                block
+            } else {
+                pl_join(block, root, m)
+            };
+        }
+        n /= 2;
+        if n > 0 {
+            block = pl_join(block, block, m);
+        }
+    }
+    return PersistentLazyFoldableArray::<T, F, M> {
+        root: root,
+        monoid: m
+    };
+}
+fn pl_cover<T, F, M: ActedMonoid<T, Action = F>>(a: LazyArrayNode<T, F>, f: F, m: M) -> LazyArrayNode<
+    T,
+    F
+> {
+    let pending: Option<F> = None;
+    if a.length > 1 {
+        if let Some(g) = a.pending {
+            pending = Some(m.composition(f, g));
+        } else {
+            pending = Some(f);
+        }
+    }
+    return LazyArrayNode::<T, F> {
+        length: a.length,
+        value: m.mapping(f, a.value, a.length),
+        pending: pending,
+        children: a.children
+    };
+}
+fn pl_child<T, F, M: ActedMonoid<T, Action = F>>(a: LazyArrayNode<T, F>, i: Int, m: M) -> LazyArrayNode<
+    T,
+    F
+> {
+    let child = a.children[i];
+    if let Some(f) = a.pending {
+        return pl_cover(child, f, m);
+    }
+    return child;
+}
+fn pl_set<T, F, M: ActedMonoid<T, Action = F>>(a: LazyArrayNode<T, F>, i: Int, x: T, m: M) -> LazyArrayNode<
+    T,
+    F
+> {
+    if a.length == 1 {
+        return pl_leaf::<T, F>(1, x);
+    }
+    let left = pl_child(a, 0, m);
+    let right = pl_child(a, 1, m);
+    if i < left.length {
+        return pl_join(pl_set(left, i, x, m), right, m);
+    }
+    return pl_join(left, pl_set(right, i - left.length, x, m), m);
+}
+fn pl_apply<T, F, M: ActedMonoid<T, Action = F>>(a: LazyArrayNode<T, F>, l: Int, r: Int, f: F, m: M) -> LazyArrayNode<
+    T,
+    F
+> {
+    if r <= 0 || l >= a.length {
+        return a;
+    }
+    if l <= 0 && a.length <= r {
+        return pl_cover(a, f, m);
+    }
+    let left = pl_child(a, 0, m);
+    let right = pl_child(a, 1, m);
+    let w = left.length;
+    return pl_join(pl_apply(left, l, r, f, m), pl_apply(right, l - w, r - w, f, m), m);
+}
+fn pl_copy<T, F, M: ActedMonoid<T, Action = F>>(
+    a: LazyArrayNode<T, F>,
+    b: LazyArrayNode<T, F>,
+    l: Int,
+    r: Int,
+    m: M
+) -> LazyArrayNode<T, F> {
+    if r <= 0 || l >= a.length {
+        return a;
+    }
+    if l <= 0 && a.length <= r {
+        return b;
+    }
+    let w = a.children[0].length;
+    let left = pl_copy(pl_child(a, 0, m), pl_child(b, 0, m), l, r, m);
+    let right = pl_copy(pl_child(a, 1, m), pl_child(b, 1, m), l - w, r - w, m);
+    return pl_join(left, right, m);
+}
+fn pl_prod<T, F, M: ActedMonoid<T, Action = F>>(a: LazyArrayNode<T, F>, l: Int, r: Int, m: M) -> T {
+    if l == 0 && r == a.length {
+        return a.value;
+    }
+    let w = a.children[0].length;
+    let value = if r <= w {
+        pl_prod(a.children[0], l, r, m)
+    } else if l >= w {
+        pl_prod(a.children[1], l - w, r - w, m)
+    } else {
+        m.op(pl_prod(a.children[0], l, w, m), pl_prod(a.children[1], 0, r - w, m))
+    };
+    if let Some(f) = a.pending {
+        return m.mapping(f, value, r - l);
+    }
+    return value;
+}
+fn pl_append<T, F, M: ActedMonoid<T, Action = F>>(a: LazyArrayNode<T, F>, m: M, ref values: Vec<T>) {
+    if a.length == 1 {
+        values.push_back(a.value);
+    } else if a.length > 1 {
+        pl_append(pl_child(a, 0, m), m, values);
+        pl_append(pl_child(a, 1, m), m, values);
+    }
+}
+fn pl_index(n: Int, i: Int) -> Int {
+    let k = if i < 0 {
+        n + i
+    } else {
+        i
+    };
+    __require__(0 <= k && k < n, "array index out of range");
+    return k;
+}
+impl<T, F, M> HasLen for PersistentLazyFoldableArray<T, F, M> {
+    fn len(self) -> Int {
+        return self.root.length;
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for PersistentLazyFoldableArray<T, F, M> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        let k = pl_index(self.len(), i);
+        return pl_prod(self.root, k, k + 1, self.monoid);
+    }
+    fn to_vec(self) -> Vec<T> {
+        let values: Vec<T> = [];
+        pl_append(self.root, self.monoid, values);
+        return values;
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Index<Int, T> for PersistentLazyFoldableArray<T, F, M> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for PersistentLazyFoldableArray<T, F, M> {
+    fn prod(self, l: Int, r: Int) -> T {
+        __require__(0 <= l && l <= r && r <= self.len(), "slice bounds out of range");
+        if l == r {
+            return self.monoid.e();
+        }
+        return pl_prod(self.root, l, r, self.monoid);
+    }
+    fn all_prod(self) -> T {
+        return self.root.value;
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> PersistentSequence<T> for PersistentLazyFoldableArray<
+    T,
+    F,
+    M
+> {
+    fn set(self, i: Int, value: T) -> Self {
+        let k = pl_index(self.len(), i);
+        return PersistentLazyFoldableArray::<T, F, M> {
+            root: pl_set(self.root, k, value, self.monoid),
+            monoid: self.monoid
+        };
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> PersistentLazyFoldable<T, F> for PersistentLazyFoldableArray<
+    T,
+    F,
+    M
+> {
+    fn apply(self, l: Int, r: Int, f: F) -> Self {
+        __require__(0 <= l && l <= r && r <= self.len(), "slice bounds out of range");
+        if l == r {
+            return self;
+        }
+        return PersistentLazyFoldableArray::<T, F, M> {
+            root: pl_apply(self.root, l, r, f, self.monoid),
+            monoid: self.monoid
+        };
+    }
+}
+/// 同じ長さと演算を持つ other の [l, r) で差し替えた版を返します。
+fn copy<T, F, M: ActedMonoid<T, Action = F>>(
+    a: PersistentLazyFoldableArray<T, F, M>,
+    other: PersistentLazyFoldableArray<T, F, M>,
+    l: Int,
+    r: Int
+) -> PersistentLazyFoldableArray<T, F, M> {
+    __require__(a.len() == other.len(), "persistent array length mismatch");
+    __require__(0 <= l && l <= r && r <= a.len(), "slice bounds out of range");
+    if l == r {
+        return a;
+    }
+    return PersistentLazyFoldableArray::<T, F, M> {
+        root: pl_copy(a.root, other.root, l, r, a.monoid),
+        monoid: a.monoid
+    };
+}

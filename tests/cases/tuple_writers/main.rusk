@@ -1,28 +1,42 @@
 struct Row {
     value: Int;
 }
-fn __write__(pair: (Row, Row)) {
-    __write__(pair[0].value + pair[1].value);
-}
-wt (
-    Row {
-        value: 2
-    },
-    Row {
-        value: 3
-    }
-);
 struct Other {
     value: Int;
 }
-fn __write__<T>(pair: (T, Other)) {
-    __write__(pair[1].value);
+struct SumPair {
+    pair: (Row, Row);
 }
-wt (
-    Row {
-        value: 4
-    },
-    Other {
-        value: 5
+impl Writable for SumPair {
+    fn write(self) {
+        wr self.pair[0].value + self.pair[1].value;
     }
-);
+}
+struct Last<T> {
+    pair: (T, Other);
+}
+impl<T> Writable for Last<T> {
+    fn write(self) {
+        wr self.pair[1].value;
+    }
+}
+wt SumPair {
+    pair: (
+        Row {
+            value: 2
+        },
+        Row {
+            value: 3
+        }
+    )
+};
+wt Last::<Row> {
+    pair: (
+        Row {
+            value: 4
+        },
+        Other {
+            value: 5
+        }
+    )
+};

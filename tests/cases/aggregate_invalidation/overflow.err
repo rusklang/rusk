@@ -1,1 +1,1 @@
-tests/cases/aggregate_invalidation/main.rusk:64:10: integer overflow
+tests/cases/aggregate_invalidation/main.rusk:67:10: integer overflow

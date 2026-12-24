@@ -1,6 +1,6 @@
 """Build a complete GitHub Pages artifact from the working tree and release tags."""
 import argparse
-from html import escape
+from html import escape, unescape
 import json
 import os
 from pathlib import Path
@@ -20,8 +20,33 @@ SITE = ROOT / 'target' / 'docs-site'
 RELEASE = re.compile(r'v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?')
 
 
+def archived_function_links(html, source):
+    """0.1.x reported line numbers after expanding multiline declarations."""
+    functions = {}
+    entry = re.compile(
+        r'(<pre><code class="language-text">(?:extern )?fn (\w+)\b'
+        r'(?:(?!</section>).)*?/lib/([^"#]+[.]rusk)#L)(\d+)'
+        r'(">定義 <code>\3:)(\4)(</code>)', re.S)
+
+    def correct(match):
+        prefix, name, module, _, label, _, end = match.groups()
+        if module not in functions:
+            lines = (source / 'lib' / unescape(module)).read_text().splitlines()
+            declarations = {}
+            for number, line in enumerate(lines, 1):
+                if decl := re.match(r'(?:extern )?fn (\w+)\b', line):
+                    declarations.setdefault(decl[1], []).append(number)
+            functions[module] = declarations
+        # The archived API preserves declaration order within each overload set.
+        line = functions[module][name].pop(0)
+        return f'{prefix}{line}{label}{line}{end}'
+
+    return entry.sub(correct, html)
+
+
 class ReleaseLinks(BasePlugin):
-    def __init__(self, revision, version):
+    def __init__(self, revision, version, source):
+        self.source = source
         self.revision = revision
         self.version = version
 
@@ -50,6 +75,8 @@ class ReleaseLinks(BasePlugin):
         for view in ('blob', 'tree'):
             prefix = f'href="{config.repo_url}/{view}/'
             html = html.replace(prefix + 'main/', prefix + self.revision + '/')
+        if self.version in ('v0.1.0', 'v0.1.1') and page.url == 'library/api/':
+            html = archived_function_links(html, self.source)
         return html
 
 
@@ -62,7 +89,7 @@ def build_version(source, version, output):
     config.extra['version'] = {'provider': 'mike'}
     if version != 'dev':
         config.edit_uri = f'blob/{revision}/docs/'
-        config.plugins['release-links'] = ReleaseLinks(revision, version)
+        config.plugins['release-links'] = ReleaseLinks(revision, version, source)
     print(f'Building {version} ({revision[:8]})', flush=True)
     config.plugins.on_startup(command='build', dirty=False)
     try:

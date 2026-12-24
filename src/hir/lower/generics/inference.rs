@@ -5,7 +5,7 @@ use crate::hir::Value;
 
 pub(in crate::hir::lower) struct ArgumentType {
     pub(in crate::hir::lower) ty: Type,
-    inferable_depth: Option<usize>,
+    pub(in crate::hir::lower) inferable_depth: Option<usize>,
 }
 
 impl ArgumentType {
@@ -47,15 +47,35 @@ impl Declaration<'_> {
         }
     }
 
+    pub(in crate::hir::lower) fn call_bindings(
+        &self,
+        explicit: &[GenericArgument],
+        target: Option<&super::super::contracts::Target>,
+    ) -> Option<Vec<Option<GenericArgument>>> {
+        let mut types = self.initial_types(explicit)?;
+        if let Some(super::super::contracts::Target::Implementation(_, bindings)) = target {
+            for (p, slot) in self.function.type_parameters.iter().zip(&mut types) {
+                if let Some(arg) = bindings.get(&p.name.position) {
+                    if slot.as_ref().is_some_and(|old| old != arg) {
+                        return None;
+                    }
+                    *slot = Some(arg.clone());
+                }
+            }
+        }
+        Some(types)
+    }
+
     pub(in crate::hir::lower) fn argument_hints(
         &self,
         known: &[Option<Type>],
         keywords: &[ast::Lexeme],
-        explicit: &[GenericArgument],
+        mut types: Vec<Option<GenericArgument>>,
         expected: Option<Type>,
     ) -> Option<Vec<Option<Type>>> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Infer);
         let order = self.argument_order(known.len(), keywords).ok()?;
-        let mut types = self.initial_types(explicit)?;
         let result_directed = crate::hooks::result_directed(&self.function.name.text);
         if let Some(expected) = expected {
             if let Some(result) = &self.result {
@@ -116,6 +136,8 @@ impl Declaration<'_> {
         types: &mut [Option<GenericArgument>],
         expected: Option<Type>,
     ) -> Result<(), InferenceFailure> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Infer);
         debug_assert_eq!(types.len(), self.function.type_parameters.len());
         debug_assert_eq!(values.len(), order.len());
         for (index, (&i, value)) in order.iter().zip(values).enumerate() {
@@ -148,7 +170,7 @@ impl Declaration<'_> {
         Ok(())
     }
 
-    fn default_empty_vectors(
+    pub(in crate::hir::lower) fn default_empty_vectors(
         &self,
         values: &[ArgumentType],
         order: &[usize],

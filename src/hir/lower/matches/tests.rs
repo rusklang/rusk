@@ -9,6 +9,7 @@ use crate::{
 fn finite_product_coverage_matches_enumeration() {
     let e = Type::Record {
         definition: RecordType {
+            is_closure: false,
             access: RecordAccess::Public,
             id: 0,
             name: "E".into(),

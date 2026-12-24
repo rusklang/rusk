@@ -1,0 +1,9 @@
+fn resize(ref values: Array<Int>, n: Int) -> Int {
+    wt "resize";
+    values = Array([0; n]);
+    return 5;
+}
+in key: Int, n: Int;
+let values = Array([10, 20]);
+values[key] = resize(values, n);
+wt values.to_vec();

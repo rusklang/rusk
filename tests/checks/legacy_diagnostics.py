@@ -52,7 +52,7 @@ def compare_ambiguous_calls(rusk, work, reference_root):
         ("fn f<T>(a:T) {} fn f<U>(b:U) {}", "f(1);", "ambiguous generic call"),
         ("fn f<T>(a:T) {} fn f<T>(b:Vec<T>) {}", "f([1]);", "ambiguous generic call"),
         ("fn f<T>(a:T,b:T) {} fn f<T,U>(a:T,b:U) {}", "f(1,2);", "ambiguous generic call"),
-        ("fn f()->Int{return 1;} fn f<T>()->T{return T();}", "let n: Int = f();", "ambiguous call"),
+        ("fn f()->Int{return 1;} fn f<T>()->T{loop{}}", "let n: Int = f();", "ambiguous call"),
     ]
     for declarations, call, diagnostic in cases:
         source.write_text(f"{declarations}\n{call}\n")
@@ -203,7 +203,7 @@ def compare_numeric_diagnostics(rusk, work, reference_root):
 
     source = work / "invalid-number.rusk"
     for case, reason in corpus("int128_invalid_literals", 5, 2):
-        native = "unsupported operand types" if reason == "no matching" else reason
+        native = "trait requirement 'Add<Int128>' not satisfied for Int" if reason == "no matching" else reason
         compare_migrated_diagnostic(rusk, reference_root, source, case, case.replace(":=", "="), reason, native)
     for case, in corpus("invalid_shift_spelling", 4, 1):
         compare_migrated_diagnostic(rusk, reference_root, source, case, case.replace(":=", "="),
@@ -234,7 +234,8 @@ def compare_hash_key_diagnostics(rusk, work, reference_root):
     if source not in suite:
         raise RuntimeError("unexpected pinned hash key diagnostic")
     compare_migrated_diagnostic(rusk, reference_root, work / "invalid-key.rusk",
-                                source, source.replace(":=", "="), "__hash__", "requires __hash__")
+                                source, "struct Key{x:Int;}impl PartialEq for Key{fn eq(self,b:Self)->Bool{return true;}}impl Eq for Key{}let values=Set::<Key>();",
+                                "__hash__", "'Hash'")
     print("structural hashing: missing custom hash rejected at container construction", flush=True)
 
 
@@ -329,7 +330,8 @@ def compare_default_constructor_diagnostic(rusk, work, reference_root):
     body = suite.split("fn contextual_constructors_and_values_without_default_constructors()", 1)[1]
     case = re.search(r'Case::new\("([^"]+)"\)\.compile\(\)', body)[1]
     compare_migrated_diagnostic(rusk, reference_root, work / "missing-default.rusk",
-                                case, case.replace(":=", "="), "zero-argument constructor", "zero-argument constructor")
+                                case, case.replace(":=", "="), "zero-argument constructor",
+                                "trait requirement 'Default' not satisfied for 'index' with [Int, Item]")
 
 
 def compare_legacy_binding_error(rusk, reference_root, source, case, message):
@@ -381,8 +383,8 @@ def compare_conditional_diagnostics(rusk, work, reference_root):
         ("__unwrap__", "__unwrap__"),
         ("type mismatch", "incompatible Option fallback"),
         ("None", "cannot infer the element type"),
-        ("__setitem__", "__setitem__"),
-        ("__setitem__", "__setitem__"),
+        ("__setitem__", "IndexSet"),
+        ("__setitem__", "IndexSet"),
         ("no input reader", "no input reader"),
         ("one length per array dimension", "requires 2 lengths"),
         ("no input reader", "requires 1 length"),
@@ -396,6 +398,13 @@ def compare_conditional_diagnostics(rusk, work, reference_root):
     for i, (case, (old, new)) in enumerate(zip(cases, reasons, strict=True)):
         source = work / f"invalid-conditional-{i}.rusk"
         native = case.replace(":=", "=")
+        if "__lt__" in case:
+            # Keep testing the non-Bool comparison result after migrating the operator.
+            native = native.replace("struct Item", "#[derive(PartialEq)] struct Item").replace(
+                "fn __lt__(a:Item,b:Item)->Int{return 1;}",
+                "impl PartialOrd for Item{fn partial_cmp(self,b:Self)->Option<Ordering>{return None;}"
+                "fn lt(self,b:Self)->Int{return 1;}}",
+            )
         if new is not None:
             compare_migrated_diagnostic(rusk, reference_root, source, case, native, old, new)
             continue
@@ -458,12 +467,13 @@ def compare_ordering_diagnostics(rusk, work, reference_root):
     if len(cases) != 9:
         raise RuntimeError("unexpected pinned ordering diagnostic corpus")
     messages = {
-        "no matching function '__cmp__'": "no matching overload of '__cmp__'",
-        "no matching native callable '__cmp__'": "no matching overload of '__cmp__'",
-        "tuple field 0 of type 'Float' has no total order": "no matching overload of '__cmp__' for (Float, Float)",
+        "no matching function '__cmp__'": "trait requirement 'Ord'",
+        "no matching native callable '__cmp__'": "trait requirement 'Ord'",
+        "tuple field 0 of type 'Float' has no total order": "trait requirement 'Ord'",
         "cannot be chained": 'syntax error: unexpected "<=>"',
-        "expected Ordering": "expects Ordering",
-        "expected Bool": "expects Bool",
+        "expected Ordering": "trait requirement 'PartialOrd'",
+        "expected Bool": "trait requirement 'PartialOrd'",
+        "ambiguous generic call to '__lt__'": "trait requirement 'PartialOrd'",
     }
     source = work / "invalid-ordering.rusk"
     for case, message in cases:

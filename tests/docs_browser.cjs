@@ -31,15 +31,15 @@ async function check(browser) {
   page.on("request", req => req.url().startsWith(base) || req.url().startsWith("data:")
     ? req.continue() : req.abort());
   await page.setViewport({width: 1440, height: 900});
-  const release = versions.length ? "v0.2.4/" : "";
+  const release = versions.length ? "v0.3.0/" : "";
   if (versions.length) {
-    assert.equal(versions.find(v => v.aliases.includes("latest")).version, "v0.2.4");
+    assert.equal(versions.find(v => v.aliases.includes("latest")).version, "v0.3.0");
     for (const alias of ["", "latest/"]) {
       await page.goto(base + alias + "?check=1#test");
       await page.waitForFunction(url => location.href === url, {}, base + release + "?check=1#test");
     }
-    for (const [old, current] of [["reference/grammar/", "v0.2.4/grammar/"],
-                                  ["latest/reference/enums/", "v0.2.4/types/"],
+    for (const [old, current] of [["reference/grammar/", "v0.3.0/grammar/"],
+                                  ["latest/reference/enums/", "v0.3.0/types/"],
                                   ["development/extern/", "v0.1.1/development/extern/"],
                                   ["development/beta04/", "v0.1.1/development/beta04/"]]) {
       await page.goto(base + old + "?check=1#test");
@@ -47,13 +47,14 @@ async function check(browser) {
     }
     await page.goto(base + release);
     for (const v of ["v0.1.1", ...versions.map(v => v.version).filter(v => v.startsWith("v0.0.")),
-                     "v0.2.0", "v0.2.1", "v0.2.2", "v0.2.3", "v0.1.0", "dev", "v0.2.4"]) {
+                     "v0.2.0", "v0.2.1", "v0.2.2", "v0.2.3", "v0.2.4", "v0.1.0", "dev", "v0.3.0"]) {
       await page.waitForSelector(".md-version__current");
       assert.equal(await page.$$eval(".md-version__link", els => els.length), versions.length);
-      await page.click(".md-version__current");
+      await page.locator(".md-version__current").click();
       const link = `.md-version__link[href$="/${v}/"]`;
       await page.waitForSelector(link, {visible: true});
-      await Promise.all([page.waitForNavigation(), page.click(link)]);
+      await page.locator(link).click();
+      await page.waitForFunction(path => location.pathname === path, {}, "/rusk/" + v + "/");
       await page.waitForSelector(".md-version__current");
       assert.equal(new URL(page.url()).pathname, "/rusk/" + v + "/");
       assert.ok((await page.$eval(".md-version__current", el => el.textContent)).includes(v));
@@ -68,7 +69,7 @@ async function check(browser) {
   assert.ok(filtered > 0 && filtered < 100);
   await page.click("[data-api-search] button");
   const all = await shown();
-  assert.equal(all, 691);
+  assert.equal(all, 2324);
   await page.type("#rusk-api-query", "no_such_rusk_api");
   assert.equal(await shown(), 0);
   await page.click("[data-api-search] button");

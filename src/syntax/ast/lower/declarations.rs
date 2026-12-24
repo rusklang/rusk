@@ -1,13 +1,14 @@
 use super::*;
 
 impl Lowering<'_, '_> {
-    fn parameters(
+    pub(super) fn parameters(
         &self,
         list: &crate::syntax::parser::rusk_grammar_trait::FunctionParameters<'_>,
+        mut marker: Option<Position>,
     ) -> Vec<TypedBinding> {
         use crate::syntax::parser::rusk_grammar_trait::ParameterSlot;
         let mut parameters = Vec::new();
-        let mut marker = None;
+
         for slot in iter::once(list.parameter_slot.as_ref()).chain(
             list.function_parameters_list
                 .iter()
@@ -50,9 +51,15 @@ impl Lowering<'_, '_> {
         let parameters = function
             .function_declaration_opt0
             .as_ref()
-            .map_or_else(Vec::new, |part| self.parameters(&part.function_parameters));
+            .map_or_else(Vec::new, |part| {
+                self.parameters(&part.function_parameters, None)
+            });
         Function {
             origin: ast::FunctionOrigin::User,
+            predicates: function
+                .function_declaration_opt2
+                .as_ref()
+                .map_or_else(Vec::new, |p| self.predicates(&p.where_clause)),
             name: self.lexeme(&function.name.identifier),
             parameters,
             type_parameters: function
@@ -63,7 +70,7 @@ impl Lowering<'_, '_> {
                 .function_declaration_opt1
                 .as_ref()
                 .map(|part| self.lower_type_name(&part.function_result.type_name)),
-            body: self.lower_block(&function.body),
+            body: self.lower_block(&function.body).into(),
         }
     }
 
@@ -78,12 +85,26 @@ impl Lowering<'_, '_> {
                     .iter()
                     .map(|p| p.generic_parameter.as_ref()),
             )
-            .map(|p| ast::GenericParameter {
-                name: self.lexeme(&p.name.identifier),
-                kind: p
+            .map(|p| {
+                let mut bounds = p
                     .generic_parameter_opt
                     .as_ref()
-                    .map(|k| self.lexeme(&k.kind.identifier)),
+                    .map_or_else(Vec::new, |part| self.bounds(&part.bounds));
+                // Preserve the existing N: Int and B: Bool constant parameter syntax.
+                let kind = match bounds.as_slice() {
+                    [b] if matches!(b.name.text.as_str(), "Int" | "Bool")
+                        && b.arguments.is_empty()
+                        && b.bindings.is_empty() =>
+                    {
+                        bounds.pop().map(|b| b.name)
+                    }
+                    _ => None,
+                };
+                ast::GenericParameter {
+                    name: self.lexeme(&p.name.identifier),
+                    kind,
+                    bounds,
+                }
             })
             .collect()
     }
@@ -110,6 +131,7 @@ impl Lowering<'_, '_> {
             ty: self.lower_type_name(&binding.ty),
             named: false,
             default: None,
+            default_names: None,
         }
     }
 }

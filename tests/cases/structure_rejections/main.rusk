@@ -8,8 +8,8 @@ if kind == 1 {
     wt uf.size(0);
 }
 if kind == 2 {
-    let t = PersistentSegTree([1], 0, (a: Int, b: Int) => a + b);
-    t.updated(1, 0);
+    let t = PersistentFoldableArray([1], 0, (a: Int, b: Int) => a + b);
+    t.set(1, 0);
 }
 if kind == 3 {
     let g = Graph(2);

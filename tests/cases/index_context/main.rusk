@@ -1,10 +1,14 @@
-struct Slot { base: Int; }
-fn convert(value: Int, tag: Int) -> Int { return value; }
-fn convert(value: Int, tag: Bool) -> Bool { return value != 0; }
-fn __getitem__<T>(slot: Slot, index: Int) -> T {
-    return convert(slot.base + index, T());
+struct Slot {
+    base: Int;
 }
-let value = Slot { base: 3 };
+impl<T> Index<Int, T> for Slot where Int: Into<T> {
+    fn index(self, index: Int) -> T {
+        return T(self.base + index);
+    }
+}
+let value = Slot {
+    base: 3
+};
 let number: Int = value[4];
 let flag: Bool = value[-3];
 wt number, flag;

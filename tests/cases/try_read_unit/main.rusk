@@ -1,8 +1,12 @@
-fn __read__() -> Unit {
-    wt "reader";
-    in n: Int;
+struct Ignored {}
+impl Readable for Ignored {
+    fn read() -> Self {
+        wt "reader";
+        in n: Int;
+        return Ignored();
+    }
 }
-let first = try_read::<Unit>();
+let first = try_read::<Ignored>();
 wt first.is_some();
-let second = try_read::<Unit>();
+let second = try_read::<Ignored>();
 wt second.is_none();

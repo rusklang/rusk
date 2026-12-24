@@ -1,8 +1,7 @@
-//! Complete the implicit cursor, item and callback result type parameters in
-//! iterator APIs, using the same overloads as their Rusk bodies.
+//! The map result also depends on the callback's return type. All cursor
+//! and item types come from ordinary associated type equalities.
 use super::{ArgumentType, GenericArgument, Lowering, Type, ast, callable::Callee, resolve_at};
-use crate::hir::lower::generics::{Declaration, bind};
-use crate::hooks;
+use crate::hir::lower::generics::Declaration;
 
 pub(super) fn infer(
     decl: &Declaration<'_>,
@@ -12,148 +11,147 @@ pub(super) fn infer(
     site: &ast::Lexeme,
     context: &Lowering<'_, '_>,
 ) -> Result<Option<Vec<GenericArgument>>, String> {
-    if matches!(decl.function.name.text.as_str(), hooks::ITER | hooks::NEXT) {
+    if decl.function.origin != ast::FunctionOrigin::Library || decl.function.name.text != "map" {
         return Ok(None);
     }
-    let constraints = decl.iteration_constraints();
-    if !constraints.is_empty() {
-        let mut types = vec![None; decl.function.type_parameters.len()];
-        for constraint in constraints {
-            let Some(index) = order.iter().position(|&i| i == constraint.source) else {
-                return Ok(None);
-            };
-            let Some((cursor, item)) = iteration_types(&values[index].ty, site, context)? else {
-                return Ok(None);
-            };
-            for (param, ty) in [(constraint.cursor, cursor), (constraint.item, item)] {
-                let actual = GenericArgument::Type(ty);
-                if !bind(&mut types[param], actual) {
-                    return Ok(None);
-                }
-            }
-        }
-        return Ok(decl.infer_with_bindings(values, order, types, expected));
-    }
-    infer_adapter(decl, values, order, expected, site, context)
-}
-
-// The standard adapters encode additional relationships with callback and
-// output types that cannot be extracted from cursor calls alone.
-fn infer_adapter(
-    decl: &Declaration<'_>,
-    values: &[ArgumentType],
-    order: &[usize],
-    expected: Option<Type>,
-    site: &ast::Lexeme,
-    context: &Lowering<'_, '_>,
-) -> Result<Option<Vec<GenericArgument>>, String> {
-    enum Inference {
-        Source,
-        Compare,
-        Map,
-        Filter,
-        Zip,
-    }
-    let inference = match decl.function.name.text.as_str() {
-        "enumerate" | "__enumerate__" | "sum" | "min" | "max" | "argmin" | "argmax" => {
-            Inference::Source
-        }
-        "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp" => Inference::Compare,
-        "map" => Inference::Map,
-        "filter" => Inference::Filter,
-        "zip" => Inference::Zip,
-        _ => return Ok(None),
+    let [_, callback] = values else {
+        return Ok(None);
     };
-    if decl.function.origin != ast::FunctionOrigin::Library
-        || decl.function.type_parameters.len() < 3
+    let mut bindings = vec![None; decl.function.type_parameters.len()];
+    if decl
+        .infer_into(values, order, &mut bindings, expected)
+        .is_err()
     {
         return Ok(None);
     }
-    let Some(source) = values.first() else {
+    let mut bindings = context
+        .signatures
+        .contracts
+        .infer_partial(decl, bindings, context.sources);
+    let [_, _, _, Some(GenericArgument::Type(item)), None] = bindings.as_slice() else {
         return Ok(None);
     };
-    let Some((cursor, item)) = iteration_types(&source.ty, site, context)? else {
-        return Ok(None);
-    };
-    let mut types = vec![source.ty.clone()];
-    match (inference, values) {
-        (Inference::Zip, [_, other]) => {
-            let Some((right_cursor, right_item)) = iteration_types(&other.ty, site, context)?
-            else {
-                return Ok(None);
-            };
-            types.extend([other.ty.clone(), cursor, right_cursor, item, right_item]);
+    let parameter = ArgumentType::known(item.clone());
+    let result = match Callee::resolve(&callback.ty, context) {
+        Some(Callee::Closure(sig)) if sig.parameters.len() == 1 && sig.parameters[0].0 == *item => {
+            sig.result.clone()
         }
-        (kind @ (Inference::Map | Inference::Filter), [_, callback]) => {
-            let parameter = ArgumentType::known(item.clone());
-            let result = match Callee::resolve(&callback.ty, context) {
-                Some(Callee::Closure(sig))
-                    if sig.parameters.len() == 1 && sig.parameters[0].0 == item =>
-                {
-                    sig.result.clone()
-                }
-                Some(Callee::Family(family)) => resolve_at(
-                    context.signatures.family_name(family.declaration),
-                    Some(site),
-                    &[],
-                    &[parameter],
-                    &family.arguments,
-                    None,
-                    context,
-                )?
-                .and_then(|sig| sig.result.clone()),
-                _ => None,
-            };
-            let Some(result) = result else {
-                return Ok(None);
-            };
-            types.extend([callback.ty.clone(), cursor, item]);
-            if matches!(kind, Inference::Map) {
-                if result == Type::Unit {
-                    return Ok(None);
-                }
-                types.push(result);
-            } else if result != Type::Bool {
-                return Ok(None);
-            }
-        }
-        (Inference::Source, _) => types.extend([cursor, item]),
-        (Inference::Compare, [_, callback]) => types.extend([cursor, item, callback.ty.clone()]),
-        _ => return Ok(None),
-    }
-    let args = types
-        .into_iter()
-        .map(GenericArgument::Type)
-        .collect::<Vec<_>>();
-    Ok(decl.infer(values, order, &args, expected))
-}
-
-fn iteration_types(
-    source: &Type,
-    site: &ast::Lexeme,
-    context: &Lowering<'_, '_>,
-) -> Result<Option<(Type, Type)>, String> {
-    let hook = |name: &str, argument: Type| {
-        let name = ast::Lexeme {
-            text: name.to_owned(),
-            position: site.position,
-        };
-        resolve_at(
-            &name,
+        Some(Callee::Family(family)) => resolve_at(
+            context.signatures.family_name(family.declaration),
             Some(site),
             &[],
-            &[ArgumentType::known(argument)],
-            &[],
+            &[parameter],
+            &family.arguments,
             None,
             context,
+        )?
+        .and_then(|sig| sig.result.clone()),
+        _ => None,
+    };
+    let Some(result) = result else {
+        return Ok(None);
+    };
+    bindings[4] = Some(GenericArgument::Type(result));
+    Ok(bindings.into_iter().collect())
+}
+
+// Only a matching library declaration may supply the callback shape.
+// Previous arguments have been lowered exactly once, including the receiver.
+pub(super) fn callback_parameters(
+    call: &ast::Call,
+    previous: &[crate::hir::Value],
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) -> Option<Vec<Type>> {
+    if previous.len() + 1 != call.arguments.len() {
+        return None;
+    }
+    callback_inputs(call, context.signatures, context.sources, |decl| {
+        decl.accepts_lambda(
+            previous.first().map(|v| v.ty(locals)).as_ref(),
+            call.name.position,
         )
-        .map(|sig| sig.and_then(|sig| sig.result.clone()))
-    };
-    let Some(cursor) = hook(hooks::ITER, source.clone())? else {
-        return Ok(None);
-    };
-    let Some(item) = hook(hooks::NEXT, cursor.clone())? else {
-        return Ok(None);
-    };
-    Ok(Some((cursor, item)))
+    })?
+    .bind(
+        |provider| {
+            context.signatures.contracts.callback_item(
+                &previous.first()?.ty(locals),
+                provider,
+                context.sources,
+            )
+        },
+        || Some(previous.get(1)?.ty(locals)),
+        Type::Int,
+    )
+}
+
+pub(in crate::hir::lower) enum CallbackInputs {
+    Item,
+    Pair,
+    SequenceItem,
+    SequencePair,
+    Accumulate,
+    Integer,
+}
+
+impl CallbackInputs {
+    pub(in crate::hir::lower) fn bind<T: Clone>(
+        self,
+        item: impl FnOnce(&str) -> Option<T>,
+        seed: impl FnOnce() -> Option<T>,
+        integer: T,
+    ) -> Option<Vec<T>> {
+        Some(match self {
+            Self::Item => vec![item("IntoIterator")?],
+            Self::Pair => vec![item("IntoIterator")?; 2],
+            Self::Accumulate => vec![seed()?, item("IntoIterator")?],
+            Self::SequenceItem => vec![item("Sequence")?],
+            Self::SequencePair => vec![item("Sequence")?; 2],
+            Self::Integer => vec![integer],
+        })
+    }
+}
+
+// Definition checking and specialization must agree on which declaration
+// supplies a lambda's parameter types. Do not assume a user overload has
+// the standard callback signature.
+pub(in crate::hir::lower) fn callback_inputs(
+    call: &ast::Call,
+    signatures: &super::super::Signatures<'_>,
+    sources: &crate::source::SourceFiles,
+    accepts: impl Fn(&Declaration<'_>) -> bool,
+) -> Option<CallbackInputs> {
+    let candidates = signatures.named(&call.name, sources).filter(|decl| {
+        (call.type_arguments.is_empty()
+            || call.type_arguments.len() == decl.function.type_parameters.len())
+            && decl
+                .argument_order(call.arguments.len(), &call.keywords)
+                .is_ok()
+    });
+    let mut standard = false;
+    for decl in candidates {
+        if decl.function.origin != ast::FunctionOrigin::Library {
+            if accepts(decl) {
+                return None;
+            }
+            continue;
+        }
+        standard = true;
+    }
+    if !standard {
+        return None;
+    }
+    match (call.name.text.as_str(), call.arguments.len()) {
+        ("map" | "filter" | "all" | "any", 2) => Some(CallbackInputs::Item),
+        ("sort_by_key" | "partition", 2) => Some(CallbackInputs::SequenceItem),
+        ("sort_by_comp" | "next_permutation_by_comp" | "prev_permutation_by_comp", 2) => {
+            Some(CallbackInputs::SequencePair)
+        }
+        ("fold" | "scan", 3) => Some(CallbackInputs::Accumulate),
+        ("reduce" | "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp", 2) => {
+            Some(CallbackInputs::Pair)
+        }
+        ("first_true", 3) => Some(CallbackInputs::Integer),
+        _ => None,
+    }
 }

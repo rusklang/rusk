@@ -10,7 +10,7 @@ if kind == 1 {
     q.top();
 }
 if kind == 2 {
-    let seg = SegTree([1], 0, (a: Int, b: Int) => a + b);
+    let seg = FoldableArray([1], 0, (a: Int, b: Int) => a + b);
     wt seg.max_right(0, (x: Int) => false);
 }
 if kind == 3 {

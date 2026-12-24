@@ -1,35 +1,52 @@
 struct Row {
     value: Int;
 }
-fn __lt__(a: (Row, Row), b: (Row, Row)) -> Bool {
-    return a[1].value > b[1].value;
+struct BySecond<T> {
+    pair: (T, Row);
 }
-fn __eq__<T>(a: (T, Row), b: (T, Row)) -> Bool {
-    return a[1].value == b[1].value;
+impl<T> PartialEq for BySecond<T> {
+    fn eq(self, other: Self) -> Bool {
+        return self.pair[1].value == other.pair[1].value;
+    }
 }
-wt (
-    Row {
-        value: 1
-    },
-    Row {
-        value: 3
+impl<T> PartialOrd for BySecond<T> {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(other.pair[1].value <=> self.pair[1].value);
     }
-) < (
-    Row {
-        value: 9
-    },
-    Row {
-        value: 2
-    }
-);
-wt (
-    1,
-    Row {
-        value: 2
-    }
-) == (
-    7,
-    Row {
-        value: 2
-    }
-);
+}
+let a = BySecond::<Row> {
+    pair: (
+        Row {
+            value: 1
+        },
+        Row {
+            value: 3
+        }
+    )
+};
+let b = BySecond::<Row> {
+    pair: (
+        Row {
+            value: 9
+        },
+        Row {
+            value: 2
+        }
+    )
+};
+wt a < b;
+wt BySecond::<Int> {
+    pair: (
+        1,
+        Row {
+            value: 2
+        }
+    )
+} == BySecond::<Int> {
+    pair: (
+        7,
+        Row {
+            value: 2
+        }
+    )
+};

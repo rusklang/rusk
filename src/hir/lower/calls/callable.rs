@@ -12,6 +12,11 @@ pub(super) struct Site<'a> {
     pub(super) expected: Option<Type>,
 }
 
+pub(super) enum Inputs<'a> {
+    Source(&'a HashMap<&'a str, LocalId>),
+    Lowered(Vec<Value>),
+}
+
 pub(super) enum Callee {
     Family(Rc<crate::hir::types::FunctionFamily>),
     Closure(Rc<Signature>),
@@ -29,7 +34,7 @@ impl Callee {
         self,
         receiver: Value,
         site: Site<'_>,
-        bindings: &HashMap<&str, LocalId>,
+        inputs: Inputs<'_>,
         locals: &mut Vec<Type>,
         context: &Lowering<'_, '_>,
     ) -> Result<ResolvedCall, String> {
@@ -53,8 +58,9 @@ impl Callee {
             }
             _ => explicit,
         };
-        let hints = match &self {
-            Self::Family(family) => {
+        let hints = match (&self, &inputs) {
+            (Self::Family(_), Inputs::Lowered(_)) => Vec::new(),
+            (Self::Family(family), Inputs::Source(bindings)) => {
                 argument_hints(
                     (context.signatures.family_name(family.declaration), keywords),
                     arguments,
@@ -66,7 +72,7 @@ impl Callee {
                 )
                 .1
             }
-            Self::Closure(signature) => {
+            (Self::Closure(signature), _) => {
                 if let Some(key) = keywords.first() {
                     return Err(error(
                         context.sources,
@@ -99,11 +105,14 @@ impl Callee {
                     .collect()
             }
         };
-        let values = arguments
-            .iter()
-            .zip(hints)
-            .map(|(arg, hint)| lower_expected(arg, bindings, locals, context, hint))
-            .collect::<Result<Vec<_>, _>>()?;
+        let values = match inputs {
+            Inputs::Lowered(values) => values,
+            Inputs::Source(bindings) => arguments
+                .iter()
+                .zip(hints)
+                .map(|(arg, hint)| lower_expected(arg, bindings, locals, context, hint))
+                .collect::<Result<Vec<_>, _>>()?,
+        };
         let is_closure = matches!(self, Self::Closure(_));
         let signature = match &self {
             Self::Family(family) => {

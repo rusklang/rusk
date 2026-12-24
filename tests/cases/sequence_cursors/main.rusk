@@ -1,0 +1,52 @@
+fn total<T: Add<T, Output = T> + PartialEq>(xs: Vec<T>, zero: T) -> T {
+    return xs.map(x => x + zero).filter(x => x != zero).fold(zero, (a, b) => a + b);
+}
+assert(total([1, 0, 2], 0) == 3);
+assert(total([], 0) == 0);
+fn verify<S: IntoIterator<IntoIter = I>, I: Iterator<Item = Int>>(s: S) {
+    let value = 0;
+    for x in s {
+        value = value * 10 + x;
+    }
+    assert(value == 123);
+}
+let a = [1, 2, 3];
+let m = SumMonoid(0);
+let f = ActionMonoid(
+    0,
+    0,
+    (x: Int, y: Int) => x + y,
+    (d: Int, x: Int, n: Int) => x + d * n,
+    (x: Int, y: Int) => x + y
+);
+verify(DynamicSequence(a));
+verify(FoldableDynamicSequence(a, m));
+verify(LazyFoldableDynamicSequence(a, f));
+verify(PersistentDynamicSequence(a));
+verify(PersistentFoldableDynamicSequence(a, m));
+verify(PersistentLazyFoldableDynamicSequence(a, f));
+verify(FoldableArray(a, m));
+verify(LazyFoldableArray(a, f));
+verify(PersistentArray(a));
+verify(PersistentFoldableArray(a, m));
+verify(PersistentLazyFoldableArray(a, f));
+let sparse = SparseArray(3, 2);
+let foldable = SparseFoldableArray(3, 2, m);
+let lazy = SparseLazyFoldableArray(3, 2, f);
+sparse.set(0, 1);
+sparse.set(2, 3);
+foldable.set(0, 1);
+foldable.set(2, 3);
+lazy.apply(0, 1, -1);
+lazy.apply(2, 3, 1);
+verify(sparse);
+verify(foldable);
+verify(lazy);
+let it = lazy.into_iter();
+lazy.apply(0, 3, 1);
+wt it.has_next(), it.has_next(), it.next(), it.sum(), lazy.sum();
+let huge = SparseArray(1000000000000, 7);
+wt huge.any(x => x == 7);
+wt DynamicSequence(a).map(x => x * 2).collect();
+let empty = DynamicSequence::<Int>().into_iter();
+wt empty.has_next();

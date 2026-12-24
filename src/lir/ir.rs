@@ -79,8 +79,9 @@ pub(crate) enum BinaryOp {
     BoolOr,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(crate) enum CallArgument {
+    PathRef(Box<SequencePath>),
     // A vector value transfers an owned temporary to the callee.
     Value(Operand),
     Ref(LocalId),
@@ -124,6 +125,14 @@ impl SequencePath {
 }
 
 pub(crate) enum Operation {
+    // A shared immutable record doubles as its optional representation.
+    AbsentRecord {
+        destination: LocalId,
+    },
+    RecordPresence {
+        destination: LocalId,
+        record: SequencePath,
+    },
     Record {
         destination: LocalId,
         fields: Vec<Operand>,
@@ -292,6 +301,9 @@ pub(crate) struct Function {
     // Every other slot must be assigned before it is read.
     pub(crate) locals: Vec<Type>,
     pub(crate) ref_parameters: Vec<bool>,
+    // Value arguments passed by reference after proving the callee cannot
+    // mutate them. Explicit ref parameters still require mutable storage.
+    pub(crate) borrowed_parameters: Vec<bool>,
     pub(crate) return_type: Option<Type>,
     pub(crate) blocks: Vec<BasicBlock>,
 }

@@ -8,7 +8,7 @@ wt q.to_vec(), q.pop_front(), q.pop_back();
 let copied = q;
 q[0] = 7;
 wt q.to_vec(), copied.to_vec();
-let a = Array::<Int, 3>([1, 2, 3]);
+let a = StaticArray::<Int, 3>([1, 2, 3]);
 let held = a[0];
 a[0] = 9;
 held = a[0];
@@ -16,7 +16,7 @@ wt held, a.to_vec();
 let b = a;
 a[1] = 8;
 wt a.to_vec(), b.to_vec();
-let filled = Array::<Int, 2>(4);
+let filled = StaticArray::<Int, 2>(4);
 filled[0] = 5;
 wt filled.to_vec();
 fn unit() {}

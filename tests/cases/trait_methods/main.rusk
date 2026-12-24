@@ -1,0 +1,230 @@
+struct Point {
+    x: Int;
+}
+trait Value {
+    type Item;
+    fn value(self) -> Self::Item;
+    fn via_default(self) -> Self::Item {
+        return self.value();
+    }
+    fn ready(self) -> Bool {
+        return true;
+    }
+}
+impl Value for Point {
+    type Item = Int;
+    fn value(self) -> Int {
+        return self.x;
+    }
+}
+impl Point {
+    fn add(ref self, delta: Int) {
+        self.x += delta;
+    }
+    fn value(self) -> Int {
+        return self.x + 1;
+    }
+}
+fn value(p: Point) -> Int {
+    return p.x + 2;
+}
+let p = Point {
+    x: 3
+};
+p.add(4);
+wt p.value(), value(p), p.ready();
+impl<T> Value for Vec<T> {
+    type Item = T;
+    fn value(self) -> T {
+        return self[0];
+    }
+}
+let a = [42, 1];
+wt a.value(), a.ready();
+fn get_value<T: Value>(x: T) -> T::Item {
+    let result: T::Item = x.value();
+    return result;
+}
+wt get_value(a), get_value(p), p.via_default();
+trait LocalMonoid {
+    type Value;
+    fn identity() -> Self::Value;
+    fn op(a: Self::Value, b: Self::Value) -> Self::Value;
+}
+struct Sum {}
+impl LocalMonoid for Sum {
+    type Value = Int;
+    fn identity() -> Int {
+        return 0;
+    }
+    fn op(a: Int, b: Int) -> Int {
+        return a + b;
+    }
+}
+impl Sum {
+    fn identity() -> Int {
+        return 100;
+    }
+}
+fn aggregate<M: LocalMonoid>(values: Vec<M::Value>) -> M::Value {
+    let result = M::identity();
+    for x in values {
+        result = M::op(result, x);
+    }
+    return result;
+}
+wt aggregate::<Sum>([3, 4, 5]), Sum::identity();
+impl Point {
+    fn reset(ref p: Self) {
+        p.x = 0;
+    }
+}
+Point::reset(p);
+wt p.x;
+trait Width {
+    const N: Int;
+    const ENABLED: Bool = true;
+}
+impl Width for Point {
+    const N: Int = 4;
+}
+struct Block<N: Int> {
+    v: Int;
+}
+fn width<T: Width>(x: T, b: Block<T::N>) -> Int {
+    return T::N;
+}
+let block = Block::<4> {
+    v: 0
+};
+wt width(p, block), Point::N, Point::ENABLED;
+trait Tag<N: Int> {
+    fn number(self) -> Int;
+}
+impl Tag<1> for Int {
+    fn number(self) -> Int {
+        return 1;
+    }
+}
+impl Tag<2> for Int {
+    fn number(self) -> Int {
+        return 2;
+    }
+}
+fn select_tag<T: Tag<N>, N: Int>(x: T) -> Int {
+    return x.number();
+}
+wt select_tag::<Int, 1>(0), select_tag::<Int, 2>(0);
+trait Scale<N: Int> {
+    fn scale(self) -> Int;
+    fn factor() -> Int;
+    fn twice(self) -> Int {
+        return self.scale() * 2;
+    }
+}
+impl<N: Int> Scale<N> for Int {
+    fn scale(self) -> Int {
+        return self * N;
+    }
+    fn factor() -> Int {
+        return N;
+    }
+}
+fn scaled<T: Scale<N>, N: Int>(x: T) -> Int {
+    return x.twice() + T::factor();
+}
+wt scaled::<Int, 3>(4), scaled::<Int, 5>(2);
+trait Container {
+    type Element: Value;
+    fn element(self) -> Self::Element;
+}
+impl Container for Vec<Point> {
+    type Element = Point;
+    fn element(self) -> Point {
+        return self[0];
+    }
+}
+fn check_element<T: Value>(x: T) -> Bool {
+    return x.ready();
+}
+fn inspect<C: Container, V: Writable>(c: C) where C::Element: Value<Item = V> {
+    let e = c.element();
+    wt check_element(e), e.value();
+}
+inspect(
+    [
+        Point {
+            x: 17
+        }
+    ]
+);
+trait Available {
+    fn available(self) -> Bool {
+        return true;
+    }
+}
+trait A: Available {}
+trait B: Available {}
+trait AB: A + B {}
+#[derive(AB)]
+struct Derived<T> {
+    data: T;
+}
+#[derive(AB)]
+enum Mode {
+    Off,
+    On
+}
+impl Available for Mode {
+    fn available(self) -> Bool {
+        return false;
+    }
+}
+fn is_available<T: AB>(x: T) -> Bool {
+    return x.available();
+}
+wt is_available(
+    Derived::<Int> {
+        data: 10
+    }
+), is_available(Mode::Off);
+impl Point {
+    fn plus(self, delta: Int) -> Int {
+        return self.x + delta;
+    }
+}
+let plus = (a: Int, b: Int) => a - b;
+let pt = Point {
+    x: 7
+};
+fn take(ref counter: Int) -> Int {
+    let before = counter;
+    counter += 1;
+    return before;
+}
+let counter = 3;
+wt pt.plus(3), 7.plus(3), take(counter).plus(take(counter)), counter;
+trait OtherValue {
+    fn value(self) -> Int;
+}
+impl OtherValue for Point {
+    fn value(self) -> Int {
+        return self.x * 2;
+    }
+}
+fn both<T: Value<Item = Int> + OtherValue>(x: T) {
+    wt Value::value(x), OtherValue::value(x);
+}
+both(pt);
+wt pt.value(), Value::value(pt), OtherValue::value(pt), value(pt);
+trait Change {
+    fn add(ref self, *, delta: Int = 2);
+}
+impl Change for Point {
+    fn add(ref self, *, delta: Int) {
+        self.x += delta;
+    }
+}
+Change::add(pt);
+Change::add(pt, delta: take(counter));
+wt pt.x, counter;

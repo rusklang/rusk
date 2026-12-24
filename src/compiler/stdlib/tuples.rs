@@ -2,70 +2,100 @@ use std::fmt::Write;
 
 // The fields of a tuple can have unrelated types. Generate ordinary generic
 // Rusk declarations for the arities in the program and use normal overload
-// resolution for each field, including nested tuples and user-defined hooks.
+// resolution for each field, including nested tuples and user-defined writers.
 pub(super) fn declarations(arity: usize) -> String {
     let params = (0..arity)
         .map(|i| format!("T{i}"))
         .collect::<Vec<_>>()
         .join(",");
-    let pair = format!("a: ({params}), b: ({params})");
     let mut code = String::new();
-    writeln!(code, "fn __eq__<{params}>({pair}) -> Bool {{").unwrap();
-    for i in 0..arity {
-        writeln!(code, "if !(a[{i}] == b[{i}]) {{ return false; }}").unwrap();
-    }
-    code.push_str("return true; }\n");
-    writeln!(code, "fn __lt__<{params}>({pair}) -> Bool {{").unwrap();
-    for i in 0..arity {
-        writeln!(code, "let x{i} = a[{i}]; let y{i} = b[{i}];").unwrap();
-        writeln!(
-            code,
-            "if x{i} < y{i} {{ return true; }} if y{i} < x{i} {{ return false; }}"
-        )
-        .unwrap();
-    }
-    code.push_str("return false; }\n");
-    for (name, body) in [
-        ("__ne__", "!(a == b)"),
-        ("__le__", "!(b < a)"),
-        ("__gt__", "b < a"),
-        ("__ge__", "!(a < b)"),
-    ] {
-        writeln!(
-            code,
-            "fn {name}<{params}>({pair}) -> Bool {{ return {body}; }}"
-        )
-        .unwrap();
-    }
-    writeln!(code, "fn __cmp__<{params}>({pair}) -> Ordering {{").unwrap();
-    for i in 0..arity {
-        writeln!(code, "let x{i} = a[{i}]; let y{i} = b[{i}];").unwrap();
-        writeln!(
-            code,
-            "let order{i} = x{i} <=> y{i}; if !is_equal(order{i}) {{ return order{i}; }}"
-        )
-        .unwrap();
-    }
-    code.push_str("return Ordering::Equal; }\n");
-    writeln!(code, "fn __hash__<{params}>(a: ({params})) -> Int {{").unwrap();
-    // Include the field order and hash each value through its own overload.
-    code.push_str("let state = 0;\n");
-    for i in 0..arity {
-        writeln!(code, "let x{i} = a[{i}];").unwrap();
-        writeln!(
-            code,
-            "state = ((state << 9) | ((state >> 55) & 511)) ^ __hash__(x{i});"
-        )
-        .unwrap();
-    }
-    code.push_str("return state; }\n");
-    let fields = (0..arity)
-        .map(|i| format!("a[{i}]"))
+    let bounded = |contract: &str| {
+        (0..arity)
+            .map(|i| format!("T{i}: {contract}"))
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    writeln!(code, "impl<{params}> Copy for ({params}) {{}}").unwrap();
+    let defaults = (0..arity)
+        .map(|i| format!("T{i}::default()"))
         .collect::<Vec<_>>()
         .join(",");
     writeln!(
         code,
-        "fn __write__<{params}>(a: ({params})) {{ wr {fields}; }}"
+        "impl<{}> Default for ({params}) {{ fn default() -> Self {{ return ({defaults},); }} }}",
+        bounded("Default")
+    )
+    .unwrap();
+    writeln!(code, "impl<{}> Eq for ({params}) {{}}", bounded("Eq")).unwrap();
+    writeln!(
+        code,
+        "impl<{}> PartialEq for ({params}) {{ fn eq(self,other:Self) -> Bool {{",
+        bounded("PartialEq")
+    )
+    .unwrap();
+    for i in 0..arity {
+        writeln!(code, "if !(self[{i}] == other[{i}]) {{ return false; }}").unwrap();
+    }
+    code.push_str("return true; } }\n");
+    for (provider, method, result, equal) in [
+        (
+            "PartialOrd",
+            "partial_cmp",
+            "Option<Ordering>",
+            "Some(Ordering::Equal)",
+        ),
+        ("Ord", "cmp", "Ordering", "Ordering::Equal"),
+    ] {
+        writeln!(
+            code,
+            "impl<{}> {provider} for ({params}) {{ fn {method}(self, other:Self) -> {result} {{",
+            bounded(provider)
+        )
+        .unwrap();
+        for i in 0..arity {
+            writeln!(code, "let x{i}: T{i} = self[{i}]; let order{i} = x{i}.{method}(other[{i}]); if order{i} != {equal} {{return order{i};}}").unwrap();
+        }
+        writeln!(code, "return {equal}; }} }}").unwrap();
+    }
+    writeln!(
+        code,
+        "impl<{}> Hash for ({params}) {{ fn hash(self) -> Int {{",
+        bounded("Hash")
+    )
+    .unwrap();
+    // Include the field order and hash each value through its Hash implementation.
+    code.push_str("let state = 0;\n");
+    for i in 0..arity {
+        writeln!(code, "let x{i}: T{i} = self[{i}];").unwrap();
+        writeln!(
+            code,
+            "state = ((state << 9) | ((state >> 55) & 511)) ^ x{i}.hash();"
+        )
+        .unwrap();
+    }
+    code.push_str("return state; } }\n");
+    writeln!(
+        code,
+        "impl<{}> Readable for ({params}) {{ fn read() -> Self {{",
+        bounded("Readable")
+    )
+    .unwrap();
+    for i in 0..arity {
+        writeln!(code, "in x{i}: T{i};").unwrap();
+    }
+    let items = (0..arity)
+        .map(|i| format!("x{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    writeln!(code, "return ({items},); }} }}").unwrap();
+    let fields = (0..arity)
+        .map(|i| format!("self[{i}]"))
+        .collect::<Vec<_>>()
+        .join(",");
+    writeln!(
+        code,
+        "impl<{}> Writable for ({params}) {{ fn write(self) {{ wr {fields}; }} }}",
+        bounded("Writable")
     )
     .unwrap();
     code

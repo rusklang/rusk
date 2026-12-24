@@ -16,6 +16,6 @@ fn outer<N: Int>() -> Int {
     };
     return inner(x);
 }
-let unused: Array<Int, 3>;
+let unused: StaticArray<Int, 3>;
 let f = offset::<3>;
 wt constant::<-7>(), constant::<-9223372036854775808>(), f(4), outer::<5>();

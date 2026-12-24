@@ -1,6 +1,7 @@
 //! 点更新と最小の未出現非負整数の取得です。
 
 /// 配列の点更新を受け付け、mexを保持します。
+#[derive(Copy)]
 struct MexUpdate {
     /// 位置ごとの値の内部表です。直接変更しないでください。
     values: Vec<Int>;
@@ -15,7 +16,7 @@ fn MexUpdate(n: Int) -> MexUpdate {
     assert(n >= 0);
     let missing = OrderedSet::<Int>();
     for value in 0 .. (n + 1) {
-        missing.insert(copy(value));
+        missing.insert(value);
     }
     return MexUpdate {
         values: [-1; n],

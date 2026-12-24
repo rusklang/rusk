@@ -1,20 +1,23 @@
 struct Item {
     number: Int;
 }
-fn __add__(x: Item, y: Item) -> Item {
-    return Item {
-        number: x.number + y.number
-    };
+impl Add<Item> for Item {
+    type Output = Item;
+    fn add(self, rhs: Item) -> Item {
+        return Item {
+            number: self.number + rhs.number
+        };
+    }
 }
-fn __cmp__(x: Item, y: Item) -> Ordering {
-    return x.number <=> y.number;
-}
+
+// 集約中の変更と整数オーバーフローを入力別に検証する。
+
 in mode: Int;
 if mode == 0 {
     let a = [1, 2];
     wt "before";
     let cmp = (x: Int, y: Int) => x < y;
-    let it = __iter__(a);
+    let it = a.into_iter();
     a.push_back(0);
     wt min_by_comp(it, cmp)?!, a;
 }
@@ -28,7 +31,7 @@ if mode == 1 {
         }
     ];
     wt "before";
-    let it = __iter__(a);
+    let it = a.into_iter();
     a.push_back(
         Item {
             number: 3
@@ -51,7 +54,7 @@ if mode == 2 {
         }
     ];
     wt "before";
-    let it = __iter__(a);
+    let it = a.into_iter();
     a.push_back(
         Item {
             number: 0
@@ -62,4 +65,17 @@ if mode == 2 {
 if mode == 3 {
     let a: Vec<Int> = [9223372036854775807, 1];
     wt a.sum();
+}
+
+impl PartialEq for Item { fn eq(self, other: Self) -> Bool { return self.number == other.number; } }
+impl Eq for Item {}
+impl PartialOrd for Item {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Item {
+    fn cmp(self, y: Self) -> Ordering {
+        return self.number <=> y.number;
+    }
 }

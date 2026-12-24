@@ -8,26 +8,51 @@ wt take(state) <=> take(state), state;
 let high = 9223372036854775807;
 let low = -9223372036854775808;
 wt low <=> high, high <=> low;
-enum Mark { Clear, Seen }
-fn __write__(ref mark: Mark) { wr "seen"; mark = Mark::Seen; }
+#[derive(PartialEq)]
+enum Mark {
+    Clear,
+    Seen
+}
+impl WritableMut for Mark {
+    fn write_mut(ref self) {
+        wr "seen";
+        self = Mark::Seen;
+    }
+}
 let mark = Mark::Clear;
 wt mark, mark == Mark::Seen;
 
-enum Meter { Low, Mid, High }
-fn rank(v: Meter) -> Int { return match v { Low => 0, Mid => 1, High => 2, }; }
-fn __cmp__(ref a: Meter, b: Meter) -> Ordering {
-    wr "c";
-    let result = rank(a) <=> rank(b);
-    a = Meter::High;
-    return result;
+#[derive(PartialEq)]
+enum Meter {
+    Low,
+    Mid,
+    High
 }
-fn __lt__(a: Meter, ref b: Meter) -> Bool {
-    wr "p";
-    let less = rank(a) < rank(b);
-    b = Meter::High;
-    return less;
+fn rank(v: Meter) -> Int {
+    return match v {
+        Low => 0,
+        Mid => 1,
+        High => 2,
+    };
 }
-fn observed() -> Meter { wr "x"; return Meter::Mid; }
+impl Eq for Meter {}
+impl PartialOrd for Meter {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Meter {
+    fn cmp(self, b: Self) -> Ordering {
+        wr "c";
+        let result = rank(self) <=> rank(b);
+        self = Meter::High;
+        return result;
+    }
+}
+fn observed() -> Meter {
+    wr "x";
+    return Meter::Mid;
+}
 let a = Meter::Low;
 let b = Meter::Mid;
 wt a < b == Meter::Mid, rank(b);
@@ -36,21 +61,47 @@ wt a <= b <= observed();
 a = Meter::High;
 b = Meter::Low;
 wt a <= b <= observed();
-fn __gt__(a: Meter, n: Int) -> Bool { return rank(a) > n; }
-wt a > 1;
+wt rank(a) > 1;
 
-enum Tie { First, Last }
-fn __eq__(a: Tie, b: Tie) -> Bool { return true; }
-fn __ne__(a: Tie, b: Tie) -> Bool { return false; }
-fn __cmp__(a: Tie, b: Tie) -> Ordering {
-    return (match a { First => 0, Last => 1, }) <=> (match b { First => 0, Last => 1, });
+enum Tie {
+    First,
+    Last
 }
-fn __le__(a: Tie, b: Tie) -> Bool { return true; }
+impl PartialEq for Tie {
+    fn eq(self, b: Self) -> Bool {
+        return self.cmp(b) == Ordering::Equal;
+    }
+}
+impl Eq for Tie {}
+impl PartialOrd for Tie {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Tie {
+    fn cmp(self, b: Self) -> Ordering {
+        return (
+            match self {
+                First => 0,
+                Last => 1,
+            }
+        ) <=> (
+            match b {
+                First => 0,
+                Last => 1,
+            }
+        );
+    }
+}
+
 let ties = [Tie::Last, Tie::First];
 wt ties[0] == ties[1], ties[0] != ties[1], ties[0] <= ties[1];
 wt [Tie::First] == [Tie::Last], [Tie::First] != [Tie::Last];
 ties.sort();
-wt match ties[0] { First => 0, Last => 1, };
+wt match ties[0] {
+    First => 0,
+    Last => 1,
+};
 let arrays = [[3], [2, 1]];
 arrays.sort();
 wt arrays[0], arrays[1];

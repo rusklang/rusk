@@ -9,6 +9,17 @@ pub(super) fn emit_operation(
 ) {
     let locals = &owner.locals;
     match operation {
+        Operation::AbsentRecord {
+            destination: LocalId(dst),
+        } => writeln!(output, "    v{dst} = {{}};"),
+        Operation::RecordPresence {
+            destination: LocalId(dst),
+            record,
+        } => writeln!(
+            output,
+            "    v{dst} = {}.value != nullptr;",
+            sequence_path(record)
+        ),
         Operation::Record {
             destination: LocalId(dst),
             fields,
@@ -150,6 +161,7 @@ pub(super) fn emit_operation(
                         write!(output, "std::move({})", operand(value)).unwrap();
                     }
                     CallArgument::Value(value) => output.push_str(&operand(value)),
+                    CallArgument::PathRef(ref path) => output.push_str(&sequence_path(path)),
                     CallArgument::FieldRef {
                         root: LocalId(root),
                         index,

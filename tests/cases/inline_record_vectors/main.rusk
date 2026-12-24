@@ -1,8 +1,10 @@
+#[derive(PartialEq)]
 struct Mixed {
     flag: Bool;
     wide: Int128;
     ch: Char;
 }
+#[derive(PartialEq)]
 struct Cell {
     item: Option<Mixed>;
 }

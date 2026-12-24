@@ -1,0 +1,101 @@
+struct Text {}
+impl Monoid for Text {
+    type Value = Str;
+    fn e(self) -> Str {
+        return "";
+    }
+    fn op(self, a: Str, b: Str) -> Str {
+        return a + b;
+    }
+}
+impl ActedMonoid<Str> for Text {
+    type Action = Str;
+    fn id(self) -> Str {
+        return "";
+    }
+    fn mapping(self, f: Str, x: Str, n: Int) -> Str {
+        if f == "" {
+            return x;
+        }
+        let s = "";
+        rep n {
+            s += f;
+        }
+        return s;
+    }
+    fn composition(self, f: Str, g: Str) -> Str {
+        return if f == "" {
+            g
+        } else {
+            f
+        };
+    }
+}
+fn random(ref seed: Int, n: Int) -> Int {
+    seed = seed * 48271 % 2147483647;
+    return seed % n;
+}
+let seed = 2026;
+let plain = ["a", "b", "c", "d", "e"];
+let a = PersistentLazyFoldableDynamicSequence(plain, Text());
+let current = LazyFoldableDynamicSequence(plain, Text());
+let history = [a];
+let reference = [plain];
+rep step, 512 {
+    let n = a.len();
+    let l = random(seed, n + 1);
+    let r = l + random(seed, n - l + 1);
+    let x = if step % 2 == 0 {
+        "q"
+    } else {
+        "z"
+    };
+    let op = random(seed, 7);
+    if op == 0 || n == 0 {
+        current.insert(l, x);
+        a = a.insert(l, x);
+        plain = plain[..l] + [x] + plain[l..];
+    } else if op == 1 {
+        let k = random(seed, n);
+        current.erase(k);
+        a = a.erase(k);
+        plain = plain[..k] + plain[k + 1..];
+    } else if op == 2 {
+        current.reverse(l, r);
+        a = a.reverse(l, r);
+        reverse_range(plain, l, r);
+    } else if op == 3 {
+        current.apply(l, r, x);
+        a = a.apply(l, r, x);
+        for i in l .. r {
+            plain[i] = x;
+        }
+    } else if op == 4 && n < 64 {
+        current = current.concat(current.slice(l, r));
+        a = a.concat(a.slice(l, r));
+        plain += plain[l..r];
+    } else if op == 5 {
+        let k = random(seed, n);
+        current.set(k - n, x);
+        a = a.set(k - n, x);
+        plain[k] = x;
+    } else {
+        current = current.slice(l, r);
+        a = a.slice(l, r);
+        plain = plain[l..r];
+    }
+    assert(current.to_vec() == plain);
+    assert(current.all_prod() == a.all_prod());
+    history.push_back(a);
+    reference.push_back(plain);
+    assert(a.to_vec() == plain);
+    assert(a.all_prod() == sum(plain, ""));
+}
+rep i, history.len() {
+    let b = history[i];
+    let xs = reference[i];
+    let l = random(seed, xs.len() + 1);
+    let r = l + random(seed, xs.len() - l + 1);
+    assert(b.to_vec() == xs && b.prod(l, r) == sum(xs[l..r], ""));
+}
+wt "ok";

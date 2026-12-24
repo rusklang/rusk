@@ -1,4 +1,5 @@
 type Branch = Node<Str>;
+#[derive(PartialEq)]
 struct Node<T> { children: Vec<Node<T>>; item: T; }
 fn leaf<T>(value: T) -> Node<T> {
     return Node::<T> { item: value, children: [] };

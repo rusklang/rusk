@@ -1,0 +1,49 @@
+//! 初期値の繰り返しを共有し、更新経路だけに新しい節点を使います。
+/// 巨大な添字範囲で点更新と区間集約を行います。
+#[derive(Copy)]
+struct SparseFoldableArray<T, M> {
+    version: PersistentFoldableArray<T, M>;
+}
+/// 長さ n、初期値 value、集約演算 m を指定します。
+fn SparseFoldableArray<T, M: Monoid<Value = T>>(n: Int, value: T, m: M) -> SparseFoldableArray<T, M> {
+    return SparseFoldableArray::<T, M> {
+        version: PersistentFoldableArray(n, value, m)
+    };
+}
+impl<T, M> HasLen for SparseFoldableArray<T, M> {
+    fn len(self) -> Int {
+        return self.version.len();
+    }
+}
+impl<T, M> Sequence for SparseFoldableArray<T, M> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return self.version.get(i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return self.version.to_vec();
+    }
+}
+impl<T, M: Monoid<Value = T>> SequenceMut<T> for SparseFoldableArray<T, M> {
+    fn set(ref self, i: Int, value: T) {
+        self.version = self.version.set(i, value);
+    }
+}
+impl<T, M> Index<Int, T> for SparseFoldableArray<T, M> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T, M: Monoid<Value = T>> IndexSet<Int, T> for SparseFoldableArray<T, M> {
+    fn index_set(ref self, key: Int, value: T) {
+        self.set(key, value);
+    }
+}
+impl<T, M: Monoid<Value = T>> Foldable<T> for SparseFoldableArray<T, M> {
+    fn prod(self, l: Int, r: Int) -> T {
+        return self.version.prod(l, r);
+    }
+    fn all_prod(self) -> T {
+        return self.version.all_prod();
+    }
+}

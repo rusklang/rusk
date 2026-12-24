@@ -6,7 +6,7 @@ let detached=range;
 wt range.to_vec(),detached.reversed().to_vec();
 wt range.enumerate().to_vec();
 let cursor=range.reversed();
-wt __iter_next__(cursor);
+wt cursor.next();
 let copied=cursor;
 wt cursor.to_vec();
 wt copied.to_vec();

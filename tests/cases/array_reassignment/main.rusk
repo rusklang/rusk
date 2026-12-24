@@ -1,0 +1,97 @@
+fn replace<T>(ref destination: T, value: T) {
+    destination = value;
+}
+struct Box {
+    values: Array<Int>;
+}
+let a: Array<Int> = [1, 2];
+let old = a;
+a = [3, 4, 5];
+wt old.to_vec(), a.to_vec();
+let holder = Box {
+    values: a
+};
+let nested = [a];
+holder.values = [6];
+nested[0] = Array([7, 8]);
+a = [];
+wt holder.values.to_vec(), nested[0].to_vec(), a.len();
+replace(a, Array([9, 10]));
+wt a.to_vec(), old.to_vec();
+let m = SumMonoid(0);
+let f = ActionMonoid(
+    0,
+    0,
+    (x: Int, y: Int) => x + y,
+    (d: Int, x: Int, n: Int) => x + d * n,
+    (x: Int, y: Int) => x + y
+);
+let tree = FoldableArray([1], m);
+tree = FoldableArray([2, 3], m);
+let sparse = SparseFoldableArray(1, 4, m);
+replace(sparse, SparseFoldableArray(3, 2, m));
+wt tree.len(), tree.all_prod(), sparse.len(), sparse.all_prod();
+let lazy = LazyFoldableArray([1], f);
+let other = LazyFoldableArray([2, 3, 4], f);
+other.apply(0, 3, 1);
+lazy = other;
+lazy.set(-1, 10);
+wt lazy.len(), lazy.all_prod(), other.all_prod();
+let sl = SparseLazyFoldableArray(3, 2, f);
+sl = SparseLazyFoldableArray(5, 3, f);
+sl.apply(1, 5, 1);
+wt sl.len(), sl.all_prod();
+let p = PersistentArray([1]);
+let q = p;
+p = PersistentArray([2, 3]);
+let pf = PersistentFoldableArray([1], m);
+pf = PersistentFoldableArray(4, 2, m);
+let pl = PersistentLazyFoldableArray([1], f);
+pl = PersistentLazyFoldableArray(3, 4, f);
+wt q.to_vec(), p.to_vec(), pf.all_prod(), pl.all_prod();
+
+fn overwrite<S>(ref dest: S, replacement: S, ref calls: Int) -> Int {
+    calls += 1;
+    dest = replacement;
+    return 5;
+}
+fn last(ref calls: Int) -> Int {
+    calls += 1;
+    return -1;
+}
+fn check_position<S: Index<Int, Int> + IndexSet<Int, Int>>(initial: S, longer: S) {
+    let calls = 0;
+    let dest = initial;
+    let stored = (dest[last(calls)] = overwrite(dest, longer, calls));
+    assert(calls == 2 && stored == 5 && dest[1] == 5 && dest[2] == 80);
+    dest = initial;
+    let updated = (dest[last(calls)] += overwrite(dest, longer, calls));
+    assert(calls == 4 && updated == 25 && dest[1] == 25 && dest[2] == 80);
+    assert(initial[1] == 20 && longer[1] == 40);
+}
+let short = [10, 20];
+let long = [30, 40, 80];
+check_position(short, long);
+check_position(Array(short), Array(long));
+check_position(Deque(short), Deque(long));
+check_position(RSumQ(short, 0), RSumQ(long, 0));
+check_position(LazyFoldableArray(short, f), LazyFoldableArray(long, f));
+check_position(DynamicSequence(short), DynamicSequence(long));
+check_position(FoldableDynamicSequence(short, m), FoldableDynamicSequence(long, m));
+check_position(LazyFoldableDynamicSequence(short, f), LazyFoldableDynamicSequence(long, f));
+let sparse_tail = SparseArray(3, 40);
+sparse_tail[2] = 80;
+check_position(SparseArray(2, 20), sparse_tail);
+let sums = SparseFoldableArray(3, 40, m);
+sums[2] = 80;
+check_position(SparseFoldableArray(2, 20, m), sums);
+let lazy_sums = SparseLazyFoldableArray(3, 40, f);
+lazy_sums[2] = 80;
+check_position(SparseLazyFoldableArray(2, 20, f), lazy_sums);
+let dict = Dict::<Int, Int>();
+dict[-1] = 20;
+let fresh = Dict::<Int, Int>();
+fresh[0] = 80;
+let count = 0;
+dict[-1] += overwrite(dict, fresh, count);
+assert(count == 1 && dict[-1] == 25 && dict[0] == 80);

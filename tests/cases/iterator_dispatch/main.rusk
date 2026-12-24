@@ -1,0 +1,29 @@
+struct Both {
+    starts: Int;
+}
+impl IntoIterator for Both {
+    type IntoIter = RangeIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return (2 .. 4).into_iter();
+    }
+}
+impl IntoIteratorMut for Both {
+    type IntoIter = RangeIter;
+    fn into_iter_mut(ref self) -> Self::IntoIter {
+        self.starts += 1;
+        return (4 .. 6).into_iter();
+    }
+}
+fn direct<S: IntoIteratorMut<IntoIter = I>, I: Iterator<Item = Int>>(ref src: S) {
+    for x in src {
+        wt x;
+    }
+}
+let v = Both {
+    starts: 0
+};
+for x in v {
+    wt x;
+}
+direct(v);
+wt v.starts;

@@ -1,4 +1,5 @@
 /// 比較結果の大小関係を表します。
+#[derive(Copy)]
 enum Ordering {
     /// 左の値が右の値より小さいことを表します。
     Less,
@@ -6,6 +7,199 @@ enum Ordering {
     Equal,
     /// 左の値が右の値より大きいことを表します。
     Greater
+}
+
+/// 比較できない値の組を許す順序です。等値判定と一致する必要があります。
+trait PartialOrd: PartialEq {
+    /// 比較できる場合は大小関係を、比較できない場合は None を返します。
+    fn partial_cmp(self, other: Self) -> Option<Ordering>;
+    /// < 演算子で比較します。比較不能なら偽を返します。
+    fn lt(self, other: Self) -> Bool {
+        return self.partial_cmp(other) == Some(Ordering::Less);
+    }
+    /// <= 演算子で比較します。比較不能なら偽を返します。
+    fn le(self, other: Self) -> Bool {
+        if let Some(order) = self.partial_cmp(other) {
+            return order != Ordering::Greater;
+        }
+        return false;
+    }
+    /// > 演算子で比較します。比較不能なら偽を返します。
+    fn gt(self, other: Self) -> Bool {
+        return self.partial_cmp(other) == Some(Ordering::Greater);
+    }
+    /// >= 演算子で比較します。比較不能なら偽を返します。
+    fn ge(self, other: Self) -> Bool {
+        if let Some(order) = self.partial_cmp(other) {
+            return order != Ordering::Less;
+        }
+        return false;
+    }
+    /// 小さい方を返します。同値や比較不能の場合は左辺を選びます。
+    fn ordered_min(self, other: Self) -> Self {
+        return if other < self {
+            other
+        } else {
+            self
+        };
+    }
+    /// 右辺が小さい場合に左辺を更新します。
+    fn ordered_min_assign(ref self, other: Self) -> Unit {
+        if other < self {
+            self = other;
+        }
+    }
+    /// 大きい方を返します。同値や比較不能の場合は左辺を選びます。
+    fn ordered_max(self, other: Self) -> Self {
+        return if self < other {
+            other
+        } else {
+            self
+        };
+    }
+    /// 右辺が大きい場合に左辺を更新します。
+    fn ordered_max_assign(ref self, other: Self) -> Unit {
+        if self < other {
+            self = other;
+        }
+    }
+}
+/// 任意の2値を比較できる全順序です。
+trait Ord: Eq + PartialOrd {
+    /// 等値判定と部分順序の両方に一致する大小関係を返します。
+    fn cmp(self, other: Self) -> Ordering;
+}
+
+impl PartialOrd for Unit {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(Ordering::Equal);
+    }
+}
+impl PartialOrd for Bool {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Int {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Int128 {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Char {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Str {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(self, other));
+    }
+}
+impl PartialOrd for Ordering {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(compare_values(ordering_rank(self), ordering_rank(other)));
+    }
+}
+impl<T: PartialOrd> PartialOrd for Vec<T> {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        rep i, min(self.len(), other.len()) {
+            let a: T = self[i];
+            let b: T = other[i];
+            let order = a.partial_cmp(b);
+            if order != Some(Ordering::Equal) {
+                return order;
+            }
+        }
+        return self.len().partial_cmp(other.len());
+    }
+}
+impl<T: PartialOrd> PartialOrd for Option<T> {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        if let Some(a) = self {
+            if let Some(b) = other {
+                let value: T = a;
+                return value.partial_cmp(b);
+            }
+            return Some(Ordering::Greater);
+        }
+        if other.is_some() {
+            return Some(Ordering::Less);
+        }
+        return Some(Ordering::Equal);
+    }
+}
+impl PartialOrd for Float {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return partial_cmp(self, other);
+    }
+}
+impl Ord for Unit {
+    fn cmp(self, other: Self) -> Ordering {
+        return Ordering::Equal;
+    }
+}
+impl Ord for Bool {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Int {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Int128 {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Char {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Str {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(self, other);
+    }
+}
+impl Ord for Ordering {
+    fn cmp(self, other: Self) -> Ordering {
+        return compare_values(ordering_rank(self), ordering_rank(other));
+    }
+}
+impl<T: Ord> Ord for Vec<T> {
+    fn cmp(self, other: Self) -> Ordering {
+        rep i, min(self.len(), other.len()) {
+            let a: T = self[i];
+            let b: T = other[i];
+            let order = a.cmp(b);
+            if order != Ordering::Equal {
+                return order;
+            }
+        }
+        return self.len().cmp(other.len());
+    }
+}
+impl<T: Ord> Ord for Option<T> {
+    fn cmp(self, other: Self) -> Ordering {
+        if let Some(a) = self {
+            if let Some(b) = other {
+                let value: T = a;
+                return value.cmp(b);
+            }
+            return Ordering::Greater;
+        }
+        if other.is_some() {
+            return Ordering::Less;
+        }
+        return Ordering::Equal;
+    }
 }
 
 /// 比較結果が Less なら真を返します。
@@ -29,8 +223,10 @@ fn Str(order: Ordering) -> Str {
         Greater => "Greater",
     };
 }
-fn __write__(order: Ordering) {
-    __write__(Str(order));
+impl Writable for Ordering {
+    fn write(self) {
+        wr (Str(self));
+    }
 }
 
 fn ordering_rank(order: Ordering) -> Int {
@@ -40,7 +236,7 @@ fn ordering_rank(order: Ordering) -> Int {
         Greater => 1,
     };
 }
-fn compare_values<T>(a: T, b: T) -> Ordering {
+fn compare_values<T: PartialOrd>(a: T, b: T) -> Ordering {
     if a < b {
         return Ordering::Less;
     }
@@ -49,62 +245,40 @@ fn compare_values<T>(a: T, b: T) -> Ordering {
     }
     return Ordering::Equal;
 }
-fn __cmp__(a: Int, b: Int) -> Ordering {
-    return compare_values(a, b);
-}
-fn __cmp__(a: Char, b: Char) -> Ordering {
-    return compare_values(a, b);
-}
-fn __cmp__(a: Bool, b: Bool) -> Ordering {
-    return compare_values(a, b);
-}
-fn __cmp__(a: Str, b: Str) -> Ordering {
-    return compare_values(a, b);
-}
-fn __cmp__(a: Ordering, b: Ordering) -> Ordering {
-    return ordering_rank(a) <=> ordering_rank(b);
-}
 
-fn __cmp__<T>(a: Vec<T>, b: Vec<T>) -> Ordering {
-    rep i, min(a.len(), b.len()) {
-        let order = a[i] <=> b[i];
-        if !is_equal(order) {
-            return order;
-        }
-    }
-    return a.len() <=> b.len();
-}
-
-fn __total_less__<T>(a: T, b: T) -> Bool {
+fn __total_less__<T: Ord>(a: T, b: T) -> Bool {
     return is_less(a <=> b);
 }
 
 /// 要素の順序で a が b より前に来るかを調べます。
-fn sequence_element_less<T>(a: T, b: T) -> Bool {
+fn sequence_element_less<T: PartialOrd>(a: T, b: T) -> Bool {
     return a < b;
 }
 
-fn __min__<T>(a: T, b: T) -> T {
-    return if b < a {
-        b
-    } else {
-        a
-    };
+/// 演算子 `<?` の動作を定義します。
+trait Min<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 選んだ値を返します。
+    fn min(self, rhs: Rhs) -> Self::Output;
 }
-fn __max__<T>(a: T, b: T) -> T {
-    return if a < b {
-        b
-    } else {
-        a
-    };
+
+/// 演算子 `<?=` の動作を定義します。
+trait MinAssign<Rhs> {
+    /// 左辺を更新します。
+    fn min_assign(ref self, rhs: Rhs) -> Unit;
 }
-fn __imin__<T>(ref a: T, b: T) {
-    if b < a {
-        a = b;
-    }
+
+/// 演算子 `>?` の動作を定義します。
+trait Max<Rhs> {
+    /// 演算結果の型です。
+    type Output;
+    /// 選んだ値を返します。
+    fn max(self, rhs: Rhs) -> Self::Output;
 }
-fn __imax__<T>(ref a: T, b: T) {
-    if a < b {
-        a = b;
-    }
+
+/// 演算子 `>?=` の動作を定義します。
+trait MaxAssign<Rhs> {
+    /// 左辺を更新します。
+    fn max_assign(ref self, rhs: Rhs) -> Unit;
 }

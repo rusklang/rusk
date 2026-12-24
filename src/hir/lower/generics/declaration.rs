@@ -1,10 +1,10 @@
 //! Generic function declarations and call argument ordering.
-use super::iteration::IterationConstraint;
+use super::super::contracts::{Contracts, Requirement};
 use super::{
     ConstantKind, GenericArgument, Layer, Pattern, SourceFiles, TypeBindings, ast, error,
     parameter_kinds,
 };
-use std::{cell::OnceCell, collections::HashSet};
+use std::collections::HashSet;
 
 pub(in crate::hir::lower) enum ArgumentShapeError {
     Arity,
@@ -13,13 +13,14 @@ pub(in crate::hir::lower) enum ArgumentShapeError {
 }
 
 pub(in crate::hir::lower) struct Declaration<'ast> {
+    pub(in crate::hir::lower) projections: super::super::contracts::Projections,
+    pub(in crate::hir::lower) requirements: Vec<Requirement<'ast>>,
     pub(in crate::hir::lower) function: &'ast ast::Function,
     pub(in crate::hir::lower) index: usize,
     pub(in crate::hir::lower) parameters: Vec<(Pattern, bool)>,
     pub(in crate::hir::lower) result: Option<Pattern>,
     pub(in crate::hir::lower) rank: usize,
-    kinds: Vec<Option<ConstantKind>>,
-    pub(super) iteration: OnceCell<Box<[IterationConstraint]>>,
+    pub(in crate::hir::lower) kinds: Vec<Option<ConstantKind>>,
 }
 
 impl<'ast> Declaration<'ast> {
@@ -27,9 +28,16 @@ impl<'ast> Declaration<'ast> {
         function: &'ast ast::Function,
         index: usize,
         aliases: &TypeBindings<'_>,
+        contracts: &Contracts<'ast>,
         sources: &SourceFiles,
     ) -> Result<Self, String> {
         let kinds = parameter_kinds(&function.type_parameters, sources)?;
+        let requirements = contracts.requirements(
+            &function.type_parameters,
+            &function.predicates,
+            aliases,
+            sources,
+        )?;
         let mut names = HashSet::new();
         for param in &function.parameters {
             if function
@@ -51,8 +59,16 @@ impl<'ast> Declaration<'ast> {
                 ));
             }
         }
-        let parse =
-            |ty: &ast::TypeName| Pattern::parse(ty, &function.type_parameters, aliases, sources);
+        let projections = contracts.projections(&function.type_parameters, &requirements);
+        let parse = |ty: &ast::TypeName| {
+            Pattern::parse_with(
+                ty,
+                &function.type_parameters,
+                aliases,
+                sources,
+                Some(&projections),
+            )
+        };
         let parameters = function
             .parameters
             .iter()
@@ -64,11 +80,12 @@ impl<'ast> Declaration<'ast> {
             .filter(|(p, _)| !matches!(p, Pattern::Concrete(_)))
             .count();
         Ok(Self {
+            requirements,
+            projections,
             function,
             index,
             rank,
             kinds,
-            iteration: OnceCell::new(),
             parameters,
             result,
         })
@@ -79,31 +96,17 @@ impl<'ast> Declaration<'ast> {
         count: usize,
         keywords: &[ast::Lexeme],
     ) -> Result<Vec<usize>, ArgumentShapeError> {
-        let params = &self.function.parameters;
-        let positional = params.iter().take_while(|p| !p.named).count();
-        if count.checked_sub(keywords.len()) != Some(positional) {
-            return Err(ArgumentShapeError::Arity);
-        }
-        let mut order: Vec<_> = (0..positional).collect();
-        for (i, keyword) in keywords.iter().enumerate() {
-            let index = params[positional..]
-                .iter()
-                .position(|param| param.name.text == keyword.text)
-                .ok_or(ArgumentShapeError::Unknown(i))?;
-            order.push(positional + index);
-        }
-        for (i, p) in params.iter().enumerate().skip(positional) {
-            if p.default.is_none() && !order[positional..].contains(&i) {
-                return Err(ArgumentShapeError::Missing(i));
-            }
-        }
-        Ok(order)
+        argument_order(&self.function.parameters, count, keywords)
     }
 
     pub(in crate::hir::lower) fn returns_option(&self) -> bool {
         match &self.result {
             Some(Pattern::Concrete(ty)) => ty.option_element().is_some(),
-            Some(Pattern::Parameter { layers, .. } | Pattern::Aggregate { layers, .. }) => {
+            Some(
+                Pattern::Projected { layers, .. }
+                | Pattern::Parameter { layers, .. }
+                | Pattern::Aggregate { layers, .. },
+            ) => {
                 matches!(layers.first(), Some(Layer::Option))
             }
             None => false,
@@ -122,4 +125,29 @@ impl<'ast> Declaration<'ast> {
                 .zip(explicit)
                 .all(|(kind, arg)| *kind == arg.constant_kind())
     }
+}
+
+pub(in crate::hir::lower) fn argument_order(
+    params: &[ast::TypedBinding],
+    count: usize,
+    keywords: &[ast::Lexeme],
+) -> Result<Vec<usize>, ArgumentShapeError> {
+    let positional = params.iter().take_while(|p| !p.named).count();
+    if count.checked_sub(keywords.len()) != Some(positional) {
+        return Err(ArgumentShapeError::Arity);
+    }
+    let mut order: Vec<_> = (0..positional).collect();
+    for (i, keyword) in keywords.iter().enumerate() {
+        let index = params[positional..]
+            .iter()
+            .position(|param| param.name.text == keyword.text)
+            .ok_or(ArgumentShapeError::Unknown(i))?;
+        order.push(positional + index);
+    }
+    for (i, p) in params.iter().enumerate().skip(positional) {
+        if p.default.is_none() && !order[positional..].contains(&i) {
+            return Err(ArgumentShapeError::Missing(i));
+        }
+    }
+    Ok(order)
 }

@@ -1,0 +1,119 @@
+//! 列を左から右に集約する演算と、その区間に対する作用を定義します。
+/// 結合的な演算と両側単位元を提供します。交換法則は要求しません。
+trait Monoid {
+    /// 区間の集約値です。
+    type Value;
+    /// 左の区間 a の後に右の区間 b をつなげます。
+    fn op(self, a: Self::Value, b: Self::Value) -> Self::Value;
+    /// 空区間の値を返します。
+    fn e(self) -> Self::Value;
+}
+
+/// 区間に一括適用する作用を持つモノイドです。
+trait ActedMonoid<T>: Monoid<Value = T> {
+    /// 作用素の型です。
+    type Action;
+    /// 長さ len の区間の集約値 x に作用 f を適用します。
+    fn mapping(self, f: Self::Action, x: T, len: Int) -> T;
+    /// g を適用してから f を適用する作用を返します。
+    fn composition(self, f: Self::Action, g: Self::Action) -> Self::Action;
+    /// 値を変更しない恒等作用を返します。
+    fn id(self) -> Self::Action;
+}
+
+/// 加算と明示したゼロ元で区間和を計算します。
+#[derive(Copy)]
+struct SumMonoid<T> {
+    zero: T;
+}
+/// 加算の両側単位元を指定します。
+fn SumMonoid<T: Add<T, Output = T>>(zero: T) -> SumMonoid<T> {
+    return SumMonoid::<T> {
+        zero: zero
+    };
+}
+impl<T: Add<T, Output = T>> Monoid for SumMonoid<T> {
+    type Value = T;
+    fn op(self, a: T, b: T) -> T {
+        return a + b;
+    }
+    fn e(self) -> T {
+        return self.zero;
+    }
+}
+
+/// 二項関数とその単位元を組にしたモノイドです。
+#[derive(Copy)]
+struct BinaryMonoid<T, F> {
+    identity: T;
+    operation: F;
+}
+/// 単位元と結合的な二項関数を指定します。
+fn BinaryMonoid<T, F: Callable>(identity: T, operation: F) -> BinaryMonoid<T, F> {
+    return BinaryMonoid::<T, F> {
+        identity: identity,
+        operation: operation
+    };
+}
+impl<T, F: Callable> Monoid for BinaryMonoid<T, F> {
+    type Value = T;
+    fn op(self, a: T, b: T) -> T {
+        return self.operation(a, b);
+    }
+    fn e(self) -> T {
+        return self.identity;
+    }
+}
+
+/// 値と作用の単位元、集約・写像・合成の三関数を保持します。
+#[derive(Copy)]
+struct ActionMonoid<S, F, Op, Map, Compose> {
+    identity: S;
+    identity_action: F;
+    operation: Op;
+    mapping_fn: Map;
+    compose: Compose;
+}
+/// composition(new, old) が old の後に new を適用するように指定します。
+fn ActionMonoid<S, F, Op: Callable, Map: Callable, Compose: Callable>(
+    identity: S,
+    identity_action: F,
+    operation: Op,
+    mapping: Map,
+    composition: Compose
+) -> ActionMonoid<S, F, Op, Map, Compose> {
+    return ActionMonoid::<S, F, Op, Map, Compose> {
+        identity: identity,
+        identity_action: identity_action,
+        operation: operation,
+        mapping_fn: mapping,
+        compose: composition
+    };
+}
+impl<S, F, Op: Callable, Map, Compose> Monoid for ActionMonoid<S, F, Op, Map, Compose> {
+    type Value = S;
+    fn e(self) -> S {
+        return self.identity;
+    }
+    fn op(self, a: S, b: S) -> S {
+        return self.operation(a, b);
+    }
+}
+impl<S, F, Op: Callable, Map: Callable, Compose: Callable> ActedMonoid<S> for ActionMonoid<
+    S,
+    F,
+    Op,
+    Map,
+    Compose
+> {
+    type Action = F;
+    fn id(self) -> F {
+        return self.identity_action;
+    }
+    fn mapping(self, f: F, x: S, len: Int) -> S {
+        return self.mapping_fn(f, x, len);
+    }
+    fn composition(self, f: F, g: F) -> F {
+        return self.compose(f, g);
+    }
+}

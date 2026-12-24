@@ -18,11 +18,25 @@ macro_rules! module {
 
 pub(super) const MODULES: &[Module] = &[
     module!("core/objects.rusk"),
+    module!("core/output.rusk"),
+    module!("core/input.rusk"),
+    module!("core/iteration.rusk"),
+    module!("core/sequence.rusk"),
+    module!("core/sequence-edit.rusk"),
+    module!("core/equality.rusk"),
+    module!("core/default.rusk"),
     module!("core/arithmetic.rusk"),
     module!("core/overflow.rusk"),
+    module!("core/logic.rusk"),
+    module!("core/conversion.rusk"),
+    module!("core/indexing.rusk"),
     Module {
-        intrinsics: &[hooks::BOOL, hooks::NOT],
-        ..module!("core/logic.rusk")
+        opaque: &["SumMonoid", "BinaryMonoid", "ActionMonoid"],
+        ..module!("algebra/monoid.rusk")
+    },
+    Module {
+        opaque: &["MinMonoid", "MaxMonoid", "ProdMonoid", "XorMonoid"],
+        ..module!("algebra/range.rusk")
     },
     module!("core/int128.rusk"),
     module!(
@@ -49,6 +63,7 @@ pub(super) const MODULES: &[Module] = &[
             "big_trim",
             "big_scale_add",
             "big_compare",
+            "big_order",
             "big_add",
             "big_subtract",
             "big_divmod",
@@ -79,29 +94,130 @@ pub(super) const MODULES: &[Module] = &[
     },
     module!("core/ordering.rusk", "ordering_rank", "compare_values"),
     Module {
-        immutable: &["PersistentSegTreeNode"],
+        immutable: &["SequenceNode"],
+        opaque: &["PersistentLazyFoldableDynamicSequence"],
         ..module!(
-            "data_structures/persistent-segtree.rusk",
-            "__persistent_segtree_build__",
-            "__persistent_segtree_update__",
-            "__persistent_segtree_prod__",
-            "__persistent_segtree_branch__"
+            "data_structures/persistent-lazy-foldable-dynamic-sequence.rusk",
+            "avl_item",
+            "avl_branch",
+            "avl_build",
+            "avl_flip",
+            "avl_cover",
+            "avl_side",
+            "avl_child",
+            "avl_balance",
+            "avl_join",
+            "avl_split",
+            "avl_reverse",
+            "avl_slice",
+            "avl_apply",
+            "avl_prod",
+            "avl_append",
+            "avl_index",
+            "avl_write",
+            "avl_erase"
         )
+    },
+    Module {
+        opaque: &["PersistentFoldableDynamicSequence"],
+        ..module!("data_structures/persistent-foldable-dynamic-sequence.rusk")
+    },
+    Module {
+        opaque: &["PersistentDynamicSequence"],
+        ..module!("data_structures/persistent-dynamic-sequence.rusk")
+    },
+    Module {
+        opaque: &["LazyFoldableDynamicSequence"],
+        ..module!("data_structures/lazy-foldable-dynamic-sequence.rusk")
+    },
+    Module {
+        opaque: &["FoldableDynamicSequence"],
+        ..module!("data_structures/foldable-dynamic-sequence.rusk")
+    },
+    Module {
+        opaque: &["DynamicSequence"],
+        ..module!("data_structures/dynamic-sequence.rusk")
+    },
+    Module {
+        immutable: &["LazyArrayNode"],
+        opaque: &["PersistentLazyFoldableArray"],
+        ..module!(
+            "data_structures/persistent-lazy-foldable-array.rusk",
+            "pl_leaf",
+            "pl_join",
+            "pl_build",
+            "pl_cover",
+            "pl_child",
+            "pl_set",
+            "pl_apply",
+            "pl_copy",
+            "pl_prod",
+            "pl_append",
+            "pl_index"
+        )
+    },
+    Module {
+        opaque: &["SparseLazyFoldableArray"],
+        ..module!("data_structures/sparse-lazy-foldable-array.rusk")
+    },
+    Module {
+        immutable: &["PersistentFoldableArrayNode"],
+        opaque: &["PersistentFoldableArray"],
+        ..module!(
+            "data_structures/persistent-foldable-array.rusk",
+            "pf_leaf",
+            "pf_branch",
+            "pf_width",
+            "pf_build",
+            "pf_set",
+            "pf_prod",
+            "pf_append",
+            "pf_copy",
+            "pf_index"
+        )
+    },
+    Module {
+        opaque: &["SparseFoldableArray"],
+        ..module!("data_structures/sparse-foldable-array.rusk")
+    },
+    Module {
+        immutable: &["PersistentArray"],
+        ..module!(
+            "data_structures/persistent-array.rusk",
+            "pa_leaf",
+            "pa_join",
+            "pa_build",
+            "pa_index",
+            "pa_update",
+            "pa_copy",
+            "pa_append"
+        )
+    },
+    Module {
+        opaque: &["SparseArray"],
+        ..module!("data_structures/sparse-array.rusk")
     },
     module!("core/metadata.rusk"),
     Module {
         opaque: &[
             "Range",
+            "RangeFrom",
+            "RangeInclusive",
             "RangeIter",
             "ReverseRangeIter",
             "SteppedRange",
             "SteppedRangeIter",
         ],
-        ..module!("iter/range.rusk")
+        ..module!("iter/range.rusk", "slice_bounds", "copy_range")
     },
     Module {
-        opaque: &["Iter", "ReverseVecIter", "ReverseStrIter"],
-        ..module!("iter/sequences.rusk", "__next_index__", "__prev_index__")
+        opaque: &["Iter", "SequenceIter", "ReverseVecIter", "ReverseStrIter"],
+        ..module!(
+            "iter/sequences.rusk",
+            "sequence_iter",
+            "__next_index__",
+            "__prev_index__"
+        )
     },
     Module {
         opaque: &["Enumerated", "Zipped", "Filtered", "Mapped"],
@@ -129,7 +245,7 @@ pub(super) const MODULES: &[Module] = &[
         )
     },
     Module {
-        opaque: &["Array", "ArrayIter"],
+        opaque: &["StaticArray", "StaticArrayIter", "Array"],
         ..module!("data_structures/array.rusk")
     },
     module!("collections/potential-union-find.rusk"),
@@ -182,16 +298,23 @@ pub(super) const MODULES: &[Module] = &[
         "__accumulate_grid__",
         "__check_rectangle__"
     ),
-    module!("data_structures/sum-segtree.rusk"),
-    module!("data_structures/segtree.rusk"),
-    module!(
-        "data_structures/lazy-segtree.rusk",
-        "__lazy_segtree_apply_node__",
-        "__lazy_segtree_push__",
-        "__lazy_segtree_apply_range__",
-        "__lazy_segtree_prod__",
-        "__lazy_segtree_set__"
-    ),
+    Module {
+        opaque: &["FoldableArray"],
+        ..module!("data_structures/foldable-array.rusk", "foldable_index")
+    },
+    Module {
+        opaque: &["LazyFoldableArray"],
+        ..module!(
+            "data_structures/lazy-foldable-array.rusk",
+            "lf_apply_node",
+            "lf_push",
+            "lf_apply_range",
+            "lf_prod",
+            "lf_set",
+            "lf_index",
+            "lf_unpack"
+        )
+    },
     module!("data_structures/rollback-unionfind.rusk"),
     module!(
         "algorithms/aggregate.rusk",

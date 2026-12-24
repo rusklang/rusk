@@ -1,41 +1,31 @@
 //! Match call shapes and infer candidates before ranking or instantiating any of them.
-use super::super::generics::{ArgumentShapeError, Declaration};
+use super::super::generics::Declaration;
 use super::*;
-use crate::hooks;
 use diagnostics::KeywordError;
 
 struct Candidate<'a> {
     decl: &'a Declaration<'a>,
     types: Vec<GenericArgument>,
     order: Vec<usize>,
+    indirect: bool,
 }
 
 impl Candidate<'_> {
-    fn eligible(&self, name: &str, expected: Option<&Type>) -> bool {
-        match (name, expected) {
-            ("map", _) if self.decl.function.origin == ast::FunctionOrigin::Library => {
-                !matches!(self.types.last(), Some(GenericArgument::Type(Type::Unit)))
-            }
-            (hooks::READ, Some(ty)) => {
-                let bindings: Vec<_> = self.types.iter().cloned().map(Some).collect();
-                self.decl
-                    .result
-                    .as_ref()
-                    .and_then(|result| result.substitute(&bindings))
-                    .as_ref()
-                    == Some(ty)
-            }
-            _ => true,
-        }
+    fn result_matches(&self, expected: &Type) -> bool {
+        let bindings: Vec<_> = self.types.iter().cloned().map(Some).collect();
+        self.decl
+            .result
+            .as_ref()
+            .and_then(|result| result.substitute(&bindings))
+            .as_ref()
+            == Some(expected)
     }
 
-    // Compare in priority order. Only a result-directed reader prefers a
-    // concrete declaration before considering derived and user functions.
-    fn priority(&self, reader: bool) -> (bool, bool, usize) {
+    fn priority(&self) -> (bool, usize, bool) {
         (
-            reader && !self.decl.concrete(),
             self.decl.function.origin == ast::FunctionOrigin::Derived,
             self.decl.rank,
+            self.indirect,
         )
     }
 }
@@ -44,15 +34,18 @@ fn select<'a>(
     mut candidates: Vec<Candidate<'a>>,
     name: &ast::Lexeme,
     site: &ast::Lexeme,
-    expected: Option<&Type>,
     sources: &SourceFiles,
 ) -> Result<Option<Candidate<'a>>, String> {
-    candidates.retain(|candidate| candidate.eligible(&name.text, expected));
-    let reader = name.text == hooks::READ && expected.is_some();
-    let Some(best) = candidates.iter().map(|c| c.priority(reader)).min() else {
+    if name.text == "map" {
+        candidates.retain(|c| {
+            c.decl.function.origin != ast::FunctionOrigin::Library
+                || !matches!(c.types.last(), Some(GenericArgument::Type(Type::Unit)))
+        });
+    }
+    let Some(best) = candidates.iter().map(|c| c.priority()).min() else {
         return Ok(None);
     };
-    candidates.retain(|candidate| candidate.priority(reader) == best);
+    candidates.retain(|candidate| candidate.priority() == best);
     if candidates.len() > 1 {
         let generic = candidates.iter().all(|c| !c.decl.concrete());
         return Err(diagnostics::ambiguous(name, site, generic, sources));
@@ -79,9 +72,53 @@ pub(in crate::hir::lower) fn resolve_at(
     expected: Option<Type>,
     context: &Lowering<'_, '_>,
 ) -> Result<Option<std::rc::Rc<Signature>>, String> {
+    resolve_call(
+        (name, Lookup::Free),
+        call_site,
+        keywords,
+        values,
+        explicit,
+        expected,
+        context,
+    )
+    .map(Resolution::signature)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::hir::lower) enum Lookup {
+    Free,
+    Method,
+    Library,
+}
+
+pub(in crate::hir::lower) enum Resolution {
+    Function(std::rc::Rc<Signature>),
+    NativeLength,
+    Fallback,
+}
+
+impl Resolution {
+    pub(in crate::hir::lower) fn signature(self) -> Option<std::rc::Rc<Signature>> {
+        match self {
+            Self::Function(signature) => Some(signature),
+            Self::NativeLength | Self::Fallback => None,
+        }
+    }
+}
+
+pub(in crate::hir::lower) fn resolve_call(
+    (name, lookup): (&ast::Lexeme, Lookup),
+    call_site: Option<&ast::Lexeme>,
+    keywords: &[ast::Lexeme],
+    values: &[ArgumentType],
+    explicit: &[GenericArgument],
+    expected: Option<Type>,
+    context: &Lowering<'_, '_>,
+) -> Result<Resolution, String> {
+    let method = lookup == Lookup::Method;
     let site = call_site.unwrap_or(name);
-    let matches = candidates(
-        name,
+    let mut matches = candidates(
+        (name, lookup),
         site,
         keywords,
         values,
@@ -89,26 +126,54 @@ pub(in crate::hir::lower) fn resolve_at(
         expected.as_ref(),
         context,
     )?;
-    let Some(Candidate { decl, types, order }) =
-        select(matches, name, site, expected.as_ref(), context.sources)?
+    if method
+        && let Some(priority) = matches
+            .iter()
+            .map(|c| context.signatures.method_priority(c.decl.index))
+            .min()
+    {
+        matches.retain(|c| context.signatures.method_priority(c.decl.index) == priority);
+    }
+    // The result can determine a trait argument shared by no input (e.g.
+    // Into<T>). It must never choose between different traits or free functions.
+    if method
+        && matches.len() > 1
+        && let Some(ty) = expected.as_ref()
+        && let Some(id) = context.signatures.method_trait(matches[0].decl.index)
+        && matches
+            .iter()
+            .all(|c| context.signatures.method_trait(c.decl.index) == Some(id))
+        && matches.iter().any(|c| c.result_matches(ty))
+    {
+        matches.retain(|c| c.result_matches(ty));
+    }
+    let Some(Candidate {
+        decl, types, order, ..
+    }) = select(matches, name, site, context.sources)?
     else {
-        return Ok(None);
+        return Ok(Resolution::Fallback);
     };
-    // Inline standard operations at operator sites. Direct calls and callbacks
-    // to a truth hook can use its ordinary Rusk function body.
-    let use_intrinsic_body =
-        call_site.is_some() && matches!(name.text.as_str(), hooks::BOOL | hooks::NOT);
-    if decl.function.origin == ast::FunctionOrigin::Intrinsic && !use_intrinsic_body {
-        return Ok(None);
+    if decl.function.origin == ast::FunctionOrigin::Intrinsic {
+        return Ok(Resolution::Fallback);
+    }
+    // Preserve native length access only after dispatch has selected the
+    // library method. A user trait with the same name still participates.
+    if method
+        && name.text == "len"
+        && decl.function.origin == ast::FunctionOrigin::Library
+        && context.signatures.method_trait(decl.index).is_some()
+        && matches!(values, [v] if v.ty.sequence_element().is_some())
+    {
+        return Ok(Resolution::NativeLength);
     }
     context
         .signatures
         .instantiate(decl, types, order, site.position, context.sources)
-        .map(Some)
+        .map(Resolution::Function)
 }
 
 fn candidates<'a>(
-    name: &ast::Lexeme,
+    (name, lookup): (&ast::Lexeme, Lookup),
     site: &ast::Lexeme,
     keywords: &[ast::Lexeme],
     values: &[ArgumentType],
@@ -116,27 +181,81 @@ fn candidates<'a>(
     expected: Option<&Type>,
     context: &'a Lowering<'_, '_>,
 ) -> Result<Vec<Candidate<'a>>, String> {
+    let method = lookup == Lookup::Method;
     let mut matches = Vec::new();
+    let mut constraint_error = None;
     let mut shape_error = None;
     let mut fallback = Vec::new();
-    for decl in context.signatures.named(name) {
+    let methods = method
+        .then(|| context.signatures.methods(name))
+        .into_iter()
+        .flatten();
+    for decl in methods.chain(context.signatures.named(name, context.sources)) {
+        if lookup == Lookup::Library && decl.function.origin != ast::FunctionOrigin::Library {
+            continue;
+        }
+        if method
+            && !context
+                .signatures
+                .accepts(context.dispatch, name, decl.index)
+        {
+            continue;
+        }
         match decl.argument_order(values.len(), keywords) {
             Ok(order) => {
-                if let Some(types) = decl.infer(values, &order, explicit, expected.cloned()) {
-                    matches.push(Candidate { decl, types, order });
+                let Some(mut initial) =
+                    decl.call_bindings(explicit, context.dispatch.get(&name.position))
+                else {
+                    continue;
+                };
+                context.signatures.contracts.infer_literal_arguments(
+                    decl,
+                    values,
+                    &order,
+                    &mut initial,
+                    context.sources,
+                );
+                let inferred = decl.infer_into(values, &order, &mut initial, expected.cloned());
+                // Preserve ties between equally direct generic overloads. A
+                // source adapter may additionally need the cursor and item
+                // inferred through associated equalities.
+                let indirect = initial.iter().any(Option::is_none);
+                if inferred.is_ok()
+                    && let Some(types) = context.signatures.contracts.complete_arguments(
+                        decl,
+                        initial,
+                        context.sources,
+                    )
+                {
+                    matches.push(Candidate {
+                        decl,
+                        types,
+                        order,
+                        indirect,
+                    });
                 } else {
                     fallback.push((decl, order));
                 }
             }
-            Err(ArgumentShapeError::Missing(i)) => {
-                shape_error.get_or_insert(KeywordError::Missing(&decl.function.parameters[i].name));
+            Err(shape) => {
+                shape_error = shape_error
+                    .or_else(|| KeywordError::from_shape(shape, decl.function, keywords));
             }
-            Err(ArgumentShapeError::Unknown(i)) => {
-                shape_error.get_or_insert(KeywordError::Unknown(&keywords[i]));
-            }
-            Err(ArgumentShapeError::Arity) => {}
         }
     }
+    let mut viable = |c: &Candidate<'_>| match context.signatures.contracts.check_call(
+        c.decl,
+        &c.types,
+        site.position,
+        context.sources,
+    ) {
+        Ok(()) => true,
+        Err(e) => {
+            constraint_error.get_or_insert(e);
+            false
+        }
+    };
+    matches.retain(&mut viable);
     if !matches.is_empty() {
         return Ok(matches);
     }
@@ -145,16 +264,36 @@ fn candidates<'a>(
     {
         return Err(reason.diagnostic(site, context.sources));
     }
-    // Only try implicit iterator constraints when ordinary inference failed
+    // Only infer the callback result when ordinary inference failed
     // for every declaration and the caller supplied no explicit arguments.
     if explicit.is_empty() {
         for (decl, order) in fallback {
             if let Some(types) =
                 iterators::infer(decl, values, &order, expected.cloned(), site, context)?
             {
-                matches.push(Candidate { decl, types, order });
+                matches.push(Candidate {
+                    decl,
+                    types,
+                    order,
+                    indirect: true,
+                });
             }
         }
+    }
+    matches.retain(viable);
+    // String search is a native overload alongside the generic Sequence
+    // algorithm. A failed Sequence bound must not hide the native overload.
+    if matches.is_empty()
+        && builtins::string_search(&name.text, values.first().map(|v| &v.ty))
+        && explicit.is_empty()
+        && keywords.is_empty()
+    {
+        return Ok(matches);
+    }
+    if matches.is_empty()
+        && let Some(e) = constraint_error
+    {
+        return Err(e);
     }
     Ok(matches)
 }

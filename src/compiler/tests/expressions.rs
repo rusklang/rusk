@@ -1,57 +1,91 @@
 use super::*;
 
 #[test]
-fn diagnoses_bad_arithmetic_operands_and_negative_literals() {
+fn diagnoses_out_of_range_integer_literals() {
     let path = Path::new("example.rusk");
-    for (source, expected) in [
-        (
-            "wt 1 + 'x';",
-            "example.rusk:1:6: unsupported operand types for '+': Int and Char",
-        ),
-        ("wt 'x' * 1;", "example.rusk:1:8: '*' requires Int operands"),
-        ("wt 1 / 'x';", "example.rusk:1:6: '/' requires Int operands"),
-        ("wt 1 % 'x';", "example.rusk:1:6: '%' requires Int operands"),
-        (
-            "wt -'x';",
-            "example.rusk:1:4: unary '-' requires an Int operand",
-        ),
-        (
-            "wt -9223372036854775809;",
-            "example.rusk:1:4: integer literal out of range for Int",
-        ),
-    ] {
-        assert_eq!(transpile(source, path).unwrap_err(), expected);
+    for source in ["wt -9223372036854775809;", "wt 9223372036854775808;"] {
+        assert_eq!(
+            transpile(source, path).unwrap_err(),
+            "example.rusk:1:4: integer literal out of range for Int"
+        );
     }
 }
 #[test]
 fn checks_integer_operator_types_and_precedence() {
     let path = Path::new("example.rusk");
     for (source, message) in [
-        ("wt +false;", "unary '+' requires an Int operand"),
-        ("wt ~'a';", "unary '~' requires an Int operand"),
+        (
+            "wt 1 + 'x';",
+            "example.rusk:1:6: trait requirement 'Add<Char>' not satisfied for Int at '+'",
+        ),
+        (
+            "wt 'x' * 1;",
+            "example.rusk:1:8: trait requirement 'Mul<Int>' not satisfied for Char at '*'",
+        ),
+        (
+            "wt 1 / 'x';",
+            "example.rusk:1:6: trait requirement 'Div<Char>' not satisfied for Int at '/'",
+        ),
+        (
+            "wt -'x';",
+            "example.rusk:1:4: trait requirement 'Neg' not satisfied for Char at '-'",
+        ),
+        (
+            "wt +false;",
+            "example.rusk:1:4: trait requirement 'Pos' not satisfied for Bool at '+'",
+        ),
+        (
+            "wt ~'a';",
+            "example.rusk:1:4: trait requirement 'BitNot' not satisfied for Char at '~'",
+        ),
+        (
+            "fn unused<T>(x:T)->T{return -x;}",
+            "operator '-' requires 'T: Neg' in generic function 'unused'",
+        ),
+        (
+            "fn unused<T>(x:T)->T{return +x;}",
+            "operator '+' requires 'T: Pos' in generic function 'unused'",
+        ),
+        (
+            "fn unused<T>(x:T)->T{return ~x;}",
+            "operator '~' requires 'T: BitNot' in generic function 'unused'",
+        ),
         (
             "let a = false; a += 1;",
-            "invalid operand types for compound assignment",
+            "trait requirement 'AddAssign<Int>' not satisfied for Bool at '+='",
         ),
         (
             "let a = 1; a <?= false;",
-            "invalid operand types for compound assignment",
+            "trait requirement 'MinAssign<Bool>' not satisfied for Int at '<?='",
         ),
-        ("wt 1 ** false;", "'**' requires Int operands"),
+        (
+            "wt 1 % 'x';",
+            "example.rusk:1:6: trait requirement 'Rem<Char>' not satisfied for Int at '%'",
+        ),
+        (
+            "wt 1 ** false;",
+            "example.rusk:1:6: trait requirement 'Pow<Bool>' not satisfied for Int at '**'",
+        ),
         (
             "wt 1 <? false;",
-            "'<?' requires ordered operands of the same type",
+            "trait requirement 'Min<Bool>' not satisfied for Int at '<?'",
         ),
         (
-            "let x=Some(1) >? Some(2);",
-            "Option<Int> values do not support ordering",
+            "struct A {} let x=Some(A()) >? Some(A());",
+            "trait requirement 'PartialOrd'",
         ),
         (
-            "let x=[Some(1)] <? [Some(2)];",
-            "Option<Int> values do not support ordering",
+            "struct A {} let x=[Some(A())] <? [Some(A())];",
+            "trait requirement 'PartialOrd'",
         ),
-        ("wt 1 << false;", "'<<' requires Int operands"),
-        ("wt 1 < 2 & 3;", "'&' requires Int operands"),
+        (
+            "wt 1 << false;",
+            "trait requirement 'Shl<Bool>' not satisfied for Int at '<<'",
+        ),
+        (
+            "wt 1 < 2 & 3;",
+            "trait requirement 'BitAnd<Int>' not satisfied for Bool at '&'",
+        ),
     ] {
         let error = transpile(source, path).unwrap_err();
         assert!(error.contains(message), "{error}");
@@ -151,8 +185,11 @@ fn checks_float_literals_and_explicit_conversions() {
         ("wt 1e400;", "Float literal out of range"),
         ("wt 1e-400;", "Float literal out of range"),
         ("let x:Float = 1;", "Float"),
-        ("wt 1.0 + 2;", "operand"),
-        ("wt 1.0 <=> 2.0;", "__cmp__"),
+        (
+            "wt 1.0 + 2;",
+            "trait requirement 'Add<Int>' not satisfied for Float",
+        ),
+        ("wt 1.0 <=> 2.0;", "trait requirement 'Ord'"),
     ] {
         let diagnostic = transpile(source, path).unwrap_err();
         assert!(

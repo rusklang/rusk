@@ -1,6 +1,6 @@
 # 文法一覧（EBNF）
 
-Rusk 0.2.4 の構文解析で使う規則を、開始記号 `Rusk` から掲載します。構文木のフィールド名を除き、`rusk.par` の全生成規則と字句の先読み条件を残しています。規則名をページ内検索すると、その記号の定義と使われ方をたどれます。
+Rusk 0.3.0 開発版の構文解析で使う規則を、開始記号 `Rusk` から掲載します。構文木のフィールド名を除き、`rusk.par` の全生成規則と字句の先読み条件を残しています。規則名をページ内検索すると、その記号の定義と使われ方をたどれます。
 
 ## 記号の読み方
 
@@ -35,11 +35,28 @@ Rusk 0.2.4 の構文解析で使う規則を、開始記号 `Rusk` から掲載�
 Rusk = Directives Item { Item } ;
 Directives = { Directive } ;
 Directive = '#' Identifier ;
-Item = Include | Statement ;
+Item = Include | Statement | TraitDeclaration | Implementation | DerivedType ;
 Include = IncludeKeyword StringLiteral ';' ;
-FunctionDeclaration = FnKeyword Identifier [ TypeParameters ] '(' [ FunctionParameters ] ')' [ FunctionResult ] Block ;
+DerivedType = DeriveAttribute { DeriveAttribute } ( StructDeclaration | EnumDeclaration ) ;
+DeriveAttribute = '#[' Identifier '(' Identifier { ListComma Identifier } ')' ']' ;
+TraitDeclaration = TraitKeyword Identifier [ TypeParameters ] [ TypeColon Bounds ] [ WhereClause ] PlainBrace { AssociatedItem } '}' ;
+Implementation = ImplKeyword [ TypeParameters ] TypeName [ ForKeyword TypeName ] [ WhereClause ] PlainBrace { AssociatedItem } '}' ;
+AssociatedItem = AssociatedType | AssociatedConstant | AssociatedFunction ;
+AssociatedType = TypeKeyword Identifier [ TypeColon Bounds ] [ '=' TypeName ] ';' ;
+AssociatedConstant = ConstKeyword Identifier TypeColon TypeName [ '=' Expression ] ';' ;
+AssociatedFunction = FnKeyword Identifier [ TypeParameters ] '(' [ MethodParameters ] ')' [ FunctionResult ] [ WhereClause ] MethodBody ;
+MethodParameters = MethodFirst [ ListComma FunctionParameters ] ;
+MethodFirst = Star | MethodBinding ;
+MethodBinding = [ RefKeyword ] Identifier [ TypeColon TypeName [ ParameterDefault ] ] ;
+MethodBody = Block | ';' ;
+WhereClause = WhereKeyword Predicate { ListComma Predicate } [ ListComma ] ;
+Predicate = TypeName TypeColon Bounds ;
+Bounds = TraitBound { '+' TraitBound } ;
+TraitBound = Identifier [ TypeOpen BoundArgument { ListComma BoundArgument } TypeClose ] ;
+BoundArgument = TypeName [ '=' TypeName ] ;
+FunctionDeclaration = FnKeyword Identifier [ TypeParameters ] '(' [ FunctionParameters ] ')' [ FunctionResult ] [ WhereClause ] Block ;
 TypeParameters = '<' GenericParameter { ',' GenericParameter } RightAngle ;
-GenericParameter = Identifier [ TypeColon Identifier ] ;
+GenericParameter = Identifier [ TypeColon Bounds ] ;
 TypeArguments = TypeScope TypeOpen TypeName { ListComma TypeName } TypeClose ;
 TypeScope = '::' ?= /(?:\s|\/\/[^\r\n]*[\r\n])*</ ;
 VariantScope = /[:][:]/ ?= /(?:\s|\/\/[^\r\n]*[\r\n])*[A-Za-z_]/ ;
@@ -55,10 +72,11 @@ Bindings = TypedBinding { ',' TypedBinding } ;
 TypedBinding = [ RefKeyword ] Identifier TypeColon TypeName ;
 TypeColon = ':' ;
 TypeArrow = '->' ;
-TypeName = NamedType | TupleType | NumberLiteral | NegativePattern | TrueLiteral | FalseLiteral ;
-NamedType = Identifier [ TypeOpen TypeList TypeClose ] ;
+TypeName = NamedType | TupleType | StaticArrayType | NumberLiteral | NegativePattern | TrueLiteral | FalseLiteral ;
+NamedType = Identifier [ TypeOpen TypeList TypeClose ] { VariantScope Identifier } ;
 TypeList = TypeName { ListComma TypeName } ;
 TupleType = '(' TypeName ListComma TypeList ')' ;
+StaticArrayType = '[' TypeName ';' TypeName ']' ;
 TypeOpen = '<' ;
 TypeClose = RightAngle | JointRight ;
 RightAngle = '>' ?! /[>=]/ ;
@@ -100,7 +118,8 @@ NamedPlace = Identifier { PlaceStep } ;
 PlaceStatement = Identifier { PlaceStep } PlaceAction ';' ;
 PlaceAction = AssignValue | CallChain ;
 CallChain = CallStart { PostfixPart } ;
-CallStart = CallArguments | MethodCall ;
+CallStart = NamedCall | MethodCall ;
+NamedCall = [ TypeArguments ] [ VariantConstructor ] CallBody ;
 AssignValue = AssignmentOperator Expression ;
 PlaceStep = Index | Field ;
 Field = FieldDot Identifier ;
@@ -191,8 +210,11 @@ ExpressionTail = Coalescing | AssignmentTail ;
 AssignmentTail = AssignmentOperator Expression ;
 Lambda = '(' [ Bindings ] ')' ArmArrow Expression ;
 LogicalExpression = OrExpression [ RangeEnd ] ;
-RangeEnd = RangeDots OrExpression ;
-RangeDots = '..' ;
+RangeEnd = RangeOperator OrExpression ;
+RangeOperator = RangeDots | InclusiveDots ;
+InclusiveDots = '..=' ;
+RangeDots = '..' ?! /(?:\s|\/\/[^\r\n]*[\r\n])*\]/ ;
+SliceEnd = '..' ?= /(?:\s|\/\/[^\r\n]*[\r\n])*\]/ ;
 OrExpression = LogicalAnd { Disjunction } ;
 Coalescing = CoalesceOperator Expression ;
 CoalesceOperator = '??' ;
@@ -241,7 +263,9 @@ PostfixPart = Index | MethodCall | Field | Unwrap | CallBody ;
 Unwrap = '?!' ;
 MethodCall = MethodDot Identifier CallArguments ;
 MethodDot = '.' ?= /(?:\s|\/\/[^\r\n]*[\r\n])*[A-Za-z_][A-Za-z0-9_]*(?:\s|\/\/[^\r\n]*[\r\n])*(?:\(|::)/ ;
-Index = '[' Expression ']' ;
+Index = '[' IndexBody ']' ;
+IndexBody = Expression [ SliceEnd ] | PrefixRange ;
+PrefixRange = RangeEnd | SliceEnd ;
 LogicalNot = '!' Unary ;
 Negation = '-' Unary ;
 UnaryPlus = '+' Unary ;
@@ -283,9 +307,14 @@ ValueBody = RecordValue | VariantConstructor ;
 CallArguments = [ TypeArguments ] CallBody ;
 CallBody = '(' [ CallItems ] ')' ;
 CallItems = CallItem { ListComma CallItem } ;
-CallItem = [ ArgumentLabel ] Expression ;
+CallItem = [ ArgumentLabel ] Expression [ InferredBody ] ;
+InferredBody = ArmArrow Expression ;
 ArgumentLabel = Identifier TypeColon ;
 Arguments = Expression { ',' Expression } ;
+TraitKeyword = 'trait' ?= /[^A-Za-z0-9_]/ ;
+ImplKeyword = 'impl' ?= /[^A-Za-z0-9_]/ ;
+WhereKeyword = 'where' ?= /[^A-Za-z0-9_]/ ;
+ConstKeyword = 'const' ?= /[^A-Za-z0-9_]/ ;
 ```
 
 ## キーワードとリテラル

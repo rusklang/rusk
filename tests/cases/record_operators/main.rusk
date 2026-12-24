@@ -1,23 +1,120 @@
-struct Number { n: Int; }
-fn __add__(a: Number, b: Int) -> Int { return a.n + b; }
-fn __sub__(a: Number, b: Int) -> Int { return a.n - b; }
-fn __mul__(a: Number, b: Int) -> Int { return a.n * b; }
-fn __div__(a: Number, b: Int) -> Int { return a.n / b; }
-fn __mod__(a: Number, b: Int) -> Int { return a.n % b; }
-fn __pow__(a: Number, b: Int) -> Int { return a.n ** b; }
-fn __bitand__(a: Number, b: Int) -> Int { return a.n & b; }
-fn __bitor__(a: Number, b: Int) -> Int { return a.n | b; }
-fn __bitxor__(a: Number, b: Int) -> Int { return a.n ^ b; }
-fn __shl__(a: Number, b: Int) -> Int { return a.n << b; }
-fn __shr__(a: Number, b: Int) -> Int { return a.n >> b; }
-fn __min__(a: Number, b: Int) -> Int { return a.n <? b; }
-fn __max__(a: Number, b: Int) -> Int { return a.n >? b; }
-fn __pos__(a: Number) -> Int { return +a.n; }
-fn __neg__(a: Number) -> Int { return -a.n; }
-fn __bitnot__(a: Number) -> Int { return ~a.n; }
-let n = Number {n: 7};
+struct Number {
+    n: Int;
+}
+impl Add<Int> for Number {
+    type Output = Int;
+    fn add(self, rhs: Int) -> Int {
+        return self.n + rhs;
+    }
+}
+impl Sub<Int> for Number {
+    type Output = Int;
+    fn sub(self, rhs: Int) -> Int {
+        return self.n - rhs;
+    }
+}
+impl Mul<Int> for Number {
+    type Output = Int;
+    fn mul(self, rhs: Int) -> Int {
+        return self.n * rhs;
+    }
+}
+impl Div<Int> for Number {
+    type Output = Int;
+    fn div(self, rhs: Int) -> Int {
+        return self.n / rhs;
+    }
+}
+impl Rem<Int> for Number {
+    type Output = Int;
+    fn rem(self, rhs: Int) -> Int {
+        return self.n % rhs;
+    }
+}
+impl Pow<Int> for Number {
+    type Output = Int;
+    fn pow(self, rhs: Int) -> Int {
+        return self.n ** rhs;
+    }
+}
+impl BitAnd<Int> for Number {
+    type Output = Int;
+    fn bitand(self, rhs: Int) -> Int {
+        return self.n & rhs;
+    }
+}
+impl BitOr<Int> for Number {
+    type Output = Int;
+    fn bitor(self, rhs: Int) -> Int {
+        return self.n | rhs;
+    }
+}
+impl BitXor<Int> for Number {
+    type Output = Int;
+    fn bitxor(self, rhs: Int) -> Int {
+        return self.n ^ rhs;
+    }
+}
+impl Shl<Int> for Number {
+    type Output = Int;
+    fn shl(self, rhs: Int) -> Int {
+        return self.n << rhs;
+    }
+}
+impl Shr<Int> for Number {
+    type Output = Int;
+    fn shr(self, rhs: Int) -> Int {
+        return self.n >> rhs;
+    }
+}
+impl Min<Int> for Number {
+    type Output = Int;
+    fn min(self, rhs: Int) -> Int {
+        return self.n <? rhs;
+    }
+}
+impl Max<Int> for Number {
+    type Output = Int;
+    fn max(self, rhs: Int) -> Int {
+        return self.n >? rhs;
+    }
+}
+impl Pos for Number {
+    type Output = Int;
+    fn pos(self) -> Int {
+        return +self.n;
+    }
+}
+impl Neg for Number {
+    type Output = Int;
+    fn neg(self) -> Int {
+        return -self.n;
+    }
+}
+impl BitNot for Number {
+    type Output = Int;
+    fn bitnot(self) -> Int {
+        return ~self.n;
+    }
+}
+let n = Number {
+    n: 7
+};
 wt +n, -n, ~n;
 wt n + 2, n - 2, n * 2, n / 2, n % 2, n ** 2, n & 2, n | 2, n ^ 2, n << 2, n >> 2, n <? 2, n >? 2;
-fn __bool__(x: Number) -> Bool { return x.n > 0; }
-fn __not__(x: Number) -> Bool { return x.n == 7; }
-wt if n { 1 } else { 0 }, !n;
+impl Truth for Number {
+    fn truth(self) -> Bool {
+        return self.n > 0;
+    }
+}
+impl Not for Number {
+    type Output = Bool;
+    fn not(self) -> Bool {
+        return self.n == 7;
+    }
+}
+wt if n {
+    1
+} else {
+    0
+}, !n;

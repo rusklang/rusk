@@ -1,30 +1,36 @@
 /// 各位置までの累積和を元の列と同じ長さの配列で返します。
-fn partial_sum<T>(values: Vec<T>) -> Vec<T> {
-    for i in 1 .. values.len() {
-        values[i] = values[i - 1] + values[i];
+fn partial_sum<S: Sequence<Item = T>, T: Add<T, Output = T>>(values: S) -> Vec<T> {
+    let result = values.to_vec();
+    for i in 1 .. result.len() {
+        result[i] = result[i - 1] + result[i];
     }
-    return values;
+    return result;
 }
 
 /// 先頭の値を残し、以降の各値から直前の値を引いた配列を返します。
-fn adjacent_difference<T>(values: Vec<T>) -> Vec<T> {
-    if values.is_empty() {
-        return values;
+fn adjacent_difference<S: Sequence<Item = T>, T: Sub<T, Output = T>>(values: S) -> Vec<T> {
+    let result = values.to_vec();
+    if result.is_empty() {
+        return result;
     }
-    let previous = values[0];
-    for i in 1 .. values.len() {
-        let current = values[i];
-        values[i] = current - previous;
+    let previous = result[0];
+    for i in 1 .. result.len() {
+        let current = result[i];
+        result[i] = current - previous;
         previous = current;
     }
-    return values;
+    return result;
 }
 
 /// 初期値 initial に対応する要素の積を加算した結果を返します。
-fn inner_product<T>(left: Vec<T>, right: Vec<T>, initial: T) -> T {
+fn inner_product<
+    L: Sequence<Item = T>,
+    R: Sequence<Item = T>,
+    T: Mul<T, Output = T> + Add<T, Output = T>
+>(left: L, right: R, initial: T) -> T {
     assert(left.len() == right.len());
     for i in 0 .. left.len() {
-        initial = initial + left[i] * right[i];
+        initial = initial + left.get(i) * right.get(i);
     }
     return initial;
 }

@@ -1,0 +1,692 @@
+id	module	name	signature	change	target	target_id
+api-stdlib-880e90796003e594	algorithms/aggregate.rusk	sum	fn sum(values: Vec<Int>) -> Int	同一宣言	sum	api-stdlib-880e90796003e594
+api-stdlib-88a2bc18dddf0141	algorithms/aggregate.rusk	sum	fn sum(values: Vec<Int>, initial: Int) -> Int	同一宣言	sum	api-stdlib-88a2bc18dddf0141
+api-stdlib-f5b61599d65cb5a4	algorithms/aggregate.rusk	sum	fn sum<T>(values: Vec<T>) -> T	変更	sum	api-stdlib-5e23a1f6007c9b35
+api-stdlib-f244cf160ee3e7c6	algorithms/aggregate.rusk	sum	fn sum<T>(values: Vec<T>, initial: T) -> T	変更	sum	api-stdlib-7f26f276451bd427
+api-stdlib-f988be1cd1c34a8d	algorithms/aggregate.rusk	argmin	fn argmin<T>(values: Vec<T>) -> Option<Int>	変更	argmin	api-stdlib-7d0af0941f401590
+api-stdlib-2eeceaae3a244ade	algorithms/aggregate.rusk	min	fn min<T>(values: Vec<T>) -> Option<T>	変更	min	api-stdlib-2d1b03a94ceb7867
+api-stdlib-94ab5753c00513c3	algorithms/aggregate.rusk	argmax	fn argmax<T>(values: Vec<T>) -> Option<Int>	変更	argmax	api-stdlib-0a8917e495f9aa56
+api-stdlib-329f5106c4f9c884	algorithms/aggregate.rusk	max	fn max<T>(values: Vec<T>) -> Option<T>	変更	max	api-stdlib-fbe191097332226d
+api-stdlib-51737302ed6d218a	algorithms/aggregate.rusk	argmin_by_comp	fn argmin_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int>	Callable 制約を追加	argmin_by_comp	api-stdlib-b3ae5e10f511bc10
+api-stdlib-c48876b469d2fb98	algorithms/aggregate.rusk	argmax_by_comp	fn argmax_by_comp<T, F>(values: Vec<T>, before: F) -> Option<Int>	Callable 制約を追加	argmax_by_comp	api-stdlib-1efec32f280271a2
+api-stdlib-681685ee11967745	algorithms/aggregate.rusk	min_by_comp	fn min_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T>	Callable 制約を追加	min_by_comp	api-stdlib-d66862f94667c38b
+api-stdlib-97c3920795a65a83	algorithms/aggregate.rusk	max_by_comp	fn max_by_comp<T, F>(values: Vec<T>, before: F) -> Option<T>	Callable 制約を追加	max_by_comp	api-stdlib-59efa8f70570b54d
+api-stdlib-24eb7f1f33d725a6	algorithms/aggregate.rusk	sum	fn sum<S, I, T>(source: S, initial: T) -> T	変更	sum	api-stdlib-364a77796a60dc97
+api-stdlib-8ea3179de1f753c4	algorithms/aggregate.rusk	sum	fn sum<S, I, T>(source: S) -> T	変更	sum	api-stdlib-a1242285f4204915
+api-stdlib-e17fbcb7c239c6bb	algorithms/aggregate.rusk	min_by_comp	fn min_by_comp<S, I, T, F>(source: S, before: F) -> Option<T>	変更	min_by_comp	api-stdlib-23333d296573b48f
+api-stdlib-45f6e383a1b22428	algorithms/aggregate.rusk	min	fn min<S, I, T>(source: S) -> Option<T>	変更	min	api-stdlib-59bc7e49618f96a9
+api-stdlib-09da8a021dd18ec9	algorithms/aggregate.rusk	max_by_comp	fn max_by_comp<S, I, T, F>(source: S, before: F) -> Option<T>	変更	max_by_comp	api-stdlib-c0373d84d55dc42d
+api-stdlib-a83c11e163be3716	algorithms/aggregate.rusk	max	fn max<S, I, T>(source: S) -> Option<T>	変更	max	api-stdlib-b3d400e2ea7d2e2b
+api-stdlib-77f31724c6e85234	algorithms/aggregate.rusk	argmin_by_comp	fn argmin_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int>	変更	argmin_by_comp	api-stdlib-0c24858d68ec8610
+api-stdlib-1ee74ad003da0b6b	algorithms/aggregate.rusk	argmin	fn argmin<S, I, T>(source: S) -> Option<Int>	変更	argmin	api-stdlib-669b8ee667929592
+api-stdlib-08f6fb3aaefe4e12	algorithms/aggregate.rusk	argmax_by_comp	fn argmax_by_comp<S, I, T, F>(source: S, before: F) -> Option<Int>	変更	argmax_by_comp	api-stdlib-4cc16eaf8d30e57e
+api-stdlib-7ac10651e0a93dc9	algorithms/aggregate.rusk	argmax	fn argmax<S, I, T>(source: S) -> Option<Int>	変更	argmax	api-stdlib-f1e2d21868546d24
+api-stdlib-dd535236f52fca99	algorithms/find.rusk	find	fn find<T>(values: Vec<T>, target: T) -> Option<Int>	列トレイトに一般化	find	api-stdlib-9ababd6be160fd4f
+api-stdlib-640dd6696e733880	algorithms/int-order.rusk	sort_by_comp	fn sort_by_comp<T, F>(ref values: Vec<T>, before: F) -> Unit	列トレイトに一般化	sort_by_comp	api-stdlib-7edfcf0648e29e71
+api-stdlib-ad8741a39dd0593b	algorithms/int-order.rusk	sort	fn sort<T>(ref values: Vec<T>) -> Unit	列トレイトに一般化	sort	api-stdlib-e8fd325eb9e20821
+api-stdlib-bcbdfb6abb85d9b4	algorithms/int-order.rusk	sort_by_key	fn sort_by_key<T, F>(ref values: Vec<T>, key: F) -> Unit	列トレイトに一般化	sort_by_key	api-stdlib-24d36b47ac808d73
+api-stdlib-57a2a2685c67e4f3	algorithms/int-order.rusk	sorted	fn sorted<T>(values: Vec<T>) -> Vec<T>	列トレイトに一般化	sorted	api-stdlib-89ae2362db14975f
+api-stdlib-8eaa86ba20ae22ab	algorithms/int-order.rusk	inversion_number	fn inversion_number<T>(values: Vec<T>) -> Int128	列トレイトに一般化	inversion_number	api-stdlib-c6da9afeef7e0aff
+api-stdlib-deab2ea711255b43	algorithms/int-order.rusk	bisect_left	fn bisect_left<T>(ref values: Vec<T>, target: T) -> Int	列トレイトに一般化	bisect_left	api-stdlib-321e338069befeba
+api-stdlib-a0c59db176a3f7fa	algorithms/int-order.rusk	bisect_right	fn bisect_right<T>(ref values: Vec<T>, target: T) -> Int	列トレイトに一般化	bisect_right	api-stdlib-520893cb10277a4b
+api-stdlib-67fa0ced1b2998bd	algorithms/int-order.rusk	unique	fn unique<T>(ref values: Vec<T>) -> Int	変更	unique	api-stdlib-58ed3f33e2fd2620
+api-stdlib-111ef109ef630c21	algorithms/int-order.rusk	reverse	fn reverse<T>(ref values: Vec<T>) -> Unit	列トレイトに一般化	reverse	api-stdlib-198f34c0a4866764
+api-stdlib-6902b268b3c7f37f	algorithms/permutation.rusk	argsort	fn argsort<T>(values: Vec<T>) -> Vec<Int>	列トレイトに一般化	argsort	api-stdlib-cb801342356008a5
+api-stdlib-8854860381bccd8b	algorithms/permutation.rusk	inverse_permutation	fn inverse_permutation(p: Vec<Int>) -> Vec<Int>	列トレイトに一般化	inverse_permutation	api-stdlib-07a6360c2a16e3e0
+api-stdlib-d96167994238b624	algorithms/permutation.rusk	reverse_range	fn reverse_range<T>(ref values: Vec<T>, left: Int, right: Int) -> Unit	列トレイトに一般化	reverse_range	api-stdlib-973b8012075a3843
+api-stdlib-90b3bfeb456b13e3	algorithms/permutation.rusk	next_permutation	fn next_permutation<T>(ref values: Vec<T>) -> Bool	列トレイトに一般化	next_permutation	api-stdlib-0707b7d148623581
+api-stdlib-7e243a985e08f0eb	algorithms/permutation.rusk	prev_permutation	fn prev_permutation<T>(ref values: Vec<T>) -> Bool	列トレイトに一般化	prev_permutation	api-stdlib-a1b67b94b11b6d79
+api-stdlib-316de7eb16c30cd4	algorithms/permutation.rusk	next_permutation_by_comp	fn next_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool	列トレイトに一般化	next_permutation_by_comp	api-stdlib-be2245ea1d9abb35
+api-stdlib-7c986a9e1746ce2c	algorithms/permutation.rusk	prev_permutation_by_comp	fn prev_permutation_by_comp<T, F>(ref values: Vec<T>, before: F) -> Bool	列トレイトに一般化	prev_permutation_by_comp	api-stdlib-aaf5592eca56f0ad
+api-stdlib-575b4bed70811945	algorithms/permutation.rusk	Permutations	struct Permutations<T>	同一宣言	Permutations	api-stdlib-575b4bed70811945
+api-stdlib-abe6b6806e04313b	algorithms/permutation.rusk	Permutations.values	values: Vec<T>	同一宣言	Permutations.values	api-stdlib-abe6b6806e04313b
+api-stdlib-5b9bcd4f1c5e627e	algorithms/permutation.rusk	Permutations.available	available: Bool	同一宣言	Permutations.available	api-stdlib-5b9bcd4f1c5e627e
+api-stdlib-15ddc795bb8d1ea6	algorithms/permutation.rusk	Permutations.busy	busy: Bool	同一宣言	Permutations.busy	api-stdlib-15ddc795bb8d1ea6
+api-stdlib-5de94d62ac1488f2	algorithms/permutation.rusk	permutations	fn permutations<T>(values: Vec<T>) -> Permutations<T>	列トレイトに一般化	permutations	api-stdlib-91ecebfb8c356fe6
+api-stdlib-ef8d5a7f36049d4e	algorithms/permutation.rusk	to_vec	fn to_vec<T>(it: Permutations<T>) -> Vec<Vec<T>>	変更	to_vec	api-stdlib-0389d680e584ca6b
+api-stdlib-74aae9942a974168	algorithms/scalar.rusk	min	fn min(a: Int, b: Int) -> Int	同一宣言	min	api-stdlib-74aae9942a974168
+api-stdlib-9d40fb4ad60ef37e	algorithms/scalar.rusk	max	fn max(a: Int, b: Int) -> Int	同一宣言	max	api-stdlib-9d40fb4ad60ef37e
+api-stdlib-01640fe2dc3cc720	algorithms/scalar.rusk	abs	fn abs(x: Int) -> Int	同一宣言	abs	api-stdlib-01640fe2dc3cc720
+api-stdlib-26a60cff1540eabe	algorithms/scalar.rusk	popcount	fn popcount(x: Int) -> Int	同一宣言	popcount	api-stdlib-26a60cff1540eabe
+api-stdlib-8687e99811d158ec	algorithms/scalar.rusk	trailing_zeros	fn trailing_zeros(x: Int) -> Int	同一宣言	trailing_zeros	api-stdlib-8687e99811d158ec
+api-stdlib-85d017dbec4963b6	algorithms/scalar.rusk	leading_zeros	fn leading_zeros(x: Int) -> Int	同一宣言	leading_zeros	api-stdlib-85d017dbec4963b6
+api-stdlib-81293fa6f2362800	algorithms/scalar.rusk	bit_width	fn bit_width(x: Int) -> Int	同一宣言	bit_width	api-stdlib-81293fa6f2362800
+api-stdlib-be76fb81c45ade9f	algorithms/scalar.rusk	popcount	fn popcount(x: Int128) -> Int	同一宣言	popcount	api-stdlib-be76fb81c45ade9f
+api-stdlib-bab55088a21bc965	algorithms/scalar.rusk	trailing_zeros	fn trailing_zeros(x: Int128) -> Int	同一宣言	trailing_zeros	api-stdlib-bab55088a21bc965
+api-stdlib-9f9ca5a5cd07a4b7	algorithms/scalar.rusk	leading_zeros	fn leading_zeros(x: Int128) -> Int	同一宣言	leading_zeros	api-stdlib-9f9ca5a5cd07a4b7
+api-stdlib-bd7c8a2c92092f31	algorithms/scalar.rusk	bit_width	fn bit_width(x: Int128) -> Int	同一宣言	bit_width	api-stdlib-bd7c8a2c92092f31
+api-stdlib-9317dfd549cd1e8b	algorithms/scalar.rusk	checked_shl	fn checked_shl(x: Int, amount: Int) -> Option<Int>	同一宣言	checked_shl	api-stdlib-9317dfd549cd1e8b
+api-stdlib-bcf1321517d239f1	algorithms/scalar.rusk	checked_shr	fn checked_shr(x: Int, amount: Int) -> Option<Int>	同一宣言	checked_shr	api-stdlib-bcf1321517d239f1
+api-stdlib-698664ab0bc652fb	algorithms/scalar.rusk	checked_shl	fn checked_shl(x: Int128, amount: Int) -> Option<Int128>	同一宣言	checked_shl	api-stdlib-698664ab0bc652fb
+api-stdlib-fa4065a8c70a0ec9	algorithms/scalar.rusk	checked_shr	fn checked_shr(x: Int128, amount: Int) -> Option<Int128>	同一宣言	checked_shr	api-stdlib-fa4065a8c70a0ec9
+api-stdlib-e6987b97e2d33564	algorithms/search.rusk	first_true	fn first_true<F>(left: Int, right: Int, predicate: F) -> Int	Callable 制約を追加	first_true	api-stdlib-23ba5e2703c6ab82
+api-stdlib-4d29f901809f567a	algorithms/selection.rusk	rotate	fn rotate<T>(ref values: Vec<T>, middle: Int) -> Unit	列トレイトに一般化	rotate	api-stdlib-94db1b34f9331fb1
+api-stdlib-20c033edb4427cda	algorithms/selection.rusk	partial_sort	fn partial_sort<T>(ref values: Vec<T>, n: Int) -> Unit	列トレイトに一般化	partial_sort	api-stdlib-26f73e877178fcb4
+api-stdlib-51177dd4d50c9d2d	algorithms/selection.rusk	nth_element	fn nth_element<T>(ref values: Vec<T>, n: Int) -> Unit	列トレイトに一般化	nth_element	api-stdlib-73ddc59782ef8485
+api-stdlib-729e6f3eee0f6ac9	algorithms/selection.rusk	merge_sorted	fn merge_sorted<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	merge_sorted	api-stdlib-af5847301430fdd8
+api-stdlib-693268b88d206021	algorithms/selection.rusk	set_union	fn set_union<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	set_union	api-stdlib-8d04b6b131cc8920
+api-stdlib-4783a2a445403cd5	algorithms/selection.rusk	set_intersection	fn set_intersection<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	set_intersection	api-stdlib-257cc0cc991fd4dc
+api-stdlib-f3e0fa9283b5668b	algorithms/selection.rusk	set_difference	fn set_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	set_difference	api-stdlib-e8b8ba4852b04bda
+api-stdlib-2aaceb7803c45adb	algorithms/selection.rusk	set_symmetric_difference	fn set_symmetric_difference<T>(left: Vec<T>, right: Vec<T>) -> Vec<T>	列トレイトに一般化	set_symmetric_difference	api-stdlib-dac60ebcd3f9dc4a
+api-stdlib-e6204464bff0fc67	algorithms/selection.rusk	partition	fn partition<T, F>(ref values: Vec<T>, predicate: F) -> Int	列トレイトに一般化	partition	api-stdlib-5db84283860e03ee
+api-stdlib-7283774f8358cab0	algorithms/sequence.rusk	all	fn all<S, F>(source: S, predicate: F) -> Bool	変更	all	api-stdlib-f6d82078faf5d72c
+api-stdlib-16379c027533dd01	algorithms/sequence.rusk	any	fn any<S, F>(source: S, predicate: F) -> Bool	変更	any	api-stdlib-882511b1f68f83a1
+api-stdlib-9cef86f115986908	algorithms/sequence.rusk	fold	fn fold<S, A, F>(source: S, seed: A, callback: F) -> A	変更	fold	api-stdlib-0085793fde815334
+api-stdlib-4d44d832499e756a	algorithms/sequence.rusk	scan	fn scan<S, A, F>(source: S, seed: A, callback: F) -> Vec<A>	変更	scan	api-stdlib-e1056f607e14d34a
+api-stdlib-a9593b8b87c8daf6	collections/hash.rusk	HashEntry	struct HashEntry<K, V>	変更	HashEntry	api-stdlib-dbc02b9049e908f6
+api-stdlib-a7e411a1d4db1d78	collections/hash.rusk	Dict	struct Dict<K, V>	変更	Dict	api-stdlib-8c80994712ca9778
+api-stdlib-8b6ff5fa98515158	collections/hash.rusk	Set	struct Set<K>	変更	Set	api-stdlib-26fc04c37bee2b58
+api-stdlib-73974024aa9ce2a5	collections/hash.rusk	Dict	fn Dict<K, V>() -> Dict<K, V>	変更	Dict	api-stdlib-8ba177ef8e88e294
+api-stdlib-0242e06a03820f19	collections/hash.rusk	Set	fn Set<K>() -> Set<K>	変更	Set	api-stdlib-198414a623fbdbce
+api-stdlib-7956d45ecfdc6c1b	collections/hash.rusk	hash	fn hash<T>(value: T) -> Int	変更	hash	api-stdlib-ee042849901ca455
+api-stdlib-24ae6c7538350833	collections/hash.rusk	hash_default_value	fn hash_default_value<V>() -> V	変更	hash_default_value	api-stdlib-138419e99090b170
+api-stdlib-b711424d0c0748c7	collections/hash.rusk	len	fn len<K, V>(d: Dict<K, V>) -> Int	同一宣言	len	api-stdlib-b711424d0c0748c7
+api-stdlib-dd442b07e5ddf6dc	collections/hash.rusk	len	fn len<K>(s: Set<K>) -> Int	同一宣言	len	api-stdlib-dd442b07e5ddf6dc
+api-stdlib-9ada710bcde7c677	collections/hash.rusk	is_empty	fn is_empty<K, V>(d: Dict<K, V>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-2b0c86b5bb3456bc	collections/hash.rusk	is_empty	fn is_empty<K>(s: Set<K>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-a5353575e9168bc5	collections/hash.rusk	clear	fn clear<K, V>(ref d: Dict<K, V>) -> Unit	変更	clear	api-stdlib-b0e2c2bc07cdae74
+api-stdlib-10355e1614b06818	collections/hash.rusk	clear	fn clear<K>(ref s: Set<K>) -> Unit	変更	clear	api-stdlib-64cceade2e6ab14f
+api-stdlib-800d8d5bc7f077ca	collections/hash.rusk	contains	fn contains<K, V>(d: Dict<K, V>, key: K) -> Bool	変更	contains	api-stdlib-bd6c7eec0f9343ef
+api-stdlib-a14e9b6442b9acb3	collections/hash.rusk	contains	fn contains<K>(s: Set<K>, key: K) -> Bool	変更	contains	api-stdlib-fdfc18dd11c2fd68
+api-stdlib-45bffaab248d7756	collections/hash.rusk	erase	fn erase<K, V>(ref d: Dict<K, V>, key: K) -> Bool	変更	erase	api-stdlib-9faf6181aa0f0d71
+api-stdlib-0ecbee5b530e0b09	collections/hash.rusk	erase	fn erase<K>(ref s: Set<K>, key: K) -> Bool	変更	erase	api-stdlib-81c67a1f82a19258
+api-stdlib-b10b25d9241410d5	collections/hash.rusk	set	fn set<K, V>(ref d: Dict<K, V>, key: K, value: V) -> Unit	変更	set	api-stdlib-82d11f158a56c606
+api-stdlib-bc1dc7faaeea5c0e	collections/hash.rusk	insert	fn insert<K>(ref s: Set<K>, key: K) -> Bool	変更	insert	api-stdlib-ea3de20b45e4c8b5
+api-stdlib-760906dbac725502	collections/hash.rusk	get	fn get<K, V>(d: Dict<K, V>, key: K) -> Option<V>	変更	get	api-stdlib-e72565440e09e22b
+api-stdlib-30afcf7021ae0510	collections/hash.rusk	get	fn get<K>(s: Set<K>, key: K) -> Option<K>	変更	get	api-stdlib-eb949cdce717bb83
+api-stdlib-6c74d1afe4766224	collections/hash.rusk	keys	fn keys<K, V>(d: Dict<K, V>) -> Vec<K>	同一宣言	keys	api-stdlib-6c74d1afe4766224
+api-stdlib-87f6e6a5aa331ad9	collections/hash.rusk	values	fn values<K, V>(d: Dict<K, V>) -> Vec<V>	同一宣言	values	api-stdlib-87f6e6a5aa331ad9
+api-stdlib-3f03483f22bd9fa7	collections/hash.rusk	keys	fn keys<K>(s: Set<K>) -> Vec<K>	同一宣言	keys	api-stdlib-3f03483f22bd9fa7
+api-stdlib-81843ebab05b2ca1	collections/hash.rusk	values	fn values<K>(s: Set<K>) -> Vec<K>	同一宣言	values	api-stdlib-81843ebab05b2ca1
+api-stdlib-a1a3b92519f491d9	collections/hash.rusk	HashIter	struct HashIter<T>	変更	HashIter	api-stdlib-071836ed57e0dfd9
+api-stdlib-592df9068a9df391	collections/potential-union-find.rusk	PotentialMerge	enum PotentialMerge	変更	PotentialMerge	api-stdlib-1a83f9cbbc415ab3
+api-stdlib-09cbbd1408fdb432	collections/potential-union-find.rusk	PotentialMerge::Merged	Merged	同一宣言	PotentialMerge::Merged	api-stdlib-09cbbd1408fdb432
+api-stdlib-7429e89d1e056dd6	collections/potential-union-find.rusk	PotentialMerge::AlreadyConsistent	AlreadyConsistent	同一宣言	PotentialMerge::AlreadyConsistent	api-stdlib-7429e89d1e056dd6
+api-stdlib-39a06f6b0cd9782d	collections/potential-union-find.rusk	PotentialMerge::Contradiction	Contradiction	同一宣言	PotentialMerge::Contradiction	api-stdlib-39a06f6b0cd9782d
+api-stdlib-30490e0f84ab7de1	collections/potential-union-find.rusk	potential_leader	fn potential_leader(ref parents: Vec<Int>, ref weights: Vec<Int>, vertex: Int) -> Int	同一宣言	potential_leader	api-stdlib-30490e0f84ab7de1
+api-stdlib-49151ef9a483c79e	collections/potential-union-find.rusk	potential_diff	fn potential_diff(ref parents: Vec<Int>, ref weights: Vec<Int>, u: Int, v: Int) -> Option<Int>	同一宣言	potential_diff	api-stdlib-49151ef9a483c79e
+api-stdlib-d955afb202e2d80d	collections/potential-union-find.rusk	potential_constrain	fn potential_constrain(ref parents: Vec<Int>, ref weights: Vec<Int>, u: Int, v: Int, delta: Int) -> PotentialMerge	同一宣言	potential_constrain	api-stdlib-d955afb202e2d80d
+api-stdlib-b5d0ca114e369d04	collections/slice.rusk	Slice	struct Slice<S, T>	変更	Slice	api-stdlib-10311c914113d95c
+api-stdlib-ac420ac9489e7d13	collections/slice.rusk	Slice.owner	owner: S	同一宣言	Slice.owner	api-stdlib-ac420ac9489e7d13
+api-stdlib-7f2da32c737b9950	collections/slice.rusk	Slice.start	start: Int	同一宣言	Slice.start	api-stdlib-7f2da32c737b9950
+api-stdlib-02f2636f3b13cfea	collections/slice.rusk	Slice.length	length: Int	同一宣言	Slice.length	api-stdlib-02f2636f3b13cfea
+api-stdlib-dc895b9a13cfa562	collections/slice.rusk	ReadonlySlice	struct ReadonlySlice<S, T>	変更	ReadonlySlice	api-stdlib-fe4958acd6aa03ba
+api-stdlib-c0faa3a40a7eb556	collections/slice.rusk	SliceIter	struct SliceIter<S, T>	変更	SliceIter	api-stdlib-f23e2e604553d27e
+api-stdlib-ca394e501f4ca369	collections/slice.rusk	SliceIter.view	view: Slice<S, T>	同一宣言	SliceIter.view	api-stdlib-ca394e501f4ca369
+api-stdlib-34f42f83f9491936	collections/slice.rusk	SliceIter.index	index: Int	同一宣言	SliceIter.index	api-stdlib-34f42f83f9491936
+api-stdlib-43217dfcd723ab2e	collections/slice.rusk	len	fn len<S, T>(view: Slice<S, T>) -> Int	変更	len	api-stdlib-a10a5cacd8a281e9
+api-stdlib-9f399662cc0103c0	collections/slice.rusk	is_empty	fn is_empty<S, T>(view: Slice<S, T>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-633f9f4a711419cd	collections/slice.rusk	get	fn get<S, T>(view: Slice<S, T>, index: Int) -> T	変更	get	api-stdlib-1b297dbf2ce0d974
+api-stdlib-930e121c46e31706	collections/slice.rusk	slice	fn slice<S, T>(view: Slice<S, T>, left: Int, right: Int) -> Slice<S, T>	変更	slice	api-stdlib-d507e1b92e0335d7
+api-stdlib-f6c04bb4003f6666	collections/slice.rusk	readonly_slice	fn readonly_slice<S, T>(view: Slice<S, T>) -> ReadonlySlice<S, T>	同一宣言	readonly_slice	api-stdlib-f6c04bb4003f6666
+api-stdlib-a2856b49d16a4cac	collections/slice.rusk	len	fn len<S, T>(view: ReadonlySlice<S, T>) -> Int	変更	len	api-stdlib-fe3661656901fbb7
+api-stdlib-dea736c70f439fc6	collections/slice.rusk	is_empty	fn is_empty<S, T>(view: ReadonlySlice<S, T>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-6877870a8f012157	collections/slice.rusk	get	fn get<S, T>(view: ReadonlySlice<S, T>, index: Int) -> T	変更	get	api-stdlib-04ed2762f971f85a
+api-stdlib-2394a009aa7d1b6e	collections/slice.rusk	slice	fn slice<S, T>(view: ReadonlySlice<S, T>, left: Int, right: Int) -> ReadonlySlice<S, T>	変更	slice	api-stdlib-ef8361f7d8ea6d1b
+api-stdlib-d8907ae163a4d128	collections/slice.rusk	readonly_slice	fn readonly_slice<S, T>(view: ReadonlySlice<S, T>) -> ReadonlySlice<S, T>	同一宣言	readonly_slice	api-stdlib-d8907ae163a4d128
+api-stdlib-35c6f27b95102f52	collections/slice.rusk	copy_to_vec	fn copy_to_vec<S, T>(view: Slice<S, T>) -> Vec<T>	変更	copy_to_vec	api-stdlib-45c076417b88e7c1
+api-stdlib-946fa5aa2ef8f074	collections/slice.rusk	copy_to_vec	fn copy_to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T>	変更	copy_to_vec	api-stdlib-5b33cc8f3bcb48cf
+api-stdlib-d8ac3fa59d923956	collections/slice.rusk	to_vec	fn to_vec<S, T>(view: Slice<S, T>) -> Vec<T>	変更	to_vec	api-stdlib-97d83cc3f51d5505
+api-stdlib-4a88c167ccea4820	collections/slice.rusk	to_vec	fn to_vec<S, T>(view: ReadonlySlice<S, T>) -> Vec<T>	変更	to_vec	api-stdlib-ee7241253bc1507b
+api-stdlib-d565a5eda87b0f21	collections/slice.rusk	slice	fn slice<T>(owner: Vec<T>, left: Int, right: Int) -> Slice<Vec<T>, T>	同一宣言	slice	api-stdlib-d565a5eda87b0f21
+api-stdlib-4a8d5abf8a545fe4	collections/slice.rusk	slice	fn slice<T>(owner: Vec<T>) -> Slice<Vec<T>, T>	同一宣言	slice	api-stdlib-4a8d5abf8a545fe4
+api-stdlib-92c1c42d22895883	collections/slice.rusk	readonly_slice	fn readonly_slice<T>(owner: Vec<T>) -> ReadonlySlice<Vec<T>, T>	同一宣言	readonly_slice	api-stdlib-92c1c42d22895883
+api-stdlib-f56a9482a5068b25	collections/slice.rusk	slice	fn slice<T>(owner: Deque<T>, left: Int, right: Int) -> Slice<Deque<T>, T>	同一宣言	slice	api-stdlib-f56a9482a5068b25
+api-stdlib-ae248651484c2664	collections/slice.rusk	slice	fn slice<T>(owner: Deque<T>) -> Slice<Deque<T>, T>	同一宣言	slice	api-stdlib-ae248651484c2664
+api-stdlib-5f94d5f6e6ec7ea7	collections/slice.rusk	readonly_slice	fn readonly_slice<T>(owner: Deque<T>) -> ReadonlySlice<Deque<T>, T>	同一宣言	readonly_slice	api-stdlib-5f94d5f6e6ec7ea7
+api-stdlib-b2bed116f0f4f0ec	collections/slice.rusk	slice	fn slice<T, N: Int>(owner: Array<T, N>, left: Int, right: Int) -> Slice<Array<T, N>, T>	変更	slice	api-stdlib-2d332fd4a9717ac4
+api-stdlib-fbc6f3bbe17d1afb	collections/slice.rusk	slice	fn slice<T, N: Int>(owner: Array<T, N>) -> Slice<Array<T, N>, T>	変更	slice	api-stdlib-dd7be31d4dd08a9b
+api-stdlib-0f6104a5ff6d9e2c	collections/slice.rusk	readonly_slice	fn readonly_slice<T, N: Int>(owner: Array<T, N>) -> ReadonlySlice<Array<T, N>, T>	変更	readonly_slice	api-stdlib-5673f1ae2bdca230
+api-stdlib-473135c904142a2c	collections/vec-comparison.rusk	contains	fn contains<T>(a: Vec<T>, needle: T) -> Bool	列トレイトに一般化	contains	api-stdlib-1dff55ff80459516
+api-stdlib-c1c3c95cfc5e7573	collections/vector.rusk	clear	fn clear<T>(ref a: Vec<T>) -> Unit	同一宣言	clear	api-stdlib-c1c3c95cfc5e7573
+api-stdlib-5747ff0948f58cfc	collections/vector.rusk	resize	fn resize<T>(ref a: Vec<T>, n: Int, value: T) -> Unit	同一宣言	resize	api-stdlib-5747ff0948f58cfc
+api-stdlib-fe510b9cb352854b	core/builtins.rusk-api	Unit	type Unit	同一宣言	Unit	api-stdlib-fe510b9cb352854b
+api-stdlib-b0d2683b60d86a65	core/builtins.rusk-api	Bool	type Bool	同一宣言	Bool	api-stdlib-b0d2683b60d86a65
+api-stdlib-4af607373754c601	core/builtins.rusk-api	Char	type Char	同一宣言	Char	api-stdlib-4af607373754c601
+api-stdlib-95036f5ff248c51e	core/builtins.rusk-api	Str	type Str	同一宣言	Str	api-stdlib-95036f5ff248c51e
+api-stdlib-82585e36d1df0554	core/builtins.rusk-api	Int	type Int	同一宣言	Int	api-stdlib-82585e36d1df0554
+api-stdlib-d710a1b959adfe5f	core/builtins.rusk-api	Int128	type Int128	同一宣言	Int128	api-stdlib-d710a1b959adfe5f
+api-stdlib-412e3e3465dbaf15	core/builtins.rusk-api	Float	type Float	同一宣言	Float	api-stdlib-412e3e3465dbaf15
+api-stdlib-3d6935ef974171e9	core/builtins.rusk-api	Vec	type Vec<T>	同一宣言	Vec	api-stdlib-3d6935ef974171e9
+api-stdlib-acc268f5f3013dd3	core/builtins.rusk-api	Option	enum Option<T>	同一宣言	Option	api-stdlib-acc268f5f3013dd3
+api-stdlib-c79eef15de235e1b	core/builtins.rusk-api	Option::Some	Some(T)	同一宣言	Option::Some	api-stdlib-c79eef15de235e1b
+api-stdlib-6cdb8df9f63c1c24	core/builtins.rusk-api	Option::None	None	同一宣言	Option::None	api-stdlib-6cdb8df9f63c1c24
+api-stdlib-b66f58626b0ce708	core/builtins.rusk-api	Some	fn Some<T>(value: T) -> Option<T>	同一宣言	Some	api-stdlib-b66f58626b0ce708
+api-stdlib-496350e33fdf07b5	core/builtins.rusk-api	None	fn None<T>() -> Option<T>	同一宣言	None	api-stdlib-496350e33fdf07b5
+api-stdlib-88598bdc63a4acbc	core/builtins.rusk-api	Option	fn Option<T>() -> Option<T>	同一宣言	Option	api-stdlib-88598bdc63a4acbc
+api-stdlib-3d9a6ce2a4426716	core/builtins.rusk-api	is_some	fn is_some<T>(x: Option<T>) -> Bool	同一宣言	is_some	api-stdlib-3d9a6ce2a4426716
+api-stdlib-80d371af3a1f1058	core/builtins.rusk-api	is_none	fn is_none<T>(x: Option<T>) -> Bool	同一宣言	is_none	api-stdlib-80d371af3a1f1058
+api-stdlib-4fb0c6b828ee31a4	core/builtins.rusk-api	unwrap	fn unwrap<T>(x: Option<T>) -> T	同一宣言	unwrap	api-stdlib-4fb0c6b828ee31a4
+api-stdlib-652e9950fde75d4d	core/builtins.rusk-api	try_read	fn try_read<T>() -> Option<T>	変更	try_read	api-stdlib-47319c1e81dfa91b
+api-stdlib-34e9c2bb2eec96dc	core/builtins.rusk-api	read_line	fn read_line() -> Str	同一宣言	read_line	api-stdlib-34e9c2bb2eec96dc
+api-stdlib-1ccead1a63f6f269	core/builtins.rusk-api	assert	fn assert(condition: Bool) -> Unit	同一宣言	assert	api-stdlib-1ccead1a63f6f269
+api-stdlib-1c383edf7a364082	core/builtins.rusk-api	Bool	fn Bool() -> Bool	同一宣言	Bool	api-stdlib-1c383edf7a364082
+api-stdlib-ab1fb727e9d6a648	core/builtins.rusk-api	Bool	fn Bool(x: Bool) -> Bool	同一宣言	Bool	api-stdlib-ab1fb727e9d6a648
+api-stdlib-a32442c0de71158d	core/builtins.rusk-api	Bool	fn Bool(x: Int) -> Bool	同一宣言	Bool	api-stdlib-a32442c0de71158d
+api-stdlib-515ad75e26ed70ce	core/builtins.rusk-api	Bool	fn Bool(x: Int128) -> Bool	同一宣言	Bool	api-stdlib-515ad75e26ed70ce
+api-stdlib-724fa0de86d0704f	core/builtins.rusk-api	Bool	fn Bool(x: BigInt) -> Bool	同一宣言	Bool	api-stdlib-724fa0de86d0704f
+api-stdlib-2625b8f895e2d270	core/builtins.rusk-api	Bool	fn Bool(x: Char) -> Bool	同一宣言	Bool	api-stdlib-2625b8f895e2d270
+api-stdlib-bd70cd6c7e56d037	core/builtins.rusk-api	Bool	fn Bool(x: Str) -> Bool	同一宣言	Bool	api-stdlib-bd70cd6c7e56d037
+api-stdlib-f31ff4928217959e	core/builtins.rusk-api	Bool	fn Bool<T>(x: Vec<T>) -> Bool	同一宣言	Bool	api-stdlib-f31ff4928217959e
+api-stdlib-9ef0a61f4873bd3e	core/builtins.rusk-api	Char	fn Char() -> Char	同一宣言	Char	api-stdlib-9ef0a61f4873bd3e
+api-stdlib-2d9ce17facae53f0	core/builtins.rusk-api	Char	fn Char(x: Char) -> Char	同一宣言	Char	api-stdlib-2d9ce17facae53f0
+api-stdlib-52b9ff582e3cebf0	core/builtins.rusk-api	Char	fn Char(x: Bool) -> Char	同一宣言	Char	api-stdlib-52b9ff582e3cebf0
+api-stdlib-626390e2c10ceb3d	core/builtins.rusk-api	Char	fn Char(x: Int) -> Char	同一宣言	Char	api-stdlib-626390e2c10ceb3d
+api-stdlib-8c384c2cc83ddd73	core/builtins.rusk-api	Char	fn Char(x: Str) -> Char	同一宣言	Char	api-stdlib-8c384c2cc83ddd73
+api-stdlib-25b6904a68cb3335	core/builtins.rusk-api	contains	fn contains(s: Str, needle: Str) -> Bool	同一宣言	contains	api-stdlib-25b6904a68cb3335
+api-stdlib-d6a0075bb7328dc2	core/builtins.rusk-api	contains	fn contains(s: Str, needle: Char) -> Bool	同一宣言	contains	api-stdlib-d6a0075bb7328dc2
+api-stdlib-2abee78f877404f6	core/builtins.rusk-api	len	fn len(a: Str) -> Int	同一宣言	len	api-stdlib-2abee78f877404f6
+api-stdlib-a17d6e097fc054ec	core/builtins.rusk-api	is_empty	fn is_empty(a: Str) -> Bool	同一宣言	is_empty	api-stdlib-a17d6e097fc054ec
+api-stdlib-a24a0bf108a58a0e	core/builtins.rusk-api	push	fn push(ref a: Str, value: Char) -> Unit	同一宣言	push	api-stdlib-a24a0bf108a58a0e
+api-stdlib-dac2c6811ce09844	core/builtins.rusk-api	push_back	fn push_back(ref a: Str, value: Char) -> Unit	同一宣言	push_back	api-stdlib-dac2c6811ce09844
+api-stdlib-24ce82062983f637	core/builtins.rusk-api	len	fn len<T>(a: Vec<T>) -> Int	同一宣言	len	api-stdlib-24ce82062983f637
+api-stdlib-d095223243163e67	core/builtins.rusk-api	is_empty	fn is_empty<T>(a: Vec<T>) -> Bool	同一宣言	is_empty	api-stdlib-d095223243163e67
+api-stdlib-688e90a33511a7a3	core/builtins.rusk-api	push	fn push<T>(ref a: Vec<T>, value: T) -> Unit	同一宣言	push	api-stdlib-688e90a33511a7a3
+api-stdlib-87d610cd5eb778b5	core/builtins.rusk-api	push_back	fn push_back<T>(ref a: Vec<T>, value: T) -> Unit	同一宣言	push_back	api-stdlib-87d610cd5eb778b5
+api-stdlib-dc5fbc036001e12f	core/builtins.rusk-api	pop	fn pop<T>(ref a: Vec<T>) -> T	同一宣言	pop	api-stdlib-dc5fbc036001e12f
+api-stdlib-75ecbe4801dfb633	core/builtins.rusk-api	pop_back	fn pop_back<T>(ref a: Vec<T>) -> T	同一宣言	pop_back	api-stdlib-75ecbe4801dfb633
+api-stdlib-ee6681483466de24	core/builtins.rusk-api	Int	fn Int() -> Int	同一宣言	Int	api-stdlib-ee6681483466de24
+api-stdlib-b4c0fa633afddffd	core/builtins.rusk-api	Int	fn Int(x: Int) -> Int	同一宣言	Int	api-stdlib-b4c0fa633afddffd
+api-stdlib-c61f34678c95286a	core/builtins.rusk-api	Int	fn Int(x: Int128) -> Int	同一宣言	Int	api-stdlib-c61f34678c95286a
+api-stdlib-2cf1023022537ee0	core/builtins.rusk-api	Int	fn Int(x: Bool) -> Int	同一宣言	Int	api-stdlib-2cf1023022537ee0
+api-stdlib-b4c0ef8fedf80cbc	core/builtins.rusk-api	Int	fn Int(x: Char) -> Int	同一宣言	Int	api-stdlib-b4c0ef8fedf80cbc
+api-stdlib-cdebc9a90bb09bdf	core/builtins.rusk-api	Int	fn Int(x: Str) -> Int	同一宣言	Int	api-stdlib-cdebc9a90bb09bdf
+api-stdlib-1b7922ecb7d58b10	core/builtins.rusk-api	Int	fn Int(x: Float) -> Int	同一宣言	Int	api-stdlib-1b7922ecb7d58b10
+api-stdlib-c104dcf65b109d86	core/builtins.rusk-api	Int128	fn Int128() -> Int128	同一宣言	Int128	api-stdlib-c104dcf65b109d86
+api-stdlib-0e5386a0d85afd41	core/builtins.rusk-api	Int128	fn Int128(x: Int) -> Int128	同一宣言	Int128	api-stdlib-0e5386a0d85afd41
+api-stdlib-a6e6d79d76e3672a	core/builtins.rusk-api	Int128	fn Int128(x: Int128) -> Int128	同一宣言	Int128	api-stdlib-a6e6d79d76e3672a
+api-stdlib-ab5b90e3c8e6533c	core/builtins.rusk-api	Int128	fn Int128(x: Bool) -> Int128	同一宣言	Int128	api-stdlib-ab5b90e3c8e6533c
+api-stdlib-45ee288d9998aee3	core/builtins.rusk-api	Int128	fn Int128(x: Str) -> Int128	同一宣言	Int128	api-stdlib-45ee288d9998aee3
+api-stdlib-ff5fd9425f0104ba	core/builtins.rusk-api	Int128	fn Int128(x: Float) -> Int128	同一宣言	Int128	api-stdlib-ff5fd9425f0104ba
+api-stdlib-a17994f480f59ea8	core/builtins.rusk-api	Str	fn Str() -> Str	同一宣言	Str	api-stdlib-a17994f480f59ea8
+api-stdlib-3ea98c35f813bb3d	core/builtins.rusk-api	Str	fn Str(x: Int) -> Str	同一宣言	Str	api-stdlib-3ea98c35f813bb3d
+api-stdlib-fe4f7d32210ad260	core/builtins.rusk-api	Str	fn Str(x: Bool) -> Str	同一宣言	Str	api-stdlib-fe4f7d32210ad260
+api-stdlib-459b6f1939d2e72f	core/builtins.rusk-api	Str	fn Str(x: Str) -> Str	同一宣言	Str	api-stdlib-459b6f1939d2e72f
+api-stdlib-3945535e68f38780	core/builtins.rusk-api	Str	fn Str(x: Char) -> Str	同一宣言	Str	api-stdlib-3945535e68f38780
+api-stdlib-ffced503a2deb2ca	core/builtins.rusk-api	Str	fn Str(x: Vec<Char>) -> Str	同一宣言	Str	api-stdlib-ffced503a2deb2ca
+api-stdlib-10af84f9638fdcf0	core/float.rusk	abs	fn abs(a: Float) -> Float	同一宣言	abs	api-stdlib-10af84f9638fdcf0
+api-stdlib-7df4e22f51543ad6	core/float.rusk	is_nan	fn is_nan(a: Float) -> Bool	同一宣言	is_nan	api-stdlib-7df4e22f51543ad6
+api-stdlib-f9c017f3dc2c60fc	core/float.rusk	is_inf	fn is_inf(a: Float) -> Bool	同一宣言	is_inf	api-stdlib-f9c017f3dc2c60fc
+api-stdlib-a4850a3329623c94	core/float.rusk	is_finite	fn is_finite(a: Float) -> Bool	同一宣言	is_finite	api-stdlib-a4850a3329623c94
+api-stdlib-323aef58721dd252	core/float.rusk	floor	fn floor(a: Float) -> Float	同一宣言	floor	api-stdlib-323aef58721dd252
+api-stdlib-ca4b74b3bebee3a3	core/float.rusk	ceil	fn ceil(a: Float) -> Float	同一宣言	ceil	api-stdlib-ca4b74b3bebee3a3
+api-stdlib-8b6197b69fbff310	core/float.rusk	round	fn round(a: Float) -> Float	同一宣言	round	api-stdlib-8b6197b69fbff310
+api-stdlib-25e7154090784503	core/float.rusk	partial_cmp	fn partial_cmp(a: Float, b: Float) -> Option<Ordering>	同一宣言	partial_cmp	api-stdlib-25e7154090784503
+api-stdlib-989b2bd800268520	core/float.rusk	total_less	fn total_less(a: Float, b: Float) -> Bool	同一宣言	total_less	api-stdlib-989b2bd800268520
+api-stdlib-2329ff7a5667a16b	core/float.rusk	total_cmp	fn total_cmp(a: Float, b: Float) -> Ordering	同一宣言	total_cmp	api-stdlib-2329ff7a5667a16b
+api-stdlib-e7296a38241e7809	core/float.rusk	Float	fn Float() -> Float	同一宣言	Float	api-stdlib-e7296a38241e7809
+api-stdlib-1d1a99ea321036c5	core/float.rusk	Float	fn Float(x: Float) -> Float	同一宣言	Float	api-stdlib-1d1a99ea321036c5
+api-stdlib-4344fc978ca76ce0	core/float.rusk	Float	fn Float(x: Int) -> Float	同一宣言	Float	api-stdlib-4344fc978ca76ce0
+api-stdlib-4cfea6d664071eeb	core/float.rusk	Float	fn Float(x: Int128) -> Float	同一宣言	Float	api-stdlib-4cfea6d664071eeb
+api-stdlib-7bd3117c52bdf63f	core/float.rusk	Float	fn Float(text: Str) -> Float	同一宣言	Float	api-stdlib-7bd3117c52bdf63f
+api-stdlib-d5f711552b2a23ad	core/float.rusk	format_fixed	fn format_fixed(x: Float, precision: Int) -> Str	同一宣言	format_fixed	api-stdlib-d5f711552b2a23ad
+api-stdlib-823f389119fb2d37	core/float.rusk	Str	fn Str(x: Float) -> Str	同一宣言	Str	api-stdlib-823f389119fb2d37
+api-stdlib-32400dd26b685caf	core/int128.rusk	Str	fn Str(x: Int128) -> Str	同一宣言	Str	api-stdlib-32400dd26b685caf
+api-stdlib-846e2d106d1c722b	core/int128.rusk	abs	fn abs(x: Int128) -> Int128	同一宣言	abs	api-stdlib-846e2d106d1c722b
+api-stdlib-2eff62a90e0a205b	core/metadata.rusk	compiler_version	fn compiler_version() -> Str	同一宣言	compiler_version	api-stdlib-2eff62a90e0a205b
+api-stdlib-9f75d85ac5589a28	core/metadata.rusk	compiler_source_url	fn compiler_source_url() -> Str	同一宣言	compiler_source_url	api-stdlib-9f75d85ac5589a28
+api-stdlib-7ec53730285a868b	core/metadata.rusk	compiler_revision	fn compiler_revision() -> Option<Str>	同一宣言	compiler_revision	api-stdlib-7ec53730285a868b
+api-stdlib-12f3212e136c1fce	core/metadata.rusk	compiler_modified	fn compiler_modified() -> Option<Bool>	同一宣言	compiler_modified	api-stdlib-12f3212e136c1fce
+api-stdlib-0f48ba9cc1e2af55	core/objects.rusk	copy	fn copy<T>(value: T) -> T	変更	copy	api-stdlib-928721e4b2807360
+api-stdlib-2461feab6e04bdf5	core/ordering.rusk	Ordering	enum Ordering	変更	Ordering	api-stdlib-7fda21e0f920685d
+api-stdlib-7ca2958aceef0a71	core/ordering.rusk	Ordering::Less	Less	同一宣言	Ordering::Less	api-stdlib-7ca2958aceef0a71
+api-stdlib-c7c2fa3f89335652	core/ordering.rusk	Ordering::Equal	Equal	同一宣言	Ordering::Equal	api-stdlib-c7c2fa3f89335652
+api-stdlib-e9dcd9980d9fb360	core/ordering.rusk	Ordering::Greater	Greater	同一宣言	Ordering::Greater	api-stdlib-e9dcd9980d9fb360
+api-stdlib-381d0d1203fd7599	core/ordering.rusk	is_less	fn is_less(order: Ordering) -> Bool	同一宣言	is_less	api-stdlib-381d0d1203fd7599
+api-stdlib-b43c90736d07a178	core/ordering.rusk	is_equal	fn is_equal(order: Ordering) -> Bool	同一宣言	is_equal	api-stdlib-b43c90736d07a178
+api-stdlib-9a8320b9e884ae02	core/ordering.rusk	is_greater	fn is_greater(order: Ordering) -> Bool	同一宣言	is_greater	api-stdlib-9a8320b9e884ae02
+api-stdlib-f2f34c1b8a574bd3	core/ordering.rusk	Str	fn Str(order: Ordering) -> Str	同一宣言	Str	api-stdlib-f2f34c1b8a574bd3
+api-stdlib-a45157f29673018c	core/ordering.rusk	sequence_element_less	fn sequence_element_less<T>(a: T, b: T) -> Bool	変更	sequence_element_less	api-stdlib-f850cf3d9876e286
+api-stdlib-c472cfdba3d44dce	core/overflow.rusk	overflowing_add	fn overflowing_add(a: Int, b: Int) -> (Int, Bool)	同一宣言	overflowing_add	api-stdlib-c472cfdba3d44dce
+api-stdlib-3ec51c28276b5db5	core/overflow.rusk	wrapping_add	fn wrapping_add(a: Int, b: Int) -> Int	同一宣言	wrapping_add	api-stdlib-3ec51c28276b5db5
+api-stdlib-12bb3eb0fa20cdd7	core/overflow.rusk	checked_add	fn checked_add(a: Int, b: Int) -> Option<Int>	同一宣言	checked_add	api-stdlib-12bb3eb0fa20cdd7
+api-stdlib-ff0f6cd48e31045b	core/overflow.rusk	saturating_add	fn saturating_add(a: Int, b: Int) -> Int	同一宣言	saturating_add	api-stdlib-ff0f6cd48e31045b
+api-stdlib-192943851e9a3c8b	core/overflow.rusk	overflowing_sub	fn overflowing_sub(a: Int, b: Int) -> (Int, Bool)	同一宣言	overflowing_sub	api-stdlib-192943851e9a3c8b
+api-stdlib-15ea87ad2e5b29f0	core/overflow.rusk	wrapping_sub	fn wrapping_sub(a: Int, b: Int) -> Int	同一宣言	wrapping_sub	api-stdlib-15ea87ad2e5b29f0
+api-stdlib-e4ceda5b828bff92	core/overflow.rusk	checked_sub	fn checked_sub(a: Int, b: Int) -> Option<Int>	同一宣言	checked_sub	api-stdlib-e4ceda5b828bff92
+api-stdlib-4221d082fa169ed6	core/overflow.rusk	saturating_sub	fn saturating_sub(a: Int, b: Int) -> Int	同一宣言	saturating_sub	api-stdlib-4221d082fa169ed6
+api-stdlib-2e39baa0c0e09ddf	core/overflow.rusk	overflowing_mul	fn overflowing_mul(a: Int, b: Int) -> (Int, Bool)	同一宣言	overflowing_mul	api-stdlib-2e39baa0c0e09ddf
+api-stdlib-02edec5bc97c3404	core/overflow.rusk	wrapping_mul	fn wrapping_mul(a: Int, b: Int) -> Int	同一宣言	wrapping_mul	api-stdlib-02edec5bc97c3404
+api-stdlib-298c7a34ba07ea86	core/overflow.rusk	checked_mul	fn checked_mul(a: Int, b: Int) -> Option<Int>	同一宣言	checked_mul	api-stdlib-298c7a34ba07ea86
+api-stdlib-dc247d0ef7e9c4da	core/overflow.rusk	saturating_mul	fn saturating_mul(a: Int, b: Int) -> Int	同一宣言	saturating_mul	api-stdlib-dc247d0ef7e9c4da
+api-stdlib-32abba5854877b9d	core/overflow.rusk	overflowing_add	fn overflowing_add(a: Int128, b: Int128) -> (Int128, Bool)	同一宣言	overflowing_add	api-stdlib-32abba5854877b9d
+api-stdlib-8b9bf5fd661cc398	core/overflow.rusk	wrapping_add	fn wrapping_add(a: Int128, b: Int128) -> Int128	同一宣言	wrapping_add	api-stdlib-8b9bf5fd661cc398
+api-stdlib-d1dbe5ca86d828fc	core/overflow.rusk	checked_add	fn checked_add(a: Int128, b: Int128) -> Option<Int128>	同一宣言	checked_add	api-stdlib-d1dbe5ca86d828fc
+api-stdlib-a8fea33d63376f46	core/overflow.rusk	saturating_add	fn saturating_add(a: Int128, b: Int128) -> Int128	同一宣言	saturating_add	api-stdlib-a8fea33d63376f46
+api-stdlib-6bc4e49657e707ba	core/overflow.rusk	overflowing_sub	fn overflowing_sub(a: Int128, b: Int128) -> (Int128, Bool)	同一宣言	overflowing_sub	api-stdlib-6bc4e49657e707ba
+api-stdlib-32be859ff9ea7b23	core/overflow.rusk	wrapping_sub	fn wrapping_sub(a: Int128, b: Int128) -> Int128	同一宣言	wrapping_sub	api-stdlib-32be859ff9ea7b23
+api-stdlib-5cfc2dad148b88d3	core/overflow.rusk	checked_sub	fn checked_sub(a: Int128, b: Int128) -> Option<Int128>	同一宣言	checked_sub	api-stdlib-5cfc2dad148b88d3
+api-stdlib-77b0f06a47094c79	core/overflow.rusk	saturating_sub	fn saturating_sub(a: Int128, b: Int128) -> Int128	同一宣言	saturating_sub	api-stdlib-77b0f06a47094c79
+api-stdlib-405d907176699d36	core/overflow.rusk	overflowing_mul	fn overflowing_mul(a: Int128, b: Int128) -> (Int128, Bool)	同一宣言	overflowing_mul	api-stdlib-405d907176699d36
+api-stdlib-b47ec9e4f9cae33f	core/overflow.rusk	wrapping_mul	fn wrapping_mul(a: Int128, b: Int128) -> Int128	同一宣言	wrapping_mul	api-stdlib-b47ec9e4f9cae33f
+api-stdlib-0f3c5f8daf9af0df	core/overflow.rusk	checked_mul	fn checked_mul(a: Int128, b: Int128) -> Option<Int128>	同一宣言	checked_mul	api-stdlib-0f3c5f8daf9af0df
+api-stdlib-0d7f2df02bb9ebe5	core/overflow.rusk	saturating_mul	fn saturating_mul(a: Int128, b: Int128) -> Int128	同一宣言	saturating_mul	api-stdlib-0d7f2df02bb9ebe5
+api-stdlib-65555d92c30be7cb	core/overflow.rusk	wrapping_neg	fn wrapping_neg(a: Int) -> Int	同一宣言	wrapping_neg	api-stdlib-65555d92c30be7cb
+api-stdlib-62db9c5032686a59	core/overflow.rusk	checked_neg	fn checked_neg(a: Int) -> Option<Int>	同一宣言	checked_neg	api-stdlib-62db9c5032686a59
+api-stdlib-8a981564593e0ec8	core/overflow.rusk	overflowing_neg	fn overflowing_neg(a: Int) -> (Int, Bool)	同一宣言	overflowing_neg	api-stdlib-8a981564593e0ec8
+api-stdlib-6367a138953cd03d	core/overflow.rusk	saturating_neg	fn saturating_neg(a: Int) -> Int	同一宣言	saturating_neg	api-stdlib-6367a138953cd03d
+api-stdlib-668db4ffd48986bb	core/overflow.rusk	checked_abs	fn checked_abs(a: Int) -> Option<Int>	同一宣言	checked_abs	api-stdlib-668db4ffd48986bb
+api-stdlib-62daa91d049a4697	core/overflow.rusk	checked_div	fn checked_div(a: Int, b: Int) -> Option<Int>	同一宣言	checked_div	api-stdlib-62daa91d049a4697
+api-stdlib-d83ec30b2fb10214	core/overflow.rusk	checked_rem	fn checked_rem(a: Int, b: Int) -> Option<Int>	同一宣言	checked_rem	api-stdlib-d83ec30b2fb10214
+api-stdlib-797e62b31c67ef29	core/overflow.rusk	checked_pow	fn checked_pow(a: Int, exponent: Int) -> Option<Int>	同一宣言	checked_pow	api-stdlib-797e62b31c67ef29
+api-stdlib-6d85cfc41499c5bb	core/overflow.rusk	wrapping_neg	fn wrapping_neg(a: Int128) -> Int128	同一宣言	wrapping_neg	api-stdlib-6d85cfc41499c5bb
+api-stdlib-06ae531404977fe9	core/overflow.rusk	checked_neg	fn checked_neg(a: Int128) -> Option<Int128>	同一宣言	checked_neg	api-stdlib-06ae531404977fe9
+api-stdlib-72928cbf1e115832	core/overflow.rusk	overflowing_neg	fn overflowing_neg(a: Int128) -> (Int128, Bool)	同一宣言	overflowing_neg	api-stdlib-72928cbf1e115832
+api-stdlib-17c664af0363465d	core/overflow.rusk	saturating_neg	fn saturating_neg(a: Int128) -> Int128	同一宣言	saturating_neg	api-stdlib-17c664af0363465d
+api-stdlib-5acaf55c2f7fd203	core/overflow.rusk	checked_abs	fn checked_abs(a: Int128) -> Option<Int128>	同一宣言	checked_abs	api-stdlib-5acaf55c2f7fd203
+api-stdlib-7c55ad029f0f813c	core/overflow.rusk	checked_div	fn checked_div(a: Int128, b: Int128) -> Option<Int128>	同一宣言	checked_div	api-stdlib-7c55ad029f0f813c
+api-stdlib-677e9362ecf6db55	core/overflow.rusk	checked_rem	fn checked_rem(a: Int128, b: Int128) -> Option<Int128>	同一宣言	checked_rem	api-stdlib-677e9362ecf6db55
+api-stdlib-7cdee948644b7d73	core/overflow.rusk	checked_pow	fn checked_pow(a: Int128, exponent: Int) -> Option<Int128>	同一宣言	checked_pow	api-stdlib-7cdee948644b7d73
+api-stdlib-b2136ada10b814b0	data_structures/array.rusk	Array	struct Array<T, N: Int>	変更	StaticArray	api-stdlib-cd089dcd10ee4a7a
+api-stdlib-709199bea2812251	data_structures/array.rusk	Array	fn Array<T, N: Int>(values: Vec<T>) -> Array<T, N>	変更	StaticArray	api-stdlib-98cbd6414ffbfbe1
+api-stdlib-28fce0d12bdb77be	data_structures/array.rusk	Array	fn Array<T, N: Int>(value: T) -> Array<T, N>	変更	StaticArray	api-stdlib-b4acfe5a9b8992be
+api-stdlib-ad2fe66b39f98d91	data_structures/array.rusk	len	fn len<T, N: Int>(a: Array<T, N>) -> Int	変更	len	api-stdlib-1bb31533d98bc30f
+api-stdlib-2f50bd1aa5352d4f	data_structures/array.rusk	is_empty	fn is_empty<T, N: Int>(a: Array<T, N>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-e29a9979919fa4d9	data_structures/array.rusk	get	fn get<T, N: Int>(a: Array<T, N>, i: Int) -> T	変更	get	api-stdlib-7616a36e69e6d1cb
+api-stdlib-424689e278a5be1b	data_structures/array.rusk	set	fn set<T, N: Int>(ref a: Array<T, N>, i: Int, value: T) -> Unit	変更	set	api-stdlib-554540531127dbc5
+api-stdlib-754ec2347f14da61	data_structures/array.rusk	to_vec	fn to_vec<T, N: Int>(a: Array<T, N>) -> Vec<T>	変更	to_vec	api-stdlib-b340e9b42d1abee3
+api-stdlib-ac787044c402f966	data_structures/array.rusk	ArrayIter	struct ArrayIter<T, N: Int>	変更	StaticArrayIter	api-stdlib-48706334e61f0ebc
+api-stdlib-b55719df1fa7bb07	data_structures/bit-vector.rusk	BitVec	struct BitVec	変更	BitVec	api-stdlib-792f41737e70062f
+api-stdlib-e89cd68535e60c39	data_structures/bit-vector.rusk	Bits	struct Bits<N: Int>	変更	Bits	api-stdlib-c61571a89de469e1
+api-stdlib-98efe9813a4942d7	data_structures/bit-vector.rusk	BitVec	fn BitVec(size: Int, value: Bool) -> BitVec	同一宣言	BitVec	api-stdlib-98efe9813a4942d7
+api-stdlib-fdb8f575804150c4	data_structures/bit-vector.rusk	BitVec	fn BitVec() -> BitVec	同一宣言	BitVec	api-stdlib-fdb8f575804150c4
+api-stdlib-af65ee82df278f18	data_structures/bit-vector.rusk	len	fn len(a: BitVec) -> Int	同一宣言	len	api-stdlib-af65ee82df278f18
+api-stdlib-12f792b6178a0b7d	data_structures/bit-vector.rusk	get	fn get(a: BitVec, index: Int) -> Bool	同一宣言	get	api-stdlib-12f792b6178a0b7d
+api-stdlib-9805caa4cf7d1c61	data_structures/bit-vector.rusk	set	fn set(ref a: BitVec, index: Int, value: Bool) -> Unit	同一宣言	set	api-stdlib-9805caa4cf7d1c61
+api-stdlib-aea7ef2d0b4c1d35	data_structures/bit-vector.rusk	flip	fn flip(ref a: BitVec, index: Int) -> Unit	同一宣言	flip	api-stdlib-aea7ef2d0b4c1d35
+api-stdlib-34209e87e313c2fa	data_structures/bit-vector.rusk	BitVec	fn BitVec(text: Str) -> BitVec	同一宣言	BitVec	api-stdlib-34209e87e313c2fa
+api-stdlib-f1e19052c9405700	data_structures/bit-vector.rusk	count	fn count(a: BitVec) -> Int	同一宣言	count	api-stdlib-f1e19052c9405700
+api-stdlib-b8f7edeb25698840	data_structures/bit-vector.rusk	any	fn any(a: BitVec) -> Bool	同一宣言	any	api-stdlib-b8f7edeb25698840
+api-stdlib-dfe69eb0633fdd81	data_structures/bit-vector.rusk	all	fn all(a: BitVec) -> Bool	同一宣言	all	api-stdlib-dfe69eb0633fdd81
+api-stdlib-ae7e8779a8571744	data_structures/bit-vector.rusk	none	fn none(a: BitVec) -> Bool	同一宣言	none	api-stdlib-ae7e8779a8571744
+api-stdlib-5b54f75836805b4e	data_structures/bit-vector.rusk	Str	fn Str(a: BitVec) -> Str	同一宣言	Str	api-stdlib-5b54f75836805b4e
+api-stdlib-f83815835069015d	data_structures/bit-vector.rusk	BitVecIter	struct BitVecIter	変更	BitVecIter	api-stdlib-1399621772148995
+api-stdlib-ec1cabb0a726793e	data_structures/bit-vector.rusk	to_vec	fn to_vec(a: BitVec) -> Vec<Bool>	同一宣言	to_vec	api-stdlib-ec1cabb0a726793e
+api-stdlib-84a8e802a322d0da	data_structures/bit-vector.rusk	Bits	fn Bits<N: Int>(value: Bool) -> Bits<N>	同一宣言	Bits	api-stdlib-84a8e802a322d0da
+api-stdlib-51e9125819d6a293	data_structures/bit-vector.rusk	Bits	fn Bits<N: Int>(text: Str) -> Bits<N>	同一宣言	Bits	api-stdlib-51e9125819d6a293
+api-stdlib-3e60e71b2f3a83d4	data_structures/bit-vector.rusk	len	fn len<N: Int>(a: Bits<N>) -> Int	同一宣言	len	api-stdlib-3e60e71b2f3a83d4
+api-stdlib-be7f2f5aabe57e1c	data_structures/bit-vector.rusk	count	fn count<N: Int>(a: Bits<N>) -> Int	同一宣言	count	api-stdlib-be7f2f5aabe57e1c
+api-stdlib-83aa89f37de1355d	data_structures/bit-vector.rusk	all	fn all<N: Int>(a: Bits<N>) -> Bool	同一宣言	all	api-stdlib-83aa89f37de1355d
+api-stdlib-b7f95771511b349e	data_structures/bit-vector.rusk	any	fn any<N: Int>(a: Bits<N>) -> Bool	同一宣言	any	api-stdlib-b7f95771511b349e
+api-stdlib-bb97452e227d7cfa	data_structures/bit-vector.rusk	none	fn none<N: Int>(a: Bits<N>) -> Bool	同一宣言	none	api-stdlib-bb97452e227d7cfa
+api-stdlib-77fd498b40477c6a	data_structures/bit-vector.rusk	Str	fn Str<N: Int>(a: Bits<N>) -> Str	同一宣言	Str	api-stdlib-77fd498b40477c6a
+api-stdlib-63d39e5d15ff7034	data_structures/bit-vector.rusk	to_vec	fn to_vec<N: Int>(a: Bits<N>) -> Vec<Bool>	同一宣言	to_vec	api-stdlib-63d39e5d15ff7034
+api-stdlib-d8a3b17f6fbd1456	data_structures/bit-vector.rusk	get	fn get<N: Int>(a: Bits<N>, i: Int) -> Bool	同一宣言	get	api-stdlib-d8a3b17f6fbd1456
+api-stdlib-c93fb604e0dd251a	data_structures/bit-vector.rusk	flip	fn flip<N: Int>(ref a: Bits<N>, i: Int) -> Unit	同一宣言	flip	api-stdlib-c93fb604e0dd251a
+api-stdlib-66165247f57c71ee	data_structures/bit-vector.rusk	set	fn set<N: Int>(ref a: Bits<N>, i: Int, value: Bool) -> Unit	同一宣言	set	api-stdlib-66165247f57c71ee
+api-stdlib-edf8d015ea8c94b7	data_structures/bit-vector.rusk	BitsIter	struct BitsIter<N: Int>	変更	BitsIter	api-stdlib-ec337a285bf39dcf
+api-stdlib-c4baf62fefde504d	data_structures/compress.rusk	Compress	struct Compress<T>	変更	Compress	api-stdlib-19515d2cca8968b5
+api-stdlib-564a36d55d42a79b	data_structures/compress.rusk	Compress	fn Compress<T>(values: Vec<T>) -> Compress<T>	変更	Compress	api-stdlib-4370f6ccb6b06656
+api-stdlib-d37b40980addd209	data_structures/compress.rusk	len	fn len<T>(table: Compress<T>) -> Int	同一宣言	len	api-stdlib-d37b40980addd209
+api-stdlib-e9d5eff2ebf1d2a9	data_structures/compress.rusk	is_empty	fn is_empty<T>(table: Compress<T>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-62db42d5cd8bd4db	data_structures/compress.rusk	bisect_left	fn bisect_left<T>(table: Compress<T>, key: T) -> Int	変更	bisect_left	api-stdlib-1d267c59361ecb96
+api-stdlib-26c931b500d879f6	data_structures/compress.rusk	bisect_right	fn bisect_right<T>(table: Compress<T>, key: T) -> Int	変更	bisect_right	api-stdlib-d7dce4b28071c8b5
+api-stdlib-5f14e13ddd855884	data_structures/compress.rusk	id	fn id<T>(table: Compress<T>, key: T) -> Int	変更	id	api-stdlib-f6243a6c29f6397b
+api-stdlib-1dccc60a541de852	data_structures/compress.rusk	ids	fn ids<T>(table: Compress<T>, values: Vec<T>) -> Vec<Int>	変更	ids	api-stdlib-7753fbf1c48f9875
+api-stdlib-8b09ef7002435fca	data_structures/counter.rusk	Counter	struct Counter<K>	変更	Counter	api-stdlib-018bb39cfec1d602
+api-stdlib-b35af51d500c5ddc	data_structures/counter.rusk	Counter.counts	counts: OrderedDict<K, Int>	同一宣言	Counter.counts	api-stdlib-b35af51d500c5ddc
+api-stdlib-3140c1734c8cd1f7	data_structures/counter.rusk	Counter.frequency	frequency: OrderedSet<(Int, K)>	同一宣言	Counter.frequency	api-stdlib-3140c1734c8cd1f7
+api-stdlib-d5e83ef49ef5a770	data_structures/counter.rusk	Counter.total_count	total_count: Int	同一宣言	Counter.total_count	api-stdlib-d5e83ef49ef5a770
+api-stdlib-f9b2866da92ec64b	data_structures/counter.rusk	Counter	fn Counter<K>() -> Counter<K>	同一宣言	Counter	api-stdlib-f9b2866da92ec64b
+api-stdlib-deb4f28451926808	data_structures/counter.rusk	Counter	fn Counter<K>(values: Vec<K>) -> Counter<K>	変更	Counter	api-stdlib-f49bf052d6b9a895
+api-stdlib-0371ba337587218d	data_structures/counter.rusk	len	fn len<K>(counter: Counter<K>) -> Int	同一宣言	len	api-stdlib-0371ba337587218d
+api-stdlib-bccca2afb64b54bb	data_structures/counter.rusk	is_empty	fn is_empty<K>(counter: Counter<K>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-1bef8c2df4f59604	data_structures/counter.rusk	get	fn get<K>(counter: Counter<K>, key: K) -> Int	変更	get	api-stdlib-4136f528f92f0579
+api-stdlib-c9eb040529c5a737	data_structures/counter.rusk	lower_bound	fn lower_bound<K>(counter: Counter<K>, key: K) -> Option<K>	変更	lower_bound	api-stdlib-7e5cc22d0ba3db0e
+api-stdlib-687428b8bfdeadea	data_structures/counter.rusk	upper_bound	fn upper_bound<K>(counter: Counter<K>, key: K) -> Option<K>	変更	upper_bound	api-stdlib-198ba0352d21f409
+api-stdlib-f913d5ade3bb54ec	data_structures/counter.rusk	total	fn total<K>(counter: Counter<K>) -> Int	同一宣言	total	api-stdlib-f913d5ade3bb54ec
+api-stdlib-5747e8fa91a7acc5	data_structures/counter.rusk	set	fn set<K>(ref counter: Counter<K>, key: K, amount: Int) -> Unit	変更	set	api-stdlib-5a966940a43a3c34
+api-stdlib-a5ae172b5fbb7005	data_structures/counter.rusk	inc	fn inc<K>(ref counter: Counter<K>, key: K, amount: Int) -> Unit	変更	inc	api-stdlib-46924c70814c5574
+api-stdlib-44214d6c1109a12a	data_structures/counter.rusk	inc	fn inc<K>(ref counter: Counter<K>, key: K) -> Unit	変更	inc	api-stdlib-2da4bd320bf7b2a5
+api-stdlib-5d05bc2637b6cc6d	data_structures/counter.rusk	dec	fn dec<K>(ref counter: Counter<K>, key: K, amount: Int) -> Unit	変更	dec	api-stdlib-4273f1ccc724752c
+api-stdlib-9beb58be0ebce732	data_structures/counter.rusk	dec	fn dec<K>(ref counter: Counter<K>, key: K) -> Unit	変更	dec	api-stdlib-0b04902185691ebd
+api-stdlib-5cdb242d88cf0244	data_structures/counter.rusk	mode	fn mode<K>(counter: Counter<K>) -> Option<(K, Int)>	同一宣言	mode	api-stdlib-5cdb242d88cf0244
+api-stdlib-3e7bb98c45d4f183	data_structures/counter.rusk	most_common	fn most_common<K>(counter: Counter<K>, limit: Int) -> Vec<(K, Int)>	同一宣言	most_common	api-stdlib-3e7bb98c45d4f183
+api-stdlib-7f52acedc18bd939	data_structures/counter.rusk	most_common	fn most_common<K>(counter: Counter<K>) -> Vec<(K, Int)>	同一宣言	most_common	api-stdlib-7f52acedc18bd939
+api-stdlib-0d5a4f9f5eb941d7	data_structures/deque.rusk	Deque	struct Deque<T>	同一宣言	Deque	api-stdlib-0d5a4f9f5eb941d7
+api-stdlib-f45805b6ce96a087	data_structures/deque.rusk	Deque	fn Deque<T>() -> Deque<T>	同一宣言	Deque	api-stdlib-f45805b6ce96a087
+api-stdlib-4596a1196e0c60b7	data_structures/deque.rusk	Deque	fn Deque<T>(values: Vec<T>) -> Deque<T>	同一宣言	Deque	api-stdlib-4596a1196e0c60b7
+api-stdlib-a7f693e3ffaf28ec	data_structures/deque.rusk	len	fn len<T>(q: Deque<T>) -> Int	同一宣言	len	api-stdlib-a7f693e3ffaf28ec
+api-stdlib-5b4aa5d2601eb334	data_structures/deque.rusk	is_empty	fn is_empty<T>(q: Deque<T>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-ae278a0cb137698a	data_structures/deque.rusk	get	fn get<T>(q: Deque<T>, i: Int) -> T	同一宣言	get	api-stdlib-ae278a0cb137698a
+api-stdlib-2fbfe5c8cb082d74	data_structures/deque.rusk	set	fn set<T>(ref q: Deque<T>, i: Int, value: T) -> Unit	同一宣言	set	api-stdlib-2fbfe5c8cb082d74
+api-stdlib-bb8ddd5b0a3b62f0	data_structures/deque.rusk	push_back	fn push_back<T>(ref q: Deque<T>, value: T) -> Unit	同一宣言	push_back	api-stdlib-bb8ddd5b0a3b62f0
+api-stdlib-3e33822b44695384	data_structures/deque.rusk	push_front	fn push_front<T>(ref q: Deque<T>, value: T) -> Unit	同一宣言	push_front	api-stdlib-3e33822b44695384
+api-stdlib-362efa79838bceff	data_structures/deque.rusk	front	fn front<T>(q: Deque<T>) -> T	同一宣言	front	api-stdlib-362efa79838bceff
+api-stdlib-1845c2f5a6453cb9	data_structures/deque.rusk	back	fn back<T>(q: Deque<T>) -> T	同一宣言	back	api-stdlib-1845c2f5a6453cb9
+api-stdlib-b150801aea663fe6	data_structures/deque.rusk	pop_back	fn pop_back<T>(ref q: Deque<T>) -> T	同一宣言	pop_back	api-stdlib-b150801aea663fe6
+api-stdlib-224bb3571c50cb34	data_structures/deque.rusk	pop_front	fn pop_front<T>(ref q: Deque<T>) -> T	同一宣言	pop_front	api-stdlib-224bb3571c50cb34
+api-stdlib-74a78b08978c22ac	data_structures/deque.rusk	clear	fn clear<T>(ref q: Deque<T>) -> Unit	同一宣言	clear	api-stdlib-74a78b08978c22ac
+api-stdlib-005b944d54438dae	data_structures/deque.rusk	to_vec	fn to_vec<T>(q: Deque<T>) -> Vec<T>	同一宣言	to_vec	api-stdlib-005b944d54438dae
+api-stdlib-dddf98aad66147f5	data_structures/deque.rusk	DequeIter	struct DequeIter<T>	変更	DequeIter	api-stdlib-ed8bfd81705a6ead
+api-stdlib-559edaa84201a972	data_structures/fenwick-tree.rusk	FenwickTree	struct FenwickTree<T>	変更	FenwickTree	api-stdlib-81fa9eac389993f2
+api-stdlib-944cf27f800682b4	data_structures/fenwick-tree.rusk	FenwickTree.tree	tree: Vec<T>	同一宣言	FenwickTree.tree	api-stdlib-944cf27f800682b4
+api-stdlib-101a40289dd9696a	data_structures/fenwick-tree.rusk	FenwickTree.zero	zero: T	同一宣言	FenwickTree.zero	api-stdlib-101a40289dd9696a
+api-stdlib-0ceee76a2549ffb2	data_structures/fenwick-tree.rusk	FenwickTree	fn FenwickTree<T>(n: Int, zero: T) -> FenwickTree<T>	同一宣言	FenwickTree	api-stdlib-0ceee76a2549ffb2
+api-stdlib-d5ce9f51080d10a2	data_structures/fenwick-tree.rusk	apply	fn apply<T>(ref fw: FenwickTree<T>, position: Int, delta: T) -> Unit	変更	apply	api-stdlib-659b182b2b1d3477
+api-stdlib-af97f3a819af6b57	data_structures/fenwick-tree.rusk	prefix_prod	fn prefix_prod<T>(fw: FenwickTree<T>, end: Int) -> T	変更	prefix_prod	api-stdlib-f037ee24e65aab56
+api-stdlib-a6e81d76a7fb2f2d	data_structures/fenwick-tree.rusk	prod	fn prod<T>(fw: FenwickTree<T>, left: Int, right: Int) -> T	変更	prod	api-stdlib-3d2ca018b3e9b93d
+api-stdlib-2c8ca52626e358a9	data_structures/fenwick-tree.rusk	FenwickTree	fn FenwickTree<T>(values: Vec<T>, zero: T) -> FenwickTree<T>	変更	FenwickTree	api-stdlib-02ea5f6fd2c60870
+api-stdlib-54ab1095175c58ae	data_structures/lazy-segtree.rusk	LazySegTree	struct LazySegTree<S, F, Op, Map, Compose>	変更	LazyFoldableArray	api-stdlib-4b92446f3123490b
+api-stdlib-008191983d33aa3b	data_structures/lazy-segtree.rusk	LazySegTree.length	length: Int	長さ	LazyFoldableArray<S, F, M>::len	api-stdlib-db6c6ff15bbb95cc
+api-stdlib-37babca9dc4ab92a	data_structures/lazy-segtree.rusk	LazySegTree.size	size: Int	非公開	-	-
+api-stdlib-da0675f5371d90d7	data_structures/lazy-segtree.rusk	LazySegTree.values	values: Vec<S>	非公開	-	-
+api-stdlib-42bccc8ed479645c	data_structures/lazy-segtree.rusk	LazySegTree.lazy	lazy: Vec<F>	非公開	-	-
+api-stdlib-c1348d3271f95a87	data_structures/lazy-segtree.rusk	LazySegTree.has_lazy	has_lazy: Vec<Bool>	非公開	-	-
+api-stdlib-cc294bd20f993c35	data_structures/lazy-segtree.rusk	LazySegTree.identity	identity: S	非公開	-	-
+api-stdlib-c07253cf9611ec1f	data_structures/lazy-segtree.rusk	LazySegTree.identity_action	identity_action: F	非公開	-	-
+api-stdlib-26480065aac824d2	data_structures/lazy-segtree.rusk	LazySegTree.operation	operation: Op	非公開	-	-
+api-stdlib-fd86fa28772a2184	data_structures/lazy-segtree.rusk	LazySegTree.mapping	mapping: Map	非公開	-	-
+api-stdlib-820ac7c186aa238a	data_structures/lazy-segtree.rusk	LazySegTree.composition	composition: Compose	非公開	-	-
+api-stdlib-15fab48c7f8391ca	data_structures/lazy-segtree.rusk	LazySegTree	fn LazySegTree<S, F, Op, Map, Compose>(values: Vec<S>, identity: S, identity_action: F, operation: Op, mapping: Map, composition: Compose) -> LazySegTree<S, F, Op, Map, Compose>	変更	LazyFoldableArray	api-stdlib-9d7fb7025f169dd5
+api-stdlib-ad669e4469987837	data_structures/lazy-segtree.rusk	apply_range	fn apply_range<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int, action: F) -> Unit	変更	apply	api-stdlib-a3dc5a1627f7fe0d
+api-stdlib-7d187f09de8bf4ef	data_structures/lazy-segtree.rusk	prod	fn prod<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, left: Int, right: Int) -> S	変更	prod	api-stdlib-3eb6771321680096
+api-stdlib-cdb01aaa778c116e	data_structures/lazy-segtree.rusk	set	fn set<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, position: Int, value: S) -> Unit	変更	set	api-stdlib-a2be25eacaaeb8ba
+api-stdlib-c04b3c24f1989643	data_structures/lazy-segtree.rusk	get	fn get<S, F, Op, Map, Compose>(ref seg: LazySegTree<S, F, Op, Map, Compose>, position: Int) -> S	変更	get	api-stdlib-4a27b3b14ce83c52
+api-stdlib-6b073c47f132ba7a	data_structures/mex-update.rusk	MexUpdate	struct MexUpdate	変更	MexUpdate	api-stdlib-f5f8ba6d19642052
+api-stdlib-828418a3ee42b84d	data_structures/mex-update.rusk	MexUpdate.values	values: Vec<Int>	同一宣言	MexUpdate.values	api-stdlib-828418a3ee42b84d
+api-stdlib-f4356266bb6efa7b	data_structures/mex-update.rusk	MexUpdate.counts	counts: Vec<Int>	同一宣言	MexUpdate.counts	api-stdlib-f4356266bb6efa7b
+api-stdlib-a0f07b6e7b80317a	data_structures/mex-update.rusk	MexUpdate.missing	missing: OrderedSet<Int>	同一宣言	MexUpdate.missing	api-stdlib-a0f07b6e7b80317a
+api-stdlib-65c35e7e65716f26	data_structures/mex-update.rusk	MexUpdate	fn MexUpdate(n: Int) -> MexUpdate	同一宣言	MexUpdate	api-stdlib-65c35e7e65716f26
+api-stdlib-2dec588cd736f730	data_structures/mex-update.rusk	MexUpdate	fn MexUpdate(values: Vec<Int>) -> MexUpdate	同一宣言	MexUpdate	api-stdlib-2dec588cd736f730
+api-stdlib-bb59aaf2aa7b8d99	data_structures/mex-update.rusk	set	fn set(ref table: MexUpdate, position: Int, value: Int) -> Unit	同一宣言	set	api-stdlib-bb59aaf2aa7b8d99
+api-stdlib-68b058147d5b8f2d	data_structures/mex-update.rusk	mex	fn mex(table: MexUpdate) -> Int	同一宣言	mex	api-stdlib-68b058147d5b8f2d
+api-stdlib-732afd9efaca4373	data_structures/multiset.rusk	MultiSetBucket	struct MultiSetBucket	変更	MultiSetBucket	api-stdlib-7abc7e607c01c363
+api-stdlib-fb1c4a7e7f7c80b0	data_structures/multiset.rusk	MultiSetSlot	struct MultiSetSlot<K>	変更	MultiSetSlot	api-stdlib-9fae3f4e49d2c480
+api-stdlib-f6ee7cafb3e6e044	data_structures/multiset.rusk	MultiSet	struct MultiSet<K>	変更	MultiSet	api-stdlib-d650bcb6a0833654
+api-stdlib-4148fcd20c0ee78e	data_structures/multiset.rusk	MultiSet	fn MultiSet<K>() -> MultiSet<K>	同一宣言	MultiSet	api-stdlib-4148fcd20c0ee78e
+api-stdlib-61d0bd8123725c82	data_structures/multiset.rusk	len	fn len<K>(s: MultiSet<K>) -> Int	同一宣言	len	api-stdlib-61d0bd8123725c82
+api-stdlib-7306dcc3d0cd3fe2	data_structures/multiset.rusk	is_empty	fn is_empty<K>(s: MultiSet<K>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-077ad4d92a5f823f	data_structures/multiset.rusk	contains	fn contains<K>(s: MultiSet<K>, key: K) -> Bool	変更	contains	api-stdlib-fa9f974c743fff5a
+api-stdlib-e3ab8d1e4efe20cc	data_structures/multiset.rusk	count	fn count<K>(s: MultiSet<K>, key: K) -> Int	変更	count	api-stdlib-c39927677209fb0b
+api-stdlib-ece48081f908b6b0	data_structures/multiset.rusk	clear	fn clear<K>(ref s: MultiSet<K>) -> Unit	同一宣言	clear	api-stdlib-ece48081f908b6b0
+api-stdlib-1a18c0f7051e751e	data_structures/multiset.rusk	insert	fn insert<K>(ref s: MultiSet<K>, key: K) -> Unit	変更	insert	api-stdlib-523abb6d0891d4eb
+api-stdlib-308d0a029ae81d64	data_structures/multiset.rusk	erase_one	fn erase_one<K>(ref s: MultiSet<K>, key: K) -> Bool	変更	erase_one	api-stdlib-1856654fdeb38fd5
+api-stdlib-3d67829e816a710e	data_structures/multiset.rusk	erase_all	fn erase_all<K>(ref s: MultiSet<K>, key: K) -> Int	変更	erase_all	api-stdlib-660e8812fcf58afb
+api-stdlib-480f18e5bdbd878a	data_structures/multiset.rusk	lower_bound	fn lower_bound<K>(s: MultiSet<K>, key: K) -> Option<K>	変更	lower_bound	api-stdlib-7bba7acc83b5e603
+api-stdlib-7bb91093b05a24f1	data_structures/multiset.rusk	upper_bound	fn upper_bound<K>(s: MultiSet<K>, key: K) -> Option<K>	変更	upper_bound	api-stdlib-b7c9fcad78301ce2
+api-stdlib-d60b7bfd729e7888	data_structures/multiset.rusk	first	fn first<K>(s: MultiSet<K>) -> Option<K>	変更	first	api-stdlib-ccdc9f8a5dfb7925
+api-stdlib-cd7839e92154ff52	data_structures/multiset.rusk	last	fn last<K>(s: MultiSet<K>) -> Option<K>	変更	last	api-stdlib-68884dce77f92daf
+api-stdlib-9c9b3ce9fa700da9	data_structures/multiset.rusk	keys	fn keys<K>(s: MultiSet<K>) -> Vec<K>	同一宣言	keys	api-stdlib-9c9b3ce9fa700da9
+api-stdlib-0327ad1ebfc4bf3d	data_structures/multiset.rusk	to_vec	fn to_vec<K>(s: MultiSet<K>) -> Vec<K>	同一宣言	to_vec	api-stdlib-0327ad1ebfc4bf3d
+api-stdlib-24aa2d607b0a71aa	data_structures/multiset.rusk	MultiSetIter	struct MultiSetIter<K>	変更	MultiSetIter	api-stdlib-df9ef8ef079c993a
+api-stdlib-1e8c5127211c407b	data_structures/ordered-dict.rusk	OrderedDictNode	struct OrderedDictNode<K, V>	変更	OrderedDictNode	api-stdlib-bbc5d76b23213d83
+api-stdlib-9eafd9da444e7557	data_structures/ordered-dict.rusk	OrderedDict	struct OrderedDict<K, V>	変更	OrderedDict	api-stdlib-f8f88d03b7a1e41f
+api-stdlib-c7d5145bdcb1b303	data_structures/ordered-dict.rusk	OrderedDict	fn OrderedDict<K, V>() -> OrderedDict<K, V>	同一宣言	OrderedDict	api-stdlib-c7d5145bdcb1b303
+api-stdlib-34e026e9fe8992ae	data_structures/ordered-dict.rusk	len	fn len<K, V>(tree: OrderedDict<K, V>) -> Int	同一宣言	len	api-stdlib-34e026e9fe8992ae
+api-stdlib-dd2fa2a91ca30c70	data_structures/ordered-dict.rusk	is_empty	fn is_empty<K, V>(tree: OrderedDict<K, V>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-eed22eeea748e54e	data_structures/ordered-dict.rusk	clear	fn clear<K, V>(ref tree: OrderedDict<K, V>) -> Unit	同一宣言	clear	api-stdlib-eed22eeea748e54e
+api-stdlib-4c2784ac04b6f3ce	data_structures/ordered-dict.rusk	set	fn set<K, V>(ref tree: OrderedDict<K, V>, key: K, value: V) -> Unit	変更	set	api-stdlib-d45392ecc3eb380b
+api-stdlib-535d9db86a8ab3c5	data_structures/ordered-dict.rusk	erase	fn erase<K, V>(ref tree: OrderedDict<K, V>, key: K) -> Bool	変更	erase	api-stdlib-ac4274c67dfc609c
+api-stdlib-9918d8d6cbaf8759	data_structures/ordered-dict.rusk	contains	fn contains<K, V>(tree: OrderedDict<K, V>, key: K) -> Bool	変更	contains	api-stdlib-f5a1147568f6ec2a
+api-stdlib-3f7f9dd5fa30e590	data_structures/ordered-dict.rusk	count	fn count<K, V>(tree: OrderedDict<K, V>, key: K) -> Int	変更	count	api-stdlib-fab465bcfd5555d9
+api-stdlib-bfc504ab3d37dc57	data_structures/ordered-dict.rusk	get	fn get<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<V>	変更	get	api-stdlib-01a291e4e1e6ed3c
+api-stdlib-0ddfc96479e6af72	data_structures/ordered-dict.rusk	lower_bound	fn lower_bound<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<K>	変更	lower_bound	api-stdlib-3115314b1a7c14cd
+api-stdlib-ada9a8d3fdb6f9d9	data_structures/ordered-dict.rusk	upper_bound	fn upper_bound<K, V>(tree: OrderedDict<K, V>, key: K) -> Option<K>	変更	upper_bound	api-stdlib-a6fb39096dcea8bc
+api-stdlib-697bd9a34a7e0fd4	data_structures/ordered-dict.rusk	first	fn first<K, V>(tree: OrderedDict<K, V>) -> Option<K>	同一宣言	first	api-stdlib-697bd9a34a7e0fd4
+api-stdlib-de81c6269d4135a8	data_structures/ordered-dict.rusk	last	fn last<K, V>(tree: OrderedDict<K, V>) -> Option<K>	同一宣言	last	api-stdlib-de81c6269d4135a8
+api-stdlib-6fe8cf4fe8cfb105	data_structures/ordered-dict.rusk	OrderedDictIter	struct OrderedDictIter<K, V>	変更	OrderedDictIter	api-stdlib-fabc675362239a3d
+api-stdlib-2f6fef120475bf33	data_structures/ordered-dict.rusk	keys	fn keys<K, V>(tree: OrderedDict<K, V>) -> Vec<K>	同一宣言	keys	api-stdlib-2f6fef120475bf33
+api-stdlib-bc3f7542f73cf65a	data_structures/ordered-dict.rusk	values	fn values<K, V>(tree: OrderedDict<K, V>) -> Vec<V>	同一宣言	values	api-stdlib-bc3f7542f73cf65a
+api-stdlib-7e33d13ce983540b	data_structures/ordered-set.rusk	OrderedSet	struct OrderedSet<K>	変更	OrderedSet	api-stdlib-5096cb6c5e3a5d13
+api-stdlib-86a0a07fde959d91	data_structures/ordered-set.rusk	OrderedSetIter	struct OrderedSetIter<K>	変更	OrderedSetIter	api-stdlib-01b92509c778dc89
+api-stdlib-7e18d3779eaa3597	data_structures/ordered-set.rusk	OrderedSet	fn OrderedSet<K>() -> OrderedSet<K>	同一宣言	OrderedSet	api-stdlib-7e18d3779eaa3597
+api-stdlib-5631a68996e3d45d	data_structures/ordered-set.rusk	len	fn len<K>(s: OrderedSet<K>) -> Int	同一宣言	len	api-stdlib-5631a68996e3d45d
+api-stdlib-557e4fef84753125	data_structures/ordered-set.rusk	is_empty	fn is_empty<K>(s: OrderedSet<K>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-4aac7f07814a1b21	data_structures/ordered-set.rusk	clear	fn clear<K>(ref s: OrderedSet<K>) -> Unit	同一宣言	clear	api-stdlib-4aac7f07814a1b21
+api-stdlib-2ff18a99b1e7019c	data_structures/ordered-set.rusk	contains	fn contains<K>(s: OrderedSet<K>, key: K) -> Bool	変更	contains	api-stdlib-c549cb1e4ba6c337
+api-stdlib-d9f263fe2f29e3bf	data_structures/ordered-set.rusk	count	fn count<K>(s: OrderedSet<K>, key: K) -> Int	変更	count	api-stdlib-c443f734b3fb49da
+api-stdlib-971cc2d3fe3c992b	data_structures/ordered-set.rusk	insert	fn insert<K>(ref s: OrderedSet<K>, key: K) -> Bool	変更	insert	api-stdlib-75eb4eb9a58cc238
+api-stdlib-6f6fe6c53ecb7a8a	data_structures/ordered-set.rusk	erase	fn erase<K>(ref s: OrderedSet<K>, key: K) -> Bool	変更	erase	api-stdlib-5759f75e62446247
+api-stdlib-b2ca4d6f969bd143	data_structures/ordered-set.rusk	first	fn first<K>(s: OrderedSet<K>) -> Option<K>	同一宣言	first	api-stdlib-b2ca4d6f969bd143
+api-stdlib-9a860aaa604d1877	data_structures/ordered-set.rusk	last	fn last<K>(s: OrderedSet<K>) -> Option<K>	同一宣言	last	api-stdlib-9a860aaa604d1877
+api-stdlib-ede28dd253a82411	data_structures/ordered-set.rusk	lower_bound	fn lower_bound<K>(s: OrderedSet<K>, key: K) -> Option<K>	変更	lower_bound	api-stdlib-067b28e5e560843e
+api-stdlib-de59ac2058aa3f4a	data_structures/ordered-set.rusk	upper_bound	fn upper_bound<K>(s: OrderedSet<K>, key: K) -> Option<K>	変更	upper_bound	api-stdlib-32800505c23bc933
+api-stdlib-91a8419f12457ca6	data_structures/ordered-set.rusk	keys	fn keys<K>(s: OrderedSet<K>) -> Vec<K>	同一宣言	keys	api-stdlib-91a8419f12457ca6
+api-stdlib-d332a527bf071b56	data_structures/persistent-segtree.rusk	PersistentSegTreeNode	struct PersistentSegTreeNode<T>	非公開	-	-
+api-stdlib-b617eda1696070f1	data_structures/persistent-segtree.rusk	PersistentSegTree	struct PersistentSegTree<T, Op>	変更	PersistentFoldableArray	api-stdlib-6b09b4306669ddd8
+api-stdlib-2d90309949a8f059	data_structures/persistent-segtree.rusk	PersistentSegTree.length	length: Int	長さ	PersistentFoldableArray<T, M>::len	api-stdlib-b2e940f1b46e0640
+api-stdlib-56a9bf8efb9ad792	data_structures/persistent-segtree.rusk	PersistentSegTree.root	root: PersistentSegTreeNode<T>	非公開	-	-
+api-stdlib-f1d9daf94d3e6db8	data_structures/persistent-segtree.rusk	PersistentSegTree.identity	identity: T	非公開	-	-
+api-stdlib-5633bc0567ffce18	data_structures/persistent-segtree.rusk	PersistentSegTree.operation	operation: Op	非公開	-	-
+api-stdlib-f713e196b57c78b8	data_structures/persistent-segtree.rusk	PersistentSegTree	fn PersistentSegTree<T, Op>(values: Vec<T>, identity: T, operation: Op) -> PersistentSegTree<T, Op>	変更	PersistentFoldableArray	api-stdlib-88274862201bcbd2
+api-stdlib-f8d7cb1946c3a25c	data_structures/persistent-segtree.rusk	updated	fn updated<T, Op>(tree: PersistentSegTree<T, Op>, index: Int, value: T) -> PersistentSegTree<T, Op>	メソッド	PersistentFoldableArray<T, M>::set	api-stdlib-dc0fa0cec5b55bae
+api-stdlib-9c70e47123368fdc	data_structures/persistent-segtree.rusk	prod	fn prod<T, Op>(tree: PersistentSegTree<T, Op>, left: Int, right: Int) -> T	メソッド	PersistentFoldableArray<T, M>::prod	api-stdlib-e72c1e00cc3ac1e5
+api-stdlib-f8660e872efe6d17	data_structures/persistent-segtree.rusk	get	fn get<T, Op>(tree: PersistentSegTree<T, Op>, index: Int) -> T	メソッド	PersistentFoldableArray<T, M>::get	api-stdlib-0658071361eccae0
+api-stdlib-1b7e78f07bb2bf7b	data_structures/potentialized-unionfind.rusk	PotentializedUnionFind	struct PotentializedUnionFind<T, Combine, Inverse>	変更	PotentializedUnionFind	api-stdlib-89ef6ac5f013bff3
+api-stdlib-3100ad69decb316e	data_structures/potentialized-unionfind.rusk	PotentializedUnionFind.parents	parents: Vec<Int>	同一宣言	PotentializedUnionFind.parents	api-stdlib-3100ad69decb316e
+api-stdlib-a24449013e270737	data_structures/potentialized-unionfind.rusk	PotentializedUnionFind.weights	weights: Vec<T>	同一宣言	PotentializedUnionFind.weights	api-stdlib-a24449013e270737
+api-stdlib-95dd8a5f35d2263e	data_structures/potentialized-unionfind.rusk	PotentializedUnionFind.identity	identity: T	同一宣言	PotentializedUnionFind.identity	api-stdlib-95dd8a5f35d2263e
+api-stdlib-6ce442b972532e46	data_structures/potentialized-unionfind.rusk	PotentializedUnionFind.combine	combine: Combine	同一宣言	PotentializedUnionFind.combine	api-stdlib-6ce442b972532e46
+api-stdlib-b53abf1ce3cd2b6c	data_structures/potentialized-unionfind.rusk	PotentializedUnionFind.inverse	inverse: Inverse	同一宣言	PotentializedUnionFind.inverse	api-stdlib-b53abf1ce3cd2b6c
+api-stdlib-12fdf2f80d5b4e0f	data_structures/potentialized-unionfind.rusk	PotentializedUnionFind	fn PotentializedUnionFind<T, Combine, Inverse>(n: Int, identity: T, combine: Combine, inverse: Inverse) -> PotentializedUnionFind<T, Combine, Inverse>	Callable 制約を追加	PotentializedUnionFind	api-stdlib-820e2af7a40fa267
+api-stdlib-00dd358a301d46c9	data_structures/potentialized-unionfind.rusk	leader	fn leader<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, vertex: Int) -> Int	Callable 制約を追加	leader	api-stdlib-214f01ce38c60c3b
+api-stdlib-b21c53a9c8f7a05f	data_structures/potentialized-unionfind.rusk	same	fn same<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int) -> Bool	Callable 制約を追加	same	api-stdlib-1343e4d96ff96541
+api-stdlib-5fae4b503fa0a495	data_structures/potentialized-unionfind.rusk	size	fn size<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, vertex: Int) -> Int	Callable 制約を追加	size	api-stdlib-171682a8e8b0c787
+api-stdlib-b4f8508aea23ce2f	data_structures/potentialized-unionfind.rusk	diff	fn diff<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int) -> Option<T>	Callable 制約を追加	diff	api-stdlib-4c8671f5a88ce8d3
+api-stdlib-507b83b98eb19666	data_structures/potentialized-unionfind.rusk	unite	fn unite<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> Bool	Callable 制約を追加	unite	api-stdlib-4130f4d1d128e68a
+api-stdlib-535391dd86824858	data_structures/potentialized-unionfind.rusk	constrain	fn constrain<T, Combine, Inverse>(ref uf: PotentializedUnionFind<T, Combine, Inverse>, u: Int, v: Int, delta: T) -> PotentialMerge	変更	constrain	api-stdlib-d5b48858cc7ee7c1
+api-stdlib-cfbafc45ebb5af03	data_structures/prefix-sum-2d.rusk	PrefixSum2D	struct PrefixSum2D<T>	変更	PrefixSum2D	api-stdlib-292f16eb33272c73
+api-stdlib-f5a46748dc3e5b39	data_structures/prefix-sum-2d.rusk	PrefixSum2D.sums	sums: Vec<Vec<T>>	同一宣言	PrefixSum2D.sums	api-stdlib-f5a46748dc3e5b39
+api-stdlib-a51c441ef4f452ce	data_structures/prefix-sum-2d.rusk	PrefixSum2D	fn PrefixSum2D<T>(values: Vec<Vec<T>>, zero: T) -> PrefixSum2D<T>	変更	PrefixSum2D	api-stdlib-073621b81295eb09
+api-stdlib-d25dd5c572439c2c	data_structures/prefix-sum-2d.rusk	PrefixSum2D	fn PrefixSum2D(values: Vec<Vec<Int>>) -> PrefixSum2D<Int>	同一宣言	PrefixSum2D	api-stdlib-d25dd5c572439c2c
+api-stdlib-f7715690def5cfdf	data_structures/prefix-sum-2d.rusk	prod	fn prod<T>(table: PrefixSum2D<T>, top: Int, left: Int, bottom: Int, right: Int) -> T	変更	prod	api-stdlib-6308673cc23b65a3
+api-stdlib-652929492b056270	data_structures/prefix-sum-2d.rusk	Imos2D	struct Imos2D<T>	変更	Imos2D	api-stdlib-0c3f22e01919d240
+api-stdlib-8e98bc957220ee7f	data_structures/prefix-sum-2d.rusk	Imos2D.deltas	deltas: Vec<Vec<T>>	同一宣言	Imos2D.deltas	api-stdlib-8e98bc957220ee7f
+api-stdlib-12b3c8ee79b24adf	data_structures/prefix-sum-2d.rusk	Imos2D.width	width: Int	同一宣言	Imos2D.width	api-stdlib-12b3c8ee79b24adf
+api-stdlib-61a02e69b0316ee6	data_structures/prefix-sum-2d.rusk	Imos2D.zero	zero: T	同一宣言	Imos2D.zero	api-stdlib-61a02e69b0316ee6
+api-stdlib-c487ca55d73f7427	data_structures/prefix-sum-2d.rusk	Imos2D	fn Imos2D<T>(height: Int, width: Int, zero: T) -> Imos2D<T>	同一宣言	Imos2D	api-stdlib-c487ca55d73f7427
+api-stdlib-5b8e39a221838fde	data_structures/prefix-sum-2d.rusk	Imos2D	fn Imos2D(height: Int, width: Int) -> Imos2D<Int>	同一宣言	Imos2D	api-stdlib-5b8e39a221838fde
+api-stdlib-a138147b72919cd8	data_structures/prefix-sum-2d.rusk	add	fn add<T>(ref table: Imos2D<T>, top: Int, left: Int, bottom: Int, right: Int, value: T) -> Unit	変更	add	api-stdlib-56e1c8c2e0eba0c2
+api-stdlib-2efcebb53c5a07d6	data_structures/prefix-sum-2d.rusk	build	fn build<T>(table: Imos2D<T>) -> Vec<Vec<T>>	変更	build	api-stdlib-b52255e85b70a2e3
+api-stdlib-0e95550342d53544	data_structures/priority-queue.rusk	PriorityQueue	struct PriorityQueue<T, F>	変更	PriorityQueue	api-stdlib-3055385782d7f104
+api-stdlib-d73a9c8b066dd29e	data_structures/priority-queue.rusk	PriorityQueue.values	values: Vec<T>	同一宣言	PriorityQueue.values	api-stdlib-d73a9c8b066dd29e
+api-stdlib-21ba9b6d9bdb605d	data_structures/priority-queue.rusk	PriorityQueue.compare	compare: F	同一宣言	PriorityQueue.compare	api-stdlib-21ba9b6d9bdb605d
+api-stdlib-901c586c4d8dd734	data_structures/priority-queue.rusk	PriorityQueue	fn PriorityQueue<T, F>(values: Vec<T>, compare: F) -> PriorityQueue<T, F>	Callable 制約を追加	PriorityQueue	api-stdlib-532e1d8b8a7f4b3e
+api-stdlib-e2b03cf5c6b92a6d	data_structures/priority-queue.rusk	len	fn len<T, F>(queue: PriorityQueue<T, F>) -> Int	同一宣言	len	api-stdlib-e2b03cf5c6b92a6d
+api-stdlib-47cb18fb877b34c3	data_structures/priority-queue.rusk	is_empty	fn is_empty<T, F>(queue: PriorityQueue<T, F>) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-1d34bf0d0ab905a5	data_structures/priority-queue.rusk	push	fn push<T, F>(ref queue: PriorityQueue<T, F>, value: T) -> Unit	Callable 制約を追加	push	api-stdlib-292d837359b68fe7
+api-stdlib-24072f7dc4554712	data_structures/priority-queue.rusk	top	fn top<T, F>(queue: PriorityQueue<T, F>) -> T	同一宣言	top	api-stdlib-24072f7dc4554712
+api-stdlib-c8c03943f822a97f	data_structures/priority-queue.rusk	pop	fn pop<T, F>(ref queue: PriorityQueue<T, F>) -> T	Callable 制約を追加	pop	api-stdlib-254bdfb4ac228849
+api-stdlib-99862386b77c0e36	data_structures/rollback-unionfind.rusk	RollbackUnionFindChange	struct RollbackUnionFindChange	変更	RollbackUnionFindChange	api-stdlib-82729b9a4fabd21e
+api-stdlib-0e56e9c3239e3c93	data_structures/rollback-unionfind.rusk	RollbackUnionFindChange.root	root: Int	同一宣言	RollbackUnionFindChange.root	api-stdlib-0e56e9c3239e3c93
+api-stdlib-a5ada499c00f79ff	data_structures/rollback-unionfind.rusk	RollbackUnionFindChange.root_size	root_size: Int	同一宣言	RollbackUnionFindChange.root_size	api-stdlib-a5ada499c00f79ff
+api-stdlib-8816a0f945954d15	data_structures/rollback-unionfind.rusk	RollbackUnionFindChange.child	child: Int	同一宣言	RollbackUnionFindChange.child	api-stdlib-8816a0f945954d15
+api-stdlib-8fe75fb20a0cb5e1	data_structures/rollback-unionfind.rusk	RollbackUnionFindChange.child_size	child_size: Int	同一宣言	RollbackUnionFindChange.child_size	api-stdlib-8fe75fb20a0cb5e1
+api-stdlib-1f3407381aacf7f2	data_structures/rollback-unionfind.rusk	RollbackUnionFind	struct RollbackUnionFind	変更	RollbackUnionFind	api-stdlib-e803008083e5fd3a
+api-stdlib-e108850ae2716d8e	data_structures/rollback-unionfind.rusk	RollbackUnionFind.parents	parents: Vec<Int>	同一宣言	RollbackUnionFind.parents	api-stdlib-e108850ae2716d8e
+api-stdlib-f3f5158570b6c6f4	data_structures/rollback-unionfind.rusk	RollbackUnionFind.history	history: Vec<RollbackUnionFindChange>	同一宣言	RollbackUnionFind.history	api-stdlib-f3f5158570b6c6f4
+api-stdlib-217f43b80e92afdb	data_structures/rollback-unionfind.rusk	RollbackUnionFind	fn RollbackUnionFind(n: Int) -> RollbackUnionFind	同一宣言	RollbackUnionFind	api-stdlib-217f43b80e92afdb
+api-stdlib-a82a4b724630d873	data_structures/rollback-unionfind.rusk	leader	fn leader(ref uf: RollbackUnionFind, vertex: Int) -> Int	同一宣言	leader	api-stdlib-a82a4b724630d873
+api-stdlib-eeb8466cca37b97f	data_structures/rollback-unionfind.rusk	same	fn same(ref uf: RollbackUnionFind, u: Int, v: Int) -> Bool	同一宣言	same	api-stdlib-eeb8466cca37b97f
+api-stdlib-ffecd2b1edd84cf7	data_structures/rollback-unionfind.rusk	size	fn size(ref uf: RollbackUnionFind, vertex: Int) -> Int	同一宣言	size	api-stdlib-ffecd2b1edd84cf7
+api-stdlib-32d1aa0cddf77b78	data_structures/rollback-unionfind.rusk	unite	fn unite(ref uf: RollbackUnionFind, u: Int, v: Int) -> Bool	同一宣言	unite	api-stdlib-32d1aa0cddf77b78
+api-stdlib-b4fffd5166818251	data_structures/rollback-unionfind.rusk	snapshot	fn snapshot(ref uf: RollbackUnionFind) -> Int	同一宣言	snapshot	api-stdlib-b4fffd5166818251
+api-stdlib-fe3a9b46868d4b85	data_structures/rollback-unionfind.rusk	rollback	fn rollback(ref uf: RollbackUnionFind, checkpoint: Int) -> Unit	同一宣言	rollback	api-stdlib-fe3a9b46868d4b85
+api-stdlib-97e07a7d90662419	data_structures/segtree.rusk	SegTree	struct SegTree<T, F>	変更	FoldableArray	api-stdlib-0759ce3c2ee9ffad
+api-stdlib-fad7ae7c33717460	data_structures/segtree.rusk	SegTree.length	length: Int	長さ	FoldableArray<T, M>::len	api-stdlib-b2275722e0575b7c
+api-stdlib-09cab80f8e15f1ad	data_structures/segtree.rusk	SegTree.size	size: Int	非公開	-	-
+api-stdlib-1346c23a472c7227	data_structures/segtree.rusk	SegTree.values	values: Vec<T>	非公開	-	-
+api-stdlib-4d3037688350613d	data_structures/segtree.rusk	SegTree.identity	identity: T	非公開	-	-
+api-stdlib-4c417cf520bd4912	data_structures/segtree.rusk	SegTree.operation	operation: F	非公開	-	-
+api-stdlib-e1b57ad18ce50065	data_structures/segtree.rusk	SegTree	fn SegTree<T, F>(values: Vec<T>, identity: T, operation: F) -> SegTree<T, F>	変更	FoldableArray	api-stdlib-b26a2ef4300c79a6
+api-stdlib-f812d1828f947f88	data_structures/segtree.rusk	set	fn set<T, F>(ref seg: SegTree<T, F>, position: Int, value: T) -> Unit	変更	set	api-stdlib-6d152b176580f249
+api-stdlib-a548ce89a2fd2b1a	data_structures/segtree.rusk	get	fn get<T, F>(seg: SegTree<T, F>, position: Int) -> T	変更	get	api-stdlib-c2c6b007640d5179
+api-stdlib-e7f82a529a17732c	data_structures/segtree.rusk	prod	fn prod<T, F>(seg: SegTree<T, F>, left: Int, right: Int) -> T	変更	prod	api-stdlib-0c8d4e10acc2fad9
+api-stdlib-45b87354e53ff71b	data_structures/segtree.rusk	max_right	fn max_right<T, F, P>(seg: SegTree<T, F>, left: Int, predicate: P) -> Int	変更	max_right	api-stdlib-db12f11fe0946dd2
+api-stdlib-d8adeda57413193b	data_structures/segtree.rusk	min_left	fn min_left<T, F, P>(seg: SegTree<T, F>, right: Int, predicate: P) -> Int	変更	min_left	api-stdlib-69a3df4eb4133236
+api-stdlib-4ad6351ccdcbf286	data_structures/sum-segtree.rusk	SumSegTree	struct SumSegTree<T>	区間和	RSumQ	api-stdlib-74d84a8f1de23096
+api-stdlib-5cc3fb9ac3a726cd	data_structures/sum-segtree.rusk	SumSegTree.length	length: Int	長さ	FoldableArray<T, M>::len	api-stdlib-b2275722e0575b7c
+api-stdlib-0c3797f6d5c7f9cc	data_structures/sum-segtree.rusk	SumSegTree.size	size: Int	非公開	-	-
+api-stdlib-cc1164f569c39ace	data_structures/sum-segtree.rusk	SumSegTree.tree	tree: Vec<T>	非公開	-	-
+api-stdlib-1d09797f7d1baef4	data_structures/sum-segtree.rusk	SumSegTree.zero	zero: T	非公開	-	-
+api-stdlib-82b3ee1202cf0192	data_structures/sum-segtree.rusk	SumSegTree	fn SumSegTree<T>(values: Vec<T>, zero: T) -> SumSegTree<T>	区間和	RSumQ	api-stdlib-74d84a8f1de23096
+api-stdlib-feaefc77a5d56141	data_structures/sum-segtree.rusk	set	fn set<T>(ref seg: SumSegTree<T>, position: Int, value: T) -> Unit	変更	set	api-stdlib-6d152b176580f249
+api-stdlib-11f7fe0f63d9612d	data_structures/sum-segtree.rusk	prod	fn prod<T>(seg: SumSegTree<T>, left: Int, right: Int) -> T	変更	prod	api-stdlib-0c8d4e10acc2fad9
+api-stdlib-6f36dc8a0aaf076f	data_structures/unionfind.rusk	UnionFind	struct UnionFind	変更	UnionFind	api-stdlib-f5769de09acaa347
+api-stdlib-34a8570f4f765a7d	data_structures/unionfind.rusk	UnionFind.parents	parents: Vec<Int>	同一宣言	UnionFind.parents	api-stdlib-34a8570f4f765a7d
+api-stdlib-8a825b85eae465c0	data_structures/unionfind.rusk	UnionFind	fn UnionFind(n: Int) -> UnionFind	同一宣言	UnionFind	api-stdlib-8a825b85eae465c0
+api-stdlib-f845b6457a67d206	data_structures/unionfind.rusk	leader	fn leader(ref uf: UnionFind, vertex: Int) -> Int	同一宣言	leader	api-stdlib-f845b6457a67d206
+api-stdlib-01dc2feeb22b22d3	data_structures/unionfind.rusk	unite	fn unite(ref uf: UnionFind, u: Int, v: Int) -> Bool	同一宣言	unite	api-stdlib-01dc2feeb22b22d3
+api-stdlib-4806dd169fdc1e5a	data_structures/unionfind.rusk	same	fn same(ref uf: UnionFind, u: Int, v: Int) -> Bool	同一宣言	same	api-stdlib-4806dd169fdc1e5a
+api-stdlib-b7f6dea7b6351330	dp/longest-common-subsequence.rusk	longest_common_subsequence	fn longest_common_subsequence(x: Str, y: Str) -> Int	同一宣言	longest_common_subsequence	api-stdlib-b7f6dea7b6351330
+api-stdlib-d2a11cb68bd03c97	dp/longest-increasing-subsequence.rusk	longest_increasing_subsequence	fn longest_increasing_subsequence<T>(values: Vec<T>, *, strict: Bool = true) -> Int	変更	longest_increasing_subsequence	api-stdlib-8ff14e0b9b0aa175
+api-stdlib-ebb3f911eac723c4	dp/longest-increasing-subsequence.rusk	longest_increasing_subsequence	fn longest_increasing_subsequence<T>(values: Vec<T>, strict: Bool) -> Int	変更	longest_increasing_subsequence	api-stdlib-84c884cf24f8376a
+api-stdlib-65f043e3c64524cf	dp/longest-increasing-subsequence.rusk	longest_increasing_subsequence_lengths	fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>	変更	longest_increasing_subsequence_lengths	api-stdlib-28f36d1d0b19dad5
+api-stdlib-962427aecfd30f7a	dp/longest-increasing-subsequence.rusk	longest_increasing_subsequence_lengths	fn longest_increasing_subsequence_lengths<T>(values: Vec<T>, strict: Bool) -> Vec<Int>	変更	longest_increasing_subsequence_lengths	api-stdlib-7ec1b54c286c44f8
+api-stdlib-8e89230511950304	dp/longest-increasing-subsequence.rusk	longest_increasing_subsequence_restore	fn longest_increasing_subsequence_restore<T>(values: Vec<T>, *, strict: Bool = true) -> Vec<Int>	変更	longest_increasing_subsequence_restore	api-stdlib-3ef1f582383cd8e2
+api-stdlib-e8bfe55659959c69	dp/longest-increasing-subsequence.rusk	longest_increasing_subsequence_restore	fn longest_increasing_subsequence_restore<T>(values: Vec<T>, strict: Bool) -> Vec<Int>	変更	longest_increasing_subsequence_restore	api-stdlib-8a3d7eeccc9caaaf
+api-stdlib-db4615323564e7e1	graph/general-graph.rusk	topological_sort	fn topological_sort(n: Int, edges: Vec<(Int, Int)>) -> Option<Vec<Int>>	同一宣言	topological_sort	api-stdlib-db4615323564e7e1
+api-stdlib-a079959fe100c9c1	graph/general-graph.rusk	strongly_connected_components	fn strongly_connected_components(n: Int, edges: Vec<(Int, Int)>) -> Vec<Vec<Int>>	同一宣言	strongly_connected_components	api-stdlib-a079959fe100c9c1
+api-stdlib-9312f436ec0e4489	graph/general-graph.rusk	minimum_spanning_forest	fn minimum_spanning_forest(n: Int, edges: Vec<(Int, Int, Int)>) -> (Int128, Vec<Int>)	同一宣言	minimum_spanning_forest	api-stdlib-9312f436ec0e4489
+api-stdlib-9541d457ec4e2535	graph/general-graph.rusk	two_sat	fn two_sat(n: Int, clauses: Vec<(Int, Bool, Int, Bool)>) -> Option<Vec<Bool>>	同一宣言	two_sat	api-stdlib-9541d457ec4e2535
+api-stdlib-8279b08336d36bbc	graph/graph.rusk	Graph	struct Graph	変更	Graph	api-stdlib-08ad3a2b373b3bbc
+api-stdlib-49b3eca9851b8e9b	graph/graph.rusk	Graph.adjacency	adjacency: Vec<Vec<(Int, Int)>>	同一宣言	Graph.adjacency	api-stdlib-49b3eca9851b8e9b
+api-stdlib-a80f06c61a58b974	graph/graph.rusk	Graph.registered_edges	registered_edges: Vec<Int>	同一宣言	Graph.registered_edges	api-stdlib-a80f06c61a58b974
+api-stdlib-574356836f13c96f	graph/graph.rusk	Graph.has_negative_weight	has_negative_weight: Bool	同一宣言	Graph.has_negative_weight	api-stdlib-574356836f13c96f
+api-stdlib-30356c42903d46f5	graph/graph.rusk	Graph	fn Graph(n: Int) -> Graph	同一宣言	Graph	api-stdlib-30356c42903d46f5
+api-stdlib-165f33d8237ea1b3	graph/graph.rusk	Graph	fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, directed: Bool) -> Graph	同一宣言	Graph	api-stdlib-165f33d8237ea1b3
+api-stdlib-10f6119e5ee28e6b	graph/graph.rusk	Graph	fn Graph(n: Int, edges: Vec<(Int, Int, Int)>, *, directed: Bool = false) -> Graph	同一宣言	Graph	api-stdlib-10f6119e5ee28e6b
+api-stdlib-e9b5e7898a2b4151	graph/graph.rusk	len	fn len(ref graph: Graph) -> Int	同一宣言	len	api-stdlib-e9b5e7898a2b4151
+api-stdlib-a0f1d3186f6a6e7d	graph/graph.rusk	is_empty	fn is_empty(ref graph: Graph) -> Bool	HasLen に共通化	is_empty	api-stdlib-d151b15840d7b4d2
+api-stdlib-caa0e9c07d7924fb	graph/graph.rusk	edge_count	fn edge_count(ref graph: Graph) -> Int	同一宣言	edge_count	api-stdlib-caa0e9c07d7924fb
+api-stdlib-7d09c27e3ebb8992	graph/graph.rusk	add_edge	fn add_edge(ref graph: Graph, from: Int, to: Int, weight: Int) -> Unit	同一宣言	add_edge	api-stdlib-7d09c27e3ebb8992
+api-stdlib-13e6e3a30a71397f	graph/graph.rusk	add_edge	fn add_edge(ref graph: Graph, from: Int, to: Int) -> Unit	同一宣言	add_edge	api-stdlib-13e6e3a30a71397f
+api-stdlib-47ff05f083597b73	graph/graph.rusk	add_directed_edge	fn add_directed_edge(ref graph: Graph, from: Int, to: Int, weight: Int) -> Unit	同一宣言	add_directed_edge	api-stdlib-47ff05f083597b73
+api-stdlib-d3c044bea1652f60	graph/graph.rusk	add_directed_edge	fn add_directed_edge(ref graph: Graph, from: Int, to: Int) -> Unit	同一宣言	add_directed_edge	api-stdlib-d3c044bea1652f60
+api-stdlib-956aeda2024d2b64	graph/graph.rusk	neighbors	fn neighbors(ref graph: Graph, vertex: Int) -> Vec<(Int, Int)>	同一宣言	neighbors	api-stdlib-956aeda2024d2b64
+api-stdlib-56e1b7daaa88569f	graph/graph.rusk	edges	fn edges(ref graph: Graph) -> Vec<(Int, Int, Int, Bool)>	同一宣言	edges	api-stdlib-56e1b7daaa88569f
+api-stdlib-ec88d6431c8f2d3d	graph/graph.rusk	topological_sort	fn topological_sort(ref graph: Graph) -> Option<Vec<Int>>	同一宣言	topological_sort	api-stdlib-ec88d6431c8f2d3d
+api-stdlib-13fe7e7fde0e952b	graph/graph.rusk	strongly_connected_components	fn strongly_connected_components(ref graph: Graph) -> Vec<Vec<Int>>	同一宣言	strongly_connected_components	api-stdlib-13fe7e7fde0e952b
+api-stdlib-fb0c940aa96de6db	graph/graph.rusk	minimum_spanning_forest	fn minimum_spanning_forest(graph: Graph) -> (Int128, Vec<Int>)	同一宣言	minimum_spanning_forest	api-stdlib-fb0c940aa96de6db
+api-stdlib-3ec627a1b59ed149	graph/grid-graph.rusk	grid_shortest_path	fn grid_shortest_path(grid: Vec<Str>, height: Int, width: Int) -> Int	同一宣言	grid_shortest_path	api-stdlib-3ec627a1b59ed149
+api-stdlib-d11ee15809ce3034	graph/lca.rusk	Lca	struct Lca	変更	Lca	api-stdlib-3f79f1b549fa0374
+api-stdlib-f3a9dfa5203f389c	graph/lca.rusk	Lca.jumps	jumps: Vec<Vec<Int>>	同一宣言	Lca.jumps	api-stdlib-f3a9dfa5203f389c
+api-stdlib-86758da543f0e841	graph/lca.rusk	Lca.depths	depths: Vec<Int>	同一宣言	Lca.depths	api-stdlib-86758da543f0e841
+api-stdlib-f228fca48e0372bb	graph/lca.rusk	Lca.root_distances	root_distances: Vec<Int128>	同一宣言	Lca.root_distances	api-stdlib-f228fca48e0372bb
+api-stdlib-638c48ad658e1147	graph/lca.rusk	Lca	fn Lca(tree: RootedTree) -> Lca	同一宣言	Lca	api-stdlib-638c48ad658e1147
+api-stdlib-fa4412dbd091412d	graph/lca.rusk	Lca	fn Lca(tree: Tree, root: Int) -> Lca	同一宣言	Lca	api-stdlib-fa4412dbd091412d
+api-stdlib-16051527ab50f1bc	graph/lca.rusk	ancestor	fn ancestor(table: Lca, vertex: Int, steps: Int) -> Option<Int>	同一宣言	ancestor	api-stdlib-16051527ab50f1bc
+api-stdlib-a91af62322d99e5a	graph/lca.rusk	lca	fn lca(table: Lca, u: Int, v: Int) -> Int	同一宣言	lca	api-stdlib-a91af62322d99e5a
+api-stdlib-0fb9c4f05972e5c8	graph/lca.rusk	distance	fn distance(table: Lca, u: Int, v: Int) -> Int128	同一宣言	distance	api-stdlib-0fb9c4f05972e5c8
+api-stdlib-a759474c949d01e7	graph/lca.rusk	tree_diameter	fn tree_diameter(tree: Tree, weighted: Bool) -> Int128	同一宣言	tree_diameter	api-stdlib-a759474c949d01e7
+api-stdlib-6c7043f7edfde0eb	graph/lca.rusk	tree_diameter_path	fn tree_diameter_path(tree: Tree, weighted: Bool) -> (Int128, Vec<Int>)	同一宣言	tree_diameter_path	api-stdlib-6c7043f7edfde0eb
+api-stdlib-ee87f524c514878e	graph/lca.rusk	tree_diameter	fn tree_diameter(tree: Tree, *, weighted: Bool = true) -> Int128	同一宣言	tree_diameter	api-stdlib-ee87f524c514878e
+api-stdlib-f31b3c7f339ce356	graph/lca.rusk	tree_diameter_path	fn tree_diameter_path(tree: Tree, *, weighted: Bool = true) -> (Int128, Vec<Int>)	同一宣言	tree_diameter_path	api-stdlib-f31b3c7f339ce356
+api-stdlib-d0556fc8d36e8647	graph/rerooting-dp.rusk	rerooting_dp	fn rerooting_dp<E, V, Merge, Along, AtVertex>(tree: Tree, identity: E, initial: V, merge: Merge, along: Along, at_vertex: AtVertex) -> Vec<V>	Callable 制約を追加	rerooting_dp	api-stdlib-ec93bfd41893f51d
+api-stdlib-27f58c9dc2b87557	graph/rerooting-dp.rusk	rerooting_dp_with_edges	fn rerooting_dp_with_edges<E, V, Merge, Along, AtVertex>(tree: Tree, identity: E, initial: V, merge: Merge, along: Along, at_vertex: AtVertex) -> (Vec<V>, Vec<(Int, Int, V, V)>)	Callable 制約を追加	rerooting_dp_with_edges	api-stdlib-9c12837fdda4196d
+api-stdlib-63dcfefdf36693b3	graph/rooted-tree.rusk	RootedTree	struct RootedTree	変更	RootedTree	api-stdlib-6817d0db8b83d9f3
+api-stdlib-505901f608df0733	graph/rooted-tree.rusk	RootedTree.parents	parents: Vec<Int>	同一宣言	RootedTree.parents	api-stdlib-505901f608df0733
+api-stdlib-1c096edbb95a14a0	graph/rooted-tree.rusk	RootedTree.depths	depths: Vec<Int>	同一宣言	RootedTree.depths	api-stdlib-1c096edbb95a14a0
+api-stdlib-3c61c0739dffebe8	graph/rooted-tree.rusk	RootedTree.child_lists	child_lists: Vec<Vec<Int>>	同一宣言	RootedTree.child_lists	api-stdlib-3c61c0739dffebe8
+api-stdlib-1ce3234992f55b01	graph/rooted-tree.rusk	RootedTree.entry_order	entry_order: Vec<Int>	同一宣言	RootedTree.entry_order	api-stdlib-1ce3234992f55b01
+api-stdlib-1c5a14f2a544b2ff	graph/rooted-tree.rusk	RootedTree.exit_order	exit_order: Vec<Int>	同一宣言	RootedTree.exit_order	api-stdlib-1c5a14f2a544b2ff
+api-stdlib-49ead323ee79d2c5	graph/rooted-tree.rusk	RootedTree	fn RootedTree(n: Int, edges: Vec<(Int, Int)>, root: Int) -> RootedTree	同一宣言	RootedTree	api-stdlib-49ead323ee79d2c5
+api-stdlib-3bbc16fd30b58648	graph/rooted-tree.rusk	parent	fn parent(tree: RootedTree, vertex: Int) -> Option<Int>	同一宣言	parent	api-stdlib-3bbc16fd30b58648
+api-stdlib-989768b20acc2bb6	graph/rooted-tree.rusk	depth	fn depth(tree: RootedTree, vertex: Int) -> Int	同一宣言	depth	api-stdlib-989768b20acc2bb6
+api-stdlib-79f836e10f7e217c	graph/rooted-tree.rusk	children	fn children(tree: RootedTree, vertex: Int) -> Vec<Int>	同一宣言	children	api-stdlib-79f836e10f7e217c
+api-stdlib-aec8e278d40e6269	graph/rooted-tree.rusk	preorder	fn preorder(tree: RootedTree) -> Vec<Int>	同一宣言	preorder	api-stdlib-aec8e278d40e6269
+api-stdlib-14ba185d602e6c56	graph/rooted-tree.rusk	postorder	fn postorder(tree: RootedTree) -> Vec<Int>	同一宣言	postorder	api-stdlib-14ba185d602e6c56
+api-stdlib-985123a2a45783d1	graph/rooted-tree.rusk	RootedTree	fn RootedTree(graph: Graph, root: Int) -> RootedTree	同一宣言	RootedTree	api-stdlib-985123a2a45783d1
+api-stdlib-eb9a9db22548a5f5	graph/rooted-tree.rusk	RootedTree	fn RootedTree(tree: Tree, root: Int) -> RootedTree	同一宣言	RootedTree	api-stdlib-eb9a9db22548a5f5
+api-stdlib-946431afb8541e38	graph/shortest-path.rusk	ShortestPaths	struct ShortestPaths	変更	ShortestPaths	api-stdlib-63b8f1f45cc6a490
+api-stdlib-2e8c63ee0ccf4dc9	graph/shortest-path.rusk	ShortestPaths.lengths	lengths: Vec<Int128>	同一宣言	ShortestPaths.lengths	api-stdlib-2e8c63ee0ccf4dc9
+api-stdlib-2fa0bdcf5c106bc9	graph/shortest-path.rusk	ShortestPaths.predecessors	predecessors: Vec<Int>	同一宣言	ShortestPaths.predecessors	api-stdlib-2fa0bdcf5c106bc9
+api-stdlib-76bf6ee9c1840d14	graph/shortest-path.rusk	distance	fn distance(paths: ShortestPaths, target: Int) -> Option<Int128>	同一宣言	distance	api-stdlib-76bf6ee9c1840d14
+api-stdlib-75628c542ba78671	graph/shortest-path.rusk	distances	fn distances(paths: ShortestPaths) -> Vec<Option<Int128>>	同一宣言	distances	api-stdlib-75628c542ba78671
+api-stdlib-d5063bf464489451	graph/shortest-path.rusk	path	fn path(paths: ShortestPaths, target: Int) -> Option<Vec<Int>>	同一宣言	path	api-stdlib-d5063bf464489451
+api-stdlib-a9f3dd66d524e5f3	graph/shortest-path.rusk	bfs	fn bfs(graph: Graph, source: Int) -> ShortestPaths	同一宣言	bfs	api-stdlib-a9f3dd66d524e5f3
+api-stdlib-be95c985ed35bf51	graph/shortest-path.rusk	zero_one_bfs	fn zero_one_bfs(graph: Graph, source: Int) -> ShortestPaths	同一宣言	zero_one_bfs	api-stdlib-be95c985ed35bf51
+api-stdlib-80fea79671af4a6d	graph/shortest-path.rusk	shortest_path_dijkstra	fn shortest_path_dijkstra(graph: Graph, source: Int) -> ShortestPaths	同一宣言	shortest_path_dijkstra	api-stdlib-80fea79671af4a6d
+api-stdlib-da443acaa56f75a6	graph/shortest-path.rusk	dijkstra	fn dijkstra(n: Int, edges: Vec<(Int, Int, Int)>, source: Int) -> Vec<Option<Int128>>	同一宣言	dijkstra	api-stdlib-da443acaa56f75a6
+api-stdlib-43d1db9e390814fd	graph/shortest-path.rusk	dijkstra	fn dijkstra(graph: Graph, source: Int) -> Vec<Option<Int128>>	同一宣言	dijkstra	api-stdlib-43d1db9e390814fd
+api-stdlib-a5e0a327e763976a	graph/tree.rusk	Tree	struct Tree	変更	Tree	api-stdlib-377137519a6858a2
+api-stdlib-163357de28e4da8c	graph/tree.rusk	Tree.graph	graph: Graph	同一宣言	Tree.graph	api-stdlib-163357de28e4da8c
+api-stdlib-da6f3844f263379a	graph/tree.rusk	Tree	fn Tree(graph: Graph) -> Tree	同一宣言	Tree	api-stdlib-da6f3844f263379a
+api-stdlib-e3cd3c00c93cf232	graph/tree.rusk	Tree	fn Tree(n: Int, edges: Vec<(Int, Int)>) -> Tree	同一宣言	Tree	api-stdlib-e3cd3c00c93cf232
+api-stdlib-94f49cb66d6f0a9b	graph/tree.rusk	len	fn len(ref tree: Tree) -> Int	同一宣言	len	api-stdlib-94f49cb66d6f0a9b
+api-stdlib-3ae3ea5e9cf4980e	graph/tree.rusk	neighbors	fn neighbors(ref tree: Tree, vertex: Int) -> Vec<(Int, Int)>	同一宣言	neighbors	api-stdlib-3ae3ea5e9cf4980e
+api-stdlib-b76962b87be35efa	iter/adapters.rusk	Mapped	struct Mapped<I, F, T, R>	変更	Mapped	api-stdlib-d4c15fbfbe371a0a
+api-stdlib-3a2d99914047bcd4	iter/adapters.rusk	Filtered	struct Filtered<I, F, T>	変更	Filtered	api-stdlib-007fdcf444a2cca4
+api-stdlib-d0bb86d6e5b03f31	iter/adapters.rusk	Enumerated	struct Enumerated<I, T>	変更	Enumerated	api-stdlib-44b3161f342a95c1
+api-stdlib-921887a8faf209ba	iter/adapters.rusk	Zipped	struct Zipped<I, J, A, B>	変更	Zipped	api-stdlib-61fb648b8d642faa
+api-stdlib-4dace70d9381da27	iter/adapters.rusk	map	fn map<S, F, I, T, R>(source: S, callback: F) -> Mapped<I, F, T, R>	変更	map	api-stdlib-cd596be59823c1b7
+api-stdlib-5722437ca7aa75c5	iter/adapters.rusk	filter	fn filter<S, F, I, T>(source: S, callback: F) -> Filtered<I, F, T>	変更	filter	api-stdlib-6040cd3ee4def865
+api-stdlib-cc878aa1168f15a8	iter/adapters.rusk	enumerate	fn enumerate<S, I, T>(source: S, start: Int) -> Enumerated<I, T>	変更	enumerate	api-stdlib-e8f23e59593e85ba
+api-stdlib-5666e48575479b0d	iter/adapters.rusk	enumerate	fn enumerate<S, I, T>(source: S, *, start: Int = 0) -> Enumerated<I, T>	変更	enumerate	api-stdlib-e3d015521d77dd47
+api-stdlib-31d9b55e025f665e	iter/adapters.rusk	zip	fn zip<S, U, I, J, A, B>(left: S, right: U) -> Zipped<I, J, A, B>	変更	zip	api-stdlib-502b28606aa49df8
+api-stdlib-3fdad576e1e414d8	iter/adapters.rusk	to_vec	fn to_vec<S, I, T>(source: S) -> Vec<T>	変更	to_vec	api-stdlib-058fa4c352dbcc46
+api-stdlib-bb5a34ca831611a4	iter/range.rusk	Range	struct Range	変更	Range	api-stdlib-3b14594a0e74225c
+api-stdlib-82d7f2080df444fe	iter/range.rusk	RangeIter	struct RangeIter	変更	RangeIter	api-stdlib-1613ab6661a23726
+api-stdlib-cb6d9f331d72c022	iter/range.rusk	ReverseRangeIter	struct ReverseRangeIter	変更	ReverseRangeIter	api-stdlib-85d53de5c254703a
+api-stdlib-4f609a5b7369c1a6	iter/range.rusk	reversed	fn reversed(range: Range) -> ReverseRangeIter	同一宣言	reversed	api-stdlib-4f609a5b7369c1a6
+api-stdlib-e37771d63360a2e1	iter/range.rusk	SteppedRange	struct SteppedRange	変更	SteppedRange	api-stdlib-594ebeafc82b0589
+api-stdlib-76105c3e1c1e9e43	iter/range.rusk	SteppedRangeIter	struct SteppedRangeIter	変更	SteppedRangeIter	api-stdlib-ebf7cd9328d5f43b
+api-stdlib-5155b09ba7a24138	iter/range.rusk	step_by	fn step_by(range: Range, step: Int) -> SteppedRange	同一宣言	step_by	api-stdlib-5155b09ba7a24138
+api-stdlib-04cc0be3888bf352	iter/range.rusk	reversed	fn reversed(range: SteppedRange) -> SteppedRangeIter	同一宣言	reversed	api-stdlib-04cc0be3888bf352
+api-stdlib-fe2327c1852c8819	iter/sequences.rusk	Iter	struct Iter<S>	変更	Iter	api-stdlib-03ed3f92d07df119
+api-stdlib-b2aaee0c0d4cd2d4	iter/sequences.rusk	ReverseVecIter	struct ReverseVecIter<T>	変更	ReverseVecIter	api-stdlib-c8e4f1e72775c3d4
+api-stdlib-b4f99dcd12921581	iter/sequences.rusk	ReverseStrIter	struct ReverseStrIter	変更	ReverseStrIter	api-stdlib-a4111df3d458e881
+api-stdlib-4973d006205949d2	iter/sequences.rusk	reversed	fn reversed<T>(v: Vec<T>) -> ReverseVecIter<T>	同一宣言	reversed	api-stdlib-4973d006205949d2
+api-stdlib-ded4ffc2d8c02ed6	iter/sequences.rusk	reversed	fn reversed(v: Str) -> ReverseStrIter	同一宣言	reversed	api-stdlib-ded4ffc2d8c02ed6
+api-stdlib-51b59b12b7fa7165	math/big-int.rusk	BigInt	struct BigInt	変更	BigInt	api-stdlib-3bc25036910949f5
+api-stdlib-e8a81490322730de	math/big-int.rusk	BigInt	fn BigInt() -> BigInt	同一宣言	BigInt	api-stdlib-e8a81490322730de
+api-stdlib-f15fb0f698485d79	math/big-int.rusk	BigInt	fn BigInt(x: BigInt) -> BigInt	同一宣言	BigInt	api-stdlib-f15fb0f698485d79
+api-stdlib-1da788ad2b30ff8c	math/big-int.rusk	BigInt	fn BigInt(text: Str) -> BigInt	同一宣言	BigInt	api-stdlib-1da788ad2b30ff8c
+api-stdlib-fd24fed2ac486b69	math/big-int.rusk	BigInt	fn BigInt(value: Int128) -> BigInt	同一宣言	BigInt	api-stdlib-fd24fed2ac486b69
+api-stdlib-9ce5415029110462	math/big-int.rusk	BigInt	fn BigInt(value: Int) -> BigInt	同一宣言	BigInt	api-stdlib-9ce5415029110462
+api-stdlib-87fc8df04bd82c01	math/big-int.rusk	Str	fn Str(x: BigInt) -> Str	同一宣言	Str	api-stdlib-87fc8df04bd82c01
+api-stdlib-db3dca4f297ef95d	math/big-int.rusk	abs	fn abs(a: BigInt) -> BigInt	同一宣言	abs	api-stdlib-db3dca4f297ef95d
+api-stdlib-ad214dd98316164a	math/big-int.rusk	min	fn min(a: BigInt, b: BigInt) -> BigInt	同一宣言	min	api-stdlib-ad214dd98316164a
+api-stdlib-15a77fa23934ea4c	math/big-int.rusk	max	fn max(a: BigInt, b: BigInt) -> BigInt	同一宣言	max	api-stdlib-15a77fa23934ea4c
+api-stdlib-10f0cb45631c5e0b	math/big-int.rusk	Int128	fn Int128(x: BigInt) -> Int128	同一宣言	Int128	api-stdlib-10f0cb45631c5e0b
+api-stdlib-7b7bfd19966b54ed	math/big-int.rusk	Int	fn Int(x: BigInt) -> Int	同一宣言	Int	api-stdlib-7b7bfd19966b54ed
+api-stdlib-eee5447410a79ec8	math/big-int.rusk	gcd	fn gcd(a: BigInt, b: BigInt) -> BigInt	同一宣言	gcd	api-stdlib-eee5447410a79ec8
+api-stdlib-93778f542e3c9b0e	math/big-int.rusk	lcm	fn lcm(a: BigInt, b: BigInt) -> BigInt	同一宣言	lcm	api-stdlib-93778f542e3c9b0e
+api-stdlib-09ae6e834522b8b1	math/big-int.rusk	gcd	fn gcd(a: Int128, b: Int128) -> Int128	同一宣言	gcd	api-stdlib-09ae6e834522b8b1
+api-stdlib-af8d19588b518fbb	math/big-int.rusk	lcm	fn lcm(a: Int128, b: Int128) -> Int128	同一宣言	lcm	api-stdlib-af8d19588b518fbb
+api-stdlib-657f1056618d72a2	math/combinatorics.rusk	Combinations	struct Combinations<P: Int>	変更	Combinations	api-stdlib-4e0e0dd64b8499d2
+api-stdlib-ad6609f37640bcac	math/combinatorics.rusk	Combinations.factorials	factorials: Vec<ModInt<P>>	同一宣言	Combinations.factorials	api-stdlib-ad6609f37640bcac
+api-stdlib-6520c849466b4d3f	math/combinatorics.rusk	Combinations.inverse_factorials	inverse_factorials: Vec<ModInt<P>>	同一宣言	Combinations.inverse_factorials	api-stdlib-6520c849466b4d3f
+api-stdlib-92f801992ea7c9a0	math/combinatorics.rusk	Combinations	fn Combinations<P: Int>(limit: Int) -> Combinations<P>	同一宣言	Combinations	api-stdlib-92f801992ea7c9a0
+api-stdlib-ffbec9f4dafb632d	math/combinatorics.rusk	choose	fn choose<P: Int>(table: Combinations<P>, n: Int, k: Int) -> ModInt<P>	同一宣言	choose	api-stdlib-ffbec9f4dafb632d
+api-stdlib-db4f8105c18cb9b0	math/combinatorics.rusk	permute	fn permute<P: Int>(table: Combinations<P>, n: Int, k: Int) -> ModInt<P>	同一宣言	permute	api-stdlib-db4f8105c18cb9b0
+api-stdlib-7138a7c23ae5e501	math/modular-arithmetic.rusk	pow_mod	fn pow_mod(base: Int, exponent: Int, modulus: Int) -> Int	同一宣言	pow_mod	api-stdlib-7138a7c23ae5e501
+api-stdlib-e6448f8bcc252ba0	math/modular-arithmetic.rusk	ModInt	struct ModInt<M: Int>	変更	ModInt	api-stdlib-770cf5669db1b220
+api-stdlib-0d9aba1ee7edadc8	math/modular-arithmetic.rusk	ModInt998244353	type ModInt998244353 = ModInt<998244353>	同一宣言	ModInt998244353	api-stdlib-0d9aba1ee7edadc8
+api-stdlib-963211dbcdac9cb6	math/modular-arithmetic.rusk	ModInt1000000007	type ModInt1000000007 = ModInt<1000000007>	同一宣言	ModInt1000000007	api-stdlib-963211dbcdac9cb6
+api-stdlib-da0d9c1b06439892	math/modular-arithmetic.rusk	ModInt	fn ModInt<M: Int>(value: Int) -> ModInt<M>	同一宣言	ModInt	api-stdlib-da0d9c1b06439892
+api-stdlib-0f07e8aca7456bee	math/modular-arithmetic.rusk	ModInt	fn ModInt<M: Int>() -> ModInt<M>	同一宣言	ModInt	api-stdlib-0f07e8aca7456bee
+api-stdlib-0664502ad9949621	math/modular-arithmetic.rusk	value	fn value<M: Int>(x: ModInt<M>) -> Int	同一宣言	value	api-stdlib-0664502ad9949621
+api-stdlib-42dbb3e85e17bb61	math/modular-arithmetic.rusk	pow	fn pow<M: Int>(x: ModInt<M>, exponent: Int) -> ModInt<M>	同一宣言	pow	api-stdlib-42dbb3e85e17bb61
+api-stdlib-2e30898c8a09b75c	math/modular-arithmetic.rusk	inv	fn inv<M: Int>(x: ModInt<M>) -> ModInt<M>	同一宣言	inv	api-stdlib-2e30898c8a09b75c
+api-stdlib-52e4805761af7999	math/modular-arithmetic.rusk	ModInt998244353	fn ModInt998244353() -> ModInt998244353	同一宣言	ModInt998244353	api-stdlib-52e4805761af7999
+api-stdlib-b8f2956e807215a9	math/modular-arithmetic.rusk	ModInt998244353	fn ModInt998244353(value: Int) -> ModInt998244353	同一宣言	ModInt998244353	api-stdlib-b8f2956e807215a9
+api-stdlib-c761a8724a0a9719	math/modular-arithmetic.rusk	ModInt1000000007	fn ModInt1000000007() -> ModInt1000000007	同一宣言	ModInt1000000007	api-stdlib-c761a8724a0a9719
+api-stdlib-85b4b9cbfeb79af5	math/modular-arithmetic.rusk	ModInt1000000007	fn ModInt1000000007(value: Int) -> ModInt1000000007	同一宣言	ModInt1000000007	api-stdlib-85b4b9cbfeb79af5
+api-stdlib-bcedae23ec5c9583	math/number-theory.rusk	gcd	fn gcd(a: Int, b: Int) -> Int	同一宣言	gcd	api-stdlib-bcedae23ec5c9583
+api-stdlib-bf906f58c1182f11	math/number-theory.rusk	lcm	fn lcm(a: Int, b: Int) -> Int	同一宣言	lcm	api-stdlib-bf906f58c1182f11
+api-stdlib-1edca769b265deee	math/number-theory.rusk	ceil_div	fn ceil_div(a: Int, b: Int) -> Int	同一宣言	ceil_div	api-stdlib-1edca769b265deee
+api-stdlib-946dcb4207233722	math/number-theory.rusk	isqrt	fn isqrt(n: Int) -> Int	同一宣言	isqrt	api-stdlib-946dcb4207233722
+api-stdlib-415771b04cb01ef6	math/number-theory.rusk	is_prime	fn is_prime(n: Int) -> Bool	同一宣言	is_prime	api-stdlib-415771b04cb01ef6
+api-stdlib-e66cd36b42fced2b	math/number-theory.rusk	extended_gcd	fn extended_gcd(a: Int, b: Int) -> (Int128, Int128, Int128)	同一宣言	extended_gcd	api-stdlib-e66cd36b42fced2b
+api-stdlib-e3e2a761be9f39f9	math/number-theory.rusk	crt	fn crt(congruences: Vec<(Int, Int)>) -> Option<(Int, Int)>	同一宣言	crt	api-stdlib-e3e2a761be9f39f9
+api-stdlib-32aba2997edf86a9	math/number-theory.rusk	floor_sum	fn floor_sum(n: Int, m: Int, a: Int, b: Int) -> Int128	同一宣言	floor_sum	api-stdlib-32aba2997edf86a9
+api-stdlib-7c6534e5bc6fd8de	math/numeric.rusk	partial_sum	fn partial_sum<T>(values: Vec<T>) -> Vec<T>	列トレイトに一般化	partial_sum	api-stdlib-06d76701ef8eca16
+api-stdlib-32494b1f2c173c1f	math/numeric.rusk	adjacent_difference	fn adjacent_difference<T>(values: Vec<T>) -> Vec<T>	列トレイトに一般化	adjacent_difference	api-stdlib-a2669bbee0fad8c2
+api-stdlib-64db0be7467c2dde	math/numeric.rusk	inner_product	fn inner_product<T>(left: Vec<T>, right: Vec<T>, initial: T) -> T	列トレイトに一般化	inner_product	api-stdlib-320cc9c8947799cc
+api-stdlib-db2852e8cf20127d	math/prime-sieve.rusk	smallest_prime_factors	fn smallest_prime_factors(limit: Int) -> Vec<Int>	同一宣言	smallest_prime_factors	api-stdlib-db2852e8cf20127d
+api-stdlib-7525d1643381653b	math/prime-sieve.rusk	sieve_is_prime	fn sieve_is_prime(ref smallest: Vec<Int>, n: Int) -> Bool	同一宣言	sieve_is_prime	api-stdlib-7525d1643381653b
+api-stdlib-99bc1707c75cb3e4	math/prime-sieve.rusk	prime_factorization	fn prime_factorization(ref smallest: Vec<Int>, n: Int) -> Vec<Int>	同一宣言	prime_factorization	api-stdlib-99bc1707c75cb3e4
+api-stdlib-ce4debc46ac04616	math/prime-sieve.rusk	divisors	fn divisors(ref smallest: Vec<Int>, n: Int) -> Vec<Int>	同一宣言	divisors	api-stdlib-ce4debc46ac04616
+api-stdlib-607883bc77961c4b	math/prime-sieve.rusk	PrimeSieve	struct PrimeSieve	変更	PrimeSieve	api-stdlib-6bff4491b289d753
+api-stdlib-bf13de763f0ac6cd	math/prime-sieve.rusk	PrimeSieve.smallest_prime	smallest_prime: Vec<Int>	同一宣言	PrimeSieve.smallest_prime	api-stdlib-bf13de763f0ac6cd
+api-stdlib-74731034f3bfd65a	math/prime-sieve.rusk	PrimeSieve	fn PrimeSieve(limit: Int) -> PrimeSieve	同一宣言	PrimeSieve	api-stdlib-74731034f3bfd65a
+api-stdlib-248ddb2128096e42	math/prime-sieve.rusk	is_prime	fn is_prime(sieve: PrimeSieve, n: Int) -> Bool	同一宣言	is_prime	api-stdlib-248ddb2128096e42
+api-stdlib-e03b365300d0f19e	math/prime-sieve.rusk	factorize	fn factorize(sieve: PrimeSieve, n: Int) -> Vec<(Int, Int)>	同一宣言	factorize	api-stdlib-e03b365300d0f19e
+api-stdlib-3122052074c5f054	math/prime-sieve.rusk	divisors	fn divisors(sieve: PrimeSieve, n: Int) -> Vec<Int>	同一宣言	divisors	api-stdlib-3122052074c5f054
+api-stdlib-5f71ab3060938ef5	string/suffix-array.rusk	suffix_array	fn suffix_array(values: Vec<Int>) -> Vec<Int>	同一宣言	suffix_array	api-stdlib-5f71ab3060938ef5
+api-stdlib-8e33dfeec814a848	string/suffix-array.rusk	suffix_array	fn suffix_array(text: Str) -> Vec<Int>	同一宣言	suffix_array	api-stdlib-8e33dfeec814a848
+api-stdlib-1de29f17596b35da	string/suffix-array.rusk	lcp_array	fn lcp_array(text: Str, suffixes: Vec<Int>) -> Vec<Int>	同一宣言	lcp_array	api-stdlib-1de29f17596b35da
+api-stdlib-cfcf6d733e694c7f	string/suffix-array.rusk	lcp_array	fn lcp_array(values: Vec<Int>, suffixes: Vec<Int>) -> Vec<Int>	同一宣言	lcp_array	api-stdlib-cfcf6d733e694c7f
+api-stdlib-55c3c6603e0e3dce	string/z-algorithm.rusk	z_algorithm	fn z_algorithm(text: Str) -> Vec<Int>	同一宣言	z_algorithm	api-stdlib-55c3c6603e0e3dce

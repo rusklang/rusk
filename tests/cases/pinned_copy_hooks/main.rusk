@@ -1,6 +1,16 @@
-struct Score { value: Int; }
-fn __copy__(x: Score) -> Score { return Score {value: x.value + 10}; }
-let original = Score {value: 1};
+struct Score {
+    value: Int;
+}
+impl Copy for Score {
+    fn copy(self) -> Self {
+        return Score {
+            value: self.value + 10
+        };
+    }
+}
+let original = Score {
+    value: 1
+};
 let detached = copy(original);
 wt detached.value, copy(original).value;
 let repeated = [copy(original); 2];
@@ -10,28 +20,56 @@ let alias = detached;
 detached = copy(original);
 wt alias.value;
 
-struct Local { value: Int; }
+struct Local {
+    value: Int;
+}
 {
     let offset = 20;
-    fn shifted(x: Local) -> Local { return Local {value: x.value + offset}; }
-    let first = Local {value: 2};
+    fn shifted(x: Local) -> Local {
+        return Local {
+            value: x.value + offset
+        };
+    }
+    let first = Local {
+        value: 2
+    };
     let second = shifted(first);
     let scalar = 3;
     let xs = [1, 2];
     wt second.value, shifted(first).value, scalar, xs;
 }
 
-struct Box<T> { value: T; }
-fn __copy__<T>(x: Box<T>) -> Box<T> { return Box::<T> {value: x.value}; }
+struct Box<T> {
+    value: T;
+}
+impl<T> Copy for Box<T> {
+    fn copy(self) -> Self {
+        return Box::<T> {
+            value: self.value
+        };
+    }
+}
 let number = 5;
-let box = Box::<Int> {value: number};
+let box = Box::<Int> {
+    value: number
+};
 let shared = copy(box);
 shared.value = 7;
 wt number;
 shared = copy(box);
 wt box.value, shared.value;
 
-enum Choice { Item(Int), Empty }
-fn __copy__(x: Choice) -> Choice { return Choice::Item(99); }
+enum Choice {
+    Item(Int),
+    Empty
+}
+impl Copy for Choice {
+    fn copy(self) -> Self {
+        return Choice::Item(99);
+    }
+}
 let choice = copy(Choice::Empty);
-wt match choice { Item(x) => x, Empty => 0, };
+wt match choice {
+    Item(x) => x,
+    Empty => 0,
+};

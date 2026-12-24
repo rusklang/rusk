@@ -1,0 +1,8 @@
+in mode, n: Int;
+if mode == 0 {
+    let a: Array<Int> = [1, 2];
+    a = [7; n];
+    wt a.len(), a.to_vec();
+} else {
+    let b: [Int; 2] = [1; n];
+}

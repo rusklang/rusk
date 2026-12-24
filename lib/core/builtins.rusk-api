@@ -37,7 +37,7 @@ fn is_none<T>(x: Option<T>) -> Bool {}
 /// 保持している値を取り出します。None の場合は実行時エラーです。
 fn unwrap<T>(x: Option<T>) -> T {}
 /// 型 T の値を標準入力から読み取ります。入力が尽きていれば None を返します。
-fn try_read<T>() -> Option<T> {}
+fn try_read<T: Readable>() -> Option<T> {}
 /// 標準入力から行末の改行を除いた一行を読み取ります。
 fn read_line() -> Str {}
 /// 条件が偽なら実行時エラーで停止します。

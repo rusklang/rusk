@@ -1,10 +1,7 @@
 use super::FunctionLowering;
 use crate::{
     hir::{ComparisonOp, ComparisonResult, Relation, Value},
-    lir::{
-        BinaryOp, CallArgument, FunctionId, LocalId, Operand, Operation, SequencePath, Terminator,
-        Type,
-    },
+    lir::{BinaryOp, FunctionId, Operand, Operation, SequencePath, Terminator, Type},
 };
 
 impl FunctionLowering<'_> {
@@ -51,23 +48,20 @@ impl FunctionLowering<'_> {
         reuse: bool,
     ) -> (Operand, Operand) {
         let right = self.value(right);
-        let (function, references, hook_result, position) = match method {
+        let (function, hook_result, position) = match method {
             Relation::Native(op) => return (right, self.compare(op, left, right)),
             Relation::Hook {
                 position,
                 function,
-                references,
-                result: hook_result,
-            } => (function, references, hook_result, position),
+                result,
+            } => (function, result, position),
         };
-        // Keep a middle operand alive if the hook can mutate its local or consume its
-        // temporary sequence. The next comparison must see the value evaluated here.
+        // A temporary owned value is consumed by the call but also needed
+        // as the next left operand of a comparison chain.
         let middle = if reuse
             && let Operand::Local(id) = right
-            && (method.may_write(crate::hir::LocalId(id.0))
-                || (id.0 >= self.named_locals
-                    && references[1].is_none()
-                    && right.ty(&self.locals).owned()))
+            && id.0 >= self.named_locals
+            && right.ty(&self.locals).owned()
         {
             self.copy_operand(right)
         } else {
@@ -75,18 +69,10 @@ impl FunctionLowering<'_> {
         };
         let arguments = [left, right]
             .into_iter()
-            .zip(references)
             .enumerate()
-            .map(|(i, (value, reference))| match reference {
-                Some(id) => CallArgument::Ref(LocalId(id.0)),
-                None => self.value_argument(function, i, value),
-            })
+            .map(|(i, value)| self.value_argument(function, i, value))
             .collect();
-        let destination = self.local(if matches!(hook_result, ComparisonResult::Ordering(_)) {
-            Type::Int
-        } else {
-            Type::Bool
-        });
+        let destination = self.local(Type::Bool);
         self.operations.push(Operation::Call {
             position: Some(position),
             function: FunctionId(function.0),
@@ -94,9 +80,7 @@ impl FunctionLowering<'_> {
             destination: Some(destination),
         });
         let result = Operand::Local(destination);
-        // The three standard Ordering variants have ascending tags; Equal is the middle one.
         let result = match hook_result {
-            ComparisonResult::Ordering(op) => self.compare(op, result, Operand::Int(1)),
             ComparisonResult::Predicate => result,
             ComparisonResult::NegatedPredicate => {
                 self.binary(BinaryOp::Equal, result, Operand::Bool(false), Type::Bool)
@@ -127,7 +111,8 @@ impl FunctionLowering<'_> {
     pub(super) fn contains(&mut self, sequence: Operand, needle: Operand) -> Operand {
         let length = self.vector_length(sequence);
         let needle_type = needle.ty(&self.locals);
-        if sequence.ty(&self.locals) == Type::Str && needle_type == Type::Str {
+        debug_assert_eq!(sequence.ty(&self.locals), Type::Str);
+        if needle_type == Type::Str {
             let width = self.vector_length(needle);
             // A negative or zero candidate count skips the loop. The sequence
             // allocation header leaves headroom for the final +1.
@@ -143,18 +128,10 @@ impl FunctionLowering<'_> {
                 this.binary(BinaryOp::Equal, mismatch, Operand::Bool(false), Type::Bool)
             });
         }
+        debug_assert_eq!(needle_type, Type::Char);
         self.any_index(length, |this, index| {
-            if needle_type.sequence_element().is_some() && needle_type.record_leaf().is_none() {
-                let row = SequencePath {
-                    root: sequence,
-                    indices: vec![crate::lir::PathStep::Index(index)],
-                };
-                let order = this.sequence_order(row, needle.into());
-                this.binary(BinaryOp::Equal, order, Operand::Int(0), Type::Bool)
-            } else {
-                let value = this.vector_load(sequence, index);
-                this.binary(BinaryOp::Equal, value, needle, Type::Bool)
-            }
+            let value = this.vector_load(sequence, index);
+            this.binary(BinaryOp::Equal, value, needle, Type::Bool)
         })
     }
 

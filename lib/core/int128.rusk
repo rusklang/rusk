@@ -23,17 +23,10 @@ fn Str(x: Int128) -> Str {
     }
     return result;
 }
-fn __write__(x: Int128) {
-    __write__(Str(x));
-}
-fn __cmp__(a: Int128, b: Int128) -> Ordering {
-    if a < b {
-        return Ordering::Less;
+impl Writable for Int128 {
+    fn write(self) {
+        wr (Str(self));
     }
-    if a > b {
-        return Ordering::Greater;
-    }
-    return Ordering::Equal;
 }
 
 /// 絶対値を返します。

@@ -57,20 +57,24 @@ pub(super) fn record_type(
 
 impl crate::hir::Program {
     pub(crate) fn record_layout(&self, ty: &Type) -> Vec<Type> {
-        match ty {
-            Type::Tuple(items) => items.to_vec(),
-            Type::Record {
-                definition,
-                arguments,
-            } => {
-                let bindings: Vec<_> = arguments.iter().cloned().map(Some).collect();
-                self.records[definition.id]
-                    .iter()
-                    .map(|(_, p)| p.substitute(&bindings).expect("concrete record layout"))
-                    .collect()
-            }
-            _ => unreachable!("expected aggregate type"),
+        concrete_layout(&self.records, ty)
+    }
+}
+
+pub(super) fn concrete_layout(records: &[RecordFields], ty: &Type) -> Vec<Type> {
+    match ty {
+        Type::Tuple(items) => items.to_vec(),
+        Type::Record {
+            definition,
+            arguments,
+        } => {
+            let bindings: Vec<_> = arguments.iter().cloned().map(Some).collect();
+            records[definition.id]
+                .iter()
+                .map(|(_, p)| p.substitute(&bindings).expect("concrete record layout"))
+                .collect()
         }
+        _ => unreachable!("expected aggregate type"),
     }
 }
 
@@ -90,6 +94,76 @@ pub(super) fn mutable_fields(
     Ok(())
 }
 
+pub(super) fn check_access(
+    definition: &crate::hir::types::RecordType,
+    name: &ast::Lexeme,
+    sources: &crate::source::SourceFiles,
+) -> Result<(), String> {
+    if definition.access != crate::types::RecordAccess::Public
+        && definition.position.file != name.position.file
+    {
+        return Err(error(
+            sources,
+            name,
+            format!("fields of '{}' are private", definition.name),
+        ));
+    }
+    Ok(())
+}
+
+// Resolve field positions without retaining a borrow of the layout table while
+// checking expressions, which may introduce new records or closures.
+pub(super) fn initializer_indices(
+    definition: &crate::hir::types::RecordType,
+    layout: &RecordFields,
+    name: &ast::Lexeme,
+    fields: &[(ast::Lexeme, ast::Expression)],
+    sources: &crate::source::SourceFiles,
+) -> Result<Vec<usize>, String> {
+    if !definition.variants.is_empty() {
+        return Err(error(sources, name, "enum construction requires a variant"));
+    }
+    if definition.access != crate::types::RecordAccess::Public
+        && definition.position.file != name.position.file
+    {
+        return Err(error(
+            sources,
+            name,
+            format!(
+                "cannot initialize opaque type '{}' with fields",
+                definition.name
+            ),
+        ));
+    }
+    let mut seen = vec![false; layout.len()];
+    let mut indices = Vec::with_capacity(fields.len());
+    for (label, _) in fields {
+        let Some(i) = layout.iter().position(|(field, _)| *field == label.text) else {
+            return Err(error(
+                sources,
+                label,
+                format!("unknown field '{}' of {}", label.text, definition.name),
+            ));
+        };
+        if std::mem::replace(&mut seen[i], true) {
+            return Err(error(
+                sources,
+                label,
+                format!("duplicate initializer for '{}'", label.text),
+            ));
+        }
+        indices.push(i);
+    }
+    if let Some(i) = seen.iter().position(|v| !v) {
+        return Err(error(
+            sources,
+            name,
+            format!("missing field '{}'", layout[i].0),
+        ));
+    }
+    Ok(indices)
+}
+
 pub(super) fn field(
     owner: &Type,
     name: &ast::Lexeme,
@@ -106,15 +180,7 @@ pub(super) fn field(
             format!("{owner:?} has no field '{}'", name.text),
         ));
     };
-    if definition.access != crate::types::RecordAccess::Public
-        && definition.position.file != name.position.file
-    {
-        return Err(error(
-            context.sources,
-            name,
-            format!("fields of '{}' are private", definition.name),
-        ));
-    }
+    check_access(definition, name, context.sources)?;
     context.records.borrow()[definition.id]
         .iter()
         .enumerate()
@@ -154,39 +220,27 @@ pub(super) fn construct(
             format!("expected struct type '{}'", name.text),
         ));
     };
-    let Type::Record { definition, .. } = &ty else {
+    let Type::Record {
+        definition,
+        arguments,
+    } = &ty
+    else {
         unreachable!()
     };
-    if !definition.variants.is_empty() {
-        return Err(error(
-            context.sources,
-            name,
-            "enum construction requires a variant",
-        ));
-    }
-    if definition.access != crate::types::RecordAccess::Public
-        && definition.position.file != name.position.file
-    {
-        return Err(error(
-            context.sources,
-            name,
-            format!(
-                "cannot initialize opaque type '{}' with fields",
-                definition.name
-            ),
-        ));
-    }
-    let mut seen = vec![false; context.records.borrow()[definition.id].len()];
-    let mut values = Vec::new();
-    for (label, expr) in fields {
-        let (i, expected) = field(&ty, label, context)?;
-        if std::mem::replace(&mut seen[i], true) {
-            return Err(error(
-                context.sources,
-                label,
-                format!("duplicate initializer for '{}'", label.text),
-            ));
-        }
+    let indices = initializer_indices(
+        definition,
+        &context.records.borrow()[definition.id],
+        name,
+        fields,
+        context.sources,
+    )?;
+    let bindings_by_type: Vec<_> = arguments.iter().cloned().map(Some).collect();
+    let mut values = Vec::with_capacity(fields.len());
+    for ((label, expr), i) in fields.iter().zip(indices) {
+        let expected = context.records.borrow()[definition.id][i]
+            .1
+            .substitute(&bindings_by_type)
+            .expect("concrete field type");
         let mut value = lower_expected(expr, bindings, locals, context, Some(expected.clone()))?;
         value.infer_vector_type(expected.clone());
         if value.ty(locals) != expected {
@@ -197,16 +251,6 @@ pub(super) fn construct(
             ));
         }
         values.push((i, value));
-    }
-    if let Some(i) = seen.iter().position(|v| !v) {
-        return Err(error(
-            context.sources,
-            name,
-            format!(
-                "missing field '{}'",
-                context.records.borrow()[definition.id][i].0
-            ),
-        ));
     }
     Ok(Value::Record { ty, fields: values })
 }

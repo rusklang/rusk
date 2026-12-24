@@ -194,9 +194,9 @@ def check_standard(run, main):
     url = "https://example.test/source"
     markdown = run("doc", "--source-url", url)
     entries = json.loads(run("doc", "--json"))["entries"]
-    assert len({e["id"] for e in entries}) == len(entries) == 691
+    assert len({e["id"] for e in entries}) == len(entries) == 2324
     signatures = {e["signature"] for e in entries if e["file"].endswith(".rusk-api>")}
-    assert {"type Vec<T>", "enum Option<T>", "Some(T)", "None", "fn try_read<T>() -> Option<T>",
+    assert {"type Vec<T>", "enum Option<T>", "Some(T)", "None", "fn try_read<T: Readable>() -> Option<T>",
             "fn push_back<T>(ref a: Vec<T>, value: T) -> Unit", "fn read_line() -> Str",
             "fn Bool(x: BigInt) -> Bool", "fn Int(x: Char) -> Int"} <= signatures
     examples = set()
@@ -232,14 +232,14 @@ def check_standard(run, main):
             subprocess.run([os.environ.get("CXX") or "c++", "-std=c++20", "example.cpp", "-o", "cpp"],
                            cwd=main.parent, check=True, timeout=120)
             assert subprocess.check_output([main.parent / "cpp"], input=data.encode(), timeout=30) == expected.encode(), case
-    assert len(examples) == 140
+    assert len(examples) == 233
 
     def search(query, *args):
         return json.loads(run("search", query, *args, "--json"))["entries"]
 
-    assert not any(e["owner"] == "PersistentSegTreeNode" for e in entries)
-    fields = [e for e in search("PersistentSegTreeNode", "--all")
-              if e["owner"] == "PersistentSegTreeNode" and e["internal"]]
+    assert not any(e["owner"] == "PersistentFoldableArrayNode" for e in entries)
+    fields = [e for e in search("PersistentFoldableArrayNode", "--all")
+              if e["owner"] == "PersistentFoldableArrayNode" and e["internal"]]
     assert {e["name"] for e in fields} == {"value", "children"}
     assert search("__range__", "--all")[0]["internal"]
     assert not search("__range__")

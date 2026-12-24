@@ -22,7 +22,7 @@ pub(super) fn delimiters(source: &str, path: &Path) -> Result<(), String> {
     let mut depth = 0usize;
     for token in Scanner::new().tokens(source) {
         match token.text {
-            "(" | "[" | "{" => depth += 1,
+            "(" | "[" | "#[" | "{" => depth += 1,
             ")" | "]" | "}" => depth = depth.saturating_sub(1),
             _ => continue,
         }
@@ -116,6 +116,28 @@ impl<'t> RuskGrammarTrait<'t> for RuskGrammar<'t> {
         r_brace
     );
     mark!(enum_declaration, EnumDeclaration, declaration_ends, r_brace);
+    mark!(
+        trait_declaration,
+        TraitDeclaration,
+        declaration_ends,
+        r_brace
+    );
+    mark!(implementation, Implementation, declaration_ends, r_brace);
+    mark!(
+        derive_attribute,
+        DeriveAttribute,
+        declaration_ends,
+        r_bracket
+    );
+
+    fn method_body(&mut self, node: &MethodBody<'t>) -> parol_runtime::Result<()> {
+        if let (Some(layout), MethodBody::Block(body)) = (&mut self.layout, node) {
+            layout
+                .declaration_ends
+                .insert(body.block.r_brace.location.range().start);
+        }
+        Ok(())
+    }
     mark!(negative_pattern, NegativePattern, unary, minus);
     mark!(
         do_statement,

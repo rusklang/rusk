@@ -39,6 +39,7 @@ impl Operation {
             Call { arguments, .. } => {
                 for arg in arguments {
                     match arg {
+                        CallArgument::PathRef(place) => path(place, &mut visit),
                         CallArgument::Value(value) => visit(value),
                         CallArgument::Ref(id) | CallArgument::FieldRef { root: id, .. } => {
                             visit(&mut Operand::Local(*id))
@@ -57,7 +58,9 @@ impl Operation {
                 visit(if_false);
             }
             VectorAllocate { length, .. } => visit(length),
-            VectorLength { vector, .. } => path(vector, &mut visit),
+            RecordPresence { record: vector, .. } | VectorLength { vector, .. } => {
+                path(vector, &mut visit)
+            }
             VectorPush { vector, value, .. }
             | VectorSetLength {
                 vector,
@@ -82,6 +85,7 @@ impl Operation {
             Write(CharOperand::Local(id)) => visit(&mut Operand::Local(*id)),
             Write(_)
             | FlushOutput
+            | AbsentRecord { .. }
             | HasToken { .. }
             | ReadNonspaceByte { .. }
             | ReadStr { .. }
@@ -101,8 +105,10 @@ impl Operation {
             | BitCast { destination, .. }
             | TruncateToChar { destination, .. }
             | Select { destination, .. }
+            | RecordPresence { destination, .. }
             | VectorLength { destination, .. } => (Some(*destination), None, Effect::Pure),
-            Record { destination, .. }
+            AbsentRecord { destination }
+            | Record { destination, .. }
             | FieldLoad { destination, .. }
             | VectorLoad { destination, .. } => (Some(*destination), None, Effect::Aggregate),
             NumericCast { destination, .. } => (Some(*destination), None, Effect::Conversion),
@@ -204,6 +210,11 @@ impl Effects<'_> {
                     match *arg {
                         CallArgument::Ref(id) | CallArgument::FieldRef { root: id, .. } => {
                             visit(id, true)
+                        }
+                        CallArgument::PathRef(ref place) => {
+                            if let Operand::Local(id) = place.root {
+                                visit(id, true)
+                            }
                         }
                         CallArgument::Value(_) => {}
                     }

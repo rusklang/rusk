@@ -1,6 +1,7 @@
 //! 符号と絶対値を持つ任意精度整数。下位から30ビットずつ格納します。語数を n, m とすると加減算は O(max(n,m))、乗算と除算は O(nm) です。除数は 0 以外とし、商は負の無限大側に丸めます。
 // 30ビットの積にキャリーと既存の桁を足しても、符号付きIntに収まる。
 /// 任意精度の符号付き整数です。
+#[derive(Copy)]
 struct BigInt {
     negative: Bool;
     words: Vec<Int>;
@@ -108,21 +109,32 @@ fn Str(x: BigInt) -> Str {
     }
     return text;
 }
-fn __write__(x: BigInt) {
-    __write__(Str(x));
+impl Writable for BigInt {
+    fn write(self) {
+        wr (Str(self));
+    }
 }
-fn __read__() -> BigInt {
-    in text: Str;
-    return BigInt(text);
+impl Readable for BigInt {
+    fn read() -> Self {
+        in text: Str;
+        return BigInt(text);
+    }
 }
-fn __bool__(x: BigInt) -> Bool {
-    return !x.words.is_empty();
+impl Truth for BigInt {
+    fn truth(self) -> Bool {
+        return !self.words.is_empty();
+    }
 }
-fn __not__(x: BigInt) -> Bool {
-    return x.words.is_empty();
+impl Not for BigInt {
+    type Output = Bool;
+    fn not(self) -> Bool {
+        return self.words.is_empty();
+    }
 }
-fn __hash__(x: BigInt) -> Int {
-    return __hash__(x.words) ^ Int(x.negative);
+impl Hash for BigInt {
+    fn hash(self) -> Int {
+        return hash(self.words) ^ Int(self.negative);
+    }
 }
 fn big_compare(a: BigInt, b: BigInt) -> Int {
     if a.words.len() != b.words.len() {
@@ -143,50 +155,51 @@ fn big_compare(a: BigInt, b: BigInt) -> Int {
     }
     return 0;
 }
-fn __lt__(a: BigInt, b: BigInt) -> Bool {
+impl PartialEq for BigInt {
+    fn eq(self, b: Self) -> Bool {
+        return self.negative == b.negative && self.words == b.words;
+    }
+}
+impl Eq for BigInt {}
+fn big_order(a: BigInt, b: BigInt) -> Ordering {
     if a.negative != b.negative {
-        return a.negative;
+        return if a.negative {
+            Ordering::Less
+        } else {
+            Ordering::Greater
+        };
     }
-    let cmp = big_compare(a, b);
+    let sign = big_compare(a, b);
     return if a.negative {
-        cmp > 0
+        0.cmp(sign)
     } else {
-        cmp < 0
+        sign.cmp(0)
     };
 }
-fn __eq__(a: BigInt, b: BigInt) -> Bool {
-    return a.negative == b.negative && a.words == b.words;
-}
-fn __ne__(a: BigInt, b: BigInt) -> Bool {
-    return !(a == b);
-}
-fn __gt__(a: BigInt, b: BigInt) -> Bool {
-    return b < a;
-}
-fn __le__(a: BigInt, b: BigInt) -> Bool {
-    return !(b < a);
-}
-fn __ge__(a: BigInt, b: BigInt) -> Bool {
-    return !(a < b);
-}
-fn __cmp__(a: BigInt, b: BigInt) -> Ordering {
-    if a < b {
-        return Ordering::Less;
+impl PartialOrd for BigInt {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(big_order(self, other));
     }
-    return if b < a {
-        Ordering::Greater
-    } else {
-        Ordering::Equal
-    };
 }
-fn __pos__(a: BigInt) -> BigInt {
-    return a;
-}
-fn __neg__(a: BigInt) -> BigInt {
-    if !a.words.is_empty() {
-        a.negative = !a.negative;
+impl Ord for BigInt {
+    fn cmp(self, other: Self) -> Ordering {
+        return big_order(self, other);
     }
-    return a;
+}
+impl Pos for BigInt {
+    type Output = BigInt;
+    fn pos(self) -> BigInt {
+        return self;
+    }
+}
+impl Neg for BigInt {
+    type Output = BigInt;
+    fn neg(self) -> BigInt {
+        if !self.words.is_empty() {
+            self.negative = !self.negative;
+        }
+        return self;
+    }
 }
 /// 絶対値を返します。
 fn abs(a: BigInt) -> BigInt {
@@ -246,39 +259,63 @@ fn big_subtract(ref a: BigInt, b: BigInt) {
     }
     big_trim(a);
 }
-fn __add__(a: BigInt, b: BigInt) -> BigInt {
-    if a.negative == b.negative {
-        return big_add(a, b);
-    }
-    if big_compare(a, b) >= 0 {
-        big_subtract(a, b);
-        return a;
-    }
-    big_subtract(b, a);
-    return b;
-}
-fn __sub__(a: BigInt, b: BigInt) -> BigInt {
-    return a + (-b);
-}
-fn __mul__(a: BigInt, b: BigInt) -> BigInt {
-    if a.words.is_empty() || b.words.is_empty() {
-        return BigInt();
-    }
-    let result = BigInt {
-        negative: a.negative != b.negative,
-        words: [0; a.words.len() + b.words.len()]
-    };
-    for i in 0 .. a.words.len() {
-        let carry = 0;
-        for j in 0 .. b.words.len() {
-            let digit = a.words[i] * b.words[j] + result.words[i + j] + carry;
-            result.words[i + j] = digit & 1073741823;
-            carry = digit >> 30;
+impl Add<BigInt> for BigInt {
+    type Output = BigInt;
+    fn add(self, rhs: BigInt) -> BigInt {
+        if self.negative == rhs.negative {
+            return big_add(self, rhs);
         }
-        result.words[i + b.words.len()] = carry;
+        if big_compare(self, rhs) >= 0 {
+            big_subtract(self, rhs);
+            return self;
+        }
+        big_subtract(rhs, self);
+        return rhs;
     }
-    big_trim(result);
-    return result;
+}
+impl AddAssign<BigInt> for BigInt {
+    fn add_assign(ref self, rhs: BigInt) -> Unit {
+        self = self + rhs;
+    }
+}
+impl Sub<BigInt> for BigInt {
+    type Output = BigInt;
+    fn sub(self, rhs: BigInt) -> BigInt {
+        return self + (-rhs);
+    }
+}
+impl SubAssign<BigInt> for BigInt {
+    fn sub_assign(ref self, rhs: BigInt) -> Unit {
+        self = self - rhs;
+    }
+}
+impl Mul<BigInt> for BigInt {
+    type Output = BigInt;
+    fn mul(self, rhs: BigInt) -> BigInt {
+        if self.words.is_empty() || rhs.words.is_empty() {
+            return BigInt();
+        }
+        let result = BigInt {
+            negative: self.negative != rhs.negative,
+            words: [0; self.words.len() + rhs.words.len()]
+        };
+        for i in 0 .. self.words.len() {
+            let carry = 0;
+            for j in 0 .. rhs.words.len() {
+                let digit = self.words[i] * rhs.words[j] + result.words[i + j] + carry;
+                result.words[i + j] = digit & 1073741823;
+                carry = digit >> 30;
+            }
+            result.words[i + rhs.words.len()] = carry;
+        }
+        big_trim(result);
+        return result;
+    }
+}
+impl MulAssign<BigInt> for BigInt {
+    fn mul_assign(ref self, rhs: BigInt) -> Unit {
+        self = self * rhs;
+    }
 }
 fn big_divmod(a: BigInt, b: BigInt) -> (BigInt, BigInt) {
     __require__(!b.words.is_empty(), "division by zero");
@@ -309,25 +346,49 @@ fn big_divmod(a: BigInt, b: BigInt) -> (BigInt, BigInt) {
     r.negative = b.negative && !r.words.is_empty();
     return (q, r);
 }
-fn __div__(a: BigInt, b: BigInt) -> BigInt {
-    return big_divmod(a, b)[0];
-}
-fn __mod__(a: BigInt, b: BigInt) -> BigInt {
-    return big_divmod(a, b)[1];
-}
-fn __pow__(a: BigInt, exponent: Int) -> BigInt {
-    __require__(exponent >= 0, "negative integer exponent");
-    let result = BigInt(1);
-    while exponent != 0 {
-        if exponent & 1 {
-            result = result * a;
-        }
-        exponent >>= 1;
-        if exponent != 0 {
-            a = a * a;
-        }
+impl Div<BigInt> for BigInt {
+    type Output = BigInt;
+    fn div(self, rhs: BigInt) -> BigInt {
+        return big_divmod(self, rhs)[0];
     }
-    return result;
+}
+impl DivAssign<BigInt> for BigInt {
+    fn div_assign(ref self, rhs: BigInt) -> Unit {
+        self = self / rhs;
+    }
+}
+impl Rem<BigInt> for BigInt {
+    type Output = BigInt;
+    fn rem(self, rhs: BigInt) -> BigInt {
+        return big_divmod(self, rhs)[1];
+    }
+}
+impl RemAssign<BigInt> for BigInt {
+    fn rem_assign(ref self, rhs: BigInt) -> Unit {
+        self = self % rhs;
+    }
+}
+impl Pow<Int> for BigInt {
+    type Output = BigInt;
+    fn pow(self, rhs: Int) -> BigInt {
+        __require__(rhs >= 0, "negative integer exponent");
+        let result = BigInt(1);
+        while rhs != 0 {
+            if rhs & 1 {
+                result = result * self;
+            }
+            rhs >>= 1;
+            if rhs != 0 {
+                self = self * self;
+            }
+        }
+        return result;
+    }
+}
+impl PowAssign<Int> for BigInt {
+    fn pow_assign(ref self, rhs: Int) -> Unit {
+        self = self ** rhs;
+    }
 }
 fn big_to_wide(x: BigInt, lower: Int128, upper: Int128) -> Int128 {
     __require__(x >= BigInt(lower) && x <= BigInt(upper), "integer conversion out of range");
@@ -421,17 +482,44 @@ fn big_bitwise(a: BigInt, b: BigInt, op: Char) -> BigInt {
     big_trim(a);
     return a;
 }
-fn __bitand__(a: BigInt, b: BigInt) -> BigInt {
-    return big_bitwise(a, b, '&');
+impl BitAnd<BigInt> for BigInt {
+    type Output = BigInt;
+    fn bitand(self, rhs: BigInt) -> BigInt {
+        return big_bitwise(self, rhs, '&');
+    }
 }
-fn __bitor__(a: BigInt, b: BigInt) -> BigInt {
-    return big_bitwise(a, b, '|');
+impl BitAndAssign<BigInt> for BigInt {
+    fn bitand_assign(ref self, rhs: BigInt) -> Unit {
+        self = self & rhs;
+    }
 }
-fn __bitxor__(a: BigInt, b: BigInt) -> BigInt {
-    return big_bitwise(a, b, '^');
+impl BitOr<BigInt> for BigInt {
+    type Output = BigInt;
+    fn bitor(self, rhs: BigInt) -> BigInt {
+        return big_bitwise(self, rhs, '|');
+    }
 }
-fn __bitnot__(a: BigInt) -> BigInt {
-    return -a - BigInt(1);
+impl BitOrAssign<BigInt> for BigInt {
+    fn bitor_assign(ref self, rhs: BigInt) -> Unit {
+        self = self | rhs;
+    }
+}
+impl BitXor<BigInt> for BigInt {
+    type Output = BigInt;
+    fn bitxor(self, rhs: BigInt) -> BigInt {
+        return big_bitwise(self, rhs, '^');
+    }
+}
+impl BitXorAssign<BigInt> for BigInt {
+    fn bitxor_assign(ref self, rhs: BigInt) -> Unit {
+        self = self ^ rhs;
+    }
+}
+impl BitNot for BigInt {
+    type Output = BigInt;
+    fn bitnot(self) -> BigInt {
+        return -self - BigInt(1);
+    }
 }
 fn big_shift(a: BigInt, amount: Int, left: Bool) -> BigInt {
     if a.words.is_empty() || amount == 0 {
@@ -488,9 +576,25 @@ fn big_shift(a: BigInt, amount: Int, left: Bool) -> BigInt {
     result.negative = a.negative && !result.words.is_empty();
     return result;
 }
-fn __shl__(a: BigInt, n: Int) -> BigInt {
-    return big_shift(a, n, true);
+impl Shl<Int> for BigInt {
+    type Output = BigInt;
+    fn shl(self, rhs: Int) -> BigInt {
+        return big_shift(self, rhs, true);
+    }
 }
-fn __shr__(a: BigInt, n: Int) -> BigInt {
-    return big_shift(a, n, false);
+impl ShlAssign<Int> for BigInt {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl Shr<Int> for BigInt {
+    type Output = BigInt;
+    fn shr(self, rhs: Int) -> BigInt {
+        return big_shift(self, rhs, false);
+    }
+}
+impl ShrAssign<Int> for BigInt {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
 }

@@ -9,7 +9,9 @@ pub(super) fn signature(output: &mut String, name: &str, function: &Function) {
         if index > 0 {
             output.push_str(", ");
         }
-        let reference = if function.is_ref_parameter(index) {
+        let reference = if function.borrowed_parameters.get(index) == Some(&true) {
+            " const&"
+        } else if function.is_ref_parameter(index) {
             "&"
         } else {
             ""

@@ -1,3 +1,4 @@
+// Unit() と同名の自由関数は標準の Default に影響しない。
 fn Unit() -> Unit {
     wt "unit";
     return {};

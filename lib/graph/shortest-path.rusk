@@ -1,6 +1,7 @@
 //! 一般グラフの幅優先探索と最短経路の復元です。
 
 /// 1始点からの最短距離と経路を保持します。
+#[derive(Copy)]
 struct ShortestPaths {
     /// 距離の内部表です。直接変更しないでください。
     lengths: Vec<Int128>;
@@ -14,7 +15,7 @@ fn distance(paths: ShortestPaths, target: Int) -> Option<Int128> {
     if paths.lengths[target] < 0i128 {
         return None::<Int128>();
     }
-    return Some(copy(paths.lengths[target]));
+    return Some(paths.lengths[target]);
 }
 
 /// 全頂点への距離を、頂点番号順の独立した配列で返します。
@@ -35,7 +36,7 @@ fn path(paths: ShortestPaths, target: Int) -> Option<Vec<Int>> {
     let vertices: Vec<Int> = [];
     let current = target;
     while current >= 0 {
-        vertices.push_back(copy(current));
+        vertices.push_back(current);
         current = paths.predecessors[current];
     }
     vertices.reverse_range(0, vertices.len());
@@ -81,7 +82,7 @@ fn zero_one_bfs(graph: Graph, source: Int) -> ShortestPaths {
     let parents = [-1; n];
     let queue = Deque::<(Int128, Int)>();
     lengths[source] = 0i128;
-    queue.push_back((0i128, copy(source)));
+    queue.push_back((0i128, source));
     while !queue.is_empty() {
         let (length, vertex) = queue.pop_front();
         if length == lengths[vertex] {
@@ -124,7 +125,7 @@ fn dijkstra(n: Int, edges: Vec<(Int, Int, Int)>, source: Int) -> Vec<Option<Int1
         assert(0 <= from && from < n);
         assert(0 <= to && to < n);
         assert(weight >= 0);
-        rows[from].push_back((copy(to), copy(weight)));
+        rows[from].push_back((to, weight));
     }
     return __dijkstra_rows__(rows, source, false).distances();
 }
@@ -147,7 +148,7 @@ fn __dijkstra_rows__(rows: Vec<Vec<(Int, Int)>>, source: Int, restore: Bool) -> 
         }
     ];
     distances[source] = 0i128;
-    let queue = PriorityQueue([(0i128, copy(source))], __graph_distance_before__);
+    let queue = PriorityQueue([(0i128, source)], __graph_distance_before__);
     while !queue.is_empty() {
         let (length, vertex) = queue.pop();
         if length == distances[vertex] {

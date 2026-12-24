@@ -1,4 +1,4 @@
-fn apply<T, F>(value: T, operation: F) -> Int {
+fn apply<T, F: Callable>(value: T, operation: F) -> Int {
     return operation(value);
 }
 fn evaluate(value: Int) -> Int {

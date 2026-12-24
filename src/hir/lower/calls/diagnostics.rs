@@ -100,7 +100,20 @@ pub(super) enum KeywordError<'a> {
     Unknown(&'a ast::Lexeme),
 }
 
-impl KeywordError<'_> {
+impl<'a> KeywordError<'a> {
+    pub(super) fn from_shape(
+        shape: super::super::generics::ArgumentShapeError,
+        function: &'a ast::Function,
+        keywords: &'a [ast::Lexeme],
+    ) -> Option<Self> {
+        use super::super::generics::ArgumentShapeError::*;
+        match shape {
+            Missing(i) => Some(Self::Missing(&function.parameters[i].name)),
+            Unknown(i) => Some(Self::Unknown(&keywords[i])),
+            Arity => None,
+        }
+    }
+
     pub(super) fn diagnostic(self, site: &ast::Lexeme, sources: &SourceFiles) -> String {
         let (kind, pos, parameter) = match self {
             Self::Missing(p) => ("missing required", site.position, p),
@@ -128,7 +141,7 @@ pub(super) fn no_match(
     let sources = context.sources;
     let mut diagnostic = error(sources, &call.name, message);
     let mut notes = 0;
-    for decl in context.signatures.named(&call.name) {
+    for decl in context.signatures.named(&call.name, context.sources) {
         let function = decl.function;
         if function.origin != ast::FunctionOrigin::User {
             continue;

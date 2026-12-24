@@ -1,0 +1,101 @@
+struct Cell {
+    value: Int;
+}
+trait Assign {
+    fn assign(ref self, other: Self);
+}
+impl Assign for Cell {
+    fn assign(ref self, other: Self) {
+        self.value += other.value;
+    }
+}
+impl Cell {
+    fn assign(ref self, other: Self) {
+        self.value = 99;
+    }
+}
+fn __assign__(ref dest: Cell, src: Cell) {
+    dest.value = 100;
+}
+fn add<T: Assign>(ref dest: T, src: T) {
+    dest.assign(src);
+}
+fn next(ref n: Int) -> Cell {
+    n += 1;
+    return Cell {
+        value: n
+    };
+}
+let n = 0;
+let a: Cell;
+a = next(n);
+wt a.value, n;
+let b = a;
+a = next(n);
+wt a.value, b.value, n;
+add(a, b);
+wt a.value;
+a.assign(b);
+wt a.value;
+let cells = [b, b];
+let i = 0;
+fn index(ref n: Int) -> Int {
+    let result = n;
+    n += 1;
+    return result;
+}
+wt (cells[index(i)] = next(n)).value, cells[0].value, cells[1].value, i, n;
+struct Plain {
+    value: Int;
+}
+fn __assign__(ref dest: Plain, src: Plain) {
+    dest.value = 77;
+}
+let plain = Plain {
+    value: 1
+};
+plain = Plain {
+    value: 2
+};
+wt plain.value;
+
+struct Holder {
+    cell: Cell;
+}
+fn replace<T>(ref x: T, y: T) {
+    x = y;
+}
+let holder = Holder {cell: b};
+holder.cell = cells[0];
+assert(holder.cell.value == 3);
+let copied = holder.cell;
+replace(copied, b);
+assert(copied.value == 1 && holder.cell.value == 3);
+let values = [cells[0], b, Cell {value: 2}];
+let fixed = Array(values);
+fixed.reverse();
+assert(fixed[0].value == 2 && fixed[2].value == 3);
+values.rotate(1);
+assert(values[0].value == 1 && values[1].value == 2 && values[2].value == 3);
+values.reverse();
+values.sort_by_comp((x, y) => x.value < y.value);
+assert(values[0].value == 1 && values[1].value == 2 && values[2].value == 3);
+values.reverse();
+values.sort_by_key(x => x.value);
+assert(values[0].value == 1 && values[1].value == 2 && values[2].value == 3);
+let seg = RSumQ([1, 2, 3], 0);
+seg[1] = 10;
+seg[1] += 5;
+assert(seg[1] == 15 && seg.all_prod() == 19);
+let action = ActionMonoid(
+    0,
+    0,
+    (x: Int, y: Int) => x + y,
+    (d: Int, x: Int, n: Int) => x + d * n,
+    (x: Int, y: Int) => x + y
+);
+let lazy = LazyFoldableArray([1, 2, 3], action);
+lazy.apply(0, 3, 2);
+lazy[1] = 10;
+lazy[1] += 5;
+assert(lazy[1] == 15 && lazy.all_prod() == 23);

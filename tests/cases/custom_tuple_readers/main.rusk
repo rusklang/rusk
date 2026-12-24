@@ -1,18 +1,47 @@
-struct Step { value: Int; }
-fn __read__() -> Step {
-    in token: Int;
-    return Step { value: token };
+struct Step {
+    value: Int;
 }
-fn __read__() -> (Step, Step) {
-    in first: Step;
-    return (first, Step {value: 9});
+impl Readable for Step {
+    fn read() -> Self {
+        in token: Int;
+        return Step {
+            value: token
+        };
+    }
 }
-fn __write__(item: Step) { wr item.value; }
-in nested: ((Step, Step), Step, (Step, Step));
+struct StepPair {
+    values: (Step, Step);
+}
+impl Writable for StepPair {
+    fn write(self) {
+        wr self.values;
+    }
+}
+impl Readable for StepPair {
+    fn read() -> Self {
+        in first: Step;
+        return StepPair {
+            values: (
+                first,
+                Step {
+                    value: 9
+                }
+            )
+        };
+    }
+}
+impl Writable for Step {
+    fn write(self) {
+        wr self.value;
+    }
+}
+in nested: (StepPair, Step, StepPair);
 wt nested;
-in rows(2): Vec<(Step, Step)>;
+in rows(2): Vec<StepPair>;
 wt rows;
-let final: Step = __read__();
+let final: Step = Step::read();
 wt final;
-let tail = try_read::<(Step, Step)>();
-if let Some(pair) = tail { wt pair; }
+let tail = try_read::<StepPair>();
+if let Some(pair) = tail {
+    wt pair;
+}

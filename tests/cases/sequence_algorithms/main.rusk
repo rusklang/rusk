@@ -1,0 +1,136 @@
+fn size<S: HasLen>(s: S) -> Int {
+    return s.len();
+}
+wt size(Graph(3)), size(Tree(2, [(0, 1)])), size(Compress([2, 2, 3]));
+wt size(Dict::<Int, Int>()), size(Set::<Int>()), size(Counter::<Int>());
+wt size(OrderedDict::<Int, Int>()), size(OrderedSet::<Int>()), size(MultiSet::<Int>());
+wt size(PriorityQueue([3, 1], (x: Int, y: Int) => x < y));
+fn change<S: SequenceMut<T>, T: PartialEq>(ref a: S, x: T) {
+    a.set(-1, x);
+    wt a.len(), a.get(-1) == x;
+}
+let d = Deque([2, 3, 1]);
+change(d, 2);
+wt d.argsort(), d.find(2) ?? -1, d.contains(4);
+let b = BitVec(4, false);
+let c = Bits::<4>(false);
+change(b, true);
+change(c, true);
+wt b.to_vec(), c.to_vec();
+let v = slice([9, 3, 2, 1, 8], 1, 4);
+change(v, 4);
+let ro = readonly_slice(v);
+v.reverse_range(0, 3);
+wt ro.to_vec(), ro.argsort(), v.to_vec();
+let a = DynamicSequence([1, 3, 2]);
+wt a.next_permutation(), a.to_vec();
+wt a.prev_permutation(), a.to_vec();
+wt a.next_permutation_by_comp((x: Int, y: Int) => x > y), a.to_vec();
+wt a.prev_permutation_by_comp((x: Int, y: Int) => x > y), a.to_vec();
+wt Array([1, 2]).contains(2), PersistentArray([3, 3]).find(3) ?? -1;
+wt "abc".contains("bc"), "abc".contains('d'), SparseArray(0, 4).is_empty();
+
+// No Index or IntoIterator implementation is needed for these algorithms.
+struct Row {
+    cells: Vec<Int>;
+}
+impl HasLen for Row {
+    fn len(self) -> Int {
+        return self.cells.len();
+    }
+}
+impl Sequence for Row {
+    type Item = Int;
+    fn get(self, i: Int) -> Int {
+        return self.cells[i];
+    }
+    fn to_vec(self) -> Vec<Int> {
+        return self.cells;
+    }
+}
+impl SequenceMut<Int> for Row {
+    fn set(ref self, i: Int, value: Int) {
+        self.cells[i] = value;
+    }
+}
+let row = Row {
+    cells: [3, 1, 2]
+};
+wt row.find(1) ?? -1, row.contains(5), row.argsort();
+row.reverse_range(0, 2);
+wt row.next_permutation(), row.to_vec(), row.is_empty();
+
+struct Item {
+    key: Int;
+    calls: Int;
+}
+impl PartialEq for Item {
+    fn eq(self, other: Self) -> Bool {
+        wr "x";
+        return self.key == other.key;
+    }
+}
+let items = [
+    Item {
+        key: 3,
+        calls: 0
+    },
+    Item {
+        key: 7,
+        calls: 0
+    },
+    Item {
+        key: 7,
+        calls: 0
+    }
+];
+let x = Item {
+    key: 7,
+    calls: 4
+};
+wt items.contains(x);
+wt contains(items, x);
+wt contains::<Vec<Item>, Item>(items, x);
+wt items.contains::<Vec<Item>, Item>(x);
+wt PartialEq::eq(items[1], x);
+
+row.sort();
+assert(row.to_vec() == [1, 2, 3]);
+row.rotate(1);
+assert(row.to_vec() == [2, 3, 1]);
+assert(row.inversion_number() == 2i128);
+row.reverse();
+assert(row.to_vec() == [1, 3, 2]);
+row.sort_by_key(x => x % 2);
+assert(row.to_vec() == [2, 1, 3]);
+row.sort_by_comp((x, y) => x > y);
+assert(row.to_vec() == [3, 2, 1]);
+assert(row.partition(x => x % 2 == 1) == 2);
+assert(row.to_vec() == [3, 1, 2]);
+row.nth_element(1);
+assert(row.get(1) == 2);
+row.partial_sort(3);
+assert(row.bisect_left(2) == 1 && row.bisect_right(2) == 2);
+assert(row.next_permutation_by_comp((x, y) => x < y));
+assert(row.prev_permutation_by_comp((x, y) => x < y));
+let frozen = PersistentArray([2, 2, 4]);
+assert(frozen.bisect_left(2) == 0 && frozen.bisect_right(4) == 3);
+assert(merge_sorted(row, frozen) == [1, 2, 2, 2, 3, 4]);
+assert(set_union(row, frozen) == [1, 2, 2, 3, 4]);
+assert(set_intersection(row, frozen) == [2]);
+assert(set_difference(row, frozen) == [1, 3]);
+assert(set_symmetric_difference(row, frozen) == [1, 2, 3, 4]);
+assert(row.permutations().to_vec().len() == 6);
+assert(frozen.sorted() == frozen.to_vec());
+let empty = Row {
+    cells: []
+};
+empty.sort();
+empty.rotate(0);
+empty.nth_element(0);
+assert(empty.bisect_right(42) == 0);
+assert(inverse_permutation(Array([2, 0, 1])) == [1, 2, 0]);
+assert(row.partial_sum() == [1, 3, 6]);
+assert(frozen.adjacent_difference() == [2, 0, 2]);
+assert(inner_product(row, frozen, 1) == 19);
+assert(find::<Vec<Str>, Str>([], "a").is_none());

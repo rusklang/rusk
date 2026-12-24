@@ -1,5 +1,4 @@
 use super::*;
-use crate::hooks;
 
 pub(super) fn lower_integer_op(op: ast::IntegerOp) -> IntegerOp {
     match op {
@@ -67,11 +66,11 @@ fn numeric_literal(
     }
 }
 
-pub(super) fn tuple_index(
-    items: &[Type],
+pub(super) fn tuple_index<T: Clone>(
+    items: &[T],
     expr: &ast::Expression,
     sources: &SourceFiles,
-) -> Result<(usize, Type), String> {
+) -> Result<(usize, T), String> {
     let ast::Expression::Number(token) = expr else {
         return Err(expr
             .position()
@@ -102,6 +101,14 @@ pub(super) fn lower_expected(
     expected: Option<Type>,
 ) -> Result<Value, String> {
     let sources = context.sources;
+    if matches!(
+        expression,
+        ast::Expression::Vector { .. } | ast::Expression::RepeatVector { .. }
+    ) && let Some(ty) = expected.as_ref()
+        && let Some(value) = arrays::literal(expression, bindings, locals, context, ty)?
+    {
+        return Ok(value);
+    }
     match expression {
         ast::Expression::Assignment { target, .. } => {
             let mut statements = Vec::new();
@@ -140,7 +147,22 @@ pub(super) fn lower_expected(
             position,
             parameters,
             body,
-        } => lambdas::lower(*position, parameters, body, bindings, locals, context),
+        } => {
+            let ast::LambdaParameters::Typed(params) = parameters else {
+                return Err(position.diagnostic(
+                    context.sources,
+                    "cannot infer lambda parameters here; add type annotations",
+                ));
+            };
+            lambdas::lower(
+                *position,
+                lambdas::Parameters::Typed(params),
+                body,
+                bindings,
+                locals,
+                context,
+            )
+        }
         ast::Expression::Tuple { elements, .. } => {
             let expected_fields = match &expected {
                 Some(Type::Tuple(items)) => Some(items),
@@ -180,7 +202,36 @@ pub(super) fn lower_expected(
             owner,
             variant,
             payload,
-        } => enums::construct(owner, variant, payload, expected, locals, bindings, context),
+            invocation,
+        } => {
+            if let Some(keys) = invocation {
+                if let Some(v) = super::calls::qualified(
+                    (owner, variant),
+                    payload,
+                    keys,
+                    expected.clone(),
+                    bindings,
+                    locals,
+                    context,
+                )? {
+                    return Ok(v);
+                }
+                if let Some(key) = keys.first() {
+                    return Err(error(sources, key, "variant fields are positional"));
+                }
+            } else if let Some(value) =
+                context
+                    .signatures
+                    .contracts
+                    .constant(owner, variant, context.types, sources)?
+            {
+                return Ok(match value {
+                    crate::hir::types::Constant::Int(n) => Value::Int(n),
+                    crate::hir::types::Constant::Bool(b) => Value::Bool(b),
+                });
+            }
+            enums::construct(owner, variant, payload, expected, locals, bindings, context)
+        }
         ast::Expression::Number(token) => numeric_literal(token, None, expected.as_ref(), sources),
         ast::Expression::Char(token) => decode_char(&token.text)
             .map(Value::Char)
@@ -218,7 +269,7 @@ pub(super) fn lower_expected(
                 .collect::<Result<Vec<_>, _>>()?;
             let declaration = context
                 .signatures
-                .named(name)
+                .named(name, context.sources)
                 .find(|decl| decl.accepts_explicit(&arguments))
                 .ok_or_else(|| {
                     error(
@@ -245,7 +296,7 @@ pub(super) fn lower_expected(
                 });
             }
             if !bindings.contains_key(name.text.as_str())
-                && let Some(declaration) = context.signatures.named(name).next()
+                && let Some(declaration) = context.signatures.named(name, context.sources).next()
             {
                 return Ok(Value::Function(std::rc::Rc::new(
                     crate::hir::types::FunctionFamily {
@@ -327,31 +378,37 @@ pub(super) fn lower_expected(
                     ty,
                 });
             }
-            let Some(element) = operand.ty(locals).sequence_element() else {
-                let (call, result) = calls::index_hook(
-                    ast::Lexeme {
-                        text: hooks::GET_ITEM.into(),
-                        position: *position,
-                    },
-                    [vector.as_ref(), index.as_ref()],
-                    operand,
-                    bindings,
-                    locals,
-                    context,
-                    expected,
-                )?;
-                let result = result.ok_or_else(|| {
-                    position.diagnostic(sources, "'__getitem__' does not return a value")
-                })?;
-                return Ok(Value::Call { call, result });
-            };
-            let index = lower_int(index, bindings, locals, context)?;
-            Ok(Value::Index {
+            let name = ast::Lexeme {
+                text: "index".into(),
                 position: *position,
-                vector: Box::new(operand),
-                index: Box::new(index),
-                element,
-            })
+            };
+            let args = [vector.as_ref(), index.as_ref()];
+            let (call, result) = if let Some(element) = operand.ty(locals).sequence_element() {
+                let key = lower_expression(index, bindings, locals, context)?;
+                if !matches!(key.ty(locals),Type::Record {definition,..} if is_slice_key(&definition.name))
+                {
+                    let index = require_type(
+                        key,
+                        Type::Int,
+                        locals,
+                        index.position(),
+                        sources,
+                        "expected Int",
+                    )?;
+                    return Ok(Value::Index {
+                        position: *position,
+                        vector: Box::new(operand),
+                        index: Box::new(index),
+                        element,
+                    });
+                }
+                calls::bind_index_method(name, args, vec![operand, key], locals, context, expected)?
+            } else {
+                calls::index_method(name, args, operand, bindings, locals, context, expected)?
+            };
+            let result = result
+                .ok_or_else(|| position.diagnostic(sources, "'index' does not return a value"))?;
+            Ok(Value::Call { call, result })
         }
         ast::Expression::If {
             origin,
@@ -393,23 +450,9 @@ pub(super) fn lower_expected(
                 result,
             })
         }
-        ast::Expression::Call(call) | ast::Expression::ThreeWay(call) => {
-            let three_way = matches!(expression, ast::Expression::ThreeWay(_));
-            let expected = if three_way {
-                Some(context.ordering.clone())
-            } else {
-                expected
-            };
+        ast::Expression::ThreeWay(call) => comparison::three_way(call, bindings, locals, context),
+        ast::Expression::Call(call) => {
             let lowered = lower_call(call, bindings, locals, context, expected)?;
-            if three_way
-                && !matches!(&lowered, ResolvedCall::Function {result: Some(ty), ..} if ty == context.ordering)
-            {
-                return Err(error(
-                    sources,
-                    &call.name,
-                    "'<=>' expects Ordering from '__cmp__'",
-                ));
-            }
             match lowered {
                 ResolvedCall::BuiltinValue(value) => Ok(value),
                 ResolvedCall::Statement(statement) => Ok(Value::after(*statement)),
@@ -424,106 +467,58 @@ pub(super) fn lower_expected(
         }
         ast::Expression::LogicalNot { operator, operand } => {
             let value = lower_expression(operand, bindings, locals, context)?;
-            if !crate::hir::value_flow(&value).next {
-                return Ok(diverging_bool(value));
-            }
-            let name = ast::Lexeme {
-                text: hooks::NOT.into(),
-                position: operator.position,
-            };
-            let types = [generics::ArgumentType::from_value(&value, locals)];
-            if let Some(signature) = calls::resolve_overload(&name, &types, &[], expected, context)?
-            {
-                return calls::bind_operator(
-                    &name,
-                    &signature,
-                    [operand.as_ref()],
-                    [value],
-                    locals,
-                    context,
-                );
-            }
-            // A standard negation does not call an overloaded truth conversion.
-            let condition = match value.ty(locals) {
-                Type::Bool
-                | Type::Int
-                | Type::Int128
-                | Type::Char
-                | Type::Str
-                | Type::Vector(_)
-                | Type::Option(_) => builtin_truth(value, locals, operand.position(), sources)?,
-                _ => truth(value, locals, operand, context)?,
-            };
-            Ok(Value::If {
-                condition: Box::new(condition),
-                then_value: Box::new(Value::Bool(false)),
-                else_value: Box::new(Value::Bool(true)),
-                result: Type::Bool,
-            })
+            conditions::negate(value, locals, operand, operator, context)
         }
         ast::Expression::Positive { operator, operand }
-        | ast::Expression::BitNot { operator, operand } => {
-            let value = lower_expected(operand, bindings, locals, context, expected.clone())?;
+        | ast::Expression::BitNot { operator, operand }
+        | ast::Expression::Negate { operator, operand } => {
+            let negative = matches!(expression, ast::Expression::Negate { .. });
+            if negative && let ast::Expression::Number(token) = operand.as_ref() {
+                // Parse the sign together with the digits so Int::MIN is representable.
+                return numeric_literal(token, Some(operator), expected.as_ref(), sources);
+            }
+            let value = if negative {
+                lower_expression(operand, bindings, locals, context)?
+            } else {
+                lower_expected(operand, bindings, locals, context, expected)?
+            };
             let ty = value.ty(locals);
+            let (provider, method) = unary_trait(operator);
+            context
+                .signatures
+                .contracts
+                .require(provider, &ty, operator, sources)?;
             if !matches!(ty, Type::Int | Type::Int128) {
-                let hook = if matches!(expression, ast::Expression::Positive { .. }) {
-                    "__pos__"
-                } else {
-                    "__bitnot__"
-                };
-                return calls::operator_hook(
-                    (hook, operator.position),
+                return calls::trait_operator(
+                    (provider, method),
+                    operator,
                     [operand.as_ref()],
                     [value],
                     locals,
                     context,
-                    expected,
-                    format!("unary '{}' requires an Int operand", operator.text),
                 );
             }
             if matches!(expression, ast::Expression::Positive { .. }) {
                 return Ok(value);
             }
-            Ok(Value::Binary {
-                result: ty.clone(),
-                op: IntegerOp::BitXor,
-                position: operator.position,
-                left: Box::new(value),
-                right: Box::new(if ty == Type::Int128 {
-                    Value::Int128(-1)
+            let literal = |n: i64| {
+                if ty == Type::Int128 {
+                    Value::Int128(n.into())
                 } else {
-                    Value::Int(-1)
-                }),
-            })
-        }
-        ast::Expression::Negate { operator, operand } => {
-            if let ast::Expression::Number(token) = operand.as_ref() {
-                // Parse the sign together with the digits so Int::MIN is representable.
-                return numeric_literal(token, Some(operator), expected.as_ref(), sources);
-            }
-            let value = lower_expression(operand, bindings, locals, context)?;
-            let ty = value.ty(locals);
-            if !matches!(ty, Type::Int | Type::Int128) {
-                return calls::operator_hook(
-                    ("__neg__", operator.position),
-                    [operand.as_ref()],
-                    [value],
-                    locals,
-                    context,
-                    expected,
-                    "unary '-' requires an Int operand".into(),
-                );
-            }
+                    Value::Int(n)
+                }
+            };
+            let (op, left, right) = if negative {
+                (IntegerOp::Subtract, literal(0), value)
+            } else {
+                (IntegerOp::BitXor, value, literal(-1))
+            };
             Ok(Value::Binary {
-                result: ty.clone(),
-                op: IntegerOp::Subtract,
+                result: ty,
+                op,
                 position: operator.position,
-                left: Box::new(if ty == Type::Int128 {
-                    Value::Int128(0)
-                } else {
-                    Value::Int(0)
-                }),
-                right: Box::new(value),
+                left: Box::new(left),
+                right: Box::new(right),
             })
         }
         ast::Expression::Compare { left, first, rest } => {
@@ -544,27 +539,21 @@ pub(super) fn lower_expected(
             }
             let Some(result) = op.result(left.ty(locals), right.ty(locals), context.ordering)
             else {
-                let message = match op {
-                    IntegerOp::Minimum | IntegerOp::Maximum => format!(
-                        "'{}' requires ordered operands of the same type",
-                        operator.text
-                    ),
-                    IntegerOp::Add | IntegerOp::Subtract => format!(
-                        "unsupported operand types for '{}': {:?} and {:?}",
-                        operator.text,
-                        left.ty(locals),
-                        right.ty(locals)
-                    ),
-                    _ => format!("'{}' requires Int operands", operator.text),
-                };
-                return calls::operator_hook(
-                    (op.hook(), operator.position),
+                let method = calls::binary_method(
+                    op,
+                    false,
+                    operator,
+                    &left.ty(locals),
+                    &right.ty(locals),
+                    context,
+                )?;
+                return calls::trait_operator(
+                    method,
+                    operator,
                     [left_expr.as_ref(), right_expr.as_ref()],
                     [left, right],
                     locals,
                     context,
-                    expected,
-                    message,
                 );
             };
             Ok(Value::Binary {
@@ -593,4 +582,17 @@ pub(super) fn lower_int(
         context.sources,
         "expected Int",
     )
+}
+
+pub(super) fn unary_trait(operator: &ast::Lexeme) -> (&'static str, &'static str) {
+    match operator.text.as_str() {
+        "+" => ("Pos", "pos"),
+        "-" => ("Neg", "neg"),
+        "~" => ("BitNot", "bitnot"),
+        _ => unreachable!("invalid unary arithmetic operator"),
+    }
+}
+
+pub(super) fn is_slice_key(name: &str) -> bool {
+    matches!(name, "Range" | "RangeInclusive" | "RangeFrom")
 }

@@ -1,3 +1,4 @@
+struct Ignored {}
 fn present<T>(value: T) -> Option<T> {
     return Some(value);
 }
@@ -7,7 +8,7 @@ fn absent<T>() -> Option<T> {
 fn extract<T>(value: Option<T>) -> T {
     return value.unwrap();
 }
-fn read_one<T>() -> Option<T> {
+fn read_one<T: Readable>() -> Option<T> {
     return try_read::<T>();
 }
 let x = 3;
@@ -25,16 +26,21 @@ wt extract(pair);
 struct Row {
     value: Int;
 }
-fn __read__() -> Row {
-    in n: Int;
-    return Row {
-        value: n
-    };
+impl Readable for Row {
+    fn read() -> Self {
+        in n: Int;
+        return Row {
+            value: n
+        };
+    }
 }
 let row = read_one::<Row>();
 wt extract(row).value;
-fn __read__() -> Unit {
-    in n: Int;
+impl Readable for Ignored {
+    fn read() -> Self {
+        in n: Int;
+        return Ignored();
+    }
 }
-let unit = read_one::<Unit>();
-wt unit.is_some(), read_one::<Unit>().is_none();
+let unit = read_one::<Ignored>();
+wt unit.is_some(), read_one::<Ignored>().is_none();

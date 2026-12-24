@@ -4,8 +4,21 @@ fn compare_fields(a: Int, b: Int) -> Ordering {
 struct Item {
     value: Int;
 }
-fn __cmp__(a: Item, b: Item) -> Ordering {
-    return compare_fields(a.value, b.value);
+impl PartialEq for Item {
+    fn eq(self, other: Self) -> Bool {
+        return self.value == other.value;
+    }
+}
+impl Eq for Item {}
+impl PartialOrd for Item {
+    fn partial_cmp(self, other: Self) -> Option<Ordering> {
+        return Some(self.cmp(other));
+    }
+}
+impl Ord for Item {
+    fn cmp(self, b: Self) -> Ordering {
+        return compare_fields(self.value, b.value);
+    }
 }
 {
     let values = [

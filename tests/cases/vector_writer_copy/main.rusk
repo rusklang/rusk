@@ -1,9 +1,11 @@
 struct Row {
     value: Int;
 }
-fn __write__(row: Row) {
-    wr (row.value);
-    row.value += 1;
+impl Writable for Row {
+    fn write(self) {
+        wr (self.value);
+        self.value += 1;
+    }
 }
 let rows = [
     Row {

@@ -1,0 +1,324 @@
+//! 明示変換。標準の変換先は Into に基づいて From も提供します。
+/// 値を指定した型に変換します。
+trait Into<T> {
+    /// 変換後の値を返します。
+    fn into(self) -> T;
+}
+
+/// 指定した型の値から作ります。
+trait From<S> {
+    /// 変換元の値を受け取ります。
+    fn from(value: S) -> Self;
+}
+
+impl<S: Into<Int>> From<S> for Int {
+    fn from(value: S) -> Int {
+        return value.into();
+    }
+}
+
+impl<S: Into<Int128>> From<S> for Int128 {
+    fn from(value: S) -> Int128 {
+        return value.into();
+    }
+}
+
+impl<S: Into<Char>> From<S> for Char {
+    fn from(value: S) -> Char {
+        return value.into();
+    }
+}
+
+impl<S: Into<Bool>> From<S> for Bool {
+    fn from(value: S) -> Bool {
+        return value.into();
+    }
+}
+
+impl<S: Into<Str>> From<S> for Str {
+    fn from(value: S) -> Str {
+        return value.into();
+    }
+}
+
+impl<S: Into<Float>> From<S> for Float {
+    fn from(value: S) -> Float {
+        return value.into();
+    }
+}
+
+impl<S: Into<BigInt>> From<S> for BigInt {
+    fn from(value: S) -> BigInt {
+        return value.into();
+    }
+}
+
+impl Into<Int> for Int {
+    fn into(self) -> Int {
+        return self;
+    }
+}
+
+impl Into<Int> for Int128 {
+    fn into(self) -> Int {
+        return Int(self);
+    }
+}
+
+impl Into<Int> for Bool {
+    fn into(self) -> Int {
+        return Int(self);
+    }
+}
+
+impl Into<Int> for Char {
+    fn into(self) -> Int {
+        return Int(self);
+    }
+}
+
+impl Into<Int> for Float {
+    fn into(self) -> Int {
+        return Int(self);
+    }
+}
+
+impl Into<Int> for Str {
+    fn into(self) -> Int {
+        return Int(self);
+    }
+}
+
+impl Into<Int> for BigInt {
+    fn into(self) -> Int {
+        return Int(self);
+    }
+}
+
+impl Into<Int128> for Int {
+    fn into(self) -> Int128 {
+        return Int128(self);
+    }
+}
+
+impl Into<Int128> for Int128 {
+    fn into(self) -> Int128 {
+        return self;
+    }
+}
+
+impl Into<Int128> for Bool {
+    fn into(self) -> Int128 {
+        return Int128(self);
+    }
+}
+
+impl Into<Int128> for Float {
+    fn into(self) -> Int128 {
+        return Int128(self);
+    }
+}
+
+impl Into<Int128> for Str {
+    fn into(self) -> Int128 {
+        return Int128(self);
+    }
+}
+
+impl Into<Int128> for BigInt {
+    fn into(self) -> Int128 {
+        return Int128(self);
+    }
+}
+
+impl Into<Char> for Int {
+    fn into(self) -> Char {
+        return Char(self);
+    }
+}
+
+impl Into<Char> for Char {
+    fn into(self) -> Char {
+        return self;
+    }
+}
+
+impl Into<Char> for Bool {
+    fn into(self) -> Char {
+        return Char(self);
+    }
+}
+
+impl Into<Char> for Str {
+    fn into(self) -> Char {
+        return Char(self);
+    }
+}
+
+impl Into<Bool> for Bool {
+    fn into(self) -> Bool {
+        return self;
+    }
+}
+
+impl Into<Bool> for Int {
+    fn into(self) -> Bool {
+        return self.truth();
+    }
+}
+
+impl Into<Bool> for Int128 {
+    fn into(self) -> Bool {
+        return self.truth();
+    }
+}
+
+impl Into<Bool> for Char {
+    fn into(self) -> Bool {
+        return self.truth();
+    }
+}
+
+impl Into<Bool> for Str {
+    fn into(self) -> Bool {
+        return self.truth();
+    }
+}
+
+impl Into<Bool> for BigInt {
+    fn into(self) -> Bool {
+        return self.truth();
+    }
+}
+
+impl<T> Into<Bool> for Vec<T> {
+    fn into(self) -> Bool {
+        return self.truth();
+    }
+}
+
+impl<K, V> Into<Bool> for Dict<K, V> {
+    fn into(self) -> Bool {
+        return self.truth();
+    }
+}
+
+impl<K> Into<Bool> for Set<K> {
+    fn into(self) -> Bool {
+        return self.truth();
+    }
+}
+
+impl Into<Str> for Int {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl Into<Str> for Int128 {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl Into<Str> for Char {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl Into<Str> for Str {
+    fn into(self) -> Str {
+        return self;
+    }
+}
+
+impl Into<Str> for Bool {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl Into<Str> for Float {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl Into<Str> for BigInt {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl Into<Str> for Vec<Char> {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl Into<Str> for Ordering {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl Into<Str> for BitVec {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl<N: Int> Into<Str> for Bits<N> {
+    fn into(self) -> Str {
+        return Str(self);
+    }
+}
+
+impl Into<Float> for Float {
+    fn into(self) -> Float {
+        return self;
+    }
+}
+
+impl Into<Float> for Int {
+    fn into(self) -> Float {
+        return Float(self);
+    }
+}
+
+impl Into<Float> for Int128 {
+    fn into(self) -> Float {
+        return Float(self);
+    }
+}
+
+impl Into<Float> for Str {
+    fn into(self) -> Float {
+        return Float(self);
+    }
+}
+
+impl Into<BigInt> for BigInt {
+    fn into(self) -> BigInt {
+        return self;
+    }
+}
+
+impl Into<BigInt> for Str {
+    fn into(self) -> BigInt {
+        return BigInt(self);
+    }
+}
+
+impl Into<BigInt> for Int {
+    fn into(self) -> BigInt {
+        return BigInt(self);
+    }
+}
+
+impl Into<BigInt> for Int128 {
+    fn into(self) -> BigInt {
+        return BigInt(self);
+    }
+}

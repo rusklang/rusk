@@ -1,4 +1,4 @@
-"""Exercise LazySegTree on the three Library Checker max_random inputs (Linux)."""
+"""Exercise LazyFoldableArray on the three Library Checker max_random inputs (Linux)."""
 import argparse
 import os
 import platform
@@ -113,4 +113,4 @@ if __name__ == '__main__':
         results = [measure(work, args.rusk.resolve(), backend, args.repeats)
                    for backend in (args.backend or ['llvm-ir', 'cpp'])]
         if args.check and not all(results):
-            raise SystemExit('LazySegTree performance targets missed')
+            raise SystemExit('LazyFoldableArray performance targets missed')

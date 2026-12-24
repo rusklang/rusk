@@ -1,7 +1,7 @@
 fn add(a: Int, b: Int) -> Int {
     return a + b;
 }
-fn root<T>(tree: T, v: Int) -> Int {
+fn root<T: Sequence<Item = Int>>(tree: T, v: Int) -> Int {
     loop {
         let p = tree.get(v);
         if p < 0 {
@@ -11,7 +11,7 @@ fn root<T>(tree: T, v: Int) -> Int {
     }
 }
 in n, q: Int;
-let trees = [PersistentSegTree([-1; n], 0, add)];
+let trees = [PersistentFoldableArray([-1; n], 0, add)];
 rep q {
     in op, version, u, v: Int;
     let tree = trees[version];
@@ -24,8 +24,8 @@ rep q {
                 a = b;
                 b = tmp;
             }
-            tree = tree.updated(a, tree.get(a) + tree.get(b));
-            tree = tree.updated(b, a);
+            tree = tree.set(a, tree.get(a) + tree.get(b));
+            tree = tree.set(b, a);
         }
         trees.push(tree);
     } else {

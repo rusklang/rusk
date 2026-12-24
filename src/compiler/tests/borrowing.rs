@@ -44,7 +44,7 @@ fn field_borrows_preserve_copy_arguments_and_require_named_user_refs() {
                 function: lir::FunctionId(0),
                 arguments,
                 ..
-            } => Some(arguments[0]),
+            } => Some(&arguments[0]),
             _ => None,
         })
         .collect::<Vec<_>>();

@@ -1,10 +1,8 @@
+#[derive(Ord)]
 struct Key<T> {
     value: T;
 }
-fn __cmp__<T>(a: Key<T>, b: Key<T>) -> Ordering {
-    return a.value <=> b.value;
-}
-fn via<T>(a: T, b: T) -> Bool {
+fn via<T: PartialOrd>(a: T, b: T) -> Bool {
     return a < b;
 }
 fn check(a: Key<Int>, b: Key<Int>) -> Bool {

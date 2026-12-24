@@ -62,6 +62,7 @@ fn panic_hook_child() {
                     track_caller: false,
                     locals: vec![],
                     ref_parameters: vec![],
+                    borrowed_parameters: vec![],
                     return_type: None,
                     blocks: vec![],
                 },

@@ -1,5 +1,7 @@
 mod depth;
 mod lower;
+mod traits;
+pub(crate) use traits::*;
 
 use crate::source::Position;
 
@@ -15,12 +17,14 @@ pub(crate) struct File {
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Item {
     Include(Lexeme),
+    Contract(Box<Contract>),
     Function(Function),
     Statement(Statement),
 }
 
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Program {
+    pub(crate) contracts: Vec<Contract>,
     pub(crate) interactive: bool,
     pub(crate) library_types: Vec<TypeDeclaration>,
     pub(crate) type_declarations: Vec<TypeDeclaration>,
@@ -36,22 +40,40 @@ pub(crate) enum FunctionOrigin {
     LibraryPrivate,
     Intrinsic,
     Derived,
+    DerivedHash,
+    DerivedOrder,
+    DerivedDefault,
 }
 
+impl FunctionOrigin {
+    pub(crate) fn uses_user_types(self) -> bool {
+        matches!(
+            self,
+            Self::User | Self::DerivedHash | Self::DerivedOrder | Self::DerivedDefault
+        )
+    }
+}
+
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct GenericParameter {
     pub(crate) name: Lexeme,
     pub(crate) kind: Option<Lexeme>,
+    pub(crate) bounds: Vec<TraitBound>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Function {
+    pub(crate) predicates: Vec<Predicate>,
     pub(crate) origin: FunctionOrigin,
     pub(crate) name: Lexeme,
     pub(crate) type_parameters: Vec<GenericParameter>,
     pub(crate) parameters: Vec<TypedBinding>,
     pub(crate) result: Option<TypeName>,
-    pub(crate) body: Vec<Statement>,
+    // Trait defaults can be instantiated by many impls. Only the signature
+    // changes during substitution; the body is immutable.
+    pub(crate) body: std::sync::Arc<[Statement]>,
 }
 
 #[derive(Clone, Copy)]
@@ -62,6 +84,7 @@ pub(crate) enum OutputMode {
     FlushLine,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum TypeDefinition {
     Alias(TypeName),
@@ -75,19 +98,23 @@ pub(crate) enum TypeDefinition {
     },
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct TypeDeclaration {
+    pub(crate) derives: Vec<Lexeme>,
     pub(crate) access: crate::types::RecordAccess,
     pub(crate) name: Lexeme,
     pub(crate) definition: TypeDefinition,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Projection {
     Index(Position, Expression),
     Field(Lexeme),
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Assignment {
     pub(crate) name: Lexeme,
@@ -96,6 +123,7 @@ pub(crate) struct Assignment {
     pub(crate) value: Expression,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Statement {
     Function(Box<Function>),
@@ -144,6 +172,7 @@ pub(crate) enum Statement {
     },
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Condition {
     Expression(Expression),
@@ -153,6 +182,7 @@ pub(crate) enum Condition {
     },
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Match<T> {
     pub(crate) position: Position,
@@ -160,18 +190,21 @@ pub(crate) struct Match<T> {
     pub(crate) arms: Vec<(GuardedPattern, T)>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct GuardedPattern {
     pub(crate) pattern: Pattern,
     pub(crate) guard: Option<Box<Expression>>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum PatternField {
     Field(Lexeme, Box<Pattern>),
     Rest(Position),
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Pattern {
     Tuple(Vec<Pattern>),
@@ -200,12 +233,14 @@ impl Pattern {
     }
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum ForBinding {
     Name(Option<Lexeme>),
     Pattern(GuardedPattern),
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum ForSource {
     Sequence(Expression),
@@ -217,15 +252,19 @@ pub(crate) enum ForSource {
     },
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct TypedBinding {
     pub(crate) named: bool,
     pub(crate) default: Option<Expression>,
+    // Defaults inherited from a trait use its original parameter names.
+    pub(crate) default_names: Option<std::sync::Arc<[String]>>,
     pub(crate) by_ref: bool,
     pub(crate) name: Lexeme,
     pub(crate) ty: TypeName,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct InputBinding {
     pub(crate) keywords: Vec<Lexeme>,
@@ -234,12 +273,14 @@ pub(crate) struct InputBinding {
     pub(crate) lengths: Vec<Expression>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct TypeName {
     pub(crate) name: Lexeme,
     pub(crate) arguments: Vec<TypeName>,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Call {
     pub(crate) callee: Option<Box<Expression>>,
@@ -250,6 +291,14 @@ pub(crate) struct Call {
     pub(crate) arguments: Vec<Expression>,
 }
 
+#[derive(Clone)]
+#[cfg_attr(test, derive(Debug))]
+pub(crate) enum LambdaParameters {
+    Typed(Vec<TypedBinding>),
+    Inferred(Vec<Lexeme>),
+}
+
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum Expression {
     Unit(Position),
@@ -264,7 +313,7 @@ pub(crate) enum Expression {
     },
     Lambda {
         position: Position,
-        parameters: Vec<TypedBinding>,
+        parameters: LambdaParameters,
         body: Box<Expression>,
     },
     Match(Match<Expression>),
@@ -293,6 +342,7 @@ pub(crate) enum Expression {
     Variant {
         owner: TypeName,
         variant: Lexeme,
+        invocation: Option<Box<[Lexeme]>>,
         payload: Vec<Expression>,
     },
     Vector {
@@ -386,6 +436,7 @@ impl Expression {
     }
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) struct Comparison {
     pub(crate) op: ComparisonOp,
@@ -393,6 +444,7 @@ pub(crate) struct Comparison {
     pub(crate) right: Expression,
 }
 
+#[derive(Clone)]
 #[cfg_attr(test, derive(Debug))]
 pub(crate) enum IfOrigin {
     Written(Position),

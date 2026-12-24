@@ -1,6 +1,7 @@
 let words = ["a", "z", "a"];
 wt if let Some(i) = words.find("a") { i } else { -1 };
-wt words.find("b").is_none(), find::<Str>([], "a").is_none();
+let empty_words: Vec<Str> = [];
+wt words.find("b").is_none(), find(empty_words, "a").is_none();
 let values = [None::<Int>(), Some(2), None::<Int>()];
 wt values.find(None::<Int>())?!, values.find(Some(2))?!;
 wt [[2], [1, 3], [2]].find([1, 3]) ?? -1;

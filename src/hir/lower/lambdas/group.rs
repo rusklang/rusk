@@ -203,7 +203,6 @@ impl Group {
                 prologue.push(init);
             } else {
                 prologue.push(Statement::Uninitialized {
-                    can_have_hook: false,
                     local: d.destination,
                     name: d.name,
                     position: d.position,

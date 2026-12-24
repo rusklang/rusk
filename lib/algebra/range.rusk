@@ -1,0 +1,142 @@
+//! 区間集約で頻用するモノイドと、その配列を作る関数です。
+
+/// 最小値を求めるモノイドです。
+#[derive(Copy)]
+struct MinMonoid<T> {
+    identity: T;
+}
+/// 最小値の計算に使う単位元を指定します。
+fn MinMonoid<T: Ord>(identity: T) -> MinMonoid<T> {
+    return MinMonoid::<T> {
+        identity: identity
+    };
+}
+impl<T: Ord> Monoid for MinMonoid<T> {
+    type Value = T;
+    fn op(self, a: T, b: T) -> T {
+        return if a <= b {
+            a
+        } else {
+            b
+        };
+    }
+    fn e(self) -> T {
+        return self.identity;
+    }
+}
+/// 単位元を指定して区間の最小値を管理します。
+fn RMinQ<T: Ord>(values: Vec<T>, identity: T) -> FoldableArray<T, MinMonoid<T>> {
+    return FoldableArray(values, MinMonoid(identity));
+}
+/// 整数列の区間の最小値を管理します。
+fn RMinQ(values: Vec<Int>) -> FoldableArray<Int, MinMonoid<Int>> {
+    return RMinQ(values, 9223372036854775807);
+}
+
+/// 最大値を求めるモノイドです。
+#[derive(Copy)]
+struct MaxMonoid<T> {
+    identity: T;
+}
+/// 最大値の計算に使う単位元を指定します。
+fn MaxMonoid<T: Ord>(identity: T) -> MaxMonoid<T> {
+    return MaxMonoid::<T> {
+        identity: identity
+    };
+}
+impl<T: Ord> Monoid for MaxMonoid<T> {
+    type Value = T;
+    fn op(self, a: T, b: T) -> T {
+        return if a >= b {
+            a
+        } else {
+            b
+        };
+    }
+    fn e(self) -> T {
+        return self.identity;
+    }
+}
+/// 単位元を指定して区間の最大値を管理します。
+fn RMaxQ<T: Ord>(values: Vec<T>, identity: T) -> FoldableArray<T, MaxMonoid<T>> {
+    return FoldableArray(values, MaxMonoid(identity));
+}
+/// 整数列の区間の最大値を管理します。
+fn RMaxQ(values: Vec<Int>) -> FoldableArray<Int, MaxMonoid<Int>> {
+    return RMaxQ(values, -9223372036854775808);
+}
+
+/// 積を求めるモノイドです。
+#[derive(Copy)]
+struct ProdMonoid<T> {
+    identity: T;
+}
+/// 積の計算に使う単位元を指定します。
+fn ProdMonoid<T: Mul<T, Output = T>>(identity: T) -> ProdMonoid<T> {
+    return ProdMonoid::<T> {
+        identity: identity
+    };
+}
+impl<T: Mul<T, Output = T>> Monoid for ProdMonoid<T> {
+    type Value = T;
+    fn op(self, a: T, b: T) -> T {
+        return a * b;
+    }
+    fn e(self) -> T {
+        return self.identity;
+    }
+}
+/// 単位元を指定して区間の積を管理します。
+fn RProdQ<T: Mul<T, Output = T>>(values: Vec<T>, identity: T) -> FoldableArray<T, ProdMonoid<T>> {
+    return FoldableArray(values, ProdMonoid(identity));
+}
+/// 整数列の区間の積を管理します。
+fn RProdQ(values: Vec<Int>) -> FoldableArray<Int, ProdMonoid<Int>> {
+    return RProdQ(values, 1);
+}
+
+/// 排他的論理和を求めるモノイドです。
+#[derive(Copy)]
+struct XorMonoid<T> {
+    identity: T;
+}
+/// 排他的論理和の計算に使う単位元を指定します。
+fn XorMonoid<T: BitXor<T, Output = T>>(identity: T) -> XorMonoid<T> {
+    return XorMonoid::<T> {
+        identity: identity
+    };
+}
+impl<T: BitXor<T, Output = T>> Monoid for XorMonoid<T> {
+    type Value = T;
+    fn op(self, a: T, b: T) -> T {
+        return a ^ b;
+    }
+    fn e(self) -> T {
+        return self.identity;
+    }
+}
+/// 単位元を指定して区間の排他的論理和を管理します。
+fn RXorQ<T: BitXor<T, Output = T>>(values: Vec<T>, identity: T) -> FoldableArray<T, XorMonoid<T>> {
+    return FoldableArray(values, XorMonoid(identity));
+}
+/// 整数列の区間の排他的論理和を管理します。
+fn RXorQ(values: Vec<Int>) -> FoldableArray<Int, XorMonoid<Int>> {
+    return RXorQ(values, 0);
+}
+
+/// 非負整数の最大公約数を求めます。
+#[derive(Copy)]
+struct GcdMonoid {}
+impl Monoid for GcdMonoid {
+    type Value = Int;
+    fn op(self, a: Int, b: Int) -> Int {
+        return gcd(a, b);
+    }
+    fn e(self) -> Int {
+        return 0;
+    }
+}
+/// 非負整数列の区間の最大公約数を管理します。
+fn RGcdQ(values: Vec<Int>) -> FoldableArray<Int, GcdMonoid> {
+    return FoldableArray(values, GcdMonoid());
+}

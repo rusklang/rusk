@@ -1,0 +1,282 @@
+/// 単位元・結合演算と、区間作用・作用合成を指定する遅延セグメント木です。
+#[derive(Copy)]
+struct LazyFoldableArray<S, F, M> {
+    /// 元の配列の要素数です。
+    length: Int;
+    /// 内部の葉の数です。
+    size: Int;
+    /// 集計値。直接変更しないでください。
+    values: Vec<S>;
+    /// 各ノードに保留している作用。直接変更しないでください。
+    lazy: Vec<F>;
+    /// 作用が保留されているかを示します。
+    has_lazy: Vec<Bool>;
+    /// 集計の単位元です。
+    identity: S;
+    /// 作用の単位元です。
+    identity_action: F;
+    monoid: M;
+}
+/// 作用素付きモノイドを指定して構築します。
+fn LazyFoldableArray<S, F, M: ActedMonoid<S, Action = F>>(values: Vec<S>, monoid: M) -> LazyFoldableArray<
+    S,
+    F,
+    M
+> {
+    let identity = monoid.e();
+    let identity_action = monoid.id();
+    let size = 1;
+    while size < values.len() {
+        size *= 2;
+    }
+    let tree = [identity; 2 * size];
+    for i in 0 .. values.len() {
+        tree[size + i] = values[i];
+    }
+    let node = size - 1;
+    while node > 0 {
+        tree[node] = monoid.op(tree[2 * node], tree[2 * node + 1]);
+        node -= 1;
+    }
+    return LazyFoldableArray::<S, F, M> {
+        length: values.len(),
+        size: size,
+        values: tree,
+        lazy: [identity_action; size],
+        has_lazy: [false; size],
+        identity: identity,
+        identity_action: identity_action,
+        monoid: monoid
+    };
+}
+
+fn lf_apply_node<S, F, M: ActedMonoid<S, Action = F>>(
+    ref seg: LazyFoldableArray<S, F, M>,
+    node: Int,
+    action: F,
+    segment_length: Int
+) {
+    seg.values[node] = seg.monoid.mapping(action, seg.values[node], segment_length);
+    if node < seg.size {
+        if seg.has_lazy[node] {
+            seg.lazy[node] = seg.monoid.composition(action, seg.lazy[node]);
+        } else {
+            seg.lazy[node] = action;
+            seg.has_lazy[node] = true;
+        }
+    }
+}
+
+fn lf_push<S, F, M: ActedMonoid<S, Action = F>>(
+    ref seg: LazyFoldableArray<S, F, M>,
+    node: Int,
+    segment_length: Int
+) {
+    if node < seg.size && seg.has_lazy[node] {
+        let child_length = segment_length / 2;
+        lf_apply_node(seg, 2 * node, seg.lazy[node], child_length);
+        lf_apply_node(seg, 2 * node + 1, seg.lazy[node], child_length);
+        seg.lazy[node] = seg.identity_action;
+        seg.has_lazy[node] = false;
+    }
+}
+
+fn lf_apply_range<S, F, M: ActedMonoid<S, Action = F>>(
+    ref seg: LazyFoldableArray<S, F, M>,
+    node: Int,
+    node_left: Int,
+    node_right: Int,
+    left: Int,
+    right: Int,
+    action: F
+) {
+    if right <= node_left || node_right <= left {
+        return;
+    }
+    if left <= node_left && node_right <= right {
+        lf_apply_node(seg, node, action, node_right - node_left);
+        return;
+    }
+    lf_push(seg, node, node_right - node_left);
+    let middle = (node_left + node_right) / 2;
+    if left < middle {
+        lf_apply_range(seg, 2 * node, node_left, middle, left, right, action);
+    }
+    if right > middle {
+        lf_apply_range(seg, 2 * node + 1, middle, node_right, left, right, action);
+    }
+    seg.values[node] = seg.monoid.op(seg.values[2 * node], seg.values[2 * node + 1]);
+}
+
+/// 半開区間[left,right)へactionを適用します。
+fn apply<S, F, M: ActedMonoid<S, Action = F>>(
+    ref seg: LazyFoldableArray<S, F, M>,
+    left: Int,
+    right: Int,
+    action: F
+) {
+    assert(0 <= left && left <= right && right <= seg.length);
+    if left < right {
+        lf_apply_range(seg, 1, 0, seg.size, left, right, action);
+    }
+}
+
+fn lf_prod<S, F, M: ActedMonoid<S, Action = F>>(
+    seg: LazyFoldableArray<S, F, M>,
+    node: Int,
+    node_left: Int,
+    node_right: Int,
+    left: Int,
+    right: Int
+) -> S {
+    if right <= node_left || node_right <= left {
+        return seg.identity;
+    }
+    if left <= node_left && node_right <= right {
+        return seg.values[node];
+    }
+
+    let middle = (node_left + node_right) / 2;
+    // Apply the pending action only to the intersection, without mutating the tree.
+    let a = if left < middle {
+        lf_prod(seg, 2 * node, node_left, middle, left, right)
+    } else {
+        seg.identity
+    };
+    let b = if right > middle {
+        lf_prod(seg, 2 * node + 1, middle, node_right, left, right)
+    } else {
+        seg.identity
+    };
+    let result = seg.monoid.op(a, b);
+    if seg.has_lazy[node] {
+        let width = min(right, node_right) - max(left, node_left);
+        return seg.monoid.mapping(seg.lazy[node], result, width);
+    }
+    return result;
+}
+
+/// 半開区間[left,right)の集計を独立した値として返します。
+fn prod<S, F, M: ActedMonoid<S, Action = F>>(seg: LazyFoldableArray<S, F, M>, left: Int, right: Int) -> S {
+    assert(0 <= left && left <= right && right <= seg.length);
+    if left == right {
+        return seg.identity;
+    }
+    return lf_prod(seg, 1, 0, seg.size, left, right);
+}
+
+fn lf_set<S, F, M: ActedMonoid<S, Action = F>>(
+    ref seg: LazyFoldableArray<S, F, M>,
+    node: Int,
+    node_left: Int,
+    node_right: Int,
+    position: Int,
+    value: S
+) {
+    if node_right - node_left == 1 {
+        seg.values[node] = value;
+        return;
+    }
+    lf_push(seg, node, node_right - node_left);
+    let middle = (node_left + node_right) / 2;
+    if position < middle {
+        lf_set(seg, 2 * node, node_left, middle, position, value);
+    } else {
+        lf_set(seg, 2 * node + 1, middle, node_right, position, value);
+    }
+    seg.values[node] = seg.monoid.op(seg.values[2 * node], seg.values[2 * node + 1]);
+}
+
+/// 指定位置の値をコピーして置き換えます。
+fn set<S, F, M: ActedMonoid<S, Action = F>>(
+    ref seg: LazyFoldableArray<S, F, M>,
+    position: Int,
+    value: S
+) {
+    position = lf_index(seg.length, position);
+    lf_set(seg, 1, 0, seg.size, position, value);
+}
+
+/// 指定位置の値のコピーを返します。
+fn get<S, F, M: ActedMonoid<S, Action = F>>(seg: LazyFoldableArray<S, F, M>, position: Int) -> S {
+    position = lf_index(seg.length, position);
+    return prod(seg, position, position + 1);
+}
+
+fn lf_index(n: Int, i: Int) -> Int {
+    let k = if i < 0 {
+        n + i
+    } else {
+        i
+    };
+    assert(0 <= k && k < n);
+    return k;
+}
+fn lf_unpack<S, F, M: ActedMonoid<S, Action = F>>(ref seg: LazyFoldableArray<S, F, M>) -> Vec<S> {
+    let first = 1;
+    let width = seg.size;
+    while first < seg.size {
+        for i in first .. 2 * first {
+            lf_push(seg, i, width);
+        }
+        first *= 2;
+        width /= 2;
+    }
+    return seg.values[seg.size..seg.size + seg.length];
+}
+/// 単位元と三つの関数から作用素付きモノイドを組み立てます。
+fn LazyFoldableArray<S, F, Op: Callable, Map: Callable, Compose: Callable>(
+    values: Vec<S>,
+    identity: S,
+    identity_action: F,
+    operation: Op,
+    mapping: Map,
+    composition: Compose
+) -> LazyFoldableArray<S, F, ActionMonoid<S, F, Op, Map, Compose>> {
+    return LazyFoldableArray(
+        values,
+        ActionMonoid(identity, identity_action, operation, mapping, composition)
+    );
+}
+impl<S, F, M> HasLen for LazyFoldableArray<S, F, M> {
+    fn len(self) -> Int {
+        return self.length;
+    }
+}
+impl<S, F, M: ActedMonoid<S, Action = F>> Sequence for LazyFoldableArray<S, F, M> {
+    type Item = S;
+    fn get(self, i: Int) -> S {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<S> {
+        return lf_unpack(self);
+    }
+}
+impl<S, F, M: ActedMonoid<S, Action = F>> SequenceMut<S> for LazyFoldableArray<S, F, M> {
+    fn set(ref self, i: Int, value: S) {
+        set(self, i, value);
+    }
+}
+impl<S, F, M: ActedMonoid<S, Action = F>> Index<Int, S> for LazyFoldableArray<S, F, M> {
+    fn index(self, key: Int) -> S {
+        return self.get(key);
+    }
+}
+impl<S, F, M: ActedMonoid<S, Action = F>> IndexSet<Int, S> for LazyFoldableArray<S, F, M> {
+    fn index_set(ref self, key: Int, value: S) {
+        self.set(key, value);
+    }
+}
+impl<S, F, M: ActedMonoid<S, Action = F>> Foldable<S> for LazyFoldableArray<S, F, M> {
+    fn prod(self, l: Int, r: Int) -> S {
+        return prod(self, l, r);
+    }
+    fn all_prod(self) -> S {
+        return self.values[1];
+    }
+}
+impl<S, F, M: ActedMonoid<S, Action = F>> LazyFoldable<S, F> for LazyFoldableArray<S, F, M> {
+    fn apply(ref self, l: Int, r: Int, f: F) {
+        apply(self, l, r, f);
+    }
+}

@@ -20,7 +20,7 @@
 | 12 | `\|` | 左 | ビット OR |
 | 13 | `&&` | 左 | 短絡 AND |
 | 14 | `\|\|` | 左 | 短絡 OR |
-| 15 | `start..end` | 連結不可 | 始点を含み終点を含まない範囲 |
+| 15 | `start..end`、`start..=end` | 連結不可 | どちらも始点を含む。`..` は終点を除き、`..=` は終点を含む |
 | 16 | `??` | 右 | 値がないときの代替式 |
 | 16 | `=`、`+=`、`-=`、`*=`、`/=`、`%=`、`**=` | 右 | 代入、算術の複合代入 |
 | 16 | `&=`、`^=`、`\|=`、`<<=`、`>>=` | 右 | ビット演算の複合代入 |
@@ -117,19 +117,104 @@ wt first, second, a[0];
 
 結果は `8 12 13` です。右辺が配列を置き換える場合や分解代入の順序は [変数と演算](language.md) を参照してください。
 
-## 独自型の演算
+## 等値比較
 
-演算子に対応する関数を定義できます。たとえば二項の `+` は `__add__`、単項の `+` は `__pos__` を使います。
+`==` と `!=` は同じ型の値を比較し、`Bool` を返します。ジェネリック関数でこの比較を使うときは、型引数に `PartialEq` を要求します。`Eq` はその親である `PartialEq` の操作に加えて、反射律・対称律・推移律を満たすことを表します。`Float` は NaN が自分自身と等しくないので、`PartialEq` だけを実装します。
+
+```rusk
+#[derive(Eq)]
+struct Point {
+    x: Int;
+    y: Int;
+}
+
+fn same<T: PartialEq>(a: T, b: T) -> Bool {
+    return a == b;
+}
+
+let p = Point { x: 2, y: 3 };
+wt same(p, p), p != Point { x: 2, y: 4 };
+```
+
+出力は `Yes Yes` です。`#[derive(Eq)]` は必要な `PartialEq` も生成します。構造体はフィールドを宣言順に比較し、違いが見つかるとそこで終了します。列挙型は同じバリアントのときだけ中身を比較します。`Vec<T>`、`Option<T>`、タプルの比較にも各要素の等値判定を使います。
+
+`Option<T>` は `T: PartialOrd` のときに順序を比較できます。`None` はどの `Some(x)` よりも小さく、両方が `Some` なら中身を比較します。`T: Ord` なら `<=>` も使えます。[比較と更新の実行例](../tests/cases/derive_order/main.rusk) には、最小・最大の複合代入も含まれます。
+
+特定のフィールドだけを比較する場合は、等値判定を手書きできます。
+
+```rusk
+struct Entry {
+    id: Int;
+    label: Str;
+}
+impl PartialEq for Entry {
+    fn eq(self, other: Self) -> Bool {
+        return self.id == other.id;
+    }
+}
+impl Eq for Entry {}
+let a = Entry { id: 1, label: "first" };
+let b = Entry { id: 1, label: "second" };
+wt a == b, a != b;
+```
+
+出力は `Yes No` です。`!=` は `eq` の結果を反転します。0.3.0 からは `__eq__` や `__ne__` という名前の自由関数を定義しても、演算子の動作は変わりません。
+
+## 独自型の演算 { #custom-operators }
+
+単項の `+`、`-`、`~` はそれぞれ `Pos`、`Neg`、`BitNot` を実装すると使えます。関連型 `Output` で結果の型を指定します。たとえば [単項演算の例](../tests/cases/trait_unary/main.rusk) では `Point` に対する `-p` が `Int` を返します。ジェネリック関数では `fn negative<T: Neg>(x: T) -> T::Output` のように制約と結果の型を書きます。
 
 | 操作 | 対応する関数名（左から順に対応） |
 |---|---|
-| 単項 `+`、`-`、`~`、`!` | `__pos__`、`__neg__`、`__bitnot__`、`__not__` |
-| `+`、`-`、`*`、`/`、`%`、`**` | `__add__`、`__sub__`、`__mul__`、`__div__`、`__mod__`、`__pow__` |
-| `&`、`\|`、`^`、`<<`、`>>` | `__bitand__`、`__bitor__`、`__bitxor__`、`__shl__`、`__shr__` |
-| `<?`、`>?` | `__min__`、`__max__` |
-| `==`、`!=`、`<`、`<=`、`>`、`>=` | `__eq__`、`__ne__`、`__lt__`、`__le__`、`__gt__`、`__ge__` |
-| `<=>`、条件への変換 | `__cmp__`、`__bool__` |
-| 代入、添字の読み書き | `__assign__`、`__getitem__`、`__setitem__` |
+| 単項 `+`、`-`、`~`、`!` | `Pos::pos`、`Neg::neg`、`BitNot::bitnot`、`Not::not` |
+| `+`、`-`、`*`、`/`、`%`、`**` | `Add::add`、`Sub::sub`、`Mul::mul`、`Div::div`、`Rem::rem`、`Pow::pow` |
+| `+=`、`-=`、`*=`、`/=`、`%=`、`**=` | `AddAssign::add_assign`、`SubAssign::sub_assign`、`MulAssign::mul_assign`、`DivAssign::div_assign`、`RemAssign::rem_assign`、`PowAssign::pow_assign` |
+| `&`、`\|`、`^`、`<<`、`>>` | `BitAnd::bitand`、`BitOr::bitor`、`BitXor::bitxor`、`Shl::shl`、`Shr::shr` |
+| `&=`、`\|=`、`^=`、`<<=`、`>>=` | `BitAndAssign::bitand_assign`、`BitOrAssign::bitor_assign`、`BitXorAssign::bitxor_assign`、`ShlAssign::shl_assign`、`ShrAssign::shr_assign` |
+| `<?`、`>?` | `Min::min`、`Max::max` |
+| `<?=`、`>?=` | `MinAssign::min_assign`、`MaxAssign::max_assign` |
+| `==`、`!=` | `PartialEq` の `eq` とその否定 |
+| `<`、`<=`、`>`、`>=` | `PartialOrd` の `lt`、`le`、`gt`、`ge` |
+| `<=>`、条件への変換 | `Ord` の `cmp`、`Truth::truth` |
+| 変数・フィールドへの `=` | 右辺の値をコピーする。オーバーロード不可 |
+| 添字の読み書き | 読み取りは `Index::index` または `IndexMut::index`、書き込みは `IndexSet::index_set` |
 | `??` の有無の判定と値の取得、`?!` | `__coalesce_test__`、`__coalesce_value__`、`__unwrap__` |
 
-複合代入では `__add__` に対する `__iadd__` のように、名前の先頭の二つのアンダースコアの直後に `i` を挿入した更新関数が優先されます。通常の算術演算と代入で更新できる場合は専用関数を省略できます。更新する変数は `ref` で受け取ります。比較関数の選択は [比較と短絡評価](language.md) を参照してください。
+`if`、`while`、`&&`、`||` の条件には `Truth` が必要です。`!x` は `Not` があればその関連型 `Output` の値を返し、`Truth` のみなら真偽を反転した `Bool` を返します。[否定の例](../tests/cases/trait_truth/main.rusk) では、同じ `Flag` を渡しても `invert<T: Truth>` の結果は `Bool`、`negate<T: Not>` の結果は `Int` です。演算子は同名の固有メソッドや自由関数の影響を受けません。
+
+四則演算、剰余、累乗、ビット演算、シフトでは、右辺の型をトレイト引数で指定します。たとえば `impl Shl<Int> for Word` は `Word << Int` に対応し、結果は関連型 `Output` で決まります。`Word <<= Int` を使うには `ShlAssign<Int>` を実装します。`shl_assign(ref self, rhs: Int)` は左辺を更新し、複合代入式の値は更新後の左辺です。[シフトの例](../tests/cases/trait_bits/main.rusk) では同じ型に対して右辺が `Int` と `Bool` の実装を使い分けています。
+
+[加減算の例](../tests/cases/trait_add_sub/main.rusk) では、`Weight + Weight` の結果は `Weight`、`Weight - Weight` の結果は `Int` です。`Weight += Int` には独立した実装を用意しています。`__add__` や `__iadd__` という自由関数を定義しても演算子の動作には影響しません。標準の型と標準のトレイトの組み合わせはユーザー側で再定義できません。
+
+最小・最大演算では専用の実装を優先します。同じ型同士で専用の実装がなければ、`PartialOrd` の `ordered_min`、`ordered_max`、`ordered_min_assign`、`ordered_max_assign` を使います。既定の比較では同値の場合や比較できない場合に左辺を保ちます。ジェネリック関数の中では宣言した制約に従います。[最小・最大の例](../tests/cases/trait_extrema/main.rusk) の `by_order<T: PartialOrd>` は、具体化した型が `Min` も実装していても順序で選びます。
+
+比較関数の選択は [比較と短絡評価](language.md) を参照してください。
+
+### 添字の読み書き
+
+キーの型を `K`、要素の型を `V` とします。型に必要な操作だけを実装できます。
+
+| 式 | 必要なトレイト | メソッド |
+|---|---|---|
+| `a[k]` | `Index<K, V>` | `fn index(self, key: K) -> V` |
+| `a[k]` で元の値を変更する場合 | `IndexMut<K, V>` | `fn index(ref self, key: K) -> V` |
+| `a[k] = x` | `IndexSet<K, V>` | `fn index_set(ref self, key: K, value: V)` |
+
+`IndexMut` は読み取り時に変数を更新できます。たとえば `Dict` で未登録のキーを読むと、`V::default()` を挿入して値を返します。`IndexSet` だけを使う代入では既定値が不要です。添字式の値はコピーです。添字代入式は代入した値を返します。
+
+```rusk
+fn increment<S: Index<Int, Int> + IndexSet<Int, Int>>(ref a: S, i: Int) {
+    a[i] += 1;
+}
+let a = [3, 8];
+increment(a, 0);
+wt a;
+```
+
+この例では `4 8` を出力します。複合代入ではキーと現在値をそれぞれ一度取得し、右辺を評価してから同じキーに書き戻します。キーと書き込む値はコピー渡しです。タプルそのものから要素を取り出すときは、`pair[0]` のように非負整数リテラルを指定します。
+
+添字にはキーを1つ指定します。座標の組をキーにする場合は、`a[(i, j)]` のようにタプルの括弧を明示します。たとえば `d: Dict<(Int, Int), Int>` では `d[(1, 2)] = 7;` や `d[(1, 2)] += 3;` と書けます。独自型では `Index<(Int, Int), Int>` と `IndexSet<(Int, Int), Int>` を実装できます。`a[i, j]` は構文エラーです。`a[i][j]` は添字を2回適用します。
+
+`a[i][j] += x` のような入れ子の更新では、外側の `a[i]` がトレイトによるアクセスなら、取得した値のコピーを更新してから同じキーで書き戻します。`a[i].field = x` でも外側に `Index` または `IndexMut` と `IndexSet` が必要です。永続列では更新後の版を明示的に受け取ってください。添字式は外側から順に1回ずつ評価し、代入式の結果は最も内側に書いた値です。
+
+[独自型と辞書の例](../tests/cases/trait_index/main.rusk) では、固有メソッド `index` が存在しても添字式はトレイトの実装を使います。[期待型による選択](../tests/cases/index_context/main.rusk) のように、要素型を代入先から推論することもできます。

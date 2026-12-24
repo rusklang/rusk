@@ -1,0 +1,37 @@
+#[derive(Eq, Hash)]
+struct Key<T> {
+    data: T;
+}
+fn verify<T: Eq + Hash>(value: T) {
+    let key = Key::<T> {
+        data: value
+    };
+    let entries = Dict::<Key<T>, Int>();
+    entries.set(key, 7);
+    assert(entries.get(key)?! == 7);
+    assert(key.hash() == hash(key));
+}
+verify(-170141183460469231731687303715884105728i128);
+verify(170141183460469231731687303715884105727i128);
+verify(([Some(1), None::<Int>()], "abc"));
+let units = Set::<Unit>();
+wt units.len();
+#[derive(Eq)]
+struct Shadow {
+    n: Int;
+}
+impl Hash for Shadow {
+    fn hash(self) -> Int {
+        return self.n;
+    }
+}
+impl Shadow {
+    fn hash(self) -> Int {
+        return 42;
+    }
+}
+let x = Shadow {
+    n: 1
+};
+wt hash(x), x.hash();
+verify(x);

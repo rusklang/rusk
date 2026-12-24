@@ -76,7 +76,13 @@ fn evaluator(
     let bindings = parameters
         .iter()
         .enumerate()
-        .map(|(i, param)| (param.name.text.as_str(), LocalId(i)))
+        .map(|(i, param)| {
+            let name = function.parameters[index]
+                .default_names
+                .as_ref()
+                .map_or(param.name.text.as_str(), |names| names[i].as_str());
+            (name, LocalId(i))
+        })
         .collect::<HashMap<_, _>>();
     let mut locals = parameters
         .iter()

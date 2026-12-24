@@ -1,0 +1,66 @@
+struct Label {
+    n: Int;
+}
+impl Into<Int> for Label {
+    fn into(self) -> Int {
+        return self.n;
+    }
+}
+impl Into<Str> for Label {
+    fn into(self) -> Str {
+        return "L" + Str(self.n);
+    }
+}
+impl Label {
+    fn into(self) -> Int {
+        return 99;
+    }
+}
+impl Into<Label> for Label {
+    fn into(self) -> Label {
+        return self;
+    }
+}
+fn cast<S: Into<D>, D>(x: S) -> D {
+    return D(x);
+}
+fn number<S: Into<Int>>(x: S) -> Int {
+    return Int(x);
+}
+fn build<S, D: From<S>>(x: S) -> D {
+    return D::from(x);
+}
+fn tick(ref n: Int) -> Label {
+    n += 1;
+    return Label {
+        n: n
+    };
+}
+let l = Label {
+    n: 7
+};
+let s: Str = cast(l);
+let k: Int = build(l);
+wt Int(l), Str(l), l.into(), number(l), s, k;
+let n = 0;
+wt Str(tick(n)), n;
+let a: Int = true.into();
+let b: Str = false.into();
+let c: Label = cast(l);
+wt a, b, c.n, Int::from("42"), Str::from(['a', 'b']);
+let wide: Int128 = cast(BigInt(-17));
+let large: BigInt = cast(wide);
+wt wide, large;
+
+impl From<Int> for Label {
+    fn from(value: Int) -> Label {
+        return Label {
+            n: value
+        };
+    }
+}
+fn parse<S: Into<Int>>(x: S) -> Int {
+    return Int::from(x);
+}
+let extra: Label = build(16);
+wt extra.n, parse("42"), parse(l);

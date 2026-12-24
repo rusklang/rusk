@@ -1,7 +1,7 @@
 fn first(values: Vec<Int>) -> Int {
     let it = values.filter((x: Int) => true);
-    assert(__iter_has_next__(it));
-    return __iter_next__(it);
+    assert(it.has_next());
+    return it.next();
 }
 fn reversed_copy(values: Vec<Int>) -> ReverseVecIter<Int> {
     return values.reversed();
@@ -85,8 +85,8 @@ for row in rows.map((x: Vec<Int>) => x) {
     row[0] += 20;
 }
 let it = rows.filter((x: Vec<Int>) => true);
-assert(__iter_has_next__(it));
-let row = __iter_next__(it);
+assert(it.has_next());
+let row = it.next();
 row[0] = 9;
 let copy = rows.to_vec();
 copy[1][0] = 7;

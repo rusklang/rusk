@@ -14,7 +14,16 @@ let empty: Vec<Int> = [];
 let view = empty;
 wt view.min().is_none(), view.max().is_none(), view.argmin().is_none(), view.argmax().is_none();
 
-struct Item { number: Int; }
-fn __cmp__(a: Item, b: Item) -> Ordering { return a.number <=> b.number; }
-let items = [Item{number: 2}, Item{number: 1}];
+#[derive(Ord)]
+struct Item {
+    number: Int;
+}
+let items = [
+    Item {
+        number: 2
+    },
+    Item {
+        number: 1
+    }
+];
 wt (items.min()?!).number;

@@ -82,15 +82,19 @@ wt n;  // 4
 
 0.2.0 では型の手がかりがない `let a = [];` の型は `Vec<Int>` です。`let a = [[], [1]];` は `Vec<Vec<Int>>` と推論します。ほかの型を意図した空配列には `let flags: Vec<Bool> = [];` のように型を書きます。
 
-独自の `__getitem__` で取り出した値もコピーです。入れ子の添字を更新するとき、キーの式に副作用があれば、読み取りと書き戻しで同じキーを使えるように変数に保存します。[書き戻しの例](../tests/cases/index_writeback/main.rusk) では、対象・キー・右辺をこの順で一度ずつ評価します。
+0.2 の `__getitem__` は 0.3 で `Index` に、`__setitem__` は `IndexSet` に移りました。添字で取り出した値もコピーです。入れ子の添字を更新するとき、キーの式に副作用があれば、読み取りと書き戻しで同じキーを使えるように変数に保存します。[書き戻しの例](../tests/cases/index_writeback/main.rusk) では、対象・キー・右辺をこの順で一度ずつ評価します。
 
 ```rusk
 struct Table { rows: Vec<Vec<Int>>; }
 fn counted(t: Table, ref log: Vec<Int>) -> Table { log.push_back(1); return t; }
 fn key(ref log: Vec<Int>) -> Int { log.push_back(2); return 0; }
 fn rhs(ref log: Vec<Int>) -> Int { log.push_back(3); return 5; }
-fn __getitem__(t: Table, i: Int) -> Vec<Int> { return t.rows[i]; }
-fn __setitem__(ref t: Table, i: Int, value: Vec<Int>) { t.rows[i] = value; }
+impl Index<Int, Vec<Int>> for Table {
+    fn index(self, i: Int) -> Vec<Int> { return self.rows[i]; }
+}
+impl IndexSet<Int, Vec<Int>> for Table {
+    fn index_set(ref self, i: Int, value: Vec<Int>) { self.rows[i] = value; }
+}
 let table = Table { rows: [[7]] };
 let log: Vec<Int> = [];
 let target = counted(table, log);
@@ -197,14 +201,14 @@ wt n;  // 17
 
 0.2.0 の `map` と `filter` は遅延評価します。ラムダには `x => x + 1` のように引数型を省略した箇所にも、`(x: Int) => x + 1` と型を書きます。外側の配列はラムダを作る時点の値を保持し、そのラムダからは読み取り専用です。元の配列を更新したい場合はループにして、更新先を添字で指定するか、更新用の関数に `ref` で渡します。
 
-走査位置もコピーされます。`for`、`any`、`to_vec`、`argmin` などにカーソルを渡しても、元のカーソルの位置は変わりません。続きから読みたいときは、同じ変数を `__iter_has_next__` と `__iter_next__` に渡して進めます。
+走査位置もコピーされます。`for`、`any`、`to_vec`、`argmin` などにカーソルを渡しても、元のカーソルの位置は変わりません。続きから読みたいときは、同じ変数を `has_next()` と `next()` に渡して進めます。
 
 ```rusk
 let it = (0 .. 5).filter((x: Int) => x % 2 == 0);
-wt __iter_next__(it);  // 0
+wt it.next();  // 0
 let saved = it;
 wt it.to_vec();        // 2 4
-wt __iter_next__(it);  // 2
+wt it.next();  // 2
 wt saved.to_vec();     // 2 4
 ```
 
@@ -221,14 +225,14 @@ wt saved.to_vec();     // 2 4
 
 ### 独自の列を配列に変換する
 
-標準の `to_vec` と同じように、型引数を省略して呼べる関数を定義できます。入力の型からカーソル型 `I` と要素型 `T` を推論するには、次のように両方の変数に型を付けます。
+標準の `to_vec` と同じように、型引数を省略して呼べる関数を定義できます。入力の型からカーソル型 `I` と要素型 `T` を推論するには、0.3 では関連型の等式を使って型引数を結び付けます。
 
 ```rusk
-fn collect_items<S, I, T>(source: S) -> Vec<T> {
+fn collect_items<S: IntoIterator<IntoIter = I>, I: Iterator<Item = T>, T>(source: S) -> Vec<T> {
     let values: Vec<T> = [];
-    let cursor: I = __iter__(source);
-    while __iter_has_next__(cursor) {
-        let item: T = __iter_next__(cursor);
+    let cursor: I = source.into_iter();
+    while cursor.has_next() {
+        let item: T = cursor.next();
         values.push(item);
     }
     return values;
@@ -236,21 +240,21 @@ fn collect_items<S, I, T>(source: S) -> Vec<T> {
 wt collect_items([3, 1, 4]); // 3 1 4
 ```
 
-この推論は関数本体の直下で仮引数を `__iter__` に渡し、同じカーソルを直下または `while` 本体直下で `__iter_next__` に渡す形に対応します。[独自の列と文字列を同時に読む例](../tests/renamed_library/main.rusk) の `unpack` では、入力ごとに別のカーソル型を推論します。
+0.2 では `__iter__` と `__iter_next__` の呼び出しから推論していました。0.3 では同じ制約を宣言すれば、関数本体を `for item in source { values.push(item); }` と書いても型が決まります。[独自の列と文字列を同時に読む例](../tests/renamed_library/main.rusk) の `unpack` では、入力ごとに別のカーソル型を推論します。
 
 ### 配列の比較・並べ替えと入出力
 
 `sort_by_key` と `sort_by_comp` は渡した配列を安定ソートします。あらかじめコピーした配列や作成済みの走査子には、並べ替え前の順序が残ります。キー関数は元の順に各要素について一度ずつ呼ばれます。コールバックで捕捉した配列を変更しようとすると、短絡する `all` や `any` でもコンパイルエラーになります。
 
-[要素の比較](../tests/cases/vector_equality_copy/main.rusk) や [出力](../tests/cases/vector_writer_copy/main.rusk) の値引数を変更しても元の配列には反映されません。[独自の読取関数](../tests/cases/vector_read_rows/main.rusk) で `in rows(n): Vec<Row>;` を使う場合は、1 要素を返す `fn __read__() -> Row` を定義します。0.1 の C++ から外側の長さ変数を書き換える処理や破棄時の副作用を使う場合は旧処理系で動作を確認してください。
+[要素の比較](../tests/cases/vector_equality_copy/main.rusk) や [出力](../tests/cases/vector_writer_copy/main.rusk) の値引数を変更しても元の配列には反映されません。[独自の読取関数](../tests/cases/vector_read_rows/main.rusk) で `in rows(n): Vec<Row>;` を使う場合は、0.2 では `fn __read__() -> Row`、0.3 では `impl Readable for Row` に `fn read() -> Self` を定義します。0.1 の C++ から外側の長さ変数を書き換える処理や破棄時の副作用を使う場合は旧処理系で動作を確認してください。
 
 ### 多次元配列の読取関数
 
-配列全体に合う `__read__` があれば、まずその関数を呼びます。標準の配列入力では、外側から長さを一つずつ消費し、残った引数と要素型に合う読取関数を使います。[独自の読取関数の例](../tests/cases/nested_reader_override/main.rusk) で `in cube(2, 4, 5): Vec<Vec<Vec<Int>>>;` と書くと、`__read__(4, 5) -> Vec<Vec<Int>>` を 2 回呼びます。
+配列全体に合う読取関数（0.2 の `__read__`、0.3 の固有関数 `read`） があれば、まずその関数を呼びます。標準の配列入力では、外側から長さを一つずつ消費し、残った引数と要素型に合う読取関数を使います。[独自の読取関数の例](../tests/cases/nested_reader_override/main.rusk) で `in cube(2, 4, 5): Vec<Vec<Vec<Int>>>;` と書くと、0.3 では `Vec::<Vec<Int>>::read(4, 5)` を 2 回呼びます。
 
 長さの式は左から一度ずつ評価し、読み始める前に負の長さがないことを検査します。内側の関数が受け取る長さは値引数です。0.1 の外部コードが読みながら長さを書き換える場合は、旧処理系を使うか、行ごとに長さを計算するループへ書き換えてください。[長さの評価と空配列の例](../tests/cases/nested_reader_snapshot/main.rusk) では、外側の長さが 0 でも内側の長さの式は評価され、読取関数の呼び出しは省略されます。
 
-`try_read` は最初のトークンを読む前に EOF を検査します。空白だけが残っていれば [独自の Unit 読取](../tests/cases/try_read_unit/main.rusk) も呼ばず `None` を返します。[タプルの読取](../tests/cases/try_read_pair/main.rusk) の途中で入力が終わると、その入力位置でエラーになります。
+`try_read` は最初のトークンを読む前に EOF を検査します。空白だけが残っていれば [値を読み捨てる独自の読取関数](../tests/cases/try_read_unit/main.rusk) も呼ばず `None` を返します。[タプルの読取](../tests/cases/try_read_pair/main.rusk) の途中で入力が終わると、その入力位置でエラーになります。
 
 ## ローカル関数
 

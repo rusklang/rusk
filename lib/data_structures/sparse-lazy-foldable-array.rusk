@@ -1,0 +1,59 @@
+//! 初期値の繰り返しを共有し、更新経路だけに新しい節点を使います。
+/// 巨大な添字範囲で区間更新と集約を行います。
+#[derive(Copy)]
+struct SparseLazyFoldableArray<T, F, M> {
+    version: PersistentLazyFoldableArray<T, F, M>;
+}
+/// 長さ n、初期値 value、集約演算 m を指定します。
+fn SparseLazyFoldableArray<T, F, M: ActedMonoid<T, Action = F>>(n: Int, value: T, m: M) -> SparseLazyFoldableArray<
+    T,
+    F,
+    M
+> {
+    return SparseLazyFoldableArray::<T, F, M> {
+        version: PersistentLazyFoldableArray(n, value, m)
+    };
+}
+impl<T, F, M> HasLen for SparseLazyFoldableArray<T, F, M> {
+    fn len(self) -> Int {
+        return self.version.len();
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Sequence for SparseLazyFoldableArray<T, F, M> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return self.version.get(i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return self.version.to_vec();
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> SequenceMut<T> for SparseLazyFoldableArray<T, F, M> {
+    fn set(ref self, i: Int, value: T) {
+        self.version = self.version.set(i, value);
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Index<Int, T> for SparseLazyFoldableArray<T, F, M> {
+    fn index(self, key: Int) -> T {
+        return self.get(key);
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> IndexSet<Int, T> for SparseLazyFoldableArray<T, F, M> {
+    fn index_set(ref self, key: Int, value: T) {
+        self.set(key, value);
+    }
+}
+impl<T, F, M: ActedMonoid<T, Action = F>> Foldable<T> for SparseLazyFoldableArray<T, F, M> {
+    fn prod(self, l: Int, r: Int) -> T {
+        return self.version.prod(l, r);
+    }
+    fn all_prod(self) -> T {
+        return self.version.all_prod();
+    }
+}
+
+impl<T, F, M: ActedMonoid<T, Action = F>> LazyFoldable<T, F> for SparseLazyFoldableArray<T, F, M> {
+    fn apply(ref self, l: Int, r: Int, f: F) {
+        self.version = self.version.apply(l, r, f);
+    }
+}

@@ -1,0 +1,58 @@
+struct Word {
+    value: Int;
+}
+impl Shl<Int> for Word {
+    type Output = Int;
+    fn shl(self, rhs: Int) -> Int {
+        return self.value << rhs;
+    }
+}
+impl Shl<Bool> for Word {
+    type Output = Bool;
+    fn shl(self, rhs: Bool) -> Bool {
+        return rhs && self.value > 0;
+    }
+}
+impl ShlAssign<Int> for Word {
+    fn shl_assign(ref self, rhs: Int) {
+        self.value += rhs;
+    }
+}
+impl Word {
+    fn shl(self, rhs: Int) -> Int {
+        return -1;
+    }
+    fn shl_assign(ref self, rhs: Int) {
+        self.value = -1;
+    }
+}
+fn __shl__(x: Word, n: Int) -> Int {
+    return -2;
+}
+fn __ishl__(ref x: Word, n: Int) {
+    x.value = -2;
+}
+fn shift<T: Shl<U>, U>(x: T, n: U) -> T::Output {
+    return x << n;
+}
+fn twice<T: Shl<Int, Output = Int>>(x: T) -> Int {
+    return (x << 2) >> 1;
+}
+fn bump<T: ShlAssign<Int>>(ref xs: Vec<T>, n: Int) {
+    xs[0] <<= n;
+}
+fn index(ref n: Int) -> Int {
+    n += 1;
+    return 0;
+}
+let x = Word {
+    value: 5
+};
+wt x << 2, x.shl(2), shift(x, 2), shift(x, true), twice(x);
+let xs = [x];
+let n = 0;
+wt (xs[index(n)] <<= 2).value, xs[0].value, n;
+bump(xs, 1);
+wt xs[0].value, x.value;
+x.shl_assign(9);
+wt x.value;

@@ -1,4 +1,4 @@
 fn choose<T,U>(a:T,b:U)->Int { return 9; }
 fn choose<T>(a:T,b:Int)->Str { return "chosen"; }
-fn via<A,B>(a:A,b:B)->Str { return choose(a,b); }
+fn via<A>(a:A,b:Int)->Str { return choose(a,b); }
 wt via(1,2);

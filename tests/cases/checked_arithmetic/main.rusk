@@ -1,21 +1,46 @@
-fn show<T>(a: T, b: T, e: Int, zero: T) {
-    let div = a.checked_div(b);
-    let rem = a.checked_rem(b);
-    let power = checked_pow(a, e);
-    let neg = a.checked_neg();
-    let mag = a.checked_abs();
+fn show<T: Writable>(
+    div: Option<T>,
+    rem: Option<T>,
+    power: Option<T>,
+    neg: Option<T>,
+    mag: Option<T>,
+    overflow: (T, Bool),
+    wrapped: T,
+    saturated: T,
+    zero: T
+) {
     wt div.is_some(), div ?? zero, rem.is_some(), rem ?? zero;
     wt power.is_some(), power ?? zero, mag.is_some(), mag ?? zero;
-    wt neg.is_some(), neg ?? zero, a.overflowing_neg(), a.wrapping_neg(), a.saturating_neg();
+    wt neg.is_some(), neg ?? zero, overflow, wrapped, saturated;
 }
 in q: Int;
 rep q {
     in width, e: Int;
     if width == 64 {
         in a, b: Int;
-        show(a, b, e, 0);
+        show(
+            a.checked_div(b),
+            a.checked_rem(b),
+            checked_pow(a, e),
+            a.checked_neg(),
+            a.checked_abs(),
+            a.overflowing_neg(),
+            a.wrapping_neg(),
+            a.saturating_neg(),
+            0
+        );
     } else {
         in a, b: Int128;
-        show(a, b, e, 0i128);
+        show(
+            a.checked_div(b),
+            a.checked_rem(b),
+            checked_pow(a, e),
+            a.checked_neg(),
+            a.checked_abs(),
+            a.overflowing_neg(),
+            a.wrapping_neg(),
+            a.saturating_neg(),
+            0i128
+        );
     }
 }

@@ -152,6 +152,8 @@ impl Signatures<'_> {
         site: Position,
         sources: &SourceFiles,
     ) -> Result<Rc<Signature>, String> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Instantiate);
         let mut instances = self.instances.borrow_mut();
         if types
             .iter()
@@ -167,6 +169,7 @@ impl Signatures<'_> {
         if let Some(signature) = instances.ids.get(&key).and_then(|abi| abi.get(&order)) {
             return Ok(Rc::clone(signature));
         }
+        self.contracts.check_call(decl, &key.types, site, sources)?;
         if !decl.concrete() && !instances.ids.contains_key(&key) {
             // A new argument order can reuse the same declaration and type arguments.
             if instances.generic_count >= crate::hir::MAX_SPECIALIZATIONS {
@@ -178,17 +181,31 @@ impl Signatures<'_> {
         }
         let id = FunctionId(instances.queue.len());
         let bindings: Vec<_> = key.types.iter().cloned().map(Some).collect();
+        let unresolved = || {
+            site.diagnostic(
+                sources,
+                format!(
+                    "cannot resolve associated type in '{}'",
+                    decl.function.name.text
+                ),
+            )
+        };
         let signature = Rc::new(Signature {
             id,
             parameters: order
                 .iter()
                 .map(|&i| &decl.parameters[i])
-                .map(|(p, r)| (p.substitute(&bindings).unwrap(), *r))
-                .collect(),
+                .map(|(p, r)| {
+                    p.substitute(&bindings)
+                        .map(|t| (t, *r))
+                        .ok_or_else(unresolved)
+                })
+                .collect::<Result<_, _>>()?,
             result: decl
                 .result
                 .as_ref()
-                .map(|p| p.substitute(&bindings).unwrap()),
+                .map(|p| p.substitute(&bindings).ok_or_else(unresolved))
+                .transpose()?,
         });
         let caller = instances.active_trace.clone();
         let trace = if decl.concrete() {

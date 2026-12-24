@@ -1,0 +1,26 @@
+//! 走査元と走査中の状態を分け、取り出す要素の型を関連型で指定します。
+/// 要素を順番に取り出すカーソルです。
+trait Iterator {
+    /// 取り出す値の型です。
+    type Item;
+    /// 次の値を取り出せるか調べます。繰り返し調べても次の値を飛ばしません。
+    fn has_next(ref self) -> Bool;
+    /// 次の値を返し、状態を一つ進めます。
+    fn next(ref self) -> Self::Item;
+}
+
+/// 走査元のコピーから独立したカーソルを作ります。
+trait IntoIterator {
+    /// 走査中の状態を保持する型です。
+    type IntoIter: Iterator;
+    /// 走査を開始します。
+    fn into_iter(self) -> Self::IntoIter;
+}
+
+/// 走査開始時に元の変数を更新する型が実装します。
+trait IntoIteratorMut {
+    /// 走査中の状態を保持する型です。
+    type IntoIter: Iterator;
+    /// 走査元を更新してカーソルを返します。
+    fn into_iter_mut(ref self) -> Self::IntoIter;
+}

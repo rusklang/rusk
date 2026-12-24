@@ -1,8 +1,10 @@
+#[derive(PartialEq)]
 struct Node {
     label: Str;
     children: Vec<Node>;
 }
 type Tree = Node;
+#[derive(PartialEq)]
 struct Empty {}
 fn rename(ref node: Tree, label: Str) { node.label = label; }
 fn renamed(node: Node) -> Node {
@@ -38,7 +40,11 @@ outer // label
 : // colon
 for i in 0..2 { wt i; break outer; }
 struct Local { value: Int; }
-fn __eq__(a: Local, b: Local) -> Bool { return a.value % 10 == b.value % 10; }
+impl PartialEq for Local {
+    fn eq(self, b: Self) -> Bool {
+        return self.value % 10 == b.value % 10;
+    }
+}
 let one = Local {value: 1};
 let eleven = Local {value: 11};
 wt one == eleven, one != eleven, [one] == [eleven];

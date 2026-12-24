@@ -1,10 +1,12 @@
 //! 添字 0 は最下位ビット。末尾ワードの未使用ビットは常に 0 に保つ。
 /// 長さを実行時に指定するビット列です。
+#[derive(Copy)]
 struct BitVec {
     size: Int;
     words: Vec<Int>;
 }
 /// 長さ N を型に持つビット列です。
+#[derive(Copy)]
 struct Bits<N: Int> {
     data: BitVec;
 }
@@ -56,8 +58,10 @@ fn get(a: BitVec, index: Int) -> Bool {
     let i = bit_index(a, index);
     return (a.words[i / 64] & (1 << (i % 64))) != 0;
 }
-fn __getitem__(a: BitVec, i: Int) -> Bool {
-    return a.get(i);
+impl Index<Int, Bool> for BitVec {
+    fn index(self, i: Int) -> Bool {
+        return self.get(i);
+    }
 }
 /// 指定した位置の要素を value で上書きします。
 fn set(ref a: BitVec, index: Int, value: Bool) {
@@ -69,9 +73,10 @@ fn set(ref a: BitVec, index: Int, value: Bool) {
         a.words[i / 64] &= ~mask;
     }
 }
-fn __setitem__(ref a: BitVec, i: Int, value: Bool) -> Bool {
-    a.set(i, value);
-    return value;
+impl IndexSet<Int, Bool> for BitVec {
+    fn index_set(ref self, i: Int, value: Bool) {
+        self.set(i, value);
+    }
 }
 /// 指定した位置のビットを反転します。
 fn flip(ref a: BitVec, index: Int) {
@@ -129,17 +134,21 @@ fn Str(a: BitVec) -> Str {
     }
     return text;
 }
-fn __write__(a: BitVec) {
-    __write__(Str(a));
+impl Writable for BitVec {
+    fn write(self) {
+        wr (Str(self));
+    }
 }
-fn __eq__(a: BitVec, b: BitVec) -> Bool {
-    return a.size == b.size && a.words == b.words;
+impl PartialEq for BitVec {
+    fn eq(self, b: Self) -> Bool {
+        return self.size == b.size && self.words == b.words;
+    }
 }
-fn __ne__(a: BitVec, b: BitVec) -> Bool {
-    return !(a == b);
-}
-fn __hash__(a: BitVec) -> Int {
-    return __hash__(a.words) ^ a.size;
+impl Eq for BitVec {}
+impl Hash for BitVec {
+    fn hash(self) -> Int {
+        return hash(self.words) ^ self.size;
+    }
 }
 fn bit_combine(a: BitVec, b: BitVec, op: Char) -> BitVec {
     __require__(a.size == b.size, "bit length mismatch");
@@ -156,21 +165,48 @@ fn bit_combine(a: BitVec, b: BitVec, op: Char) -> BitVec {
     }
     return a;
 }
-fn __bitand__(a: BitVec, b: BitVec) -> BitVec {
-    return bit_combine(a, b, '&');
-}
-fn __bitor__(a: BitVec, b: BitVec) -> BitVec {
-    return bit_combine(a, b, '|');
-}
-fn __bitxor__(a: BitVec, b: BitVec) -> BitVec {
-    return bit_combine(a, b, '^');
-}
-fn __bitnot__(a: BitVec) -> BitVec {
-    for i in 0 .. a.words.len() {
-        a.words[i] = ~a.words[i];
+impl BitAnd<BitVec> for BitVec {
+    type Output = BitVec;
+    fn bitand(self, rhs: BitVec) -> BitVec {
+        return bit_combine(self, rhs, '&');
     }
-    bit_trim(a);
-    return a;
+}
+impl BitAndAssign<BitVec> for BitVec {
+    fn bitand_assign(ref self, rhs: BitVec) -> Unit {
+        self = self & rhs;
+    }
+}
+impl BitOr<BitVec> for BitVec {
+    type Output = BitVec;
+    fn bitor(self, rhs: BitVec) -> BitVec {
+        return bit_combine(self, rhs, '|');
+    }
+}
+impl BitOrAssign<BitVec> for BitVec {
+    fn bitor_assign(ref self, rhs: BitVec) -> Unit {
+        self = self | rhs;
+    }
+}
+impl BitXor<BitVec> for BitVec {
+    type Output = BitVec;
+    fn bitxor(self, rhs: BitVec) -> BitVec {
+        return bit_combine(self, rhs, '^');
+    }
+}
+impl BitXorAssign<BitVec> for BitVec {
+    fn bitxor_assign(ref self, rhs: BitVec) -> Unit {
+        self = self ^ rhs;
+    }
+}
+impl BitNot for BitVec {
+    type Output = BitVec;
+    fn bitnot(self) -> BitVec {
+        for i in 0 .. self.words.len() {
+            self.words[i] = ~self.words[i];
+        }
+        bit_trim(self);
+        return self;
+    }
 }
 fn bit_unsigned_right(word: Int, part: Int) -> Int {
     return if part == 0 {
@@ -208,34 +244,60 @@ fn bit_shift(a: BitVec, shift: Int, left: Bool) -> BitVec {
     bit_trim(result);
     return result;
 }
-fn __shl__(a: BitVec, shift: Int) -> BitVec {
-    return bit_shift(a, shift, true);
+impl Shl<Int> for BitVec {
+    type Output = BitVec;
+    fn shl(self, rhs: Int) -> BitVec {
+        return bit_shift(self, rhs, true);
+    }
 }
-fn __shr__(a: BitVec, shift: Int) -> BitVec {
-    return bit_shift(a, shift, false);
+impl ShlAssign<Int> for BitVec {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl Shr<Int> for BitVec {
+    type Output = BitVec;
+    fn shr(self, rhs: Int) -> BitVec {
+        return bit_shift(self, rhs, false);
+    }
+}
+impl ShrAssign<Int> for BitVec {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
 }
 /// ビット列から真偽値を順に取り出します。
+#[derive(Copy)]
 struct BitVecIter {
     owner: BitVec;
     index: Int;
 }
-fn __iter__(a: BitVec) -> BitVecIter {
-    return BitVecIter {
-        owner: a,
-        index: 0
-    };
+impl IntoIterator for BitVec {
+    type IntoIter = BitVecIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return BitVecIter {
+            owner: self,
+            index: 0
+        };
+    }
 }
-fn __iter__(it: BitVecIter) -> BitVecIter {
-    return it;
+impl IntoIterator for BitVecIter {
+    type IntoIter = BitVecIter;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__(it: BitVecIter) -> Bool {
-    return it.index < it.owner.size;
-}
-fn __iter_next__(ref it: BitVecIter) -> Bool {
-    __require__(it.__iter_has_next__(), "iterator exhausted");
-    let i = it.index;
-    it.index += 1;
-    return it.owner.get(i);
+impl Iterator for BitVecIter {
+    type Item = Bool;
+    fn has_next(ref self) -> Bool {
+        return self.index < self.owner.size;
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.has_next(), "iterator exhausted");
+        let i = self.index;
+        self.index += 1;
+        return self.owner.get(i);
+    }
 }
 /// 走査順に要素をコピーした配列を返します。
 fn to_vec(a: BitVec) -> Vec<Bool> {
@@ -288,18 +350,24 @@ fn Str<N: Int>(a: Bits<N>) -> Str {
 fn to_vec<N: Int>(a: Bits<N>) -> Vec<Bool> {
     return a.data.to_vec();
 }
-fn __hash__<N: Int>(a: Bits<N>) -> Int {
-    return __hash__(a.data);
+impl<N: Int> Hash for Bits<N> {
+    fn hash(self) -> Int {
+        return hash(self.data);
+    }
 }
-fn __write__<N: Int>(a: Bits<N>) {
-    __write__(a.data);
+impl<N: Int> Writable for Bits<N> {
+    fn write(self) {
+        wr (self.data);
+    }
 }
 /// 指定した位置の要素を返します。
 fn get<N: Int>(a: Bits<N>, i: Int) -> Bool {
     return a.data.get(i);
 }
-fn __getitem__<N: Int>(a: Bits<N>, i: Int) -> Bool {
-    return a.data.get(i);
+impl<N: Int> Index<Int, Bool> for Bits<N> {
+    fn index(self, i: Int) -> Bool {
+        return self.data.get(i);
+    }
 }
 /// 指定した位置のビットを反転します。
 fn flip<N: Int>(ref a: Bits<N>, i: Int) {
@@ -309,61 +377,157 @@ fn flip<N: Int>(ref a: Bits<N>, i: Int) {
 fn set<N: Int>(ref a: Bits<N>, i: Int, value: Bool) {
     a.data.set(i, value);
 }
-fn __setitem__<N: Int>(ref a: Bits<N>, i: Int, value: Bool) -> Bool {
-    a.set(i, value);
-    return value;
+impl<N: Int> IndexSet<Int, Bool> for Bits<N> {
+    fn index_set(ref self, i: Int, value: Bool) {
+        self.set(i, value);
+    }
 }
-fn __eq__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bool {
-    return a.data == b.data;
+impl<N: Int> PartialEq for Bits<N> {
+    fn eq(self, b: Self) -> Bool {
+        return self.data == b.data;
+    }
 }
-fn __ne__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bool {
-    return a.data != b.data;
+impl<N: Int> Eq for Bits<N> {}
+impl<N: Int> BitAnd<Bits<N>> for Bits<N> {
+    type Output = Bits<N>;
+    fn bitand(self, rhs: Bits<N>) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data & rhs.data
+        };
+    }
 }
-fn __bitand__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data & b.data
-    };
+impl<N: Int> BitAndAssign<Bits<N>> for Bits<N> {
+    fn bitand_assign(ref self, rhs: Bits<N>) -> Unit {
+        self = self & rhs;
+    }
 }
-fn __bitor__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data | b.data
-    };
+impl<N: Int> BitOr<Bits<N>> for Bits<N> {
+    type Output = Bits<N>;
+    fn bitor(self, rhs: Bits<N>) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data | rhs.data
+        };
+    }
 }
-fn __bitxor__<N: Int>(a: Bits<N>, b: Bits<N>) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data ^ b.data
-    };
+impl<N: Int> BitOrAssign<Bits<N>> for Bits<N> {
+    fn bitor_assign(ref self, rhs: Bits<N>) -> Unit {
+        self = self | rhs;
+    }
 }
-fn __shl__<N: Int>(a: Bits<N>, amount: Int) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data << amount
-    };
+impl<N: Int> BitXor<Bits<N>> for Bits<N> {
+    type Output = Bits<N>;
+    fn bitxor(self, rhs: Bits<N>) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data ^ rhs.data
+        };
+    }
 }
-fn __shr__<N: Int>(a: Bits<N>, amount: Int) -> Bits<N> {
-    return Bits::<N> {
-        data: a.data >> amount
-    };
+impl<N: Int> BitXorAssign<Bits<N>> for Bits<N> {
+    fn bitxor_assign(ref self, rhs: Bits<N>) -> Unit {
+        self = self ^ rhs;
+    }
 }
-fn __bitnot__<N: Int>(a: Bits<N>) -> Bits<N> {
-    return Bits::<N> {
-        data: ~a.data
-    };
+impl<N: Int> Shl<Int> for Bits<N> {
+    type Output = Bits<N>;
+    fn shl(self, rhs: Int) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data << rhs
+        };
+    }
+}
+impl<N: Int> ShlAssign<Int> for Bits<N> {
+    fn shl_assign(ref self, rhs: Int) -> Unit {
+        self = self << rhs;
+    }
+}
+impl<N: Int> Shr<Int> for Bits<N> {
+    type Output = Bits<N>;
+    fn shr(self, rhs: Int) -> Bits<N> {
+        return Bits::<N> {
+            data: self.data >> rhs
+        };
+    }
+}
+impl<N: Int> ShrAssign<Int> for Bits<N> {
+    fn shr_assign(ref self, rhs: Int) -> Unit {
+        self = self >> rhs;
+    }
+}
+impl<N: Int> BitNot for Bits<N> {
+    type Output = Bits<N>;
+    fn bitnot(self) -> Bits<N> {
+        return Bits::<N> {
+            data: ~self.data
+        };
+    }
 }
 /// ビット列から真偽値を順に取り出します。
+#[derive(Copy)]
 struct BitsIter<N: Int> {
     inner: BitVecIter;
 }
-fn __iter__<N: Int>(a: Bits<N>) -> BitsIter<N> {
-    return BitsIter::<N> {
-        inner: __iter__(a.data)
-    };
+impl<N: Int> IntoIterator for Bits<N> {
+    type IntoIter = BitsIter<N>;
+    fn into_iter(self) -> Self::IntoIter {
+        return BitsIter::<N> {
+            inner: self.data.into_iter()
+        };
+    }
 }
-fn __iter__<N: Int>(it: BitsIter<N>) -> BitsIter<N> {
-    return it;
+impl<N: Int> IntoIterator for BitsIter<N> {
+    type IntoIter = BitsIter<N>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<N: Int>(it: BitsIter<N>) -> Bool {
-    return it.inner.__iter_has_next__();
+impl<N: Int> Iterator for BitsIter<N> {
+    type Item = Bool;
+    fn has_next(ref self) -> Bool {
+        return self.inner.has_next();
+    }
+    fn next(ref self) -> Self::Item {
+        return self.inner.next();
+    }
 }
-fn __iter_next__<N: Int>(ref it: BitsIter<N>) -> Bool {
-    return it.inner.__iter_next__();
+
+impl HasLen for BitVec {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl<N: Int> HasLen for Bits<N> {
+    fn len(self) -> Int {
+        return len(self);
+    }
+}
+
+impl Sequence for BitVec {
+    type Item = Bool;
+    fn get(self, i: Int) -> Bool {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<Bool> {
+        return to_vec(self);
+    }
+}
+impl SequenceMut<Bool> for BitVec {
+    fn set(ref self, i: Int, value: Bool) {
+        set(self, i, value);
+    }
+}
+
+impl<N: Int> Sequence for Bits<N> {
+    type Item = Bool;
+    fn get(self, i: Int) -> Bool {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<Bool> {
+        return to_vec(self);
+    }
+}
+impl<N: Int> SequenceMut<Bool> for Bits<N> {
+    fn set(ref self, i: Int, value: Bool) {
+        set(self, i, value);
+    }
 }

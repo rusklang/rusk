@@ -1,7 +1,7 @@
 // F - Range Xor Query
 // https://atcoder.jp/contests/abc185/tasks/abc185_f
 in n, q: Int, values(n): Vec<Int>;
-let ranges = SegTree(values, 0, (a: Int, b: Int) => a ^ b);
+let ranges = RXorQ(values);
 rep q {
     in kind, x, y: Int;
     let left = x - 1;

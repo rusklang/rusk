@@ -4,7 +4,6 @@ struct Deque<T> {
     slots: Vec<Option<T>>;
     head: Int;
     size: Int;
-    version: Int;
 }
 
 /// 空の Deque を作ります。
@@ -12,8 +11,7 @@ fn Deque<T>() -> Deque<T> {
     return Deque::<T> {
         slots: [],
         head: 0,
-        size: 0,
-        version: 0
+        size: 0
     };
 }
 
@@ -26,21 +24,13 @@ fn Deque<T>(values: Vec<T>) -> Deque<T> {
     return Deque::<T> {
         slots: slots,
         head: 0,
-        size: values.len(),
-        version: 0
+        size: values.len()
     };
 }
 
 /// 要素数を返します。
 fn len<T>(q: Deque<T>) -> Int {
     return q.size;
-}
-/// 要素数が 0 なら真を返します。
-fn is_empty<T>(q: Deque<T>) -> Bool {
-    return q.size == 0;
-}
-fn __sequence_version__<T>(q: Deque<T>) -> Int {
-    return q.version;
 }
 
 fn deque_index<T>(q: Deque<T>, index: Int) -> Int {
@@ -57,17 +47,20 @@ fn deque_index<T>(q: Deque<T>, index: Int) -> Int {
 fn get<T>(q: Deque<T>, i: Int) -> T {
     return q.slots[deque_index(q, i)]?!;
 }
-fn __getitem__<T>(q: Deque<T>, i: Int) -> T {
-    return q.get(i);
+impl<T> Index<Int, T> for Deque<T> {
+    fn index(self, i: Int) -> T {
+        return self.get(i);
+    }
 }
-fn __setitem__<T>(ref q: Deque<T>, i: Int, value: T) -> T {
-    let pos = deque_index(q, i);
-    q.slots[pos] = Some(value);
-    return value;
+impl<T> IndexSet<Int, T> for Deque<T> {
+    fn index_set(ref self, i: Int, value: T) {
+        let pos = deque_index(self, i);
+        self.slots[pos] = Some(value);
+    }
 }
 /// 指定した位置の要素を value で上書きします。
 fn set<T>(ref q: Deque<T>, i: Int, value: T) {
-    __setitem__(q, i, value);
+    q[i] = value;
 }
 
 fn deque_grow<T>(ref q: Deque<T>) {
@@ -88,7 +81,6 @@ fn push_back<T>(ref q: Deque<T>, value: T) {
     let pos = (q.head + q.size) % q.slots.len();
     q.slots[pos] = Some(value);
     q.size += 1;
-    q.version += 1;
 }
 /// 先頭に要素を追加します。
 fn push_front<T>(ref q: Deque<T>, value: T) {
@@ -100,7 +92,6 @@ fn push_front<T>(ref q: Deque<T>, value: T) {
     };
     q.slots[q.head] = Some(value);
     q.size += 1;
-    q.version += 1;
 }
 
 /// 先頭要素を返します。空の場合は実行時エラーです。
@@ -120,7 +111,6 @@ fn pop_back<T>(ref q: Deque<T>) -> T {
     let result = q.slots[pos]?!;
     q.slots[pos] = None::<T>();
     q.size -= 1;
-    q.version += 1;
     return result;
 }
 /// 先頭要素を削除して返します。空の場合は実行時エラーです。
@@ -130,7 +120,6 @@ fn pop_front<T>(ref q: Deque<T>) -> T {
     q.slots[q.head] = None::<T>();
     q.head = (q.head + 1) % q.slots.len();
     q.size -= 1;
-    q.version += 1;
     return result;
 }
 /// すべての要素を削除します。
@@ -138,7 +127,6 @@ fn clear<T>(ref q: Deque<T>) {
     q.slots = [];
     q.head = 0;
     q.size = 0;
-    q.version += 1;
 }
 
 /// 走査順に要素をコピーした配列を返します。
@@ -149,45 +137,62 @@ fn to_vec<T>(q: Deque<T>) -> Vec<T> {
     }
     return values;
 }
-fn __copy__<T>(q: Deque<T>) -> Deque<T> {
-    return Deque(q.to_vec());
+impl<T> Copy for Deque<T> {
+    fn copy(self) -> Self {
+        return Deque(self.to_vec());
+    }
 }
-fn __assign__<T>(ref q: Deque<T>, other: Deque<T>) {
-    let version = q.version + 1;
-    q.slots = other.slots;
-    q.head = other.head;
-    q.size = other.size;
-    q.version = version;
-}
-
 /// 走査を開始した時点の値と位置を保持します。
+#[derive(Copy)]
 struct DequeIter<T> {
     values: Vec<T>;
     pos: Int;
 }
 
-fn __iter__<T>(q: Deque<T>) -> DequeIter<T> {
-    return DequeIter::<T> {
-        values: q.to_vec(),
-        pos: 0
-    };
+impl<T> IntoIterator for Deque<T> {
+    type IntoIter = DequeIter<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return DequeIter::<T> {
+            values: self.to_vec(),
+            pos: 0
+        };
+    }
 }
-fn __iter__<T>(it: DequeIter<T>) -> DequeIter<T> {
-    return it;
+impl<T> IntoIterator for DequeIter<T> {
+    type IntoIter = DequeIter<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        return self;
+    }
 }
-fn __iter_has_next__<T>(it: DequeIter<T>) -> Bool {
-    return it.pos < it.values.len();
+impl<T> Iterator for DequeIter<T> {
+    type Item = T;
+    fn has_next(ref self) -> Bool {
+        return self.pos < self.values.len();
+    }
+    fn next(ref self) -> Self::Item {
+        __require__(self.pos < self.values.len(), "iterator exhausted");
+        let i = self.pos;
+        self.pos += 1;
+        return self.values[i];
+    }
 }
-fn __iter_next__<T>(ref it: DequeIter<T>) -> T {
-    __require__(it.pos < it.values.len(), "iterator exhausted");
-    let i = it.pos;
-    it.pos += 1;
-    return it.values[i];
+impl<T> HasLen for Deque<T> {
+    fn len(self) -> Int {
+        return len(self);
+    }
 }
-fn __copy__<T>(it: DequeIter<T>) -> DequeIter<T> {
-    return it;
+
+impl<T> Sequence for Deque<T> {
+    type Item = T;
+    fn get(self, i: Int) -> T {
+        return get(self, i);
+    }
+    fn to_vec(self) -> Vec<T> {
+        return to_vec(self);
+    }
 }
-fn __assign__<T>(ref it: DequeIter<T>, other: DequeIter<T>) {
-    it.values = other.values;
-    it.pos = other.pos;
+impl<T> SequenceMut<T> for Deque<T> {
+    fn set(ref self, i: Int, value: T) {
+        set(self, i, value);
+    }
 }

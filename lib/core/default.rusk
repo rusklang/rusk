@@ -1,0 +1,106 @@
+//! 型ごとに既定値を作るための共通インターフェースです。
+/// 初期値を省略できる型に実装します。
+trait Default {
+    /// 新しい既定値を返します。
+    fn default() -> Self;
+}
+impl Default for Unit {
+    fn default() -> Self {
+        return {};
+    }
+}
+impl Default for Int {
+    fn default() -> Self {
+        return Int();
+    }
+}
+impl Default for Int128 {
+    fn default() -> Self {
+        return Int128();
+    }
+}
+impl Default for Bool {
+    fn default() -> Self {
+        return Bool();
+    }
+}
+impl Default for Char {
+    fn default() -> Self {
+        return Char();
+    }
+}
+impl Default for Str {
+    fn default() -> Self {
+        return Str();
+    }
+}
+impl Default for Float {
+    fn default() -> Self {
+        return Float();
+    }
+}
+impl Default for BigInt {
+    fn default() -> Self {
+        return BigInt();
+    }
+}
+impl Default for BitVec {
+    fn default() -> Self {
+        return BitVec();
+    }
+}
+impl<T> Default for Vec<T> {
+    fn default() -> Self {
+        return [];
+    }
+}
+impl<T> Default for Option<T> {
+    fn default() -> Self {
+        return None::<T>();
+    }
+}
+impl<M: Int> Default for ModInt<M> {
+    fn default() -> Self {
+        return ModInt::<M>();
+    }
+}
+impl<N: Int> Default for Bits<N> {
+    fn default() -> Self {
+        return Bits::<N>(false);
+    }
+}
+impl<K: Eq + Hash, V> Default for Dict<K, V> {
+    fn default() -> Self {
+        return Dict::<K, V>();
+    }
+}
+impl<K: Eq + Hash> Default for Set<K> {
+    fn default() -> Self {
+        return Set::<K>();
+    }
+}
+impl<K, V> Default for OrderedDict<K, V> {
+    fn default() -> Self {
+        return OrderedDict::<K, V>();
+    }
+}
+impl<K> Default for OrderedSet<K> {
+    fn default() -> Self {
+        return OrderedSet::<K>();
+    }
+}
+impl<T> Default for Deque<T> {
+    fn default() -> Self {
+        return Deque::<T>();
+    }
+}
+impl<K> Default for MultiSet<K> {
+    fn default() -> Self {
+        return MultiSet::<K>();
+    }
+}
+impl<K> Default for Counter<K> {
+    fn default() -> Self {
+        return Counter::<K>();
+    }
+}

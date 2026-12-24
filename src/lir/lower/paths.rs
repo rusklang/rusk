@@ -16,6 +16,16 @@ impl FunctionLowering<'_> {
         position: Position,
     ) -> Operand {
         let length = self.path_length(path);
+        self.normalize_index(index, length, position, path.ty(&self.locals) == Type::Str)
+    }
+
+    pub(super) fn normalize_index(
+        &mut self,
+        index: Operand,
+        length: Operand,
+        position: Position,
+        string: bool,
+    ) -> Operand {
         let negative = self.binary(BinaryOp::LessThan, index, Operand::Int(0), Type::Bool);
         let from_end = self.binary(BinaryOp::Add, length, index, Type::Int);
         let normalized = self.local(Type::Int);
@@ -26,18 +36,18 @@ impl FunctionLowering<'_> {
             if_false: index,
         });
         let index = Operand::Local(normalized);
-        self.check_index_bounds(path.ty(&self.locals), index, length, position);
+        self.check_index_bounds(string, index, length, position);
         index
     }
 
     fn check_index_bounds(
         &mut self,
-        ty: Type,
+        string: bool,
         index: Operand,
         length: Operand,
         position: Position,
     ) {
-        let error = if ty == Type::Str {
+        let error = if string {
             RuntimeError::StringIndexOutOfRange(position)
         } else {
             RuntimeError::IndexOutOfRange(position)
@@ -49,6 +59,14 @@ impl FunctionLowering<'_> {
     pub(super) fn vector_load(&mut self, vector: Operand, index: Operand) -> Operand {
         if let Type::Record(id) = vector.ty(&self.locals) {
             assert!(matches!(index, Operand::Int(0)));
+            if self.storage.nullable_payload(id) {
+                let destination = self.local(Type::Record(id));
+                self.operations.push(Operation::Assign {
+                    destination,
+                    value: vector,
+                });
+                return Operand::Local(destination);
+            }
             return self.field_load(vector.into(), 1, self.storage.fields(id)[1]);
         }
         self.path_load(&vector.into(), index)
@@ -146,7 +164,12 @@ impl FunctionLowering<'_> {
                 (step, projection)
             {
                 let length = self.path_length(&parent);
-                self.check_index_bounds(parent.ty(&self.locals), index, length, *position);
+                self.check_index_bounds(
+                    parent.ty(&self.locals) == Type::Str,
+                    index,
+                    length,
+                    *position,
+                );
             }
             parent.indices.push(step);
         }
@@ -186,13 +209,35 @@ impl FunctionLowering<'_> {
         result_slot: Option<LocalId>,
     ) {
         let mut path = self.place_path(root, projections);
+        // A compiler-generated child is only visible to its index methods.
+        // Borrow the checked path if no key or RHS can invalidate it, and
+        // the first mutation is the final setter. In particular, IndexMut
+        // getters that could be observed by the RHS keep copy/writeback.
+        if let Some(hir::IndexUpdate::Nested(child)) = compound
+            && let hir::Value::Block { statements, .. } = value
+            && let Some((hir::Statement::Call(_), prefix)) = statements.split_last()
+            && !value.may_write(root)
+            && !hir::writes(prefix, child)
+        {
+            self.nested_places.push((child, path));
+            if !self.statements(statements) {
+                let dead = self.new_block();
+                self.start_block(dead);
+            }
+            self.nested_places.pop();
+            return;
+        }
         let last = path.indices.pop().expect("assignment projection");
         let load = |this: &mut Self, path: &SequencePath| match last {
             PathStep::Index(i) => this.path_load(path, i),
             PathStep::Field { index, ty } => this.field_load(path.clone(), index, ty),
         };
         let left = compound.map(|_| load(self, &path));
-        if let (Some(hir::IndexUpdate::Capture(destination)), Some(previous)) = (compound, left) {
+        if let (
+            Some(hir::IndexUpdate::Capture(destination) | hir::IndexUpdate::Nested(destination)),
+            Some(previous),
+        ) = (compound, left)
+        {
             self.operations.push(Operation::Assign {
                 destination: LocalId(destination.0),
                 value: previous,

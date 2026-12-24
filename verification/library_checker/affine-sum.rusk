@@ -1,0 +1,33 @@
+type Mint = ModInt998244353;
+struct Action {
+    scale: Mint;
+    shift: Mint;
+}
+struct AffineSum {}
+impl Monoid for AffineSum {
+    type Value = Mint;
+    fn e(self) -> Mint {
+        return ModInt998244353(0);
+    }
+    fn op(self, a: Mint, b: Mint) -> Mint {
+        return a + b;
+    }
+}
+impl ActedMonoid<Mint> for AffineSum {
+    type Action = Action;
+    fn id(self) -> Action {
+        return Action {
+            scale: ModInt998244353(1),
+            shift: ModInt998244353(0)
+        };
+    }
+    fn mapping(self, f: Action, total: Mint, length: Int) -> Mint {
+        return f.scale * total + f.shift * ModInt998244353(length);
+    }
+    fn composition(self, f: Action, g: Action) -> Action {
+        return Action {
+            scale: f.scale * g.scale,
+            shift: f.scale * g.shift + f.shift
+        };
+    }
+}

@@ -1,8 +1,10 @@
 struct Row {
     ch: Char;
 }
-fn __write__(row: Row) {
-    __write__(row.ch);
+impl Writable for Row {
+    fn write(self) {
+        wr (self.ch);
+    }
 }
 fn show(value: (Row, Row)) {
     wt value;
@@ -30,9 +32,11 @@ fn token(x: Int) -> Token {
         value: x
     };
 }
-fn __write__(value: Token) {
-    __write__(value.value);
-    value.value = 0;
+impl Writable for Token {
+    fn write(self) {
+        wr (self.value);
+        self.value = 0;
+    }
 }
 let pair = (token(1), token(2));
 wt pair;

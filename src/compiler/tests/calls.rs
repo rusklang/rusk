@@ -27,11 +27,11 @@ fn diagnoses_invalid_functions_and_calls() {
         ),
         (
             "fn zero<T>()->T{return T();} let x=zero::<Unit>();",
-            "undefined function 'T'\nexample.rusk:1:36: while instantiating 'zero'",
+            "use T::default() with T: Default",
         ),
         (
             "enum Color{Red} fn Color()->Int{return 1;}fn zero<T>()->T{return T();}let v=zero::<Color>();",
-            "undefined function 'T'\nexample.rusk:1:77: while instantiating 'zero'",
+            "use T::default() with T: Default",
         ),
         ("wt missing();", "undefined function 'missing'"),
         ("fn f() -> Other { return 1; }", "unknown type 'Other'"),
@@ -242,10 +242,7 @@ fn checks_returns_and_calls_without_values() {
             "fn f() { return 1; }",
             "this function does not return a value",
         ),
-        (
-            "let x={}; wt x == x;",
-            "Unit values do not support equality",
-        ),
+        ("let x={}; wt x == 1;", "requires operands of the same type"),
         ("let x={}; wt Bool(x);", "no truth conversion for Unit"),
         ("let x={}; wt Int(x);", "cannot convert Unit to Int"),
         ("missing();", "undefined function 'missing'"),
@@ -272,6 +269,10 @@ fn checks_named_parameter_defaults_and_refs() {
         ),
         (
             "fn f(x:Int=1) {}",
+            "only named parameters can have a default",
+        ),
+        (
+            include_str!("../../../tests/compile_errors/positional_method_default.rusk"),
             "only named parameters can have a default",
         ),
         ("fn f(*) {}", "expected a named parameter after '*'"),
@@ -381,6 +382,34 @@ fn a_matching_keyword_shape_takes_priority_over_another_candidates_error() {
 }
 
 #[test]
+fn readers_and_qualified_calls_locate_the_invalid_keyword() {
+    let path = Path::new("keyword.rusk");
+    for source in [
+        "in g(2, 1, weighted: true, direction: true): Graph;",
+        "let g = Graph::read(2, 1, weighted: true, direction: true);",
+    ] {
+        let column = source.find("direction").unwrap() + 1;
+        assert_eq!(
+            transpile(source, path).unwrap_err(),
+            format!("keyword.rusk:1:{column}: unknown named argument 'direction'")
+        );
+    }
+}
+
+#[test]
+fn library_option_constructors_do_not_resolve_user_overloads() {
+    let path = Path::new("option.rusk");
+    let overload = "fn Some(x:Int)->Int{return x;}";
+    transpile(
+        &format!("{overload} wt Some(1), [3, 1].argmin() ?? -1;"),
+        path,
+    )
+    .unwrap();
+    let err = transpile(&format!("{overload}{overload}\nwt Some(1);"), path).unwrap_err();
+    assert_eq!(err, "option.rusk:2:4: ambiguous call to 'Some'");
+}
+
+#[test]
 fn library_intrinsics_do_not_override_user_declarations() {
     let path = Path::new("intrinsics.rusk");
     for (name, arguments) in [
@@ -398,19 +427,15 @@ fn library_intrinsics_do_not_override_user_declarations() {
     }
     let source = r#"
         fn __popcount__(x: Int) -> Str { return "user"; }
-        fn as_type<T>(n: Int) -> T { return T(n); }
+        fn as_type<T>(n: Int) -> T where Int: Into<T> { return T(n); }
         let s: Str = __popcount__(1);
         let f: Float = as_type::<Float>(1);
         wt s, f;
     "#;
     transpile(source, path).unwrap();
     transpile("wt popcount(7);", path).unwrap();
-    // In 0.2.3 the user overload also participates inside the library wrapper.
-    let collision = format!("{source} wt popcount(7);");
-    assert_eq!(
-        transpile(&collision, path).unwrap_err().trim_end(),
-        "<stdlib/algorithms/scalar.rusk>:19:12: return expects Int, got Str"
-    );
+    let collision = format!("{source} let count: Int = popcount(7); wt count;");
+    transpile(&collision, path).unwrap();
 }
 
 #[test]
@@ -432,4 +457,31 @@ fn lambda_captures_only_used_bindings_in_first_read_order() {
         program.record_layout(&lambda.locals[0]),
         [hir::Type::Bool, hir::Type::Int]
     );
+}
+
+#[test]
+fn checks_contextual_lambda_parameter_lists() {
+    let path = Path::new("lambda.rusk");
+    for (source, expected) in [
+        (
+            "wt [1].map((a,b)=>a).to_vec();",
+            "expected 1 lambda parameter(s), got 2",
+        ),
+        ("wt [1].fold(0,(x,x)=>x);", "duplicate variable 'x'"),
+        (
+            "wt [1].map(1=>1).to_vec();",
+            "expected a lambda parameter name",
+        ),
+        (
+            "fn unknown<F>(f:F){} unknown(x=>x);",
+            "cannot infer lambda parameters",
+        ),
+        (
+            "let n=1; wt [1].map(x=>{n+=x;n}).to_vec();",
+            "captured variable 'n' is read-only",
+        ),
+    ] {
+        let diagnostic = transpile(source, path).unwrap_err();
+        assert!(diagnostic.contains(expected), "{source}: {diagnostic}");
+    }
 }

@@ -1,0 +1,35 @@
+// verification-helper: PROBLEM https://judge.yosupo.jp/problem/dynamic_sequence_range_affine_range_sum
+include "affine-sum.rusk";
+in n, q: Int;
+let input = [ModInt998244353(0); n];
+rep i, n {
+    in x: Int;
+    input[i] = ModInt998244353(x);
+}
+let a = LazyFoldableDynamicSequence(input, AffineSum());
+rep q {
+    in t: Int;
+    if t == 0 {
+        in i, x: Int;
+        a.insert(i, ModInt998244353(x));
+    } else if t == 1 {
+        in i: Int;
+        a.erase(i);
+    } else if t == 2 {
+        in l, r: Int;
+        a.reverse(l, r);
+    } else if t == 3 {
+        in l, r, b, c: Int;
+        a.apply(
+            l,
+            r,
+            Action {
+                scale: ModInt998244353(b),
+                shift: ModInt998244353(c)
+            }
+        );
+    } else {
+        in l, r: Int;
+        wt a.prod(l, r).value();
+    }
+}

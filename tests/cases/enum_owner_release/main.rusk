@@ -1,6 +1,7 @@
 struct Leaf {
     value: Int;
 }
+#[derive(Copy)]
 enum Choice {
     Pair(Leaf, Int),
     Empty
