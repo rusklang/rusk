@@ -1269,6 +1269,163 @@ fn rejects_impossible_calls_even_in_unused_generics() {
 }
 
 #[test]
+fn generic_lambda_tails_follow_control_flow() {
+    let path = Path::new("generic_flow.rusk");
+    for body in [
+        "if flag{return a;}else{return x;};",
+        "if flag{return a;}else{return x;};false",
+        "while true {return a;}",
+        "if true{return a;}else{};",
+        "match flag {true=>{return a;},false=>{return x;},};",
+        "if flag{return a;}else{return x;}",
+        "while true {if flag {break;} return a;} x",
+    ] {
+        let source = format!(
+            "fn f<T:Writable>(x:T,flag:Bool){{let g=(a:T)=>{{{body}}};wt g(x);}}f(1,true);"
+        );
+        transpile(&source, path).unwrap_or_else(|e| panic!("{body}: {e}"));
+    }
+    for body in [
+        "if flag{return a;}else{};",
+        "while true {if flag {break;} return a;} false",
+        "while flag {return a;} false",
+        "if flag{return a;}else{let h=()=>{return 1;};};false",
+    ] {
+        let source = format!("fn unused<T>(flag:Bool){{let g=(a:T)=>{{{body}}};}}");
+        let err = transpile(&source, path).unwrap_err();
+        assert!(err.contains("expects T, got"), "{body}: {err}");
+    }
+    let err=transpile("fn f<T>(x:T,flag:Bool){let z=[x].map(y=>{if flag{return y;}else{return x;};}).map(z=>z+z);}",path).unwrap_err();
+    assert!(err.contains("T: Add<T>"), "{err}");
+}
+
+#[test]
+fn unused_generics_resolve_names_and_check_builtin_arguments() {
+    let path = Path::new("generic_names.rusk");
+    for (stmt, expected) in [
+        ("wt missing;", "undefined variable 'missing'"),
+        ("struct Local {v:Missing;}", "unknown type 'Missing'"),
+        ("enum Local {V(Missing)}", "unknown type 'Missing'"),
+        ("let z=Option::Missing(x);", "unknown enum variant"),
+        ("let b=missing;", "undefined variable 'missing'"),
+        ("missing=x;", "undefined variable 'missing'"),
+        ("let z=[x].map(y=>no_var);", "undefined variable 'no_var'"),
+        ("let z=Missing {v:x};", "unknown type 'Missing'"),
+        ("let z=Missing::foo(x);", "unknown type 'Missing'"),
+        ("let z:Vec<Missing>=[x];", "unknown type 'Missing'"),
+        ("let z=Some::<Missing>(x);", "unknown type 'Missing'"),
+        ("let z=Some::<3>(x);", "expected a type"),
+        ("let z=None::<false>();", "expected a type"),
+        ("let z=Some(x).is_some::<3>();", "expected a type"),
+        ("let z=a.pop::<3>();", "expected a type"),
+        ("let z=a.len::<3>();", "expected a type"),
+        ("let z=Int::<T>(1);", "no matching specialization"),
+        ("let z=Int(1,2);", "zero or one argument"),
+        (
+            "fn id(y:T)->T{return y;}let z=id::<Int>(x);",
+            "does not take type arguments",
+        ),
+        (
+            "let id=(y:T)=>y;let z=id::<Int>(x);",
+            "does not take type arguments",
+        ),
+    ] {
+        let src = format!("fn unused<T>(x:T){{let a=[x];{stmt}}}");
+        let err = transpile(&src, path).unwrap_err();
+        assert!(err.contains(expected), "{stmt}: {err}");
+    }
+    transpile("fn ok<T,N:Int>(x:T)->T{let a=[x;N];let n=Int();let y=None::<T>();return Some::<T>(a.pop::<T>())?!;} wt ok::<Int,2>(3);",path).unwrap();
+}
+
+#[test]
+fn generic_lambda_returns_preserve_constraints_and_scope() {
+    let path = Path::new("lambda_returns.rusk");
+    for (stmt, expected) in [
+        ("let z=[x].map(y=>{return y;}).map(z=>z+z);", "T: Add<T>"),
+        (
+            "let z=[x].map(y=>{return y;}).to_vec();wt z[0];",
+            "T: Writable",
+        ),
+        ("let f=(a:T)=>{return a;}; wt f(x);", "T: Writable"),
+        ("fn id(y:T)->T{return y;} wt id(x);", "T: Writable"),
+        (
+            "fn id(y:T)->T{return y;} let z=[x].map(id).map(y=>y+y);",
+            "T: Add<T>",
+        ),
+        (
+            "fn id(y:T)->T{return y;} let z=id(true);",
+            "expects T, got Bool",
+        ),
+        ("let z=[x].filter(y=>{return y;});", "T: Truth"),
+        ("let z=[x].filter(y=>{return 1.2;});", "Float: Truth"),
+        (
+            "let z=[x].map(y=>{if flag {return y;}else{return x;}}).fold(x,(a,b)=>a+b);",
+            "T: Add<T>",
+        ),
+        (
+            "let f=(a:T)=>{if flag {return a;}else{return true;}};",
+            "expects T, got Bool",
+        ),
+        (
+            "let f=(a:T)=>{if flag {return a;}else{}; false};",
+            "expects T, got Bool",
+        ),
+        (
+            "let f=(a:T)=>{let g=(b:Bool)=>{return b;}; return a;}; wt f(x);",
+            "T: Writable",
+        ),
+    ] {
+        let code = format!("fn unused<T>(x:T,flag:Bool){{{stmt}}}");
+        let err = transpile(&code, path).unwrap_err();
+        assert!(err.contains(expected), "{stmt}: {err}");
+    }
+    transpile(
+        "fn ok<T:Add<T,Output=T>>(x:T,flag:Bool)->T{
+        fn id(y:T)->T {return y;}
+        let f=(a:T)=>{let g=(b:Bool)=>{return b;}; if g(flag) {return id(a);}else{x}};
+        return [x].map(y=>{return f(y);}).fold(x,(a,b)=>{return a+b;});
+    } wt ok(3,true);",
+        path,
+    )
+    .unwrap();
+}
+
+#[test]
+fn generic_overloads_reject_incompatible_argument_shapes() {
+    let path = Path::new("generic_shapes.rusk");
+    for (stmt, expected) in [
+        ("let z=a.front();", "no matching overload of 'front'"),
+        ("let z=back(a);", "no matching overload of 'back'"),
+        ("let f=front;let z=f(a);", "no matching overload of 'front'"),
+        ("let z=[a].map(front);", "no matching overload of 'front'"),
+        ("let z=x??x;", "no matching overload of '__coalesce_test__'"),
+        ("let z=Some(x)??true;", "expects T, got Bool"),
+        ("let z=a.pop()?!;", "expected Option"),
+        ("let z=a.unwrap();", "expected Option"),
+        ("let z=a.is_none();", "expected Option"),
+        ("let z=take([x]);", "no matching overload of 'take'"),
+        ("let z=take(Some([x]));", "no matching overload of 'take'"),
+    ] {
+        let code = format!(
+            "fn take<U>(q:Option<Vec<Vec<U>>>)->Int{{return 0;}}
+            fn unused<T>(x:T){{let a=[x]; {stmt}}}"
+        );
+        let err = transpile(&code, path).unwrap_err();
+        assert!(err.contains(expected), "{stmt}: {err}");
+    }
+    transpile(
+        "fn ok<T>(x:T)->T{let a=[Some(x)];let d=Deque([a.pop()?!]);return d.front();} wt ok(3);",
+        path,
+    )
+    .unwrap();
+    transpile(
+        "fn front<U>(a:Vec<U>)->U{return a[0];} fn ok<T>(x:T)->T{return [x].front();} wt ok(3);",
+        path,
+    )
+    .unwrap();
+}
+
+#[test]
 fn checks_function_values_before_generic_specialization() {
     let path = Path::new("callback_values.rusk");
     for (statements, expected) in [

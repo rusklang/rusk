@@ -74,7 +74,7 @@ pub(super) fn resolve_argument(
     resolve_type(arg, bindings, sources).map(GenericArgument::Type)
 }
 
-fn constant(
+pub(super) fn constant(
     arg: &ast::TypeName,
     bindings: &TypeBindings<'_>,
     sources: &SourceFiles,

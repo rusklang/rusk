@@ -23,7 +23,7 @@ impl Body<'_> {
         call: Option<&ast::Call>,
     ) -> ResultType {
         if let Some((family, types)) = self.families.get(&site) {
-            let (_, result) = self.symbolic_call(
+            let (rank, result) = self.symbolic_call(
                 name,
                 call.map_or(&[], |c| &c.keywords),
                 types,
@@ -33,6 +33,9 @@ impl Body<'_> {
                     .named(family, self.sources)
                     .map(|d| (d, None)),
             )?;
+            if rank.is_none() && args.iter().all(Option::is_some) {
+                return Err(self.no_matching_call(name, &family.text, args));
+            }
             return Ok(result);
         }
         if let Some(expected) = self.lambda_parameters.get(&site) {
@@ -180,9 +183,12 @@ impl Body<'_> {
                 }
             }
         }
-        let outer_result = self.result.take();
-        let result = self.expr(body, &inner);
-        self.result = outer_result;
-        result
+        let outer = std::mem::replace(&mut self.result, ReturnTarget::Lambda(None));
+        let tail = self.expr(body, &inner)?;
+        let ReturnTarget::Lambda(inferred) = std::mem::replace(&mut self.result, outer) else {
+            unreachable!()
+        };
+        self.check_result(body, inferred.as_ref(), tail.as_ref())?;
+        Ok(inferred.or(tail))
     }
 }

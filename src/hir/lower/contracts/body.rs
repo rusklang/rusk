@@ -4,6 +4,7 @@ mod builtins;
 mod callbacks;
 mod calls;
 mod member;
+mod names;
 use member::MemberCall;
 mod indexing;
 mod operators;
@@ -99,6 +100,11 @@ impl DispatchPlan {
     }
 }
 
+enum ReturnTarget {
+    Function(Option<Term>),
+    Lambda(Option<Term>),
+}
+
 struct Body<'a> {
     signatures: &'a Signatures<'a>,
     sources: &'a SourceFiles,
@@ -111,7 +117,7 @@ struct Body<'a> {
     families: HashMap<Position, (Lexeme, Vec<TypeName>)>,
     inferred_reads: std::collections::HashSet<Position>,
     dispatch: DispatchPlan,
-    result: Option<Term>,
+    result: ReturnTarget,
     decl: &'a generics::Declaration<'a>,
     method: Option<&'a Method>,
 }
@@ -139,7 +145,7 @@ impl Contracts<'_> {
             families: HashMap::new(),
             inferred_reads: Default::default(),
             dispatch: DispatchPlan::default(),
-            result: None,
+            result: ReturnTarget::Function(None),
             decl,
             method,
         };

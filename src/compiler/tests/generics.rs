@@ -68,10 +68,23 @@ fn checks_generic_specializations() {
     }
     let declarations =
         "fn f<A,B>(x:A,y:B)->Int {return 1;} fn f<T>(x:T,y:Int)->Int {return missing;}";
-    transpile(declarations, path).unwrap();
-    let diagnostic = transpile(&format!("{declarations}\nwt f(1,2);"), path).unwrap_err();
+    let diagnostic = transpile(declarations, path).unwrap_err();
     assert!(
         diagnostic.contains("undefined variable 'missing'"),
+        "{diagnostic}"
+    );
+    assert_eq!(
+        transpile(&format!("{declarations}\nwt f(1,2);"), path).unwrap_err(),
+        diagnostic
+    );
+
+    // A Callable parameter's signature is known only after specialization.
+    // The more specific overload must still report the instantiation site.
+    let declarations = "fn f<A,B>(x:A,y:B)->Int {return 1;} fn f<T:Callable>(x:T,y:Int)->Int {return x(y);} fn pair(x:Int,y:Int)->Int{return x+y;}";
+    transpile(declarations, path).unwrap();
+    let diagnostic = transpile(&format!("{declarations}\nwt f(pair,2);"), path).unwrap_err();
+    assert!(
+        diagnostic.contains("no matching overload of 'pair'"),
         "{diagnostic}"
     );
     assert!(

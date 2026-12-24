@@ -4,8 +4,62 @@ use crate::hir::Type;
 use terms::Constructor;
 
 impl Body<'_> {
-    // No specializing substitution can change a declaration's parameter
-    // count. Keep type-dependent choices open when their shape is valid.
+    pub(super) fn option_variant(
+        &self,
+        owner: &TypeName,
+        variant: &Lexeme,
+        payload: &[ast::Expression],
+        args: Vec<Option<Term>>,
+    ) -> Result<Option<Term>, String> {
+        let arity = match variant.text.as_str() {
+            "Some" => 1,
+            "None" => 0,
+            _ => {
+                return Err(error(
+                    self.sources,
+                    variant,
+                    format!("unknown enum variant 'Option::{}'", variant.text),
+                ));
+            }
+        };
+        if payload.len() != arity {
+            return Err(error(
+                self.sources,
+                variant,
+                "wrong number of enum variant arguments",
+            ));
+        }
+        let element = owner.arguments.first().and_then(|t| self.annotation(t));
+        if let [value] = payload {
+            self.check_result(value, element.as_ref(), args[0].as_ref())?;
+        }
+        Ok(element
+            .or_else(|| args.into_iter().next().flatten())
+            .map(|t| Term::Composite(terms::Constructor::Option, vec![t])))
+    }
+
+    pub(super) fn no_matching_call(
+        &self,
+        site: &Lexeme,
+        name: &str,
+        args: &[Option<Term>],
+    ) -> String {
+        let types = args
+            .iter()
+            .map(|arg| {
+                arg.as_ref()
+                    .map_or_else(|| "_".into(), |ty| self.operand_name(ty))
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        error(
+            self.sources,
+            site,
+            format!("no matching overload of '{name}' for ({types})"),
+        )
+    }
+
+    // Consider intrinsic fallbacks only after checking ordinary declarations.
     pub(super) fn check_call_shape(
         &self,
         call: &ast::Call,
@@ -25,8 +79,40 @@ impl Body<'_> {
             let f = decl.function;
             if (call.type_arguments.is_empty()
                 || self.accepts_specialization(decl, &call.type_arguments))
-                && decl.argument_order(args.len(), &call.keywords).is_ok()
+                && let Ok(order) = decl.argument_order(args.len(), &call.keywords)
             {
+                // A matching arity alone does not make e.g. Deque<T>::front
+                // applicable to Vec<T>. Caller parameters are rigid, while
+                // the candidate's own parameters may bind to arbitrary terms.
+                let mut bindings = HashMap::new();
+                let mismatch = args
+                    .iter()
+                    .zip(order)
+                    .enumerate()
+                    .find_map(|(i, (arg, index))| {
+                        let actual = arg.as_ref()?;
+                        let pattern = Term::pattern(&decl.parameters[index].0, &f.type_parameters);
+                        if pattern.matches(actual, &mut bindings) {
+                            return None;
+                        }
+                        let expected = pattern.substitute(&bindings);
+                        if values::compatible(&call.arguments[i], &expected, actual)
+                            || matches!(actual, Term::Composite(Constructor::Associated(..), _))
+                            || matches!(expected, Term::Composite(Constructor::Associated(..), _))
+                        {
+                            return None;
+                        }
+                        Some(format!(
+                            "candidate '{name}' expects {} for '{}', got {}",
+                            self.operand_name(&expected),
+                            f.parameters[index].name.text,
+                            self.operand_name(actual)
+                        ))
+                    });
+                if let Some(reason) = mismatch {
+                    candidates.push(error(self.sources, &f.name, reason));
+                    continue;
+                }
                 return Ok(());
             }
             candidates.push(error(
@@ -43,6 +129,29 @@ impl Body<'_> {
         if is_constructor(name) || OptionOperation::named(name).is_some() {
             let count = usize::from(name == "Some" || !is_constructor(name));
             if call.type_arguments.len() <= 1 && args.len() == count && call.keywords.is_empty() {
+                if let [t] = call.type_arguments.as_slice() {
+                    self.checked_annotation(t)?;
+                }
+                if !is_constructor(name)
+                    && let Some(Some(receiver)) = args.first()
+                    && !matches!(
+                        receiver,
+                        Term::Composite(Constructor::Option | Constructor::Associated(..), _)
+                    )
+                {
+                    candidates.insert(
+                        0,
+                        error(
+                            self.sources,
+                            site,
+                            format!(
+                                "no matching overload of '{name}' for {}: expected Option<T>",
+                                self.operand_name(receiver)
+                            ),
+                        ),
+                    );
+                    return Err(candidates.join("\n"));
+                }
                 return Ok(());
             }
             return Err(error(
@@ -53,11 +162,28 @@ impl Body<'_> {
                 ),
             ));
         }
-        if self.aliases.contains_key(name)
-            || self.bounds.contains_key(name)
-            || generics::builtin_type(name).is_some()
+        if generics::builtin_type(name).is_some() || self.bounds.contains_key(name) {
+            if !call.type_arguments.is_empty() {
+                return Err(error(
+                    self.sources,
+                    site,
+                    format!("no matching specialization of '{name}'"),
+                ));
+            }
+            if args.len() > 1 || !call.keywords.is_empty() {
+                return Err(error(
+                    self.sources,
+                    site,
+                    format!("'{name}' expects zero or one argument"),
+                ));
+            }
+            return Ok(());
+        }
+        if self.local_types.iter().any(|t| t == name)
+            || self.aliases.contains_key(name)
             || matches!(name, "assert" | "read_line")
-            || crate::hir::lower::calls::is_sequence_builtin(name)
+            || (crate::hir::lower::calls::is_sequence_builtin(name)
+                && args.first().is_some_and(Option::is_none))
             || (self.sources.is_standard_definition(site.position.file) && name.starts_with("__"))
             || (call.method
                 && matches!(args.first(), Some(Some(Term::Composite(Constructor::Record(def),_)))
@@ -73,10 +199,8 @@ impl Body<'_> {
                 call.type_arguments.len()
             )
         } else {
-            format!(
-                "no matching overload of '{name}' for {} arguments",
-                args.len()
-            )
+            candidates.insert(0, self.no_matching_call(site, name, args));
+            return Err(candidates.join("\n"));
         };
         candidates.insert(0, error(self.sources, site, reason));
         Err(candidates.join("\n"))
@@ -138,7 +262,7 @@ impl Body<'_> {
             [] => (),
             [arg] if !text => self.check_known_type(
                 &call.arguments[0],
-                self.annotation(arg).as_ref(),
+                self.checked_annotation(arg)?.as_ref(),
                 item.as_ref(),
             )?,
             _ => {

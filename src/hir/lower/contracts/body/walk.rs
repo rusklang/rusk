@@ -85,7 +85,7 @@ impl Body<'_> {
             let ty = if p.name.text == "self" && self.bounds.contains_key("Self") {
                 self.owner_term("Self")
             } else {
-                self.annotation(&p.ty)
+                self.checked_annotation(&p.ty)?
             };
             bind(scope, &p.name, ty);
         }
@@ -94,8 +94,13 @@ impl Body<'_> {
 
     pub(super) fn function(&mut self, f: &ast::Function, mut scope: Scope) -> Result<(), String> {
         self.parameters(&f.parameters, &mut scope)?;
-        let previous = self.result.take();
-        self.result = f.result.as_ref().and_then(|t| self.annotation(t));
+        let result = f
+            .result
+            .as_ref()
+            .map(|t| self.checked_annotation(t))
+            .transpose()?
+            .flatten();
+        let previous = std::mem::replace(&mut self.result, ReturnTarget::Function(result));
         self.block(&f.body, scope, None)?;
         self.result = previous;
         Ok(())
@@ -130,10 +135,27 @@ impl Body<'_> {
 
     fn block(&mut self, stmts: &[S], mut scope: Scope, tail: Option<&E>) -> ResultType {
         let local_base = self.local_types.len();
+        // All type names, including aliases, are visible throughout the
+        // block. Check their definitions below, in the declaring scope.
+        for s in stmts {
+            if let S::TypeDeclaration(decl) = s {
+                self.local_types.push(decl.name.text.clone());
+            }
+        }
         // Local functions are hoisted and may shadow a top-level overload.
         for statement in stmts {
             if let S::Function(f) = statement {
-                bind(&mut scope, &f.name, None);
+                let site = f.name.position;
+                let inputs = f
+                    .parameters
+                    .iter()
+                    .map(|p| self.annotation(&p.ty))
+                    .collect();
+                self.lambda_parameters.insert(site, inputs);
+                if let Some(result) = f.result.as_ref().and_then(|ty| self.annotation(ty)) {
+                    self.lambda_results.insert(site, result);
+                }
+                bind(&mut scope, &f.name, Some(Term::Lambda(site)));
             }
         }
         for s in stmts {
@@ -145,7 +167,11 @@ impl Body<'_> {
                 } => self.pattern(
                     &mut scope,
                     p,
-                    annotation.as_ref().and_then(|t| self.annotation(t)),
+                    annotation
+                        .as_ref()
+                        .map(|t| self.checked_annotation(t))
+                        .transpose()?
+                        .flatten(),
                 )?,
                 S::Let {
                     pattern: p,
@@ -158,7 +184,7 @@ impl Body<'_> {
                         self.block(body, scope.clone(), None)?;
                     }
                     let binding = if let Some(annotation) = ty {
-                        let expected = self.annotation(annotation);
+                        let expected = self.checked_annotation(annotation)?;
                         self.check_result(value, expected.as_ref(), inferred.as_ref())?;
                         expected
                     } else {
@@ -196,8 +222,8 @@ impl Body<'_> {
                             self.expr(e, &scope)?;
                         }
                         let ty = match &i.ty {
-                            Some(t) => self.annotation(t),
-                            None => scope.get(&i.name.text).cloned().flatten(),
+                            Some(t) => self.checked_annotation(t)?,
+                            None => self.binding(&scope, &i.name)?,
                         };
                         if let Some(t) = &ty {
                             self.check_reader(&i.name, t, i.lengths.len())?;
@@ -207,9 +233,16 @@ impl Body<'_> {
                         }
                     }
                 }
-                S::Return { value: Some(e), .. } => {
+                S::Return { keyword, value } => {
+                    let unit = E::Unit(keyword.position);
+                    let e = value.as_ref().unwrap_or(&unit);
                     let actual = self.expr(e, &scope)?;
-                    self.check_result(e, self.result.as_ref(), actual.as_ref())?;
+                    match &self.result {
+                        ReturnTarget::Lambda(None) => self.result = ReturnTarget::Lambda(actual),
+                        ReturnTarget::Function(expected) | ReturnTarget::Lambda(expected) => {
+                            self.check_result(e, expected.as_ref(), actual.as_ref())?;
+                        }
+                    }
                 }
                 S::Discard(e) => {
                     self.expr(e, &scope)?;
@@ -263,14 +296,22 @@ impl Body<'_> {
                     self.block(else_block, scope.clone(), None)?;
                 }
                 S::TypeDeclaration(decl) => {
-                    self.local_types.push(decl.name.text.clone());
-                    bind(&mut scope, &decl.name, None);
+                    self.check_local_declaration(decl)?;
                 }
-                S::Break(..) | S::Continue(..) | S::Return { value: None, .. } => {}
+                S::Break(..) | S::Continue(..) => {}
             }
         }
         let result = match tail {
-            Some(e) => self.expr(e, &scope),
+            Some(e) => {
+                let ty = self.expr(e, &scope)?;
+                // Explicit returns contribute to the enclosing function or
+                // lambda, not to the type of an if/match arm's unreachable tail.
+                if !crate::hir::flow::abstract_body::reaches_tail(stmts) {
+                    Ok(None)
+                } else {
+                    Ok(ty)
+                }
+            }
             None => Ok(None),
         };
         self.local_types.truncate(local_base);
@@ -278,7 +319,7 @@ impl Body<'_> {
     }
 
     fn assignment(&mut self, a: &ast::Assignment, scope: &Scope) -> ResultType {
-        let mut target = scope.get(&a.name.text).cloned().flatten();
+        let mut target = self.binding(scope, &a.name)?;
         for (depth, i) in a.indices.iter().enumerate() {
             target = if let ast::Projection::Index(site, e) = i {
                 let key = self.expr(e, scope)?;
@@ -312,6 +353,7 @@ impl Body<'_> {
     }
 
     fn call(&mut self, c: &ast::Call, scope: &Scope) -> ResultType {
+        self.check_type_arguments(&c.type_arguments)?;
         // Ordinary methods and free functions can share a name with a field
         // or local. Only demand Callable if no such fallback can be selected.
         let signatures = self.signatures;
@@ -365,13 +407,24 @@ impl Body<'_> {
         if let Some(ty) = callable {
             if let Some(ty) = ty {
                 if let Term::Lambda(site) = ty {
+                    if !c.type_arguments.is_empty() && !self.families.contains_key(&site) {
+                        return Err(error(
+                            self.sources,
+                            &c.name,
+                            "lambda does not take type arguments",
+                        ));
+                    }
                     return self.invoke_known(site, &c.name, &args, Some(c));
                 }
                 self.prove_operator(&ty, None, &c.name, "Callable")?;
             }
             return Ok(None);
         }
-        if !c.method && args.is_empty() && self.bounds.contains_key(&c.name.text) {
+        if !c.method
+            && args.is_empty()
+            && !self.local_types.contains(&c.name.text)
+            && self.bounds.contains_key(&c.name.text)
+        {
             let name = &c.name.text;
             return Err(c.name.position.diagnostic(self.sources, format!(
                 "cannot construct type parameter '{name}' with {name}(); use {name}::default() with {name}: Default"
@@ -431,12 +484,7 @@ impl Body<'_> {
 
     fn infer_expr(&mut self, e: &E, scope: &Scope) -> ResultType {
         match e {
-            E::Name(n) => {
-                if let Some(ty) = scope.get(&n.text) {
-                    return Ok(ty.clone());
-                }
-                return Ok(self.family_value(n, &[]));
-            }
+            E::Name(n) => return self.value_name(n, scope),
             E::Call(c) => return self.call(c, scope),
             E::ThreeWay(c) => {
                 let left = self.expr(&c.arguments[0], scope)?;
@@ -454,10 +502,28 @@ impl Body<'_> {
                 invocation,
                 payload,
             } => {
+                let option = owner.name.text == "Option";
+                let inferred_owner = owner.arguments.is_empty()
+                    && (option || self.aliases.contains_key(owner.name.text.as_str()));
+                if !inferred_owner
+                    && self
+                        .signatures
+                        .contracts
+                        .trait_path(owner, self.aliases)
+                        .is_none()
+                {
+                    self.checked_annotation(owner)?;
+                }
                 let args = payload
                     .iter()
                     .map(|x| self.expr(x, scope))
                     .collect::<Result<Vec<_>, _>>()?;
+                if option
+                    && (matches!(variant.text.as_str(), "Some" | "None")
+                        || self.signatures.associated(&variant.text).next().is_none())
+                {
+                    return self.option_variant(owner, variant, payload, args);
+                }
                 if let Some(keywords) = invocation {
                     if owner.arguments.is_empty() && self.bounds.contains_key(&owner.name.text) {
                         return self.resolve(
@@ -567,10 +633,10 @@ impl Body<'_> {
                 type_arguments,
                 fields,
             } => {
-                let record = self.annotation(&TypeName {
+                let record = self.checked_annotation(&TypeName {
                     name: name.clone(),
                     arguments: type_arguments.clone(),
-                });
+                })?;
                 if let Some(Term::Composite(terms::Constructor::Record(def), args)) = &record {
                     let layout = &self.records[def.id];
                     let indices = crate::hir::lower::records::initializer_indices(
@@ -637,13 +703,39 @@ impl Body<'_> {
             E::Coalesce {
                 option: left,
                 fallback: right,
-                ..
+                position,
             } => {
                 let option = self.expr(left, scope)?;
-                self.expr(right, scope)?;
-                if let Some(Term::Composite(terms::Constructor::Option, mut fields)) = option {
-                    return Ok(fields.pop());
-                }
+                let fallback = self.expr(right, scope)?;
+                let Some(operand) = option else {
+                    return Ok(None);
+                };
+                let args = [Some(operand)];
+                let hook = |text: &str| -> ResultType {
+                    let name = Lexeme {
+                        text: text.into(),
+                        position: *position,
+                    };
+                    let (rank, ty) = self.symbolic_call(
+                        &name,
+                        &[],
+                        &[],
+                        &args,
+                        None,
+                        self.signatures
+                            .named(&name, self.sources)
+                            .map(|d| (d, None)),
+                    )?;
+                    if rank.is_none() {
+                        return Err(self.no_matching_call(&name, text, &args));
+                    }
+                    Ok(ty)
+                };
+                let test = hook(crate::hooks::COALESCE_TEST)?;
+                self.check_known_type(left, Some(&Term::Atom(Type::Bool)), test.as_ref())?;
+                let present = hook(crate::hooks::COALESCE_VALUE)?;
+                self.check_result(right, present.as_ref(), fallback.as_ref())?;
+                return Ok(present);
             }
             E::Binary {
                 op,
@@ -677,7 +769,16 @@ impl Body<'_> {
             }
             E::Unit(_) => return Ok(Some(Term::Atom(Type::Unit))),
             E::SpecializedFunction(n, types) => {
-                if scope.contains_key(&n.text) {
+                self.check_type_arguments(types)?;
+                if let Some(local) = scope.get(&n.text) {
+                    if matches!(local, Some(Term::Lambda(site)) if !self.families.contains_key(site))
+                    {
+                        return Err(error(
+                            self.sources,
+                            n,
+                            "lambda does not take type arguments",
+                        ));
+                    }
                     return Ok(None);
                 }
                 if !self

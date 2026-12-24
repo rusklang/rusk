@@ -1,3 +1,4 @@
+pub(super) mod abstract_body;
 use super::{Argument, Call, ForSource, Match, Projection, Statement, Value};
 use std::collections::BTreeSet;
 
@@ -56,6 +57,30 @@ impl Flow {
             .collect();
         Self { next, jumps }
     }
+}
+
+// The generic AST walk and concrete HIR must agree on which loop exits
+// reach the next statement. Only natural termination runs the else block.
+fn loop_exits(
+    after: bool,
+    known: Option<bool>,
+    test: Flow,
+    body: Flow,
+    otherwise: impl FnOnce() -> Flow,
+) -> Flow {
+    let can_test = !after || body.reaches_test();
+    let mut exits = if after || (test.next && known != Some(false)) {
+        body.leave_loop()
+    } else {
+        Flow::default()
+    };
+    if can_test {
+        if test.next && known != Some(true) {
+            exits.merge(otherwise());
+        }
+        exits.merge(test.leave_loop());
+    }
+    exits
 }
 
 pub(crate) fn flow(statements: &[Statement]) -> Flow {
@@ -214,25 +239,18 @@ pub(crate) fn statement_flow(statement: &Statement) -> Flow {
             body,
             else_block,
         } => {
-            if !test_after_body && matches!(condition, Value::Bool(false)) {
-                return flow(else_block);
-            }
-            let body_flow = flow(body);
-            let test = value_flow(condition);
-            let can_test = !test_after_body || body_flow.reaches_test();
-            let mut exits = if *test_after_body || test.next {
-                body_flow.leave_loop()
+            let known = if let Value::Bool(value) = condition {
+                Some(*value)
             } else {
-                Flow::default()
+                None
             };
-            if can_test {
-                let natural = test.next && !matches!(condition, Value::Bool(true));
-                exits.merge(test.leave_loop());
-                if natural {
-                    exits.merge(flow(else_block));
-                }
-            }
-            exits
+            loop_exits(
+                *test_after_body,
+                known,
+                value_flow(condition),
+                flow(body),
+                || flow(else_block),
+            )
         }
         Statement::For {
             source,

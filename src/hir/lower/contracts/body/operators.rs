@@ -142,9 +142,7 @@ impl Body<'_> {
         expr: &ast::Expression,
         ty: Option<&Term>,
     ) -> Result<(), String> {
-        if let Some(ty) = ty
-            && !ty.bound_by(&HashMap::new())
-        {
+        if let Some(ty) = ty {
             let site = Lexeme {
                 text: "condition".into(),
                 position: expr.position(),
