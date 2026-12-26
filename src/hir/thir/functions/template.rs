@@ -12,7 +12,7 @@ use super::super::{
     diagnostic::{Diagnostic, Failure},
     interner::{DefId, TypeId},
 };
-use super::{instances::InstanceKey, *};
+use super::*;
 use crate::hir::{Argument, Call, LocalId, Statement, Value};
 use std::rc::Rc;
 
@@ -91,24 +91,20 @@ fn type_check(
     #[cfg(all(test, feature = "profile-hir"))]
     let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Definition);
     let args = table.contracts.enter(decl);
-    let key = InstanceKey {
-        declaration: DefId(decl.index),
-        types: table.pool.ids(&args),
-    };
     let order: Vec<_> = (0..decl.parameters.len()).collect();
-    let params: Vec<_> = args.into_iter().map(Some).collect();
+    let params: Vec<_> = args.iter().cloned().map(Some).collect();
     let site = decl.function.name.position;
     // Calls in an unused generic must not enqueue code or consume the budget
     // for concrete specializations. Restore the queue even after a diagnostic.
     let outer = table.instances.take();
     let result = signature(decl, &params, &order, site, root.sources).and_then(|sig| {
         lower_named(
-            NamedInstance {
-                site,
-                key,
-                signature: Rc::new(sig),
-                order,
+            BodyInputs {
+                declaration: DefId(decl.index),
+                signature: &sig,
+                order: &order,
                 trace: None,
+                arguments: &args,
             },
             root,
             table.library.unwrap(),

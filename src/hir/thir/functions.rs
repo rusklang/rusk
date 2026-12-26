@@ -7,6 +7,7 @@ pub(super) use template::check_definitions;
 use instances::{Instances, NamedInstance, Pending};
 
 use super::generics::{Declaration, TypeBinding, TypeBindings};
+use super::interner::DefId;
 use super::{Lowering, ReturnContext, error, lower_block};
 use crate::hir::types::GenericArgument;
 use crate::{
@@ -350,7 +351,18 @@ pub(super) fn lower_functions<'ast>(
                 {
                     template::specialize(instance, root)?
                 } else {
-                    lower_named(instance, root, library_types)?
+                    let arguments = root.signatures.pool.arguments(&instance.key.types);
+                    lower_named(
+                        BodyInputs {
+                            declaration: id,
+                            signature: &instance.signature,
+                            order: &instance.order,
+                            trace: instance.trace.as_deref(),
+                            arguments: &arguments,
+                        },
+                        root,
+                        library_types,
+                    )?
                 }
             }
             Pending::Equality(ty, site) => super::comparison::derive(ty, site, root)?,
@@ -364,22 +376,31 @@ pub(super) fn lower_functions<'ast>(
     Ok(lowered)
 }
 
+// A generic definition is not an instance. It can use the rigid arguments
+// of the current scope directly, without entering them in the global cache.
+struct BodyInputs<'a> {
+    declaration: DefId,
+    signature: &'a Signature,
+    order: &'a [usize],
+    trace: Option<&'a super::diagnostic::Instantiation>,
+    arguments: &'a [GenericArgument],
+}
+
 fn lower_named<'ast>(
-    instance: NamedInstance,
+    input: BodyInputs<'_>,
     root: &Lowering<'_, 'ast>,
     library_types: &TypeBindings<'ast>,
 ) -> Result<Function, String> {
-    let NamedInstance {
+    let BodyInputs {
+        declaration,
         signature,
-        key,
         order,
         trace,
-        ..
-    } = instance;
+        arguments,
+    } = input;
     let signatures = root.signatures;
     let sources = root.sources;
-    let arguments = signatures.pool.arguments(&key.types);
-    let function = signatures.declarations[key.declaration.0].function;
+    let function = signatures.declarations[declaration.0].function;
     check_local_names(function, sources)?;
     #[cfg(all(test, feature = "profile-hir"))]
     let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Scope);
@@ -389,7 +410,7 @@ fn lower_named<'ast>(
         library_types
     };
     let mut types = types.child();
-    for (p, t) in function.type_parameters.iter().zip(&arguments) {
+    for (p, t) in function.type_parameters.iter().zip(arguments) {
         types.insert(
             p.name.text.as_str(),
             match t {
@@ -398,7 +419,7 @@ fn lower_named<'ast>(
             },
         );
     }
-    let projections = &signatures.declarations[key.declaration.0].projections;
+    let projections = &signatures.declarations[declaration.0].projections;
     if !projections.is_empty() {
         let args: Vec<_> = arguments.iter().cloned().map(Some).collect();
         for (path, projection) in projections {
@@ -413,13 +434,13 @@ fn lower_named<'ast>(
             }
         }
     }
-    if let Some(m) = signatures.method_info.get(&key.declaration.0) {
+    if let Some(m) = signatures.method_info.get(&declaration.0) {
         let target = super::generics::resolve_type(&m.target, &types, sources)?;
         types.insert("Self", TypeBinding::Parameter(target));
     }
     #[cfg(all(test, feature = "profile-hir"))]
     drop(_timer);
-    let method = signatures.method_info.get(&key.declaration.0);
+    let method = signatures.method_info.get(&declaration.0);
     let default_impl = method
         .filter(|m| m.trait_declaration())
         .and_then(|m| m.trait_id)
@@ -444,8 +465,14 @@ fn lower_named<'ast>(
         .map(|(t, _)| t.clone())
         .collect();
     let mut bindings = HashMap::new();
-    let initializers =
-        defaults::bind_parameters(&key, function, &order, &context, &mut bindings, &mut locals)?;
+    let initializers = defaults::bind_parameters(
+        (declaration, arguments),
+        function,
+        order,
+        &context,
+        &mut bindings,
+        &mut locals,
+    )?;
     let body = match function.origin {
         ast::FunctionOrigin::DerivedDefault => {
             derived::default_body(&function.name, signature.result.as_ref(), &context)
@@ -488,11 +515,7 @@ fn lower_named<'ast>(
         Ok(statements)
     });
     let statements = body.map_err(|message| {
-        super::diagnostic::Failure::from(message).render(
-            trace.as_deref(),
-            function.name.position,
-            sources,
-        )
+        super::diagnostic::Failure::from(message).render(trace, function.name.position, sources)
     })?;
     Ok(Function {
         track_caller: sources.is_library(function.name.position.file),

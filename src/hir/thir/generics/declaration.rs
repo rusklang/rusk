@@ -4,7 +4,7 @@ use super::{
     ConstantKind, GenericArgument, Layer, Pattern, SourceFiles, TypeBindings, ast, error,
     parameter_kinds,
 };
-use std::collections::HashSet;
+use std::{collections::HashSet, rc::Rc};
 
 pub(in crate::hir::thir) enum ArgumentShapeError {
     Arity,
@@ -14,7 +14,7 @@ pub(in crate::hir::thir) enum ArgumentShapeError {
 
 pub(in crate::hir::thir) struct Declaration<'ast> {
     pub(in crate::hir::thir) projections: super::super::contracts::Projections,
-    pub(in crate::hir::thir) requirements: Vec<Requirement>,
+    pub(in crate::hir::thir) requirements: Rc<[Requirement]>,
     pub(in crate::hir::thir) function: &'ast ast::Function,
     pub(in crate::hir::thir) index: usize,
     pub(in crate::hir::thir) parameters: Vec<(Pattern, bool)>,
@@ -80,7 +80,7 @@ impl<'ast> Declaration<'ast> {
             .filter(|(p, _)| !matches!(p, Pattern::Concrete(_)))
             .count();
         Ok(Self {
-            requirements,
+            requirements: requirements.into(),
             projections,
             function,
             index,

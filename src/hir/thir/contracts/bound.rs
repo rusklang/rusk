@@ -219,7 +219,7 @@ impl Signatures<'_> {
         let mut first: Option<(_, &Requirement)> = None;
         let mut additional: Vec<&Requirement> = Vec::new();
         let mut rejected = None;
-        for req in &current.assumptions {
+        for req in current.assumptions.iter() {
             if req.goal.arguments.first() != Some(&receiver)
                 || first
                     .iter()

@@ -437,7 +437,7 @@ pub(super) fn resolve(
             context
                 .signatures
                 .instantiate(first, vec![], order, name.position, sources)?;
-        return bind_call(expression, &signature, lowered.collect(), locals, context);
+        return bind_call(expression, &signature, lowered, locals, context);
     }
     let types =
         diagnostics::argument_type_names(argument_types.iter().map(|arg| arg.ty.clone()), sources);

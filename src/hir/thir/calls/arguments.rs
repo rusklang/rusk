@@ -3,7 +3,7 @@ use super::*;
 pub(super) fn bind_call(
     expression: &ast::Call,
     signature: &Signature,
-    lowered: Vec<Value>,
+    lowered: impl IntoIterator<Item = Value>,
     locals: &[Type],
     context: &Lowering<'_, '_>,
 ) -> Result<ResolvedCall, String> {
@@ -24,7 +24,7 @@ pub(in crate::hir::thir) fn bind_arguments<'a>(
     name: &ast::Lexeme,
     arguments: impl ExactSizeIterator<Item = &'a ast::Expression>,
     signature: &Signature,
-    lowered: Vec<Value>,
+    lowered: impl IntoIterator<Item = Value>,
     locals: &[Type],
     context: &Lowering<'_, '_>,
 ) -> Result<Call, String> {

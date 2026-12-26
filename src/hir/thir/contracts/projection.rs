@@ -82,25 +82,42 @@ impl Projection {
         &self,
         args: &[Option<GenericArgument>],
     ) -> Option<GenericArgument> {
-        let values = self
-            .parameters
-            .iter()
-            .zip(args)
-            .filter_map(|(id, arg)| Some((*id, Term::argument(arg.as_ref()?))))
-            .collect();
-        let operands: Vec<_> = self
-            .arguments
-            .iter()
-            .map(|arg| arg.substitute(&values))
-            .collect();
+        // Associated results often apply the trait directly to its
+        // parameters, e.g. Add<Self, Rhs>::Output. No map is needed then.
+        let direct = self.arguments.len() <= args.len()
+            && self.arguments.len() <= self.parameters.len()
+            && self
+                .arguments
+                .iter()
+                .zip(self.parameters.iter())
+                .all(|(t, id)| matches!(t, Term::Variable(p) if p == id));
+        let operands = if direct {
+            self.arguments
+                .iter()
+                .zip(args)
+                .map(|(arg, value)| value.as_ref().map_or_else(|| arg.clone(), Term::argument))
+                .collect()
+        } else {
+            let values = self
+                .parameters
+                .iter()
+                .zip(args)
+                .filter_map(|(id, arg)| Some((*id, Term::argument(arg.as_ref()?))))
+                .collect();
+            self.arguments
+                .iter()
+                .map(|arg| arg.substitute(&values))
+                .collect()
+        };
         // A declared equality in the current definition takes precedence
         // over matching a blanket impl. Substitute each operand only once.
         let symbolic = Term::Composite(
             Constructor::Associated(self.trait_id, self.member.clone()),
             operands,
         );
-        if self.symbols.borrow().has_equality(&symbolic) {
-            return self.symbols.borrow_mut().argument(&symbolic, self.constant);
+        let equality = self.symbols.borrow().equality(&symbolic);
+        if let Some(ty) = equality {
+            return self.symbols.borrow_mut().argument(&ty, self.constant);
         }
         let Term::Composite(_, operands) = &symbolic else {
             unreachable!()

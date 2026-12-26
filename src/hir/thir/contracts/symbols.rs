@@ -64,8 +64,8 @@ impl Symbols {
         }
     }
 
-    pub(super) fn has_equality(&self, key: &Term) -> bool {
-        self.equalities.contains_key(key)
+    pub(super) fn equality(&self, key: &Term) -> Option<Term> {
+        self.equalities.get(key).cloned()
     }
 
     pub(super) fn argument(
@@ -137,7 +137,7 @@ impl Symbols {
 #[derive(Default)]
 pub(super) struct Environment {
     pub(super) name: Option<Lexeme>,
-    pub(super) assumptions: Vec<Requirement>,
+    pub(super) assumptions: Rc<[Requirement]>,
 }
 
 pub(in crate::hir::thir) struct Substitution(HashMap<Position, Term>, HashMap<FunctionId, Term>);
@@ -178,7 +178,12 @@ impl<'a> Contracts<'a> {
     }
 
     pub(in crate::hir::thir) fn leave(&self) {
-        *self.symbols.borrow_mut() = Symbols::default();
+        // Reuse the tables across definitions, never their bindings.
+        let mut symbols = self.symbols.borrow_mut();
+        symbols.params.clear();
+        symbols.results.clear();
+        symbols.associated.clear();
+        symbols.equalities.clear();
         *self.current.borrow_mut() = Environment::default();
     }
 

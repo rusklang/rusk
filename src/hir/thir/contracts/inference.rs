@@ -36,7 +36,7 @@ impl Contracts<'_> {
         decl.default_empty_vectors(values, order, &mut defaults);
         let params = &decl.function.type_parameters;
         let index = |id| params.iter().position(|p| p.name.position == id);
-        for req in &decl.requirements {
+        for req in decl.requirements.iter() {
             let [Term::Variable(receiver)] = req.goal.arguments.as_slice() else {
                 continue;
             };
@@ -129,7 +129,7 @@ impl Contracts<'_> {
         let mut budget = 16384;
         while bindings.len() < decl.function.type_parameters.len() {
             let start = bindings.len();
-            for req in &decl.requirements {
+            for req in decl.requirements.iter() {
                 let goal = &req.goal;
                 if goal.associated.is_empty()
                     || !goal.arguments.iter().all(|t| t.bound_by(bindings))

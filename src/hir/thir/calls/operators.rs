@@ -159,7 +159,7 @@ pub(in crate::hir::thir) fn compound_hook(
         &name,
         [lhs, rhs].into_iter(),
         &signature,
-        vec![Value::Local(left, None), right],
+        [Value::Local(left, None), right],
         locals,
         context,
     )?;
@@ -191,7 +191,7 @@ pub(super) fn bind_operator<const N: usize>(
         name,
         operands.into_iter(),
         signature,
-        Vec::from(values),
+        values,
         locals,
         context,
     )?;

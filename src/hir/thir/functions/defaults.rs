@@ -1,4 +1,4 @@
-use super::{Lowering, ReturnContext, instances::InstanceKey};
+use super::{DefId, GenericArgument, Lowering, ReturnContext, instances::InstanceKey};
 use crate::{
     hir::{Function, FunctionId, LocalId, Statement, Type},
     syntax::ast,
@@ -8,7 +8,7 @@ use std::collections::HashMap;
 // Call arguments occupy slots in evaluation order. Bind names in declaration
 // order so defaults can read earlier arguments even when keywords were reordered.
 pub(super) fn bind_parameters<'ast>(
-    key: &InstanceKey,
+    (declaration, arguments): (DefId, &[GenericArgument]),
     function: &'ast ast::Function,
     order: &[usize],
     context: &Lowering<'_, '_>,
@@ -27,6 +27,10 @@ pub(super) fn bind_parameters<'ast>(
         }
         return Ok(initializers);
     }
+    let key = InstanceKey {
+        declaration,
+        types: context.signatures.pool.ids(arguments),
+    };
     let mut slots = vec![None; function.parameters.len()];
     for (slot, &parameter) in order.iter().enumerate() {
         slots[parameter] = Some(LocalId(slot));
@@ -40,7 +44,7 @@ pub(super) fn bind_parameters<'ast>(
             && (slot.is_none() || eager)
         {
             let ty = super::super::generics::resolve_type(&param.ty, context.types, sources)?;
-            let evaluator = evaluator(key, i, function, default, &ty, context)?;
+            let evaluator = evaluator(&key, i, function, default, &ty, context)?;
             if slot.is_none() {
                 let destination = LocalId(locals.len());
                 locals.push(ty.clone());

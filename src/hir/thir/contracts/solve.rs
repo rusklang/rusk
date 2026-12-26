@@ -241,7 +241,7 @@ impl<'a> Contracts<'a> {
             .map(|(p, arg)| (p.name.position, Term::argument(arg)))
             .collect();
         let current = self.current.borrow();
-        for req in &decl.requirements {
+        for req in decl.requirements.iter() {
             let goal = req.apply(&bindings);
             if current.name.is_some()
                 && goal

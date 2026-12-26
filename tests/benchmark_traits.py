@@ -25,6 +25,14 @@ def program(count):
     return "\n".join([*lines, "wt n;", ""])
 
 
+def unused_definitions(count):
+    # Each body must resolve its own associated equality without producing
+    # code or retaining type parameters for an unrequested specialization.
+    return "\n".join(
+        f"fn a{i}<T:Add<T, Output=T>>(x:T)->T{{return (x+x)+(x+x);}}" for i in range(count)
+    )
+
+
 def measure(exe, source, count, rss):
     log = output("/usr/bin/time", "-f", "%M", "-o", rss, exe, "--exact",
                  "compiler::profile::measure", "--ignored", "--nocapture", "--test-threads", "1",
@@ -34,7 +42,7 @@ def measure(exe, source, count, rss):
     if len(rows) != 1 or (count is not None and rows[0]["functions"] != count):
         raise ValueError(f"expected {count} specializations, got {log!r}")
     row = rows[0]
-    if count is not None:
+    if count:
         for phase in ("prove", "infer", "instantiate"):
             if row[phase]["calls"] < count or not row[phase]["ns"]:
                 raise ValueError(f"missing {phase} measurements: {row}")
@@ -95,6 +103,12 @@ def main():
         source = work / "functions-3000.rusk"
         source.write_text(generate(3000))
         report["samples"][source.name] = compare(probes, source, args.repeats, rss)
+        source = work / "unused-6000.rusk"
+        source.write_text(unused_definitions(6000))
+        samples = compare(probes, source, args.repeats, rss, count=0)
+        if any(row["definition"]["calls"] != 6000 for row in samples["candidate"]):
+            raise ValueError("expected 6000 definition checks and no specializations")
+        report["samples"][source.name] = samples
         source = ROOT / "tests/benchmarks/range_affine_range_sum.rusk"
         report["samples"][source.name] = compare(probes, source, args.repeats, rss,
                                                    reference=old / source.relative_to(ROOT))
