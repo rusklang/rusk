@@ -7,9 +7,9 @@ import tarfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.2.4"
-REVISION = "ce4ff166ea953368068e99e4daa7af39410dce1f"
-BINARY = "ea0257cc890703a4fd05fc5c6f932071f00dcb2d3466b514e93c47e422788d88"
+VERSION = "0.3.0"
+REVISION = "9eb5b7f680604303e038b89bc7e24ac4acf82ad6"
+BINARY = "e501c62f3bba216c6956ba7ff3dce89a03272316cdb47dfede8adb453f85d267"
 PUBLISHED = ROOT / f"target/published-{VERSION}/rusk"
 CANDIDATE = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
 
