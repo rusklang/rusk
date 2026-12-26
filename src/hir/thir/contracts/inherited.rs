@@ -29,7 +29,6 @@ impl<'a> Contracts<'a> {
         definition: &'a Contract,
         head: &[Term],
         params: &[ast::GenericParameter],
-        types: &TypeBindings<'_>,
         sources: &SourceFiles,
     ) -> Result<Members, String> {
         let mut result = Members::new();
@@ -44,7 +43,7 @@ impl<'a> Contracts<'a> {
                 associated: Vec::new(),
             },
         }];
-        self.expand_parents(&mut bounds, 0, types, sources)?;
+        self.expand_bounds(&mut bounds, 0, false, sources)?;
         let mut seen = HashSet::new();
         let mut budget = 16384;
         for parent in bounds.into_iter().skip(1) {

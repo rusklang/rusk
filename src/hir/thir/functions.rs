@@ -288,7 +288,14 @@ pub(super) fn collect_signatures<'ast>(
         )?);
     }
     for decl in &signatures.declarations {
-        if decl.concrete() && decl.function.origin.uses_user_types() {
+        if !decl.concrete() {
+            signatures.contracts.check_concrete(
+                &decl.requirements,
+                "function",
+                &decl.function.name,
+                sources,
+            )?;
+        } else if decl.function.origin.uses_user_types() {
             signatures.instantiate(
                 decl,
                 vec![],

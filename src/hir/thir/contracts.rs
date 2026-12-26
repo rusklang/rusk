@@ -41,6 +41,8 @@ pub(super) struct Contracts<'a> {
     symbols: symbols::SharedSymbols,
     proven: solve::Proven,
     inherited: HashMap<Position, inherited::Members>,
+    parents: HashMap<Position, Vec<Requirement>>,
+    implied: HashMap<Position, Vec<Requirement>>,
     traits: HashMap<&'a str, &'a Contract>,
     inherent_constants: Vec<Implementation<'a>>,
     implementations: HashMap<Position, Vec<Implementation<'a>>>,
@@ -77,7 +79,9 @@ impl<'a> Contracts<'a> {
             index.check_parameters(&decl.parameters, &decl.predicates, sources)?;
             index.check_members(decl, sources)?;
         }
+        index.register_bounds(&finished, user_types, library_types, sources)?;
         let mut obligations = Vec::new();
+        let mut inherent_conditions = Vec::new();
         // check_parents numbers the trait DAG in postorder. Index parent impls
         // first, preserving source order within each family.
         let mut ordered: Vec<_> = program.contracts.iter().enumerate().collect();
@@ -132,14 +136,8 @@ impl<'a> Contracts<'a> {
                     types,
                     sources,
                 )?);
-                let inherited = index.inherited_members(
-                    tr,
-                    definition,
-                    &head,
-                    &decl.parameters,
-                    types,
-                    sources,
-                )?;
+                let inherited =
+                    index.inherited_members(tr, definition, &head, &decl.parameters, sources)?;
                 if !inherited.is_empty() {
                     index.inherited.insert(tr.name.position, inherited);
                 }
@@ -183,17 +181,16 @@ impl<'a> Contracts<'a> {
                 };
                 let head = vec![Term::parse(target, &decl.parameters, types, sources)?];
                 let associated = constants::collect(decl, None, types, sources)?;
+                let conditions =
+                    index.requirements(&decl.parameters, &decl.predicates, types, sources)?;
                 if !associated.is_empty() {
                     index.inherent_constants.push(Implementation {
                         name: &target.name,
                         rule: std::rc::Rc::new(projection::Rule { head, associated }),
-                        conditions: index.requirements(
-                            &decl.parameters,
-                            &decl.predicates,
-                            types,
-                            sources,
-                        )?,
+                        conditions,
                     });
+                } else if !conditions.is_empty() {
+                    inherent_conditions.push((&target.name, conditions));
                 }
             }
         }
@@ -208,6 +205,17 @@ impl<'a> Contracts<'a> {
                 user_types
             };
             index.check_method_bounds(&program.contracts[order], imp, types, sources)?;
+        }
+        for decl in &program.contracts {
+            if matches!(&decl.head, ContractHead::Trait { .. }) {
+                index.check_trait_bounds(decl, sources)?;
+            }
+        }
+        for (name, conditions) in inherent_conditions {
+            index.check_concrete(&conditions, "implementation of", name, sources)?;
+        }
+        for imp in &index.inherent_constants {
+            index.check_concrete(&imp.conditions, "implementation of", imp.name, sources)?;
         }
         for ty in program
             .type_declarations

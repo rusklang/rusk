@@ -150,7 +150,7 @@ fn inherit_defaults(f: &mut Function, definition: &Contract) {
 
 // Give Self a bound so the regular signature parser resolves nested
 // projections (including inherited ones) just as it does for a free function.
-pub(super) fn signature(def: &Contract, f: &ast::Function) -> ast::Function {
+pub(super) fn parameters(def: &Contract) -> Vec<ast::GenericParameter> {
     let name = trait_name(def);
     let receiver = ast::GenericParameter {
         name: Lexeme {
@@ -171,12 +171,18 @@ pub(super) fn signature(def: &Contract, f: &ast::Function) -> ast::Function {
             bindings: vec![],
         }],
     };
+    std::iter::once(receiver)
+        .chain(def.parameters.iter().cloned())
+        .collect()
+}
+
+pub(super) fn signature(def: &Contract, f: &ast::Function) -> ast::Function {
+    let mut params = parameters(def);
+    params.extend(f.type_parameters.iter().cloned());
     ast::Function {
         name: f.name.clone(),
         origin: f.origin,
-        type_parameters: std::iter::once(receiver)
-            .chain(def.parameters.iter().chain(&f.type_parameters).cloned())
-            .collect(),
+        type_parameters: params,
         predicates: f.predicates.clone(),
         parameters: f.parameters.clone(),
         result: f.result.clone(),

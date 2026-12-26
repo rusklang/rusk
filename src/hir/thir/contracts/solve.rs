@@ -108,51 +108,76 @@ fn declares_type(definition: &Contract, member: &str) -> bool {
 }
 
 impl<'a> Contracts<'a> {
+    fn add_binding(
+        &self,
+        requirements: &mut Vec<Requirement>,
+        goal: &mut Goal,
+        at: &Lexeme,
+        member: &Lexeme,
+        value: Term,
+        sources: &SourceFiles,
+    ) -> Result<(), String> {
+        let pair = (member.text.clone(), value);
+        if declares_type(self.traits[at.text.as_str()], &member.text) {
+            goal.associated.push(pair);
+        } else {
+            let mut parent = self.binding_owner(at, goal, member, sources)?;
+            parent.goal.associated = vec![pair];
+            requirements.push(parent);
+        }
+        Ok(())
+    }
+
+    fn append_bounds(
+        &self,
+        requirements: &mut Vec<Requirement>,
+        subject: Term,
+        bounds: &[TraitBound],
+        params: &[ast::GenericParameter],
+        types: &TypeBindings<'_>,
+        sources: &SourceFiles,
+    ) -> Result<(), String> {
+        self.check_bounds(bounds, sources)?;
+        for bound in bounds {
+            let definition = self.lookup(&bound.name, &bound.arguments, sources)?;
+            let mut arguments = vec![subject.clone()];
+            arguments.extend(Term::args(
+                &bound.arguments,
+                definition,
+                params,
+                types,
+                sources,
+            )?);
+            let mut goal = Goal {
+                trait_id: trait_name(definition).position,
+                arguments,
+                associated: Vec::new(),
+            };
+            for (member, ty) in &bound.bindings {
+                let value = Term::parse(ty, params, types, sources)?;
+                self.add_binding(requirements, &mut goal, &bound.name, member, value, sources)?;
+            }
+            requirements.push(Requirement {
+                at: bound.name.clone(),
+                goal,
+            });
+        }
+        Ok(())
+    }
+
     pub(in crate::hir::thir) fn requirements(
         &self,
-        params: &'a [ast::GenericParameter],
-        predicates: &'a [ast::Predicate],
+        params: &[ast::GenericParameter],
+        predicates: &[ast::Predicate],
         types: &TypeBindings<'_>,
         sources: &SourceFiles,
     ) -> Result<Vec<Requirement>, String> {
         let mut requirements = Vec::new();
         let append = |requirements: &mut Vec<Requirement>,
                       subject: Term,
-                      bounds: &'a [TraitBound]|
+                      bounds: &[TraitBound]|
          -> Result<(), String> {
-            self.check_bounds(bounds, sources)?;
-            for bound in bounds {
-                let definition = self.lookup(&bound.name, &bound.arguments, sources)?;
-                let mut arguments = vec![subject.clone()];
-                arguments.extend(Term::args(
-                    &bound.arguments,
-                    definition,
-                    params,
-                    types,
-                    sources,
-                )?);
-                let mut goal = Goal {
-                    trait_id: trait_name(definition).position,
-                    arguments,
-                    associated: Vec::new(),
-                };
-                for (member, ty) in &bound.bindings {
-                    let value = Term::parse(ty, params, types, sources)?;
-                    if declares_type(definition, &member.text) {
-                        goal.associated.push((member.text.clone(), value));
-                    } else {
-                        let mut parent =
-                            self.binding_owner(&bound.name, &goal, member, types, sources)?;
-                        parent.goal.associated = vec![(member.text.clone(), value)];
-                        requirements.push(parent);
-                    }
-                }
-                requirements.push(Requirement {
-                    at: bound.name.clone(),
-                    goal,
-                });
-            }
-            Ok(())
+            self.append_bounds(requirements, subject, bounds, params, types, sources)
         };
         for p in params {
             append(
@@ -167,7 +192,7 @@ impl<'a> Contracts<'a> {
             let subject = Term::parse(&predicate.subject, params, types, sources)?;
             append(&mut requirements, subject, &predicate.bounds)?;
         }
-        self.expand_parents(&mut requirements, 0, types, sources)?;
+        self.expand_bounds(&mut requirements, 0, true, sources)?;
         if predicates.iter().any(is_projection) {
             let projections = self.projections(params, &requirements);
             let start = requirements.len();
@@ -192,8 +217,9 @@ impl<'a> Contracts<'a> {
                 };
                 append(&mut requirements, projection.symbolic(), &predicate.bounds)?;
             }
-            self.expand_parents(&mut requirements, start, types, sources)?;
+            self.expand_bounds(&mut requirements, start, true, sources)?;
         }
+        Self::check_bindings(&requirements, sources)?;
         Ok(requirements)
     }
 
