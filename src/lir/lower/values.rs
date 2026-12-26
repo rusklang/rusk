@@ -96,6 +96,14 @@ impl FunctionLowering<'_> {
             hir::Value::Str { bytes, position } => self.string_literal(bytes, *position),
             hir::Value::Bool(value) => Operand::Bool(*value),
             hir::Value::Local(local, position) => {
+                if let Some(mut owner) = self.nested_place(*local) {
+                    return match owner.indices.pop().expect("nested receiver") {
+                        super::super::PathStep::Index(key) => self.path_load(&owner, key),
+                        super::super::PathStep::Field { index, ty } => {
+                            self.field_load(owner, index, ty)
+                        }
+                    };
+                }
                 self.read_local(*local, *position);
                 Operand::Local(LocalId(local.0))
             }

@@ -25,21 +25,37 @@ fn pair<F: Callable>(f: F) {
 
 fn from_option<F: Callable>(f: F) {
     match f(0) {
-        Some(x) => { wt x; }
-        None => { wt "none"; }
+        Some(x) => {
+            wt x;
+        }
+        None => {
+            wt "none";
+        }
     }
     wt f(1).unwrap(), f(0) ?? 42;
 }
 
-struct Data { value: Int; }
-enum Boxed<T> { Item(T) }
+struct Data {
+    value: Int;
+}
+enum Boxed<T> {
+    Item(T)
+}
 fn from_record<F: Callable, G: Callable>(f: F, g: G) {
     wt f(3).value;
-    match g(4) { Boxed::Item(x) => { wt x; } }
+    match g(4) {
+        Boxed::Item(x) => {
+            wt x;
+        }
+    }
 }
 
-fn select_value(x: Int) -> Int { return x + 1; }
-fn select_value(x: Str) -> Int { return x.len(); }
+fn select_value(x: Int) -> Int {
+    return x + 1;
+}
+fn select_value(x: Str) -> Int {
+    return x.len();
+}
 fn choose<F: Callable>(f: F) {
     let x = f(4);
     wt select_value(x);
@@ -48,15 +64,34 @@ fn choose<F: Callable>(f: F) {
 report((x: Int) => [x, 1]);
 transform((x: Int) => x + 1);
 pair((x: Int) => (x, true));
-from_option((x: Int) => if x > 0 { Some(x) } else { None::<Int>() });
-from_record((x: Int) => Data {value: x}, (x: Int) => Boxed::Item(x));
+from_option(
+    (x: Int) => if x > 0 {
+        Some(x)
+    } else {
+        None::<Int>()
+    }
+);
+from_record(
+    (x: Int) => Data {
+        value: x
+    },
+    (x: Int) => Boxed::Item(x)
+);
 choose((x: Int) => x);
 choose((x: Int) => "abc");
 
-fn identity<T>(x: T) -> T { return x; }
+fn identity<T>(x: T) -> T {
+    return x;
+}
 fn local_field<F: Callable>(f: F) {
-    struct Local { n: Int; }
-    let obj = f(Local { n: 11 });
+    struct Local {
+        n: Int;
+    }
+    let obj = f(
+        Local {
+            n: 11
+        }
+    );
     let get = () => obj.n;
     wt obj.n, get();
 }
@@ -70,3 +105,19 @@ fn append<F: Callable>(f: F) {
 
 local_field(identity);
 append((x: Int) => [x]);
+
+fn nested<F: Callable>(f: F) {
+    let rows = [f(2)];
+    rows[0][-1] += 1;
+    wt rows[0];
+}
+fn bounds<F: Callable>(f: F) {
+    for i in f(1) .. f(3) {
+        wt i;
+    }
+    rep i, 0, 4, f(2) {
+        wt i;
+    }
+}
+nested((x: Int) => [x, 3]);
+bounds((x: Int) => x);

@@ -21,7 +21,7 @@ pub(super) fn lower(
         } => {
             let mut bound = |expr: &ast::Expression, message| {
                 let value = lower_expression(expr, bindings, locals, context)?;
-                if value.ty(locals) != Type::Int {
+                if !context.compatible(expr.position(), &Type::Int, &value.ty(locals)) {
                     return Err(expr.position().diagnostic(sources, message));
                 }
                 Ok(value)

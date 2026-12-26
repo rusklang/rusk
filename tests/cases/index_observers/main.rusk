@@ -34,9 +34,21 @@ fn put<S: IndexSet<Int, Row>>(ref table: S, row: Row) {
     table[key(-9)] = row;
 }
 let row = Row {
-    cells: Array([Cell {count: 10}, Cell {count: 20}])
+    cells: Array(
+        [
+            Cell {
+                count: 10
+            },
+            Cell {
+                count: 20
+            }
+        ]
+    )
 };
-let table = Table {row: row, writes: 0};
+let table = Table {
+    row: row,
+    writes: 0
+};
 put(table, row);
 let saved = table;
 let value = (table[key(-2)].cells[key(-1)].count += rhs());
@@ -76,8 +88,19 @@ fn update<S: IndexSet<Int, Int>, F: Callable>(ref xs: S, f: F) {
     xs[-1] = f(xs);
 }
 let ys = Array([10, 20]);
-update(ys, (ref v: Array<Int>) => {
-    v = Array([1, 2, 3]);
-    4
-});
+update(
+    ys,
+    (ref v: Array<Int>) => {
+        v = Array([1, 2, 3]);
+        4
+    }
+);
 wt ys.to_vec();
+
+fn nested_update<S: Index<Int, Int> + IndexSet<Int, Int>>(ref rows: Vec<S>) {
+    let value = (rows[0][key(-1)] += rhs());
+    wt value;
+}
+let grid = [[1, 2]];
+nested_update(grid);
+wt grid[0];

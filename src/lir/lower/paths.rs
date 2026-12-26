@@ -104,7 +104,22 @@ impl FunctionLowering<'_> {
         Operand::Local(destination)
     }
 
+    pub(super) fn nested_place(&self, local: hir::LocalId) -> Option<SequencePath> {
+        self.nested_places
+            .iter()
+            .rev()
+            .find(|(id, _)| *id == local)
+            .map(|(_, path)| path.clone())
+    }
+
     pub(super) fn index_path(&mut self, value: &hir::Value) -> SequencePath {
+        // The hidden receiver is bound to the live outer path, including
+        // when normalizing a negative position before the getter or setter.
+        if let hir::Value::Local(id, _) = value
+            && let Some(path) = self.nested_place(*id)
+        {
+            return path;
+        }
         enum Step<'a> {
             Index(&'a hir::Value, Position),
             Field(usize, Type),
