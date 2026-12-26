@@ -21,8 +21,7 @@ impl FunctionLowering<'_> {
         index
     }
 
-    // Compute the position once. Adding a non-negative length only when
-    // index < 0 keeps even the two extreme signed indices representable.
+    // Compute the position once, before any change to the receiver.
     fn offset(&mut self, index: Operand, length: Operand) -> Operand {
         if let Operand::Int(n) = index {
             return if n >= 0 {
@@ -31,15 +30,19 @@ impl FunctionLowering<'_> {
                 self.binary(BinaryOp::Add, length, index, Type::Int)
             };
         }
+        // Keep the addition independent of the sign test in hot read paths.
+        // LIR Add wraps in both backends. Only a negative index selects the
+        // sum, which is then representable even for MIN and a length of MAX.
         let negative = self.binary(BinaryOp::LessThan, index, Operand::Int(0), Type::Bool);
-        let adjustment = self.local(Type::Int);
+        let from_end = self.binary(BinaryOp::Add, length, index, Type::Int);
+        let position = self.local(Type::Int);
         self.operations.push(Operation::Select {
-            destination: adjustment,
+            destination: position,
             condition: negative,
-            if_true: length,
-            if_false: Operand::Int(0),
+            if_true: from_end,
+            if_false: index,
         });
-        self.binary(BinaryOp::Add, index, Operand::Local(adjustment), Type::Int)
+        Operand::Local(position)
     }
 
     // Library index methods accept signed offsets, so a still-negative
