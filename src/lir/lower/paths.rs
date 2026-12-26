@@ -16,28 +16,46 @@ impl FunctionLowering<'_> {
         position: Position,
     ) -> Operand {
         let length = self.path_length(path);
-        self.normalize_index(index, length, position, path.ty(&self.locals) == Type::Str)
+        let index = self.offset(index, length);
+        self.check_index_bounds(path.ty(&self.locals) == Type::Str, index, length, position);
+        index
     }
 
-    pub(super) fn normalize_index(
-        &mut self,
-        index: Operand,
-        length: Operand,
-        position: Position,
-        string: bool,
-    ) -> Operand {
+    // Compute the position once. Adding a non-negative length only when
+    // index < 0 keeps even the two extreme signed indices representable.
+    fn offset(&mut self, index: Operand, length: Operand) -> Operand {
+        if let Operand::Int(n) = index {
+            return if n >= 0 {
+                index
+            } else {
+                self.binary(BinaryOp::Add, length, index, Type::Int)
+            };
+        }
         let negative = self.binary(BinaryOp::LessThan, index, Operand::Int(0), Type::Bool);
-        let from_end = self.binary(BinaryOp::Add, length, index, Type::Int);
-        let normalized = self.local(Type::Int);
+        let adjustment = self.local(Type::Int);
         self.operations.push(Operation::Select {
-            destination: normalized,
+            destination: adjustment,
             condition: negative,
-            if_true: from_end,
-            if_false: index,
+            if_true: length,
+            if_false: Operand::Int(0),
         });
-        let index = Operand::Local(normalized);
-        self.check_index_bounds(string, index, length, position);
-        index
+        self.binary(BinaryOp::Add, index, Operand::Local(adjustment), Type::Int)
+    }
+
+    // Library index methods accept signed offsets, so a still-negative
+    // position would be normalized a second time. MAX cannot be an element
+    // of any sequence with an Int length. Let the actual method report it.
+    pub(super) fn positional_key(&mut self, index: Operand, length: Operand) -> Operand {
+        let position = self.offset(index, length);
+        let invalid = self.binary(BinaryOp::LessThan, position, Operand::Int(0), Type::Bool);
+        let key = self.local(Type::Int);
+        self.operations.push(Operation::Select {
+            destination: key,
+            condition: invalid,
+            if_true: Operand::Int(i64::MAX),
+            if_false: position,
+        });
+        Operand::Local(key)
     }
 
     fn check_index_bounds(
@@ -180,15 +198,31 @@ impl FunctionLowering<'_> {
         root: hir::LocalId,
         projections: &[hir::Projection],
     ) -> SequencePath {
+        self.project_place(root, projections, false)
+    }
+
+    fn project_place(
+        &mut self,
+        root: hir::LocalId,
+        projections: &[hir::Projection],
+        write_only: bool,
+    ) -> SequencePath {
         let mut path: SequencePath = Operand::Local(LocalId(root.0)).into();
-        for projection in projections {
+        for (depth, projection) in projections.iter().enumerate() {
             let step = match projection {
                 hir::Projection::Index(position, expr) => {
                     let raw = self.value(expr);
                     if expr.may_write(root) {
                         self.recheck_path(&path, projections);
                     }
-                    PathStep::Index(self.checked_index(&path, raw, *position))
+                    if write_only && depth + 1 == projections.len() {
+                        // The final element is never read in a simple store.
+                        // An outer projection must be checked before descent.
+                        let length = self.path_length(&path);
+                        PathStep::Index(self.offset(raw, length))
+                    } else {
+                        PathStep::Index(self.checked_index(&path, raw, *position))
+                    }
                 }
                 hir::Projection::Field { index, ty } => PathStep::Field {
                     index: *index,
@@ -208,7 +242,7 @@ impl FunctionLowering<'_> {
         value: &hir::Value,
         result_slot: Option<LocalId>,
     ) {
-        let mut path = self.place_path(root, projections);
+        let mut path = self.project_place(root, projections, compound.is_none());
         // A compiler-generated child is only visible to its index methods.
         // Borrow the checked path if no key or RHS can invalidate it, and
         // the first mutation is the final setter. In particular, IndexMut
@@ -252,6 +286,17 @@ impl FunctionLowering<'_> {
                 path.indices.push(last);
                 this.recheck_path(path, projections);
                 path.indices.pop();
+            } else if compound.is_none()
+                && let (PathStep::Index(index), Some(hir::Projection::Index(position, _))) =
+                    (last, projections.last())
+            {
+                let length = this.path_length(path);
+                this.check_index_bounds(
+                    path.ty(&this.locals) == Type::Str,
+                    index,
+                    length,
+                    *position,
+                );
             }
         };
         let mut store = |this: &mut Self, result| {
@@ -275,7 +320,7 @@ impl FunctionLowering<'_> {
             store(self, right);
         }
         if let Some(destination) = result_slot {
-            recheck(self, &mut path);
+            // No intervening expression can change the checked path.
             let value = load(self, &path);
             self.operations
                 .push(Operation::Assign { destination, value });

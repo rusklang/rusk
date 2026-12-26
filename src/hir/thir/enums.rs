@@ -58,7 +58,7 @@ pub(super) fn construct(
                     element.clone(),
                     locals,
                     variant.position,
-                    sources,
+                    context,
                     "invalid Option payload type",
                 )
                 .map(Box::new)
@@ -218,7 +218,7 @@ pub(super) fn construct(
         element,
         locals,
         variant.position,
-        sources,
+        context,
         "invalid enum payload type",
     )?;
     let mut active = Some(Box::new(value));

@@ -107,7 +107,7 @@ pub(super) fn lower(
         Type::Bool,
         locals,
         position,
-        context.sources,
+        context,
         "'__coalesce_test__' must return Bool",
     )?;
     let result = present.ty(locals);
@@ -119,7 +119,7 @@ pub(super) fn lower(
         result.clone(),
         locals,
         fallback.position(),
-        context.sources,
+        context,
         "incompatible Option fallback",
     )?;
     let body = Value::If {

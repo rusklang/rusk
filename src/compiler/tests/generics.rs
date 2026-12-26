@@ -343,3 +343,11 @@ fn unresolved_parameters_and_concrete_arguments_are_explained_at_the_call() {
         assert!(line.ends_with(&format!("parameter 'x' expects {ty}, got Bool")));
     }
 }
+
+#[test]
+fn all_bundled_generic_bodies_are_well_typed() {
+    let compilation = load("wt (1, 2, 3);", Path::new("standard.rusk")).unwrap();
+    if let Err(e) = hir::analyze(&compilation.0.ast, &compilation.0.sources, true) {
+        panic!("{e}");
+    }
+}

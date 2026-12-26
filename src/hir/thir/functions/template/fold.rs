@@ -164,7 +164,22 @@ impl Folder<'_, '_> {
     }
 
     fn relation(&mut self, r: &mut Relation) -> Result<(), String> {
-        if let Relation::Hook { function, .. } = r {
+        if let Relation::Hook { function, op, .. } = r {
+            if let Some(deferred::Resolved::Comparison(relation)) = self.delayed.get(function) {
+                *r = *relation;
+                return Ok(());
+            }
+            // Standard scalar PartialOrd implementations themselves delegate
+            // to compare_values<T>. Its operators are native after substitution.
+            if let Pending::Bound(binding) = &self.body.functions[function.0]
+                && let Some(GenericArgument::Type(mut ty)) = binding.arguments.first().cloned()
+            {
+                self.ty(&mut ty)?;
+                if !ty.is_vector() && ty.supports_order(self.root.ordering) {
+                    *r = Relation::Native(*op);
+                    return Ok(());
+                }
+            }
             self.target(function)?;
         }
         Ok(())
@@ -294,7 +309,7 @@ impl Folder<'_, '_> {
                 self.value(index)?;
             }
             Length(x) | CountBits(_, x) => self.value(x)?,
-            CheckedIndex { index, length, .. }
+            NormalizedIndex { index, length, .. }
             | Contains {
                 sequence: index,
                 needle: length,

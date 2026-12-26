@@ -8,8 +8,9 @@ pub(super) fn lower(
     expression: &ast::Call,
     lowered: &mut std::vec::IntoIter<Value>,
     locals: &[Type],
-    sources: &SourceFiles,
+    context: &Lowering<'_, '_>,
 ) -> Result<Option<Value>, String> {
+    let sources = context.sources;
     let name = &expression.name;
     match (builtin, expression.arguments.as_slice()) {
         ("__compiler_version__" | "__compiler_source_url__" | "__compiler_revision__", []) => {
@@ -70,7 +71,7 @@ pub(super) fn lower(
                 Type::Int,
                 locals,
                 argument.position(),
-                sources,
+                context,
                 "bit count expects an Int",
             )?;
             let op = match builtin {

@@ -169,7 +169,7 @@ pub(super) fn lower_input(
                 Type::Int,
                 locals,
                 arg.position(),
-                sources,
+                context,
                 "expected Int",
             )
         })

@@ -275,3 +275,17 @@ impl Contracts<'_> {
         Some(d)
     }
 }
+
+impl Symbols {
+    pub(super) fn depends_on_invocation(&self, term: &Term) -> bool {
+        match term {
+            Term::Variable(p) => self
+                .params
+                .get(&ParamId(*p))
+                .and_then(GenericArgument::ty)
+                .is_some_and(Type::delayed),
+            Term::Composite(_, args) => args.iter().any(|t| self.depends_on_invocation(t)),
+            _ => false,
+        }
+    }
+}

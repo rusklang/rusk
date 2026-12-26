@@ -24,17 +24,28 @@ pub(super) struct Body {
 }
 
 pub(super) fn needed(decl: &Declaration<'_>) -> bool {
-    !decl.concrete() && decl.function.origin == ast::FunctionOrigin::User
+    use ast::FunctionOrigin::*;
+    !decl.concrete()
+        && matches!(
+            decl.function.origin,
+            User | Library | LibraryPrivate | Derived
+        )
 }
 
-pub(in crate::hir::thir) fn check_definitions(root: &Lowering<'_, '_>) -> Result<(), String> {
+pub(in crate::hir::thir) fn check_definitions(
+    root: &Lowering<'_, '_>,
+    check_library: bool,
+) -> Result<(), String> {
     let mut errors = Vec::new();
     for decl in &root.signatures.declarations {
         if needed(decl)
+            && (check_library
+                || decl.function.origin.uses_user_types()
+                || !root.sources.is_library(decl.function.name.position.file))
             && let Err(e) = check(decl, root)
         {
             errors.push(e);
-            if errors.len() >= 16 {
+            if errors.len() >= 16 && !check_library {
                 break;
             }
         }

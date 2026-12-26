@@ -180,7 +180,7 @@ fn lower_callable(
             let result = if let Some((first, _)) = paths.returned.first() {
                 let ty = first.ty(&locals);
                 for (v, site) in paths.returned.iter().skip(1) {
-                    if v.ty(&locals) != ty {
+                    if !context.compatible(*site, &ty, &v.ty(&locals)) {
                         return Err(context.mismatch(
                             *site,
                             &ty,
@@ -191,7 +191,7 @@ fn lower_callable(
                 }
                 if paths.next {
                     value.infer_vector_type(ty.clone());
-                    if ty != value.ty(&locals) {
+                    if !context.compatible(position, &ty, &value.ty(&locals)) {
                         return Err(context.mismatch(
                             position,
                             &ty,

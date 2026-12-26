@@ -275,7 +275,7 @@ pub(super) fn resolve(
         return Ok(ResolvedCall::BuiltinValue(result));
     }
     if context.standard_library
-        && let Some(value) = intrinsics::lower(builtin, expression, &mut lowered, locals, sources)?
+        && let Some(value) = intrinsics::lower(builtin, expression, &mut lowered, locals, context)?
     {
         return Ok(ResolvedCall::BuiltinValue(value));
     }
@@ -321,7 +321,7 @@ pub(super) fn resolve(
                 Type::Bool,
                 locals,
                 argument.position(),
-                sources,
+                context,
                 "'assert' expects Bool",
             )?;
             return Ok(ResolvedCall::Statement(Box::new(
@@ -356,7 +356,7 @@ pub(super) fn resolve(
                 ty.clone(),
                 locals,
                 value.position(),
-                sources,
+                context,
                 &format!("expected {ty:?}"),
             )?;
             return Ok(ResolvedCall::Statement(Box::new(

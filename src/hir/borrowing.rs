@@ -139,7 +139,7 @@ impl Value {
                 sequence: left,
                 needle: right,
             }
-            | Self::CheckedIndex {
+            | Self::NormalizedIndex {
                 index: left,
                 length: right,
                 ..

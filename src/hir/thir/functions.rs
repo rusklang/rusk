@@ -38,7 +38,6 @@ pub(super) struct Signatures<'ast> {
     by_name: HashMap<&'ast str, Vec<usize>>,
     private: HashMap<SourceId, HashMap<&'ast str, Vec<usize>>>,
     declarations: Vec<Declaration<'ast>>,
-    dispatch: Vec<super::contracts::DispatchPlan>,
     templates: RefCell<HashMap<super::interner::DefId, std::rc::Rc<template::Body>>>,
     instances: RefCell<Instances>,
     pool: super::interner::Interner,
@@ -181,7 +180,6 @@ impl Signatures<'_> {
                 .method_info
                 .get(&index)
                 .is_some_and(|m| m.trait_id.zip(m.implementation) == Some(*id)),
-            Some(super::contracts::Target::Free) => !self.method_info.contains_key(&index),
             None => true,
         }
     }
@@ -207,7 +205,6 @@ pub(super) fn collect_signatures<'ast>(
     contracts: super::contracts::Contracts<'ast>,
     methods: &'ast [super::contracts::Method],
     functions: &'ast [ast::Function],
-    records: &[super::records::RecordFields],
     user_types: &'ast TypeBindings<'ast>,
     library_types: &'ast TypeBindings<'ast>,
     sources: &SourceFiles,
@@ -217,7 +214,6 @@ pub(super) fn collect_signatures<'ast>(
     let count = functions.len() + methods.len();
     let mut signatures = Signatures {
         declarations: Vec::with_capacity(count),
-        dispatch: Vec::with_capacity(count),
         method_info: HashMap::with_capacity(methods.len()),
         contracts,
         scopes: Some((user_types, library_types)),
@@ -276,34 +272,6 @@ pub(super) fn collect_signatures<'ast>(
             &signatures.contracts,
             sources,
         )?);
-    }
-    let mut errors = Vec::new();
-    for decl in &signatures.declarations {
-        if template::needed(decl) {
-            signatures.dispatch.push(Default::default());
-            continue;
-        }
-        let method = signatures.method_info.get(&decl.index).copied();
-        let aliases = if decl.function.origin.uses_user_types() {
-            user_types
-        } else {
-            library_types
-        };
-        match signatures
-            .contracts
-            .check_body(decl, method, &signatures, aliases, records, sources)
-        {
-            Ok(dispatch) => signatures.dispatch.push(dispatch),
-            Err(e) => {
-                errors.push(e);
-                if errors.len() >= 16 {
-                    break;
-                }
-            }
-        }
-    }
-    if !errors.is_empty() {
-        return Err(errors.join("\n"));
     }
     for decl in &signatures.declarations {
         if decl.concrete() && decl.function.origin.uses_user_types() {
@@ -446,12 +414,7 @@ fn lower_named<'ast>(
         });
     let context = Lowering {
         default_impl: default_impl.as_ref(),
-        dispatch: &signatures.dispatch[key.declaration.0].specialize(
-            &signatures.contracts,
-            &signatures.declarations[key.declaration.0],
-            &arguments,
-            sources,
-        )?,
+        dispatch: &Default::default(),
         captures: None,
         diverging_bindings: &Default::default(),
         records: root.records,

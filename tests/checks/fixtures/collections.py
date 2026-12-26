@@ -220,3 +220,46 @@ def scalar_vectors(group):
                                ("char-non-ascii", b"2 A\xff", "non-ASCII input")]:
         error = f"{group}/main.rusk:1:12: {detail}\n".encode()
         yield name, data, 1, b"", error
+
+
+def index_timing(group):
+    """Freeze with the old length, then check at the actual read and store."""
+    probes = [
+        # Old length, signed index, replacement length
+        (2, 2, 3), (2, 2, 2), (2, -1, 3), (2, -1, 1), (2, -2, 1),
+        (2, -3, 4), (2, -(2**63), 3), (2, 2**63 - 1, 3),
+        (0, 0, 1), (0, -1, 1), (0, 0, 0), (2, 1, 0),
+        (2, 0, 2), (2, -1, 2), (2, -3, 2), (2, -(2**63), 2), (2, 2**63 - 1, 2),
+    ]
+    fixed = [(2, i, 2) for i in (0, -1, -2, 2, -3, -(2**63), 2**63 - 1)]
+    for kind in range(6):
+        for op in range(4 if kind < 2 else 2):
+            for initial, key, size in (fixed if kind == 5 else probes):
+                if op >= 2 and size != initial:
+                    continue
+                case = f"kind-{kind}-op-{op}-n-{initial}-key-{key}-size-{size}"
+                data = f"{kind} {op} {key} {initial} {size}\n".encode()
+                original = [10, 20][:initial]
+                position = initial + key if key < 0 else key
+                compound = op % 2 == 1
+                output = f"key {key}\n"
+                readable = 0 <= position < initial
+                if not compound or readable:
+                    output += "rhs\n"
+                    values = original.copy() if op >= 2 else [100] * size
+                    if 0 <= position < len(values):
+                        result = 5 + (original[position] if compound else 0)
+                        values[position] = result
+                        total = [sum(values)] if kind == 2 else []
+                        output += " ".join(map(str, [result, *values, *total])) + "\n"
+                        output += "original " + " ".join(map(str, original)) + "\n"
+                        yield case, data, 0, output.encode(), b""
+                        continue
+                if kind < 2:
+                    line, column = 28 + 13 * kind + 2 * op, 20
+                else:
+                    line, column = 15 + 3 * op, 14
+                reason = {2: "assertion failed", 3: "sequence index out of range"}.get(
+                    kind, "array index out of range")
+                message = f"{group}/main.rusk:{line}:{column}: {reason}\n"
+                yield case, data, 1, output.encode(), message.encode()

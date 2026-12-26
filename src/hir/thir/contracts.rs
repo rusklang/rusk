@@ -3,10 +3,20 @@
 mod bound;
 pub(super) use bound::{BoundCall, Request};
 mod symbols;
+use crate::hir::types::GenericArgument;
+use std::rc::Rc;
 pub(super) use symbols::Substitution as Arguments;
 pub(in crate::hir) use symbols::Symbol;
-mod body;
-pub(super) use body::{Dispatch, DispatchPlan, Target};
+
+/// Lexical method restrictions, only needed for explicit trait paths,
+/// index syntax and Self calls in a default method.
+#[derive(Clone)]
+pub(super) enum Target {
+    Trait(Position),
+    Either(Position, Position),
+    Implementation((Position, Position), Rc<HashMap<Position, GenericArgument>>),
+}
+pub(super) type Dispatch = HashMap<Position, Target>;
 mod constants;
 mod inference;
 mod inherited;

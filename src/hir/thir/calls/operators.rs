@@ -44,13 +44,6 @@ pub(in crate::hir::thir) fn binary_method(
     };
     let contracts = &context.signatures.contracts;
     let fallback = op.ordered_method(update).filter(|_| left == right);
-    if let Some(ordered) = fallback
-        && let Some(super::super::contracts::Target::Trait(id)) =
-            context.dispatch.get(&operator.position)
-        && Some(*id) == contracts.trait_id("PartialOrd")
-    {
-        return Ok(("PartialOrd", ordered));
-    }
     match contracts.require_operation(method.0, left, Some(right), operator, context.sources) {
         Ok(()) => Ok(method),
         Err(primary) => {

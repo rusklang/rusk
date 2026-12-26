@@ -332,7 +332,7 @@ pub(super) fn lower_expected(
                 .map_or(Type::Int, |v| v.ty(locals));
             for (value, element) in values.iter_mut().zip(elements) {
                 value.infer_vector_type(element_type.clone());
-                if value.ty(locals) != element_type {
+                if !context.compatible(element.position(), &element_type, &value.ty(locals)) {
                     return Err(context.mismatch(
                         element.position(),
                         &element_type,
@@ -399,7 +399,7 @@ pub(super) fn lower_expected(
                         Type::Int,
                         locals,
                         index.position(),
-                        sources,
+                        context,
                         "expected Int",
                     )?;
                     return Ok(Value::Index {
@@ -442,7 +442,7 @@ pub(super) fn lower_expected(
             }
             let result = consequent.ty(locals);
             let other_type = alternative.ty(locals);
-            if result != other_type {
+            if !context.compatible(else_value.position(), &result, &other_type) {
                 return Err(context.mismatch(
                     else_value.position(),
                     &result,
@@ -476,7 +476,7 @@ pub(super) fn lower_expected(
         }
         ast::Expression::LogicalNot { operator, operand } => {
             let value = lower_expression(operand, bindings, locals, context)?;
-            conditions::negate(value, locals, operand, operator, context)
+            conditions::negate(value, locals, operator, context)
         }
         ast::Expression::Positive { operator, operand }
         | ast::Expression::BitNot { operator, operand }
@@ -580,14 +580,16 @@ pub(super) fn lower_expected(
                     &right.ty(locals),
                     context,
                 )?;
-                return calls::trait_operator(
+                let value = calls::trait_operator(
                     method,
                     operator,
                     [left_expr.as_ref(), right_expr.as_ref()],
                     [left, right],
                     locals,
                     context,
-                );
+                )?;
+                context.signatures.mark_binary(&value, op);
+                return Ok(value);
             };
             Ok(Value::Binary {
                 result,
@@ -612,7 +614,7 @@ pub(super) fn lower_int(
         Type::Int,
         locals,
         expression.position(),
-        context.sources,
+        context,
         "expected Int",
     )
 }

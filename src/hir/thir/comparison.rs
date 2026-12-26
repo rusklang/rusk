@@ -3,7 +3,7 @@ mod derive_order;
 use super::generics::ArgumentType;
 use super::{Lowering, error, lower_expression};
 use crate::{
-    hir::{ComparisonOp, ComparisonResult, LocalId, Relation, Type, Value},
+    hir::{ComparisonOp, LocalId, Relation, Type, Value},
     syntax::ast,
 };
 pub(super) use aggregate::derive;
@@ -50,7 +50,7 @@ pub(super) fn lower(
     })
 }
 
-fn resolve(
+pub(super) fn resolve(
     op: ComparisonOp,
     operator: &ast::Lexeme,
     [left, right]: [Type; 2],
@@ -64,6 +64,26 @@ fn resolve(
         Greater => ("PartialOrd", "gt"),
         GreaterEqual => ("PartialOrd", "ge"),
     };
+    if left.delayed() || right.delayed() {
+        for ty in [&left, &right].into_iter().filter(|t| !t.delayed()) {
+            context
+                .signatures
+                .contracts
+                .require(provider, ty, operator, context.sources)?;
+        }
+        let function = context
+            .signatures
+            .defer(super::calls::callable::Deferred::Comparison {
+                site: operator.clone(),
+                op,
+                types: [left, right],
+            });
+        return Ok(Relation::Hook {
+            position: operator.position,
+            function,
+            op,
+        });
+    }
     if left != right {
         if let Some(rigid) = [&left, &right]
             .into_iter()
@@ -120,11 +140,7 @@ fn resolve(
     Ok(Relation::Hook {
         position: operator.position,
         function,
-        result: if matches!(op, NotEqual) {
-            ComparisonResult::NegatedPredicate
-        } else {
-            ComparisonResult::Predicate
-        },
+        op,
     })
 }
 

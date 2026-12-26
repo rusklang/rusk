@@ -41,18 +41,12 @@ pub(crate) struct MatchArm<T> {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) enum ComparisonResult {
-    Predicate,
-    NegatedPredicate,
-}
-
-#[derive(Clone, Copy)]
 pub(crate) enum Relation {
     Native(ComparisonOp),
     Hook {
         position: Position,
         function: FunctionId,
-        result: ComparisonResult,
+        op: ComparisonOp,
     },
 }
 
@@ -290,10 +284,10 @@ pub(crate) enum Value {
         element: Type,
     },
     Length(Box<Value>),
-    CheckedIndex {
+    // The actual access, not normalization, reports a bounds error.
+    NormalizedIndex {
         index: Box<Value>,
         length: Box<Value>,
-        position: Position,
     },
     CountBits(BitCount, Box<Value>),
     Overflowing {
@@ -581,9 +575,10 @@ impl Value {
             Self::Variant { kind, .. } => Type::Enum(kind.clone()),
             Self::Int128(_) => Type::Int128,
             Self::Float(_) => Type::Float,
-            Self::Int(_) | Self::CheckedIndex { .. } | Self::Length(_) | Self::CountBits(_, _) => {
-                Type::Int
-            }
+            Self::Int(_)
+            | Self::NormalizedIndex { .. }
+            | Self::Length(_)
+            | Self::CountBits(_, _) => Type::Int,
             Self::Pop { vector, .. } => vector
                 .ty
                 .sequence_element()

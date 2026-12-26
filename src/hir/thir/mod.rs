@@ -46,6 +46,14 @@ use crate::{
 use std::{collections::HashMap, fmt::Display};
 
 pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program, String> {
+    analyze(ast, sources, false)
+}
+
+pub(crate) fn analyze(
+    ast: &ast::Program,
+    sources: &SourceFiles,
+    check_library: bool,
+) -> Result<Program, String> {
     let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Declarations);
     let records = records::Records::default();
     let library =
@@ -69,7 +77,6 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
         contracts,
         &methods,
         &ast.functions,
-        &records.borrow(),
         &types,
         &library,
         sources,
@@ -89,7 +96,7 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
         result: ReturnContext::TopLevel,
         loop_labels: &[],
     };
-    functions::check_definitions(&context)?;
+    functions::check_definitions(&context, check_library)?;
     let mut locals = Vec::new();
     let statements = lower_block(&ast.statements, &mut HashMap::new(), &mut locals, &context)?;
     let functions = lower_functions(&context, &library)?;
@@ -132,20 +139,12 @@ fn require_type(
     expected: Type,
     locals: &[Type],
     position: crate::source::Position,
-    sources: &SourceFiles,
+    context: &Lowering<'_, '_>,
     message: &str,
 ) -> Result<Value, String> {
-    if value.ty(locals) != expected {
-        let actual = value.ty(locals);
-        if matches!(actual, Type::Rigid(_)) || matches!(expected, Type::Rigid(_)) {
-            let detail = if message.ends_with(&format!("expects {expected:?}")) {
-                format!("{message}, got {actual:?}")
-            } else {
-                format!("{message}; operand expects {expected:?}, got {actual:?}")
-            };
-            return Err(position.diagnostic(sources, detail));
-        }
-        return Err(position.diagnostic(sources, message));
+    let actual = value.ty(locals);
+    if !context.compatible(position, &expected, &actual) {
+        return Err(context.mismatch(position, &expected, &actual, message));
     }
     Ok(value)
 }

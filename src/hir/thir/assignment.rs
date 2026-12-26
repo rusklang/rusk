@@ -59,7 +59,7 @@ pub(super) fn lower(
                 }
             }
         } else {
-            if expected != actual {
+            if !context.compatible(name.position, &expected, &actual) {
                 return Err(context.mismatch(
                     name.position,
                     &expected,
@@ -135,7 +135,7 @@ impl Place<'_> {
                 receiver: vector,
             };
             if !rest.is_empty() {
-                let (saved, child) = place.read(true, bindings, locals, context, statements)?;
+                let (saved, child) = place.read(bindings, locals, context, statements)?;
                 let setter = place.setter(saved, Value::Local(child, None), locals, context)?;
                 let result = Self {
                     vector: child,
@@ -165,16 +165,13 @@ impl Place<'_> {
                     None,
                 )?
                 .0;
-                if setter.arguments[2].may_write(vector) {
-                    indexed_update::freeze_position(
-                        vector,
-                        &mut setter.arguments[1],
-                        &place.site,
-                        &receiver,
-                        locals,
-                        context,
-                    )?;
-                }
+                indexed_update::freeze_position(
+                    vector,
+                    &mut setter.arguments[1],
+                    &place.site,
+                    locals,
+                    context,
+                )?;
                 setter
             };
             let result = if capture {
@@ -288,7 +285,7 @@ impl Place<'_> {
                 Some(crate::hir::IndexUpdate::Capture(previous))
             }
         } else {
-            if actual != element {
+            if !context.compatible(position_of_value, &element, &actual) {
                 return Err(context.mismatch(
                     position_of_value,
                     &element,

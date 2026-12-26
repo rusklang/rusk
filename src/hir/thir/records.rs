@@ -247,7 +247,7 @@ pub(super) fn construct(
             .expect("concrete field type");
         let mut value = lower_expected(expr, bindings, locals, context, Some(expected.clone()))?;
         value.infer_vector_type(expected.clone());
-        if value.ty(locals) != expected {
+        if !context.compatible(name.position, &expected, &value.ty(locals)) {
             return Err(error(
                 context.sources,
                 label,

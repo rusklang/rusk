@@ -102,7 +102,7 @@ fn evaluator(
         ty.clone(),
         &locals,
         default.position(),
-        context.sources,
+        &context,
         "invalid default argument type",
     )?;
     let body = Function {

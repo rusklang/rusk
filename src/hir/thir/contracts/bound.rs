@@ -10,6 +10,7 @@ use crate::hir::{Type, types::GenericArgument};
 use std::rc::Rc;
 
 pub(in crate::hir::thir) struct BoundCall {
+    pub(in crate::hir::thir) binary: Option<crate::hir::IntegerOp>,
     pub(in crate::hir::thir) provider: Position,
     pub(in crate::hir::thir) member: Lexeme,
     pub(in crate::hir::thir) arguments: Vec<GenericArgument>,
@@ -145,6 +146,7 @@ impl Request<'_> {
         };
         contracts.check_call(decl, &types, name.position, sources)?;
         Ok(BoundCall {
+            binary: None,
             provider: decl.function.type_parameters[0].name.position,
             member: name.clone(),
             arguments,

@@ -50,7 +50,7 @@ pub(in crate::hir::thir) fn bind_arguments<'a>(
     {
         value.infer_vector_type(expected.clone());
         let actual = value.ty(locals);
-        if &actual != expected {
+        if !context.compatible(argument.position(), expected, &actual) {
             return Err(diagnostics::argument_mismatch(
                 argument, name, index, expected, &actual, sources,
             ));

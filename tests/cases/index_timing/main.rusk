@@ -1,0 +1,67 @@
+fn key(i: Int) -> Int {
+    wt "key", i;
+    return i;
+}
+fn replace<S>(ref a: S, b: S) -> Int {
+    wt "rhs";
+    a = b;
+    return 5;
+}
+fn rhs() -> Int {
+    wt "rhs";
+    return 5;
+}
+fn store<S: IndexSet<Int, Int>>(ref a: S, b: S, i: Int) -> Int {
+    return (a[key(i)] = replace(a, b));
+}
+fn update<S: Index<Int, Int> + IndexSet<Int, Int>>(ref a: S, b: S, i: Int) -> Int {
+    return (a[key(i)] += replace(a, b));
+}
+
+in kind, op, i, n, size: Int;
+let initial = if n == 0 { [] } else { [10, 20] };
+let next = [100; size];
+if kind == 0 {
+    let a = initial;
+    let result: Int;
+    if op == 0 {
+        result = (a[key(i)] = replace(a, next));
+    } else if op == 1 {
+        result = (a[key(i)] += replace(a, next));
+    } else if op == 2 {
+        result = (a[key(i)] = rhs());
+    } else {
+        result = (a[key(i)] += rhs());
+    }
+    wt result, a;
+} else if kind == 1 {
+    let a = Array(initial);
+    let result: Int;
+    if op == 0 {
+        result = (a[key(i)] = replace(a, Array(next)));
+    } else if op == 1 {
+        result = (a[key(i)] += replace(a, Array(next)));
+    } else if op == 2 {
+        result = (a[key(i)] = rhs());
+    } else {
+        result = (a[key(i)] += rhs());
+    }
+    wt result, a.to_vec();
+} else if kind == 2 {
+    let a = RSumQ(initial, 0);
+    let result = if op == 0 { store(a, RSumQ(next, 0), i) } else { update(a, RSumQ(next, 0), i) };
+    wt result, a.to_vec(), a.all_prod();
+} else if kind == 3 {
+    let a = DynamicSequence(initial);
+    let result = if op == 0 { store(a, DynamicSequence(next), i) } else { update(a, DynamicSequence(next), i) };
+    wt result, a.to_vec();
+} else if kind == 4 {
+    let a = initial;
+    let result = if op == 0 { store(a, next, i) } else { update(a, next, i) };
+    wt result, a;
+} else {
+    let a = StaticArray::<Int, 2>(initial);
+    let result = if op == 0 { store(a, StaticArray::<Int, 2>(next), i) } else { update(a, StaticArray::<Int, 2>(next), i) };
+    wt result, a.to_vec();
+}
+wt "original", initial;

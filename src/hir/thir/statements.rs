@@ -151,7 +151,7 @@ pub(super) fn lower_block_items<'ast>(
                 let mut value = lower_expected(value, bindings, locals, context, expected.clone())?;
                 if let Some(expected) = expected {
                     value.infer_vector_type(expected.clone());
-                    if value.ty(locals) != expected {
+                    if !context.compatible(pattern.position(), &expected, &value.ty(locals)) {
                         return Err(context.mismatch(
                             pattern.position(),
                             &expected,
@@ -327,7 +327,7 @@ pub(super) fn lower_block_items<'ast>(
                         )?;
                         value.infer_vector_type(expected.clone());
                         let actual = value.ty(locals);
-                        if actual != expected {
+                        if !context.compatible(expression.position(), &expected, &actual) {
                             return Err(context.mismatch(
                                 expression.position(),
                                 &expected,

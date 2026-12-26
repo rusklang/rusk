@@ -216,6 +216,26 @@ use crate::{
 
 pub(in crate::hir::thir) enum Deferred {
     Invoke(Invocation),
+    Position {
+        site: ast::Lexeme,
+        owner: Type,
+        key: Type,
+    },
+    Comparison {
+        site: ast::Lexeme,
+        op: crate::hir::ComparisonOp,
+        types: [Type; 2],
+    },
+    Equal {
+        site: Position,
+        expected: Type,
+        actual: Type,
+    },
+    Condition {
+        site: ast::Lexeme,
+        ty: Type,
+        negate: bool,
+    },
     Binary {
         name: ast::Lexeme,
         op: IntegerOp,
@@ -233,4 +253,55 @@ pub(in crate::hir::thir) struct Invocation {
     pub(in crate::hir::thir) arguments: Vec<ArgumentType>,
     pub(in crate::hir::thir) sites: Vec<(Position, Option<ast::Lexeme>)>,
     pub(in crate::hir::thir) expected: Option<Type>,
+}
+
+impl Lowering<'_, '_> {
+    // Defer only the unknown leaves. Mismatched tuple lengths, nominal
+    // identities and all independent arguments fail at definition time.
+    pub(in crate::hir::thir) fn compatible(
+        &self,
+        site: Position,
+        expected: &Type,
+        actual: &Type,
+    ) -> bool {
+        if expected == actual {
+            return true;
+        }
+        if !self.signatures.contracts.checking() {
+            return false;
+        }
+        if expected.delayed() || actual.delayed() {
+            self.signatures.defer(Deferred::Equal {
+                site,
+                expected: expected.clone(),
+                actual: actual.clone(),
+            });
+            return true;
+        }
+        let same = |a: &Type, b: &Type| self.compatible(site, a, b);
+        match (expected, actual) {
+            (Type::Tuple(a), Type::Tuple(b)) => {
+                a.len() == b.len() && a.iter().zip(b.iter()).all(|(a, b)| same(a, b))
+            }
+            (Type::Vector(a), Type::Vector(b)) | (Type::Option(a), Type::Option(b)) => same(a, b),
+            (
+                Type::Record {
+                    definition: d,
+                    arguments: a,
+                },
+                Type::Record {
+                    definition: e,
+                    arguments: b,
+                },
+            ) => {
+                d == e
+                    && a.len() == b.len()
+                    && a.iter().zip(b.iter()).all(|(a, b)| match (a, b) {
+                        (GenericArgument::Type(a), GenericArgument::Type(b)) => same(a, b),
+                        _ => a == b,
+                    })
+            }
+            _ => false,
+        }
+    }
 }

@@ -1,4 +1,4 @@
-use super::{Lowering, calls, lower_expression};
+use super::{Lowering, calls, generics::ArgumentType, lower_expression};
 use crate::{
     hir::{Argument, Call, IntegerOp, LocalId, Statement, Type, Value},
     source::Position,
@@ -17,7 +17,6 @@ impl IndexedPlace<'_> {
     // write, even if evaluating the rest of the path changes the owner.
     pub(super) fn read(
         &self,
-        freeze: bool,
         bindings: &HashMap<&str, LocalId>,
         locals: &mut Vec<Type>,
         context: &Lowering<'_, '_>,
@@ -45,16 +44,7 @@ impl IndexedPlace<'_> {
         let result = result
             .ok_or_else(|| position.diagnostic(context.sources, "'index' must return a value"))?;
 
-        if freeze {
-            freeze_position(
-                receiver,
-                &mut getter.arguments[1],
-                site,
-                args[0],
-                locals,
-                context,
-            )?;
-        }
+        freeze_position(receiver, &mut getter.arguments[1], site, locals, context)?;
         let Argument::Value(value) = &mut getter.arguments[1] else {
             return Err(position.diagnostic(context.sources, "index keys must be passed by value"));
         };
@@ -86,13 +76,7 @@ impl IndexedPlace<'_> {
     ) -> Result<Call, String> {
         let args = self.args;
         let mut rhs = lower_expression(args[2], bindings, locals, context)?;
-        let (key, old) = self.read(
-            rhs.may_write(self.receiver),
-            bindings,
-            locals,
-            context,
-            statements,
-        )?;
+        let (key, old) = self.read(bindings, locals, context, statements)?;
         let result = locals[old.0].clone();
         rhs.infer_vector_type(result.clone());
         let updated = if calls::builtin_update(op, &result, &rhs, locals, context) {
@@ -157,61 +141,130 @@ impl IndexedPlace<'_> {
     }
 }
 
-// Positional library setters normally normalize their own keys. When the
-// RHS can replace the receiver, freeze the position before evaluating it.
-// Dictionary keys and user-defined integer keys are never offsets.
+// IndexSet is also implemented by dictionaries and by user code. Only the
+// positional implementations supplied by the library interpret negative keys.
+pub(super) enum KeyMode {
+    Raw,
+    Sequence,
+    Length(crate::hir::FunctionId, Position),
+}
+
+impl KeyMode {
+    pub(super) fn resolve(
+        ty: &Type,
+        key: &Type,
+        site: &ast::Lexeme,
+        context: &Lowering<'_, '_>,
+    ) -> Result<Self, String> {
+        if *key != Type::Int {
+            return Ok(Self::Raw);
+        }
+        if ty.sequence_element().is_some() {
+            return Ok(Self::Sequence);
+        }
+        let Type::Record { definition, .. } = ty else {
+            return Ok(Self::Raw);
+        };
+        if !context
+            .sources
+            .is_standard_definition(definition.position.file)
+            || !matches!(
+                definition.name.as_str(),
+                "Array"
+                    | "StaticArray"
+                    | "SparseArray"
+                    | "Deque"
+                    | "BitVec"
+                    | "Bits"
+                    | "Slice"
+                    | "FoldableArray"
+                    | "LazyFoldableArray"
+                    | "SparseFoldableArray"
+                    | "SparseLazyFoldableArray"
+                    | "DynamicSequence"
+                    | "FoldableDynamicSequence"
+                    | "LazyFoldableDynamicSequence"
+            )
+        {
+            return Ok(Self::Raw);
+        }
+        let name = ast::Lexeme {
+            text: "len".into(),
+            position: site.position,
+        };
+        let args = [ArgumentType::known(ty.clone())];
+        let sig = context
+            .signatures
+            .trait_method("HasLen", true, &name, &args, context.sources)?
+            .ok_or_else(|| {
+                super::error(
+                    context.sources,
+                    site,
+                    format!("missing HasLen::len for {ty:?}"),
+                )
+            })?;
+        Ok(Self::Length(sig.id, site.position))
+    }
+
+    pub(super) fn apply(&self, key: Value, receiver: Value) -> Value {
+        let length = match self {
+            Self::Raw => return key,
+            Self::Sequence => Value::Length(Box::new(receiver)),
+            Self::Length(function, position) => Value::Call {
+                call: Call {
+                    position: *position,
+                    receiver: None,
+                    function: *function,
+                    arguments: vec![Argument::Value(receiver)],
+                },
+                result: Type::Int,
+            },
+        };
+        Value::NormalizedIndex {
+            index: Box::new(key),
+            length: Box::new(length),
+        }
+    }
+}
+
 pub(super) fn freeze_position(
     receiver: LocalId,
     key: &mut Argument,
     site: &ast::Lexeme,
-    expression: &ast::Expression,
     locals: &[Type],
     context: &Lowering<'_, '_>,
 ) -> Result<(), String> {
-    let Type::Record { definition, .. } = &locals[receiver.0] else {
-        return Ok(());
-    };
-    if !context
-        .sources
-        .is_standard_definition(definition.position.file)
-        || !matches!(
-            definition.name.as_str(),
-            "Array"
-                | "StaticArray"
-                | "SparseArray"
-                | "Deque"
-                | "BitVec"
-                | "Bits"
-                | "Slice"
-                | "FoldableArray"
-                | "LazyFoldableArray"
-                | "SparseFoldableArray"
-                | "SparseLazyFoldableArray"
-                | "DynamicSequence"
-                | "FoldableDynamicSequence"
-                | "LazyFoldableDynamicSequence"
-        )
-    {
-        return Ok(());
-    }
     let Argument::Value(raw) = key else {
         return Ok(());
     };
-    if raw.ty(locals) != Type::Int {
+    if matches!(raw,Value::Int(n) if *n>=0) {
         return Ok(());
     }
-    let length = calls::trait_operator(
-        ("HasLen", "len"),
-        site,
-        [expression],
-        [Value::Local(receiver, None)],
-        locals,
-        context,
-    )?;
-    *raw = Value::CheckedIndex {
-        index: Box::new(std::mem::replace(raw, Value::Unit)),
-        length: Box::new(length),
-        position: site.position,
+    let ty = &locals[receiver.0];
+    let key = raw.ty(locals);
+    let index = std::mem::replace(raw, Value::Unit);
+    let owner = Value::Local(receiver, None);
+    *raw = if matches!(ty, Type::Rigid(_)) {
+        // A bound records IndexSet, never an extra implicit HasLen requirement.
+        // The concrete implementation determines whether this is an offset.
+        let function = context
+            .signatures
+            .defer(calls::callable::Deferred::Position {
+                site: site.clone(),
+                owner: ty.clone(),
+                key: key.clone(),
+            });
+        Value::Call {
+            call: Call {
+                position: site.position,
+                receiver: None,
+                function,
+                arguments: vec![Argument::Value(index), Argument::Value(owner)],
+            },
+            result: key,
+        }
+    } else {
+        KeyMode::resolve(ty, &key, site, context)?.apply(index, owner)
     };
     Ok(())
 }

@@ -16,8 +16,6 @@ fn dispatch(name: &ast::Lexeme, context: &Lowering<'_, '_>) -> Result<Dispatch, 
     };
     let target = if name.text == "index_set" {
         Target::Trait(id("IndexSet")?)
-    } else if let Some(target) = context.dispatch.get(&name.position) {
-        target.clone()
     } else {
         Target::Either(id("Index")?, id("IndexMut")?)
     };

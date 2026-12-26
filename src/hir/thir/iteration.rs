@@ -90,21 +90,11 @@ pub(super) fn lower(
             if let Some(element) = value.ty(locals).sequence_element() {
                 return Ok((Loop::Builtin(ForSource::Sequence(value)), element));
             }
-            // The bound chosen for a generic variable must still win when
-            // its concrete type implements both ways to start iteration.
-            let by_ref = matches!(context.dispatch.get(&expr.position()),
-                Some(super::contracts::Target::Trait(id)) if Some(*id) == context.signatures.contracts.trait_id("IntoIteratorMut"));
             let candidates = [
                 ("IntoIterator", "into_iter"),
                 ("IntoIteratorMut", "into_iter_mut"),
             ];
-            let cursor = method(
-                &candidates[usize::from(by_ref)..],
-                expr,
-                value,
-                locals,
-                context,
-            )?;
+            let cursor = method(&candidates, expr, value, locals, context)?;
             let local = LocalId(locals.len());
             locals.push(cursor.ty(locals));
             statements.push(Statement::Assign {

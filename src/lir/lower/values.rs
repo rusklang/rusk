@@ -140,14 +140,10 @@ impl FunctionLowering<'_> {
                 let needle = self.value(needle);
                 self.contains(sequence, needle)
             }
-            hir::Value::CheckedIndex {
-                index,
-                length,
-                position,
-            } => {
+            hir::Value::NormalizedIndex { index, length } => {
                 let raw = self.value_before(index, length);
                 let size = self.value(length);
-                self.normalize_index(raw, size, *position, false)
+                self.positional_key(raw, size)
             }
             hir::Value::Length(vector) => {
                 let path = self.index_path(vector);

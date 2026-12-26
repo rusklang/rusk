@@ -217,6 +217,17 @@ impl<'a> Contracts<'a> {
         let current = self.current.borrow();
         for req in &decl.requirements {
             let goal = req.apply(&bindings);
+            if current.name.is_some()
+                && goal
+                    .arguments
+                    .iter()
+                    .chain(goal.associated.iter().map(|(_, t)| t))
+                    .any(|t| self.symbols.borrow().depends_on_invocation(t))
+            {
+                // The chosen declaration is stored with the unresolved types.
+                // instantiate checks the requirement again after substitution.
+                continue;
+            }
             self.prove(goal.clone(), &mut Vec::new(), &current.assumptions, sources)
                 .map_err(|reason| {
                     if let Some(owner) = &current.name {

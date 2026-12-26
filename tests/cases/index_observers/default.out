@@ -1,0 +1,25 @@
+key -9
+write -9
+key -2
+read -2
+key -1
+rhs
+write -2
+25 25 12
+20 1 20
+key 0
+key -3
+read -3
+key 0
+rhs
+write -3
+5 23 10 12
+key -1
+key -2
+rhs
+25 25 1
+grow
+change
+100 200 35 400
+X aXcd
+1 4 3

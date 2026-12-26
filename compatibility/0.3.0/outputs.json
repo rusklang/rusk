@@ -1,1 +1,6 @@
-{}
+{
+  "index_replacement/grow.out": {
+    "reason": "A simple store checks the frozen position at the write. For -3 with length 2, resize runs before the out-of-range error even when the replacement is longer.",
+    "expected": "resize\n"
+  }
+}

@@ -14,6 +14,9 @@ use std::collections::HashSet;
 pub(super) enum Resolved {
     Function { sig: Rc<Signature>, closure: bool },
     Native(IntegerOp),
+    Position(crate::hir::thir::indexed_update::KeyMode),
+    Comparison(crate::hir::Relation),
+    Condition(crate::hir::thir::conditions::Predicate),
 }
 
 impl Resolved {
@@ -61,6 +64,21 @@ impl Resolved {
 
     pub(super) fn value(&self, call: &mut Call, result: &Type) -> Option<Value> {
         match self {
+            Self::Position(mode) => {
+                let Argument::Value(owner) = call.arguments.pop().unwrap() else {
+                    unreachable!()
+                };
+                let Argument::Value(key) = call.arguments.pop().unwrap() else {
+                    unreachable!()
+                };
+                Some(mode.apply(key, owner))
+            }
+            Self::Condition(predicate) => {
+                let Argument::Value(v) = call.arguments.pop().unwrap() else {
+                    unreachable!()
+                };
+                Some(predicate.apply(v))
+            }
             Self::Native(op) => {
                 let mut args = std::mem::take(&mut call.arguments).into_iter();
                 let mut next = || match args.next().unwrap() {
@@ -88,10 +106,74 @@ impl Folder<'_, '_> {
     // consumed by later obligations are available in reservation order.
     pub(super) fn resolve_deferred(&mut self) -> Result<(), String> {
         for (i, pending) in self.body.functions.iter().enumerate() {
+            // A builtin implementation of the selected binary operator uses
+            // exactly the same native instruction as in a non-generic body.
+            if let Pending::Bound(call) = pending
+                && let Some(op) = call.binary
+            {
+                let mut args = call.arguments.clone();
+                self.arguments(&mut args)?;
+                if let [GenericArgument::Type(a), GenericArgument::Type(b)] = args.as_slice()
+                    && op
+                        .result(a.clone(), b.clone(), self.root.ordering)
+                        .is_some()
+                {
+                    self.delayed.insert(FunctionId(i), Resolved::Native(op));
+                }
+                continue;
+            }
             let Pending::Deferred(op) = pending else {
                 continue;
             };
             let (name, expected, result, resolved) = match op.as_ref() {
+                Deferred::Position { site, owner, key } => {
+                    let (mut owner, mut key) = (owner.clone(), key.clone());
+                    self.ty(&mut owner)?;
+                    self.ty(&mut key)?;
+                    let mode = crate::hir::thir::indexed_update::KeyMode::resolve(
+                        &owner, &key, site, self.root,
+                    )?;
+                    self.delayed.insert(FunctionId(i), Resolved::Position(mode));
+                    continue;
+                }
+                Deferred::Comparison { site, op, types } => {
+                    let mut operands = types.clone();
+                    for t in &mut operands {
+                        self.ty(t)?;
+                    }
+                    let relation =
+                        crate::hir::thir::comparison::resolve(*op, site, operands, self.root)?;
+                    self.delayed
+                        .insert(FunctionId(i), Resolved::Comparison(relation));
+                    continue;
+                }
+                Deferred::Equal {
+                    site,
+                    expected,
+                    actual,
+                } => {
+                    let (mut a, mut b) = (expected.clone(), actual.clone());
+                    self.ty(&mut a)?;
+                    self.ty(&mut b)?;
+                    if a != b {
+                        return Err(site
+                            .diagnostic(self.root.sources, format!("expected {a:?}, got {b:?}")));
+                    }
+                    continue;
+                }
+                Deferred::Condition { site, ty, negate } => {
+                    let mut t = ty.clone();
+                    self.ty(&mut t)?;
+                    let predicate = crate::hir::thir::conditions::Predicate::select(
+                        &t, site, *negate, self.root,
+                    )?;
+                    if *negate {
+                        self.args.result(site.position, &predicate.result());
+                    }
+                    self.delayed
+                        .insert(FunctionId(i), Resolved::Condition(predicate));
+                    continue;
+                }
                 Deferred::Invoke(inv) => {
                     let (sig, closure) = self.invoke(inv)?;
                     (

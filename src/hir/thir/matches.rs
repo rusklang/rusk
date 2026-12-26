@@ -262,7 +262,7 @@ pub(super) fn lower_match_value(
         .ty(locals);
     for (arm, (_, source)) in branches.arms.iter_mut().zip(&m.arms) {
         arm.body.infer_vector_type(result.clone());
-        if arm.body.ty(locals) != result {
+        if !context.compatible(source.position(), &result, &arm.body.ty(locals)) {
             return Err(context.mismatch(
                 source.position(),
                 &result,

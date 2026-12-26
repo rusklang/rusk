@@ -1,6 +1,5 @@
 //! Select a writer for a single output item without consulting ordinary
 //! functions or inherent methods. Separators belong to the outer statement.
-use super::super::contracts::Target;
 use super::*;
 
 #[cold]
@@ -55,25 +54,20 @@ pub(in crate::hir::thir) fn output_value(
         text: "write".into(),
         position,
     };
-    let mutable = matches!(
-        context.dispatch.get(&position),
-        Some(Target::Trait(id)) if Some(*id) == contracts.trait_id("WritableMut")
-    );
-    let (provider, method) = if mutable {
-        ("WritableMut", "write_mut")
-    } else if let Err(primary) = contracts.require("Writable", &ty, &site, context.sources) {
-        contracts
-            .require("WritableMut", &ty, &site, context.sources)
-            .map_err(|why| {
-                format!(
-                    "{primary}\n{why}\n{}",
-                    error(context.sources, &site, missing_writer(&ty, &site, context))
-                )
-            })?;
-        ("WritableMut", "write_mut")
-    } else {
-        ("Writable", "write")
-    };
+    let (provider, method) =
+        if let Err(primary) = contracts.require("Writable", &ty, &site, context.sources) {
+            contracts
+                .require("WritableMut", &ty, &site, context.sources)
+                .map_err(|why| {
+                    format!(
+                        "{primary}\n{why}\n{}",
+                        error(context.sources, &site, missing_writer(&ty, &site, context))
+                    )
+                })?;
+            ("WritableMut", "write_mut")
+        } else {
+            ("Writable", "write")
+        };
     let name = ast::Lexeme {
         text: method.into(),
         position,

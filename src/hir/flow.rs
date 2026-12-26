@@ -1,4 +1,3 @@
-pub(super) mod abstract_body;
 use super::{Argument, Call, ForSource, Match, Projection, Statement, Value};
 use std::collections::BTreeSet;
 
@@ -66,8 +65,8 @@ impl Flow<'_> {
     }
 }
 
-// The generic AST walk and concrete HIR must agree on which loop exits
-// reach the next statement. Only natural termination runs the else block.
+// Only natural termination reaches the else block. Loop-local jumps are
+// consumed at this boundary, including jumps inside the condition.
 fn loop_exits<'a>(
     after: bool,
     known: Option<bool>,
@@ -181,7 +180,7 @@ pub(crate) fn value_flow(value: &Value) -> Flow<'_> {
             })
         }
         Binary { left, right, .. }
-        | CheckedIndex {
+        | NormalizedIndex {
             index: left,
             length: right,
             ..

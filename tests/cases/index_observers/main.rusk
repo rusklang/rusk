@@ -1,0 +1,83 @@
+fn key(i: Int) -> Int {
+    wt "key", i;
+    return i;
+}
+fn rhs() -> Int {
+    wt "rhs";
+    return 5;
+}
+struct Cell {
+    count: Int;
+}
+struct Row {
+    cells: Array<Cell>;
+}
+struct Table {
+    row: Row;
+    writes: Int;
+}
+impl IndexMut<Int, Row> for Table {
+    fn index(ref self, i: Int) -> Row {
+        wt "read", i;
+        self.writes += 10;
+        return self.row;
+    }
+}
+impl IndexSet<Int, Row> for Table {
+    fn index_set(ref self, i: Int, row: Row) {
+        wt "write", i;
+        self.row = row;
+        self.writes += 1;
+    }
+}
+fn put<S: IndexSet<Int, Row>>(ref table: S, row: Row) {
+    table[key(-9)] = row;
+}
+let row = Row {
+    cells: Array([Cell {count: 10}, Cell {count: 20}])
+};
+let table = Table {row: row, writes: 0};
+put(table, row);
+let saved = table;
+let value = (table[key(-2)].cells[key(-1)].count += rhs());
+wt value, table.row.cells[-1].count, table.writes;
+wt saved.row.cells[-1].count, saved.writes, row.cells[-1].count;
+let a = [table];
+let copy = a;
+a[key(0)][key(-3)].cells[key(0)].count = rhs();
+wt a[0].row.cells[0].count, a[0].writes, copy[0].row.cells[0].count, copy[0].writes;
+let d = Dict::<(Int, Int), Int>();
+d[(-1, -2)] = 20;
+let result = (d[(key(-1), key(-2))] += rhs());
+wt result, d[(-1, -2)], d.len();
+
+fn grow(ref a: Vec<Int>) -> Int {
+    wt "grow";
+    a.push_back(30);
+    return -1;
+}
+fn change(ref a: Vec<Int>) -> Int {
+    wt "change";
+    a = [100, 200, 300, 400];
+    return 5;
+}
+let xs = [10, 20];
+xs[grow(xs)] += change(xs);
+wt xs;
+fn swap_text(ref text: Str) -> Char {
+    text = "abcd";
+    return 'X';
+}
+let text = "hi";
+let x = (text[-1] = swap_text(text));
+wt x, text;
+
+fn update<S: IndexSet<Int, Int>, F: Callable>(ref xs: S, f: F) {
+    xs[-1] = f(xs);
+}
+let ys = Array([10, 20]);
+update(ys, (ref v: Array<Int>) => {
+    v = Array([1, 2, 3]);
+    4
+});
+wt ys.to_vec();
