@@ -123,6 +123,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 
 作業ツリーの変更をコミットし、検証した HEAD と `candidate.json` のリビジョンが一致することを確認します。配布候補はコミットから新規にビルドされます。`archive` には今回生成されたファイルのベース名を指定します。
 
+配布候補と正式版の CI は Ubuntu 22.04 の x86-64 環境でビルドします。新しい環境で作った実行ファイルは、同じターゲット名でもより新しい glibc が必要な場合があります。ローカルで作った候補を配布用に評価するときは、展開した実行ファイルの依存バージョンを `readelf --version-info` で調べ、Ubuntu 22.04 でも起動とコンパイルを確認してください。
+
 ```sh
 archive=rusk-0.3.1-x86_64-unknown-linux-gnu.tar.gz
 (cd target/candidates && sha256sum --check "$archive.sha256")
