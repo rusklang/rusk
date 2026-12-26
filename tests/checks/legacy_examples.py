@@ -361,27 +361,39 @@ def check_callback_errors(rusk, work, reference_root):
         raise ValueError("unexpected pinned callback corpus")
     # Mutating a captured input used to fail when the iterator noticed a
     # structural change. The new compiler rejects the write during lowering.
-    cases = [(code, "captured variable 'a' is read-only") for code in mutations]
-    cases.extend(zip(signatures, ["no matching overload of 'map'", "expected Bool, got Int",
-                                  "expected Bool, got Int", "cannot assign Bool"], strict=True))
+    cases = [(code, [(column, "captured variable 'a' is read-only")])
+             for code, column in zip(mutations, [26, 27, 28], strict=True)]
+    # Report a signature mismatch on the lambda in the user's source, with
+    # the call as context, even when the callback is invoked by the library.
+    callbacks = [
+        ("map", 12, "Int", "Str"),
+        ("any", 12, "Bool", "Int"),
+        ("first_true", 19, "Bool", "Int"),
+        ("fold", 15, "Int", "Bool"),
+    ]
+    for code, (name, column, expected, actual) in zip(signatures, callbacks, strict=True):
+        cases.append((code, [
+            (column, f"callback for '{name}' expects {expected}, got {actual}"),
+            (4, f"while instantiating '{name}'"),
+        ]))
     cases.extend([
         ("fn choose(x:Int){}fn choose(x:Int){}let operation:=choose;operation(0);",
-         "ambiguous call to 'choose'"),
+         [(58, "ambiguous call to 'choose'")]),
         ("{let n:=0;let operation:=next;fn next(value:Int)->Int{return n;}operation(0);}",
-         "before initialization: 'next'"),
+         [(24, "variable used before initialization: 'next'")]),
         ("fn apply<F:Callable,R>(f:F,x:Int)->R{return f(x);}fn select<T>(x:T)->Int{return 1;}"
          'fn select<T>(x:T)->Str{return "a";}let result:Int=apply(select,0);',
-         "ambiguous generic call to 'select'"),
+         [(45, "ambiguous generic call to 'select'"), (134, "while instantiating 'apply'")]),
     ])
     source, output = work / "callback.rusk", work / "callback.out"
-    for code, message in cases:
+    for code, diagnostics in cases:
         source.write_text(code.replace(":=", "="))
+        stderr = "".join(f"{source}:1:{column}: {message}\n" for column, message in diagnostics)
         for backend in ("llvm-ir", "cpp"):
             result = subprocess.run([rusk, "transpile", source, "--target", backend, "-o", output],
                                     capture_output=True, text=True, timeout=30)
-            if (result.returncode != 1 or output.exists() or f"{source}:1:" not in result.stderr
-                    or message not in result.stderr):
-                raise RuntimeError(f"{backend}: expected {message!r} for {code}: {result}")
+            if result.returncode != 1 or result.stdout or output.exists() or result.stderr != stderr:
+                raise RuntimeError(f"{backend}: expected {stderr!r} for {code}: {result}")
 
 
 def check_grammar_boundaries(rusk, old, work):
