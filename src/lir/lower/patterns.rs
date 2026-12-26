@@ -13,14 +13,17 @@ impl FunctionLowering<'_> {
         let source = self.value(&branches.subject);
         let subject = self.snapshot(source);
         let mut join = None;
-        for (index, arm) in branches.arms.iter().enumerate() {
+        let mut arms = branches.reachable().peekable();
+        while let Some(arm) = arms.next() {
             let matched = self.match_pattern(subject, &arm.pattern);
-            let next = if index + 1 < branches.arms.len() {
+            let next = if arms.peek().is_some() {
                 let success = self.new_block();
                 let next = self.new_block();
                 self.branch(matched, success, next);
                 self.start_block(success);
-                if let Some(guard) = &arm.guard {
+                if arm.reach == hir::ArmReach::Body
+                    && let Some(guard) = &arm.guard
+                {
                     let body = self.new_block();
                     self.branch_on(guard, body, next);
                     self.start_block(body);
@@ -28,10 +31,16 @@ impl FunctionLowering<'_> {
                 Some(next)
             } else {
                 // Exhaustiveness guarantees the last pattern succeeds on the remaining values.
-                debug_assert!(arm.guard.is_none());
+                debug_assert!(
+                    arm.reach == hir::ArmReach::GuardOnly
+                        || matches!(arm.guard, None | Some(hir::Value::Bool(true)))
+                );
                 None
             };
-            if emit_body(self, &arm.body) {
+            if arm.reach == hir::ArmReach::GuardOnly {
+                self.value(arm.guard.as_ref().unwrap());
+                self.end_block(Terminator::Unreachable);
+            } else if emit_body(self, &arm.body) {
                 let done = *join.get_or_insert_with(|| self.new_block());
                 self.end_block(Terminator::Jump(done));
             }

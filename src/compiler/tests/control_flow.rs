@@ -196,6 +196,12 @@ fn lambda_result_uses_only_reachable_exits_after_checking_every_expression() {
     for body in [
         "if false {return true;} else {}; x",
         "while false {return true;} x",
+        "match true {false=>{return true;},_=>{return x;}}",
+        "match flag {y if false=>{return true;},_=>{return x;}}",
+        "match flag {y if true=>{return x;},_=>{return true;}}",
+        "match flag {y if {return x;true}=>{return true;},_=>{return true;}}",
+        "match Some(x){Some(y)=>{return y;},None=>{return true;}}",
+        "match (true,x){(false,_)=>{return true;},(_,z)=>{return z;}}",
         "return x; return true;",
         "if true {return x;} else {return true;}; false",
         "outer: loop {loop {break outer;} return true;} x",
@@ -214,6 +220,15 @@ fn lambda_result_uses_only_reachable_exits_after_checking_every_expression() {
     }
     for (body, reason) in [
         ("if false {wt x;}", "Writable"),
+        ("match true {false=>{wt x;},_=>{}}", "Writable"),
+        (
+            "match flag {_ if false=>{wt missing;},_=>{}}",
+            "undefined variable",
+        ),
+        (
+            "let f=()=>{match flag {true=>{return x;},_=>{return true;}}};",
+            "expects T, got Bool",
+        ),
         ("return; let y:Bool=x;", "expects Bool"),
         ("loop {break; wt missing;}", "undefined variable"),
         ("while false {let y=x+x;}", "Add"),
@@ -249,6 +264,7 @@ fn reachable_returns_still_hint_later_literal_types() {
         "if b{return Some(1);}else {};return None;",
         "if false{return 1;}else {};if b{return Some(1);}else {};return None;",
         "match b{true=>{return Some(1);},false=>{return None;}}",
+        "match true{false=>{return 1;},true=>{if b{return Some(1);}else{return None;}}}",
         "while false{return 1;}if b{return [true];}else {};return [];",
     ] {
         let src = format!("let f=(b:Bool)=>{{{body}}};let y=f(true);");

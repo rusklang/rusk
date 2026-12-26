@@ -1,7 +1,9 @@
 mod product;
+mod reach;
 use super::{
     Lowering, lower_condition, lower_expected, lower_expression, patterns::resolve_pattern,
 };
+use crate::hir::{ArmReach, value_flow};
 use crate::{
     hir::{LocalId, Match, MatchArm, Pattern, Type, Value},
     syntax::ast,
@@ -16,6 +18,21 @@ enum Literal {
     Bool(bool),
     Char(u8),
     Str(Vec<u8>),
+}
+
+impl Literal {
+    fn read(value: &Value) -> Option<Self> {
+        Some(match value {
+            Value::Variant { index, .. } => Literal::Variant(*index),
+            Value::Int(n) => Literal::Int((*n).into()),
+            Value::Int128(n) => Literal::Int(*n),
+            Value::Float(n) => Literal::Float(if *n == 0.0 { 0 } else { n.to_bits() }),
+            Value::Bool(b) => Literal::Bool(*b),
+            Value::Char(c) => Literal::Char(*c),
+            Value::Str { bytes, .. } => Literal::Str(bytes.clone()),
+            _ => return None,
+        })
+    }
 }
 
 // Option has one payload. Each Some adds one level of coverage, while None and
@@ -154,16 +171,7 @@ impl Coverage {
                     .admit(inner, element, guarded)?
             }
             Pattern::Literal(value) => {
-                let literal = match value.as_ref() {
-                    Value::Variant { index, .. } => Literal::Variant(*index),
-                    Value::Int(n) => Literal::Int((*n).into()),
-                    Value::Int128(n) => Literal::Int(*n),
-                    Value::Float(n) => Literal::Float(if *n == 0.0 { 0 } else { n.to_bits() }),
-                    Value::Bool(b) => Literal::Bool(*b),
-                    Value::Char(c) => Literal::Char(*c),
-                    Value::Str { bytes, .. } => Literal::Str(bytes.clone()),
-                    _ => unreachable!("literal pattern"),
-                };
+                let literal = Literal::read(value).expect("literal pattern");
                 if guarded {
                     !self.literals.contains(&literal)
                 } else {
@@ -189,7 +197,9 @@ pub(super) fn lower_match<'ast, B, T>(
         &'ast B,
         &mut HashMap<&'ast str, LocalId>,
         &mut Vec<Type>,
+        &Lowering<'_, '_>,
     ) -> Result<T, String>,
+    exits: impl Fn(&T) -> crate::hir::flow::Flow<'_>,
 ) -> Result<Match<T>, String> {
     let subject = lower_expression(&m.subject, bindings, locals, context)?;
     let mut ty = subject.ty(locals);
@@ -201,6 +211,9 @@ pub(super) fn lower_match<'ast, B, T>(
     }
     let mut coverage = Coverage::default();
     let mut arms = Vec::new();
+    let mut remaining = true;
+    let mut arm_context = context.clone();
+    arm_context.return_hint(locals, || value_flow(&subject));
     for (arm, body) in &m.arms {
         let mut names = Vec::new();
         let pattern = resolve_pattern(
@@ -225,10 +238,20 @@ pub(super) fn lower_match<'ast, B, T>(
         let guard = arm
             .guard
             .as_ref()
-            .map(|g| lower_condition(g, &scope, locals, context))
+            .map(|g| lower_condition(g, &scope, locals, &arm_context))
             .transpose()?;
-        let body = lower_body(body, &mut scope, locals)?;
+        let reach = reach::classify(&subject, &pattern, guard.as_ref(), &mut remaining);
+        if reach != ArmReach::Never
+            && let Some(value) = &guard
+        {
+            arm_context.return_hint(locals, || value_flow(value));
+        }
+        let body = lower_body(body, &mut scope, locals, &arm_context)?;
+        if reach == ArmReach::Body {
+            arm_context.return_hint(locals, || exits(&body));
+        }
         arms.push(MatchArm {
+            reach,
             pattern,
             guard,
             body,
@@ -256,12 +279,14 @@ pub(super) fn lower_match_value(
     context: &Lowering<'_, '_>,
     expected: Option<Type>,
 ) -> Result<Value, String> {
-    let mut arm = context.clone();
-    let mut branches = lower_match(m, bindings, locals, context, |expr, scope, locals| {
-        let v = lower_expected(expr, scope, locals, &arm, expected.clone())?;
-        arm.return_hint(locals, || crate::hir::value_flow(&v));
-        Ok(v)
-    })?;
+    let mut branches = lower_match(
+        m,
+        bindings,
+        locals,
+        context,
+        |expr, scope, locals, arm| lower_expected(expr, scope, locals, arm, expected.clone()),
+        value_flow,
+    )?;
     let values = branches.arms.iter().map(|arm| &arm.body);
     let result = values
         .clone()

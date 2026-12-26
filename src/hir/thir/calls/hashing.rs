@@ -60,6 +60,7 @@ pub(in crate::hir::thir) fn derive(
     if let Type::Enum(kind) = &ty {
         let arms = (0..kind.variants.len())
             .map(|index| MatchArm {
+                reach: crate::hir::ArmReach::Body,
                 pattern: Pattern::Literal(Box::new(Value::Variant {
                     kind: kind.clone(),
                     index,
@@ -114,6 +115,7 @@ pub(in crate::hir::thir) fn derive(
                 )
             };
             arms.push(MatchArm {
+                reach: crate::hir::ArmReach::Body,
                 pattern: Pattern::Variant {
                     index,
                     element,

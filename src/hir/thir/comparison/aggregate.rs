@@ -28,6 +28,7 @@ pub(super) fn local(index: usize) -> Value {
 
 pub(super) fn arm(pattern: Pattern, body: Value) -> MatchArm<Value> {
     MatchArm {
+        reach: crate::hir::ArmReach::Body,
         pattern,
         guard: None,
         body,

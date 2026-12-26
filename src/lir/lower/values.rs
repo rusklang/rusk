@@ -16,12 +16,16 @@ impl FunctionLowering<'_> {
             }
             hir::Value::Match { branches, result } => {
                 let destination = self.local(self.storage.ty(result));
-                self.match_arms(branches, |this, body| {
+                if !self.match_arms(branches, |this, body| {
                     let value = this.value(body);
                     this.operations
                         .push(Operation::Assign { destination, value });
                     true
-                });
+                }) {
+                    // All remaining paths transferred control in a guard.
+                    let dead = self.new_block();
+                    self.start_block(dead);
+                }
                 Operand::Local(destination)
             }
             hir::Value::Int128(n) => Operand::Int128(*n),

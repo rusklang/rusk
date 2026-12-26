@@ -1,4 +1,4 @@
-use super::{Literal, Pattern, Type, Value};
+use super::{Literal, Pattern, Type};
 use std::collections::HashSet;
 
 // Rows are products of constraints. Specializing a column keeps the other
@@ -39,16 +39,7 @@ impl Cell {
             ),
             Pattern::Or(ps) => Self::Or(ps.iter().map(Self::from_pattern).collect()),
             Pattern::Literal(v) => Self::Constructor(
-                Head::Literal(match v.as_ref() {
-                    Value::Variant { index, .. } => Literal::Variant(*index),
-                    Value::Int(n) => Literal::Int((*n).into()),
-                    Value::Int128(n) => Literal::Int(*n),
-                    Value::Float(n) => Literal::Float(if *n == 0.0 { 0 } else { n.to_bits() }),
-                    Value::Char(c) => Literal::Char(*c),
-                    Value::Bool(b) => Literal::Bool(*b),
-                    Value::Str { bytes, .. } => Literal::Str(bytes.clone()),
-                    _ => unreachable!("typed literal"),
-                }),
+                Head::Literal(Literal::read(v).expect("typed literal")),
                 vec![],
             ),
         }

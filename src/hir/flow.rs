@@ -139,7 +139,7 @@ fn branches<'a>(
 fn matching<'a, T>(arms: &'a Match<T>, body: impl Fn(&'a T) -> Flow<'a>) -> Flow<'a> {
     value_flow(&arms.subject).then(|| {
         let mut either = Flow::default();
-        for arm in &arms.arms {
+        for arm in arms.reachable() {
             let path = values(&arm.guard).then(|| body(&arm.body));
             either.merge(path);
         }

@@ -33,8 +33,24 @@ pub(crate) struct Match<T> {
     pub(crate) arms: Vec<MatchArm<T>>,
 }
 
+// Every arm is checked, including ones a literal subject or guard rules
+// out. Only reachable exits can affect return inference and emitted code.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ArmReach {
+    Never,
+    GuardOnly,
+    Body,
+}
+
+impl<T> Match<T> {
+    pub(crate) fn reachable(&self) -> impl Iterator<Item = &MatchArm<T>> {
+        self.arms.iter().filter(|arm| arm.reach != ArmReach::Never)
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct MatchArm<T> {
+    pub(crate) reach: ArmReach,
     pub(crate) pattern: Pattern,
     pub(crate) guard: Option<Value>,
     pub(crate) body: T,

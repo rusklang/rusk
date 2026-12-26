@@ -101,20 +101,14 @@ pub(super) fn lower_block_items<'ast>(
                 group.lower(function, bindings, locals, &mut statements, context)?;
                 continue;
             }
-            ast::Statement::Match(m) => {
-                let mut arm = context.clone();
-                Statement::Match(matches::lower_match(
-                    m,
-                    bindings,
-                    locals,
-                    context,
-                    |body, scope, locals| {
-                        let block = lower_block(body, scope, locals, &arm)?;
-                        arm.return_hint(locals, || crate::hir::flow(&block));
-                        Ok(block)
-                    },
-                )?)
-            }
+            ast::Statement::Match(m) => Statement::Match(matches::lower_match(
+                m,
+                bindings,
+                locals,
+                context,
+                |body, scope, locals, arm| lower_block(body, scope, locals, arm),
+                |block| crate::hir::flow(block),
+            )?),
             ast::Statement::Block(body) => {
                 statements.extend(lower_block(body, bindings, locals, context)?);
                 continue;
