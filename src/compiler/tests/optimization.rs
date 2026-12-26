@@ -1,6 +1,31 @@
 use super::*;
 
 #[test]
+fn indexed_store_reuses_length_only_while_the_receiver_is_stable() {
+    let lengths = |rhs: &str| {
+        let source = format!(
+            "fn replace(ref a: Vec<Int>) -> Int {{ a = [7, 8, 9]; return 5; }}
+             in i: Int;
+             let a = [1, 2];
+             let b = [3, 4];
+             a[i] = {rhs};"
+        );
+        let unit = load(&source, Path::new("length.rusk")).unwrap();
+        let hir = hir::lower(&unit.0.ast, &unit.0.sources).unwrap();
+        let lir = lir::lower(&hir, &unit.0.sources).unwrap();
+        lir.entry
+            .blocks
+            .iter()
+            .flat_map(|block| &block.operations)
+            .filter(|op| matches!(op, lir::Operation::VectorLength { .. }))
+            .count()
+    };
+    assert_eq!(lengths("5"), 1);
+    assert_eq!(lengths("replace(b)"), 1);
+    assert_eq!(lengths("replace(a)"), 2);
+}
+
+#[test]
 fn optimizes_checked_constants_without_erasing_failures() {
     let optimized = |source| {
         let unit = load(source, Path::new("opt.rusk")).unwrap();

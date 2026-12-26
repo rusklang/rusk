@@ -8,17 +8,26 @@ use crate::{
     source::Position,
 };
 
+#[derive(Clone, Copy)]
+struct IndexBounds {
+    index: Operand,
+    length: Operand,
+    position: Position,
+}
+
 impl FunctionLowering<'_> {
-    fn checked_index(
+    fn index_bounds(
         &mut self,
         path: &SequencePath,
         index: Operand,
         position: Position,
-    ) -> Operand {
+    ) -> IndexBounds {
         let length = self.path_length(path);
-        let index = self.offset(index, length);
-        self.check_index_bounds(path.ty(&self.locals) == Type::Str, index, length, position);
-        index
+        IndexBounds {
+            index: self.offset(index, length),
+            length,
+            position,
+        }
     }
 
     // Compute the position once, before any change to the receiver.
@@ -61,19 +70,18 @@ impl FunctionLowering<'_> {
         Operand::Local(key)
     }
 
-    fn check_index_bounds(
-        &mut self,
-        string: bool,
-        index: Operand,
-        length: Operand,
-        position: Position,
-    ) {
-        let error = if string {
-            RuntimeError::StringIndexOutOfRange(position)
+    fn check_index_bounds(&mut self, path: &SequencePath, bounds: IndexBounds) {
+        let error = if path.ty(&self.locals) == Type::Str {
+            RuntimeError::StringIndexOutOfRange(bounds.position)
         } else {
-            RuntimeError::IndexOutOfRange(position)
+            RuntimeError::IndexOutOfRange(bounds.position)
         };
-        let outside = self.binary(BinaryOp::UnsignedGreaterEqual, index, length, Type::Bool);
+        let outside = self.binary(
+            BinaryOp::UnsignedGreaterEqual,
+            bounds.index,
+            bounds.length,
+            Type::Bool,
+        );
         self.fail_if(outside, error);
     }
 
@@ -165,7 +173,9 @@ impl FunctionLowering<'_> {
             let step = match step {
                 Step::Index(expr, pos) => {
                     let raw = self.value(expr);
-                    PathStep::Index(self.checked_index(&path, raw, pos))
+                    let bounds = self.index_bounds(&path, raw, pos);
+                    self.check_index_bounds(&path, bounds);
+                    PathStep::Index(bounds.index)
                 }
                 Step::Field(index, ty) => PathStep::Field { index, ty },
             };
@@ -201,10 +211,12 @@ impl FunctionLowering<'_> {
             {
                 let length = self.path_length(&parent);
                 self.check_index_bounds(
-                    parent.ty(&self.locals) == Type::Str,
-                    index,
-                    length,
-                    *position,
+                    &parent,
+                    IndexBounds {
+                        index,
+                        length,
+                        position: *position,
+                    },
                 );
             }
             parent.indices.push(step);
@@ -216,7 +228,7 @@ impl FunctionLowering<'_> {
         root: hir::LocalId,
         projections: &[hir::Projection],
     ) -> SequencePath {
-        self.project_place(root, projections, false)
+        self.project_place(root, projections, false).0
     }
 
     fn project_place(
@@ -224,8 +236,9 @@ impl FunctionLowering<'_> {
         root: hir::LocalId,
         projections: &[hir::Projection],
         write_only: bool,
-    ) -> SequencePath {
+    ) -> (SequencePath, Option<IndexBounds>) {
         let mut path: SequencePath = Operand::Local(LocalId(root.0)).into();
+        let mut pending = None;
         for (depth, projection) in projections.iter().enumerate() {
             let step = match projection {
                 hir::Projection::Index(position, expr) => {
@@ -233,14 +246,15 @@ impl FunctionLowering<'_> {
                     if expr.may_write(root) {
                         self.recheck_path(&path, projections);
                     }
+                    let bounds = self.index_bounds(&path, raw, *position);
                     if write_only && depth + 1 == projections.len() {
                         // The final element is never read in a simple store.
                         // An outer projection must be checked before descent.
-                        let length = self.path_length(&path);
-                        PathStep::Index(self.offset(raw, length))
+                        pending = Some(bounds);
                     } else {
-                        PathStep::Index(self.checked_index(&path, raw, *position))
+                        self.check_index_bounds(&path, bounds);
                     }
+                    PathStep::Index(bounds.index)
                 }
                 hir::Projection::PendingField(_) => unreachable!("unresolved field in HIR"),
                 hir::Projection::Field { index, ty } => PathStep::Field {
@@ -250,7 +264,7 @@ impl FunctionLowering<'_> {
             };
             path.indices.push(step);
         }
-        path
+        (path, pending)
     }
 
     pub(super) fn set_index(
@@ -261,7 +275,7 @@ impl FunctionLowering<'_> {
         value: &hir::Value,
         result_slot: Option<LocalId>,
     ) {
-        let mut path = self.project_place(root, projections, compound.is_none());
+        let (mut path, pending) = self.project_place(root, projections, compound.is_none());
         // A compiler-generated child is only visible to its index methods.
         // Borrow the checked path if no key or RHS can invalidate it, and
         // the first mutation is the final setter. In particular, IndexMut
@@ -305,17 +319,10 @@ impl FunctionLowering<'_> {
                 path.indices.push(last);
                 this.recheck_path(path, projections);
                 path.indices.pop();
-            } else if compound.is_none()
-                && let (PathStep::Index(index), Some(hir::Projection::Index(position, _))) =
-                    (last, projections.last())
-            {
-                let length = this.path_length(path);
-                this.check_index_bounds(
-                    path.ty(&this.locals) == Type::Str,
-                    index,
-                    length,
-                    *position,
-                );
+            } else if let Some(bounds) = pending {
+                // Reuse the length captured for normalization only if the
+                // RHS cannot change the path. The check still follows it.
+                this.check_index_bounds(path, bounds);
             }
         };
         let mut store = |this: &mut Self, result| {
