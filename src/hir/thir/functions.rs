@@ -382,27 +382,16 @@ fn lower_named<'ast>(
     } else {
         library_types
     };
-    #[cfg(all(test, feature = "profile-hir"))]
-    crate::compiler::profile::count_event(
-        crate::compiler::profile::Metric::BindingsCopied,
-        types.len(),
-    );
-    let mut types = types.clone();
-    types.extend(
-        function
-            .type_parameters
-            .iter()
-            .zip(&arguments)
-            .map(|(p, t)| {
-                (
-                    p.name.text.as_str(),
-                    match t {
-                        GenericArgument::Type(t) => TypeBinding::Parameter(t.clone()),
-                        GenericArgument::Constant(value) => TypeBinding::Constant(value.clone()),
-                    },
-                )
-            }),
-    );
+    let mut types = types.child();
+    for (p, t) in function.type_parameters.iter().zip(&arguments) {
+        types.insert(
+            p.name.text.as_str(),
+            match t {
+                GenericArgument::Type(t) => TypeBinding::Parameter(t.clone()),
+                GenericArgument::Constant(value) => TypeBinding::Constant(value.clone()),
+            },
+        );
+    }
     let projections = &signatures.declarations[key.declaration.0].projections;
     if !projections.is_empty() {
         let args: Vec<_> = arguments.iter().cloned().map(Some).collect();

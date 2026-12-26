@@ -31,9 +31,9 @@ pub(crate) enum Metric {
     TypeHit,
     TypeMiss,
     TemplateHit,
-    BindingsCopied,
+    BindingsAdded,
 }
-const METRICS: usize = Metric::BindingsCopied as usize + 1;
+const METRICS: usize = Metric::BindingsAdded as usize + 1;
 
 pub(crate) fn count_event(metric: Metric, n: usize) {
     EVENTS.with(|events| events[metric as usize].update(|v| v + n));
@@ -157,18 +157,12 @@ fn measure() {
         lookup,
         scope,
     ] = STATS.with(|s| s.each_ref().map(Cell::get));
-    let [
-        instances,
-        proofs,
-        shared_types,
-        new_types,
-        templates,
-        copied,
-    ] = EVENTS.with(|events| events.each_ref().map(Cell::get));
+    let [instances, proofs, shared_types, new_types, templates, added] =
+        EVENTS.with(|events| events.each_ref().map(Cell::get));
     let report = serde_json::json!({
         "load_ns": load_ns, "library_ns": LIBRARY_NS.get(),
         "instance_hits":instances,"proof_hits":proofs, "type_hits": shared_types,
-        "new_types": new_types, "template_hits":templates, "bindings_copied":copied,
+        "new_types": new_types, "template_hits":templates, "bindings_added":added,
         "definition":definition, "specialize":specialize, "intern":intern,
         "lookup":lookup, "scope":scope,
         "functions": program.functions.len(), "other":other, "contracts":contracts,

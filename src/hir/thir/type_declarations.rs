@@ -11,12 +11,12 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 pub(super) fn scope<'ast>(
-    parent: &TypeBindings<'ast>,
+    parent: &'ast TypeBindings<'ast>,
     declarations: impl Iterator<Item = &'ast ast::TypeDeclaration>,
     records: &super::records::Records,
     sources: &SourceFiles,
 ) -> Result<TypeBindings<'ast>, String> {
-    let mut types = parent.clone();
+    let mut types = parent.child();
     let mut names = HashSet::new();
     let mut structs = Vec::new();
     let mut aliases = Vec::new();
@@ -104,7 +104,7 @@ pub(super) fn scope<'ast>(
             }
             ast::TypeDefinition::Alias(target) => {
                 let alias = (&declaration.name, target);
-                types.remove(name);
+                types.reserve_alias(name);
                 aliases.push(alias);
             }
         }

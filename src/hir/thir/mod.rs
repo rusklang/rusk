@@ -56,8 +56,8 @@ pub(crate) fn analyze(
 ) -> Result<Program, String> {
     let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Declarations);
     let records = records::Records::default();
-    let library =
-        type_declarations::scope(&HashMap::new(), ast.library_types.iter(), &records, sources)?;
+    let base = TypeBindings::default();
+    let library = type_declarations::scope(&base, ast.library_types.iter(), &records, sources)?;
     // Dict and Set moved into the library, but remain reserved global type names.
     for declaration in &ast.type_declarations {
         let name = declaration.name.text.as_str();
@@ -91,7 +91,10 @@ pub(crate) fn analyze(
         records: &records,
         signatures: &signatures,
         types: &types,
-        ordering: library["Ordering"].ty().expect("standard Ordering type"),
+        ordering: library
+            .get("Ordering")
+            .and_then(generics::TypeBinding::ty)
+            .expect("standard Ordering type"),
         standard_library: false,
         result: ReturnContext::TopLevel,
         loop_labels: &[],
@@ -120,7 +123,7 @@ struct Lowering<'context, 'ast> {
     records: &'context records::Records,
     sources: &'context SourceFiles,
     signatures: &'context Signatures<'ast>,
-    types: &'context TypeBindings<'ast>,
+    types: &'context TypeBindings<'context>,
     ordering: &'context Type,
     standard_library: bool,
     result: ReturnContext,

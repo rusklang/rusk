@@ -15,7 +15,50 @@ use crate::{
 };
 use std::{collections::HashMap, rc::Rc};
 
-pub(super) type TypeBindings<'a> = HashMap<&'a str, TypeBinding>;
+/// A scope borrows the surrounding declarations. A pending alias shadows
+/// its parent immediately, including during forward and cycle resolution.
+#[derive(Default)]
+pub(super) struct TypeBindings<'a> {
+    parent: Option<&'a TypeBindings<'a>>,
+    local: HashMap<&'a str, Option<TypeBinding>>,
+}
+
+impl<'a> TypeBindings<'a> {
+    pub(super) fn child(&self) -> TypeBindings<'_> {
+        TypeBindings {
+            parent: if self.local.is_empty() {
+                self.parent
+            } else {
+                Some(self)
+            },
+            local: HashMap::new(),
+        }
+    }
+
+    pub(super) fn get(&self, name: &str) -> Option<&TypeBinding> {
+        let mut scope = self;
+        loop {
+            if let Some(binding) = scope.local.get(name) {
+                return binding.as_ref();
+            }
+            scope = scope.parent?;
+        }
+    }
+
+    pub(super) fn contains_key(&self, name: &str) -> bool {
+        self.get(name).is_some()
+    }
+
+    pub(super) fn reserve_alias(&mut self, name: &'a str) {
+        self.local.insert(name, None);
+    }
+
+    pub(super) fn insert(&mut self, name: &'a str, binding: TypeBinding) {
+        #[cfg(all(test, feature = "profile-hir"))]
+        crate::compiler::profile::count_event(crate::compiler::profile::Metric::BindingsAdded, 1);
+        self.local.insert(name, Some(binding));
+    }
+}
 
 #[derive(Clone)]
 pub(super) enum TypeBinding {
