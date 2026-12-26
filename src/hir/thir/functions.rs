@@ -39,7 +39,7 @@ pub(super) struct Signatures<'ast> {
     by_name: HashMap<&'ast str, Vec<usize>>,
     private: HashMap<SourceId, HashMap<&'ast str, Vec<usize>>>,
     declarations: Vec<Declaration<'ast>>,
-    templates: RefCell<HashMap<super::interner::DefId, std::rc::Rc<template::Body>>>,
+    templates: RefCell<HashMap<super::interner::DefId, template::Checked>>,
     instances: RefCell<Instances>,
     pool: super::interner::Interner,
     library: Option<&'ast TypeBindings<'ast>>,

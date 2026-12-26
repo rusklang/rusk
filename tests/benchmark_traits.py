@@ -38,8 +38,8 @@ def measure(exe, source, count, rss):
         for phase in ("prove", "infer", "instantiate"):
             if row[phase]["calls"] < count or not row[phase]["ns"]:
                 raise ValueError(f"missing {phase} measurements: {row}")
-        if "template_hits" in row and row["template_hits"] != count:
-            raise ValueError("expected one template reuse per specialization")
+        if "template_hits" in row and row["template_hits"] != count - 1:
+            raise ValueError("expected a single template for all specializations")
     for key in ("ns", "allocations", "requested_bytes"):
         row["hir_" + key] = sum(v[key] for v in row.values() if isinstance(v, dict))
     row["process_rss_kib"] = int(rss.read_text())

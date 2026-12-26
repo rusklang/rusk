@@ -99,10 +99,14 @@ pub(crate) fn analyze(
         result: ReturnContext::TopLevel,
         loop_labels: &[],
     };
-    functions::check_definitions(&context, check_library)?;
+    // Check every definition under its own bounds. Only a reachable
+    // specialization needs to keep a typed body. Finish unused definitions
+    // before reporting call-site errors, including on an early failure.
     let mut locals = Vec::new();
-    let statements = lower_block(&ast.statements, &mut HashMap::new(), &mut locals, &context)?;
-    let functions = lower_functions(&context, &library)?;
+    let result = lower_block(&ast.statements, &mut HashMap::new(), &mut locals, &context)
+        .and_then(|statements| Ok((statements, lower_functions(&context, &library)?)));
+    functions::check_definitions(&context, check_library)?;
+    let (statements, functions) = result?;
     Ok(Program {
         records: records.into_inner(),
         interactive: ast.interactive,

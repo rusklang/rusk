@@ -129,7 +129,7 @@ fn parse_bundled(sources: &mut SourceFiles, explicit: &HashSet<&'static str>) ->
     };
     let mut units = std::thread::scope(|scope| {
         let tasks: Vec<_> = (1..workers)
-            .filter_map(|_| std::thread::Builder::new().spawn_scoped(scope, &parse).ok())
+            .filter_map(|_| std::thread::Builder::new().spawn_scoped(scope, parse).ok())
             .collect();
         let mut units = parse();
         for task in tasks {

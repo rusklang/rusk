@@ -15,6 +15,8 @@ use super::{instances::InstanceKey, *};
 use crate::hir::{Argument, Call, LocalId, Statement, Value};
 use std::rc::Rc;
 
+pub(super) type Checked = Result<Rc<Body>, String>;
+
 pub(super) struct Body {
     locals: Rc<[TypeId]>,
     statements: Vec<Statement>,
@@ -39,22 +41,38 @@ pub(in crate::hir::thir) fn check_definitions(
     check_library: bool,
 ) -> Result<(), String> {
     let mut errors = Vec::new();
+    let checked = root.signatures.templates.take();
+    let first_record = root.records.borrow().len();
     for decl in &root.signatures.declarations {
-        if needed(decl)
-            && root
+        if !needed(decl)
+            || root
                 .signatures
                 .method_info
                 .get(&decl.index)
-                .is_none_or(|m| m.needs_check())
-            && (check_library
-                || decl.function.origin.uses_user_types()
-                || !root.sources.is_library(decl.function.name.position.file))
-            && let Err(e) = check(decl, root)
+                .is_some_and(|m| !m.needs_check())
+            || (!check_library
+                && !decl.function.origin.uses_user_types()
+                && root.sources.is_library(decl.function.name.position.file))
         {
-            errors.push(e);
-            if errors.len() >= 16 && !check_library {
-                break;
+            continue;
+        }
+        let error = match checked.get(&DefId(decl.index)) {
+            Some(Ok(_)) => continue,
+            Some(Err(error)) => error.clone(),
+            None => {
+                // The specialization queue is drained. No code can reference
+                // the local layouts, closures or obligations of this body.
+                let result = type_check(decl, root);
+                root.records.borrow_mut().truncate(first_record);
+                match result {
+                    Ok(_) => continue,
+                    Err(error) => error,
+                }
             }
+        };
+        errors.push(error);
+        if errors.len() >= 16 && !check_library {
+            break;
         }
     }
     if errors.is_empty() {
@@ -64,25 +82,21 @@ pub(in crate::hir::thir) fn check_definitions(
     }
 }
 
-fn check(decl: &Declaration<'_>, root: &Lowering<'_, '_>) -> Result<Rc<Body>, String> {
+fn type_check(
+    decl: &Declaration<'_>,
+    root: &Lowering<'_, '_>,
+) -> Result<(Function, Instances), String> {
     let table = root.signatures;
-    let id = DefId(decl.index);
-    if let Some(ready) = table.templates.borrow().get(&id) {
-        #[cfg(all(test, feature = "profile-hir"))]
-        crate::compiler::profile::count_event(crate::compiler::profile::Metric::TemplateHit, 1);
-        return Ok(ready.clone());
-    }
     #[cfg(all(test, feature = "profile-hir"))]
     let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Definition);
     let args = table.contracts.enter(decl);
     let key = InstanceKey {
-        declaration: id,
+        declaration: DefId(decl.index),
         types: table.pool.ids(&args),
     };
     let order: Vec<_> = (0..decl.parameters.len()).collect();
     let params: Vec<_> = args.into_iter().map(Some).collect();
     let site = decl.function.name.position;
-    let first_record = root.records.borrow().len();
     // Calls in an unused generic must not enqueue code or consume the budget
     // for concrete specializations. Restore the queue even after a diagnostic.
     let outer = table.instances.take();
@@ -101,33 +115,47 @@ fn check(decl: &Declaration<'_>, root: &Lowering<'_, '_>) -> Result<Rc<Body>, St
     });
     table.contracts.leave();
     let instances = table.instances.replace(outer);
+    Ok((result?, instances))
+}
+
+fn template(decl: &Declaration<'_>, root: &Lowering<'_, '_>) -> Checked {
+    let table = root.signatures;
+    let id = DefId(decl.index);
+    if let Some(ready) = table.templates.borrow().get(&id) {
+        #[cfg(all(test, feature = "profile-hir"))]
+        crate::compiler::profile::count_event(crate::compiler::profile::Metric::TemplateHit, 1);
+        return ready.clone();
+    }
+    let first_record = root.records.borrow().len();
+    let result = type_check(decl, root);
     let records = root.records.borrow_mut()[first_record..]
         .iter_mut()
         .map(std::mem::take)
         .collect();
-    let body = result?;
-    let mut defaults: Vec<_> = instances
-        .defaults
-        .into_iter()
-        .map(|((_, i), slot)| (i, slot))
-        .collect();
-    defaults.sort_by_key(|(i, _)| *i);
-    let locals: Vec<_> = body.locals.into_iter().map(GenericArgument::Type).collect();
-    let body = Rc::new(Body {
-        locals: table.pool.ids(&locals),
-        statements: body.statements,
-        functions: instances
-            .queue
+    let checked = result.map(|(body, instances)| {
+        let mut defaults: Vec<_> = instances
+            .defaults
             .into_iter()
-            .map(|p| p.expect("unfinished local function"))
-            .collect(),
-        lambdas: instances.lambdas,
-        defaults,
-        records,
-        first_record,
+            .map(|((_, i), slot)| (i, slot))
+            .collect();
+        defaults.sort_by_key(|(i, _)| *i);
+        let locals: Vec<_> = body.locals.into_iter().map(GenericArgument::Type).collect();
+        Rc::new(Body {
+            locals: table.pool.ids(&locals),
+            statements: body.statements,
+            functions: instances
+                .queue
+                .into_iter()
+                .map(|p| p.expect("unfinished local function"))
+                .collect(),
+            lambdas: instances.lambdas,
+            defaults,
+            records,
+            first_record,
+        })
     });
-    table.templates.borrow_mut().insert(id, body.clone());
-    Ok(body)
+    table.templates.borrow_mut().insert(id, checked.clone());
+    checked
 }
 
 pub(super) fn specialize(
@@ -146,7 +174,7 @@ pub(super) fn specialize(
             .default_arguments(method, &args, root.sources)?;
         decl = table.trait_member(&method.function.name);
     }
-    let body = check(decl, root)?;
+    let body = template(decl, root)?;
     let first = root.records.borrow().len();
     let mut folder = Folder {
         root,
