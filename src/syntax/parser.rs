@@ -155,6 +155,24 @@ mod tests {
     }
 
     #[test]
+    fn delimiter_budget_never_counts_closers_inside_literals_or_comments() {
+        let path = Path::new("depth.rusk");
+        for hidden in ["\")\"", "')'", "// )\n"] {
+            let source = format!("({hidden}{}", "(".repeat(MAX_DEPTH));
+            let message = rusk_grammar::delimiters(&source, path).unwrap_err();
+            assert!(message.contains("delimiter nesting limit"), "{source}");
+        }
+        let at_limit = format!("{}{}", "(".repeat(MAX_DEPTH), ")".repeat(MAX_DEPTH));
+        rusk_grammar::delimiters(&at_limit.repeat(4), path).unwrap();
+        let deep = format!("{}#[", "(".repeat(MAX_DEPTH));
+        let error = rusk_grammar::delimiters(&deep, path).unwrap_err();
+        assert_eq!(
+            error,
+            "depth.rusk:1:129: delimiter nesting limit (128) exceeded"
+        );
+    }
+
+    #[test]
     fn locates_both_halves_of_split_shifts() {
         for (source, column) in [
             ("wt 1 < < 2;", 6),

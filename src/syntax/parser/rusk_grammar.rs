@@ -15,8 +15,31 @@ pub(super) fn location(source: &str, offset: usize) -> (usize, usize) {
     )
 }
 
+// A full scanner pass is only necessary if the input might exceed the
+// limit. All brackets before a quote or slash are literal delimiters
+// (including '[' in '#['). Beyond that point count every opening bracket
+// and ignore closers, since a string, character or comment could hide them.
+fn may_exceed_depth(source: &str) -> bool {
+    let mut depth = 0usize;
+    let mut plain = true;
+    for byte in source.bytes() {
+        match byte {
+            b'"' | b'\'' | b'/' => plain = false,
+            b'(' | b'[' | b'{' => {
+                depth += 1;
+                if depth > MAX_DEPTH {
+                    return true;
+                }
+            }
+            b')' | b']' | b'}' if plain => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    false
+}
+
 pub(super) fn delimiters(source: &str, path: &Path) -> Result<(), String> {
-    if source.len() <= MAX_DEPTH {
+    if source.len() <= MAX_DEPTH || !may_exceed_depth(source) {
         return Ok(());
     }
     let mut depth = 0usize;
