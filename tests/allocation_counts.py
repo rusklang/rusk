@@ -31,6 +31,12 @@ SOURCE = """enum Flag { On, Off }
 struct Pair { a: ModInt998244353; b: ModInt998244353; }
 enum Item { Data(Pair), Empty }
 fn read_pair(values: Vec<Pair>, i: Int) -> Pair { return values[i]; }
+fn add_step(a: Int, b: Int) -> Int { return a + b; }
+fn sum_direct(xs: Vec<Int>) -> Int {
+    let acc = 0;
+    for x in xs { acc += x; }
+    return acc;
+}
 in mode, n: Int;
 let total = 0;
 if mode == 0 {
@@ -80,6 +86,13 @@ if mode == 0 {
     let trees = [RSumQ([0; 4096], 0)];
     for i in 0 .. n { trees[0][i % 4096] += 1; }
     total = trees[0].all_prod();
+} else if mode == 12 || mode == 13 {
+    let xs = [3; n];
+    if mode == 12 {
+        total = sum_direct(xs);
+    } else {
+        total = fold(xs, 0, add_step);
+    }
 } else {
     let keys = Set::<Int>();
     for i in 0 .. n { keys.insert(i); }
@@ -135,7 +148,19 @@ def check(rusk, work):
                 nested.append(int(out.stderr))
             if nested[0] != nested[1]:
                 raise RuntimeError(f"{backend} {opt}: nested updates allocated: {nested}")
+            # A generic loop over a vector should use the same traversal as
+            # a concrete loop. An intermediate cursor can copy the entire vector.
+            traversal = []
+            for mode in (12, 13):
+                out = subprocess.run([work / "probe"], input=f"{mode} 10000\n", cwd=work,
+                                     capture_output=True, text=True, timeout=10, check=True)
+                if out.stdout != "30000\n":
+                    raise RuntimeError(f"{backend} {opt}: incorrect traversal sum {out.stdout!r}")
+                traversal.append(int(out.stderr))
+            if traversal[0] < 1 or traversal[1] > traversal[0]:
+                raise RuntimeError(f"{backend} {opt}: extra generic traversal allocations: {traversal}")
             print(f"{backend} {opt}: {scalars} scalar/aggregate allocations, {vectors} vector allocations, "
+                  f"{traversal} direct/generic traversal allocations, "
                   f"{sets} Set and {nested} nested tree allocations before/after updates")
 
 

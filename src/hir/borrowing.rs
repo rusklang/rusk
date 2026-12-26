@@ -85,6 +85,12 @@ pub(crate) fn writes(block: &[Statement], local: LocalId) -> bool {
         } => {
             let bounds_write = match source {
                 ForSource::Sequence(v) => v.may_write(local),
+                ForSource::Cursor(c) => {
+                    c.local == local
+                        || c.initial.may_write(local)
+                        || c.condition.may_write(local)
+                        || c.next.may_write(local)
+                }
                 ForSource::Range {
                     start, end, step, ..
                 } => {

@@ -5,7 +5,21 @@ use crate::hir::{
     ForSource, IndexUpdate, Match, Pattern, Projection, Reader, Relation, SequenceTarget,
 };
 impl Folder<'_, '_> {
-    pub(super) fn block(&mut self, statements: &mut [Statement]) -> Result<(), String> {
+    pub(super) fn statements(
+        &mut self,
+        statements: &mut [Statement],
+        locals: &mut [Type],
+    ) -> Result<(), String> {
+        self.block(statements)?;
+        // Keep slot numbers stable without retaining storage or record
+        // layout dependencies for a cursor replaced by direct traversal.
+        for slot in self.elided.drain(..) {
+            locals[slot.0] = Type::Unit;
+        }
+        Ok(())
+    }
+
+    fn block(&mut self, statements: &mut [Statement]) -> Result<(), String> {
         use Statement::*;
         for statement in statements {
             match statement {
@@ -119,6 +133,26 @@ impl Folder<'_, '_> {
                     self.local(destination);
                     match source {
                         ForSource::Sequence(v) => self.value(v)?,
+                        ForSource::Cursor(cursor) => {
+                            self.ty(&mut cursor.owner)?;
+                            // A generic for over Vec or Str uses the same
+                            // snapshot as a concrete loop. Do not materialize
+                            // an extra copy inside an iterator record.
+                            if cursor.owner.sequence_element().is_some()
+                                && let Value::Call { call, .. } = &mut cursor.initial
+                                && let [Argument::Value(value)] = call.arguments.as_mut_slice()
+                            {
+                                self.value(value)?;
+                                self.elided.push(cursor.local);
+                                *source =
+                                    ForSource::Sequence(std::mem::replace(value, Value::Unit));
+                            } else {
+                                self.local(&mut cursor.local);
+                                self.value(&mut cursor.initial)?;
+                                self.value(&mut cursor.condition)?;
+                                self.value(&mut cursor.next)?;
+                            }
+                        }
                         ForSource::Range {
                             start, end, step, ..
                         } => {

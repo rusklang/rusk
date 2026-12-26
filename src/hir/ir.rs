@@ -181,6 +181,18 @@ pub(crate) enum ForSource {
         reverse: bool,
     },
     Sequence(Value),
+    Cursor(Box<Cursor>),
+}
+
+/// Preserve the iteration decision until the source type is concrete.
+/// An explicit call to into_iter is a different operation.
+#[derive(Clone)]
+pub(crate) struct Cursor {
+    pub(super) owner: Type,
+    pub(crate) local: LocalId,
+    pub(crate) initial: Value,
+    pub(crate) condition: Value,
+    pub(crate) next: Value,
 }
 
 #[derive(Clone)]

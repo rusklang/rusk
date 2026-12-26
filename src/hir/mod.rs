@@ -7,7 +7,7 @@ mod types;
 pub(crate) use borrowing::writes;
 pub(crate) use flow::{flow, statement_flow, value_flow};
 pub(crate) use ir::{
-    Argument, ArmReach, Call, ComparisonOp, ForSource, Function, FunctionId, IndexUpdate,
+    Argument, ArmReach, Call, ComparisonOp, Cursor, ForSource, Function, FunctionId, IndexUpdate,
     IntegerOp, LocalId, Match, MatchArm, OutputMode, OutputValue, Pattern, Program, Projection,
     Reader, Relation, SequenceTarget, Statement, Type, Value,
 };

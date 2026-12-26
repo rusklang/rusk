@@ -163,7 +163,7 @@ impl FunctionLowering<'_> {
                     body,
                     else_block,
                 } => {
-                    if !self.while_statement(*test_after_body, condition, body, else_block) {
+                    if !self.while_statement(*test_after_body, condition, None, body, else_block) {
                         return false;
                     }
                 }

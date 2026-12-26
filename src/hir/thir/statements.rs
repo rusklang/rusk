@@ -411,8 +411,7 @@ pub(super) fn lower_block_items<'ast>(
                 body,
                 else_block,
             } => {
-                let (iteration, element) =
-                    iteration::lower(source, bindings, locals, context, &mut statements)?;
+                let (iteration, element) = iteration::lower(source, bindings, locals, context)?;
                 let destination = LocalId(locals.len());
                 locals.push(element);
                 // The iterator expression is outside the loop, but a for-let guard
@@ -457,11 +456,12 @@ pub(super) fn lower_block_items<'ast>(
                 };
                 let mut other = context.clone();
                 other.return_hint(locals, || crate::hir::flow(&body));
-                iteration.finish(
+                Statement::For {
                     destination,
+                    source: iteration,
                     body,
-                    lower_block(else_block, bindings, locals, &other)?,
-                )
+                    else_block: lower_block(else_block, bindings, locals, &other)?,
+                }
             }
             ast::Statement::Break(position, label) => {
                 Statement::Break(jump_depth(context, *position, label.as_ref(), "break")?)

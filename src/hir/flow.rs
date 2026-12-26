@@ -282,6 +282,8 @@ pub(crate) fn statement_flow(statement: &Statement) -> Flow<'_> {
         } => {
             let bounds = match source {
                 ForSource::Sequence(source) => value_flow(source),
+                // has_next and next only take the hidden cursor slot.
+                ForSource::Cursor(cursor) => value_flow(&cursor.initial),
                 ForSource::Range {
                     start, end, step, ..
                 } => values(

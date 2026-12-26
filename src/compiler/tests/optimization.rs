@@ -120,6 +120,27 @@ fn omits_unused_functions_and_records_after_type_checking() {
     }
 }
 #[test]
+fn generic_sequence_loops_do_not_retain_a_cursor_record() {
+    let path = Path::new("iteration.rusk");
+    let source = r#"
+        fn count_elements<S: IntoIterator>(s: S) -> Int {
+            let n = 0;
+            for _ in s { n += 1; }
+            return n;
+        }
+        wt count_elements([1, 2]), count_elements("abc");
+    "#;
+    let program = load(source, path).unwrap().lower().unwrap();
+    assert!(program.lir.records.is_empty());
+    let explicit = source.replace(
+        "count_elements([1, 2])",
+        "count_elements([1, 2].into_iter())",
+    );
+    let program = load(&explicit, path).unwrap().lower().unwrap();
+    assert!(!program.lir.records.is_empty());
+}
+
+#[test]
 fn removes_dead_recursive_cycles_but_keeps_recursive_callbacks() {
     let path = Path::new("reachability.rusk");
     let source = r#"

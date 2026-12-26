@@ -1,55 +1,16 @@
 use super::{Lowering, calls, generics::ArgumentType, lower_expression};
 use crate::{
-    hir::{ForSource, LocalId, Statement, Type, Value},
+    hir::{Cursor, ForSource, LocalId, Type, Value},
     syntax::ast,
 };
 use std::collections::HashMap;
-
-pub(super) enum Loop {
-    Builtin(ForSource),
-    Cursor { condition: Value, next: Value },
-}
-
-impl Loop {
-    pub(super) fn finish(
-        self,
-        destination: LocalId,
-        mut body: Vec<Statement>,
-        else_block: Vec<Statement>,
-    ) -> Statement {
-        match self {
-            Self::Builtin(source) => Statement::For {
-                destination,
-                source,
-                body,
-                else_block,
-            },
-            Self::Cursor { condition, next } => {
-                body.insert(
-                    0,
-                    Statement::Assign {
-                        destination,
-                        value: next,
-                    },
-                );
-                Statement::While {
-                    test_after_body: false,
-                    condition,
-                    body,
-                    else_block,
-                }
-            }
-        }
-    }
-}
 
 pub(super) fn lower(
     source: &ast::ForSource,
     bindings: &HashMap<&str, LocalId>,
     locals: &mut Vec<Type>,
     context: &Lowering<'_, '_>,
-    statements: &mut Vec<Statement>,
-) -> Result<(Loop, Type), String> {
+) -> Result<(ForSource, Type), String> {
     let sources = context.sources;
     Ok(match source {
         ast::ForSource::Range {
@@ -75,20 +36,21 @@ pub(super) fn lower(
                 })
                 .transpose()?;
             (
-                Loop::Builtin(ForSource::Range {
+                ForSource::Range {
                     start,
                     end,
                     step,
                     reverse: *reverse,
-                }),
+                },
                 Type::Int,
             )
         }
 
         ast::ForSource::Sequence(expr) => {
             let value = lower_expression(expr, bindings, locals, context)?;
-            if let Some(element) = value.ty(locals).sequence_element() {
-                return Ok((Loop::Builtin(ForSource::Sequence(value)), element));
+            let owner = value.ty(locals);
+            if let Some(element) = owner.sequence_element() {
+                return Ok((ForSource::Sequence(value), element));
             }
             let candidates = &[
                 ("IntoIterator", "into_iter"),
@@ -97,10 +59,6 @@ pub(super) fn lower(
             let cursor = method(candidates, expr, value, locals, context)?;
             let local = LocalId(locals.len());
             locals.push(cursor.ty(locals));
-            statements.push(Statement::Assign {
-                destination: local,
-                value: cursor,
-            });
 
             // The loop owns the cursor. A ref method advances the same slot on each call.
             let position = expr.position();
@@ -113,7 +71,16 @@ pub(super) fn lower(
             let condition = step(&[("Iterator", "has_next")])?;
             let next = step(&[("Iterator", "next")])?;
             let element = next.ty(locals);
-            (Loop::Cursor { condition, next }, element)
+            (
+                ForSource::Cursor(Box::new(Cursor {
+                    owner,
+                    local,
+                    initial: cursor,
+                    condition,
+                    next,
+                })),
+                element,
+            )
         }
     })
 }

@@ -182,6 +182,7 @@ pub(super) fn specialize(
         args: contracts::Arguments::new(&decl.function.type_parameters, &args),
         functions: vec![None; body.functions.len()],
         slots: Vec::new(),
+        elided: Vec::new(),
         delayed: HashMap::new(),
         records: first,
     };
@@ -201,6 +202,7 @@ struct Folder<'a, 'ast> {
     functions: Vec<Option<FunctionId>>,
     delayed: HashMap<FunctionId, deferred::Resolved>,
     slots: Vec<LocalId>,
+    elided: Vec<LocalId>,
     records: usize,
 }
 
@@ -309,7 +311,7 @@ impl Folder<'_, '_> {
             locals[slot.0] = original[i].clone();
         }
         let mut items = self.body.statements.clone();
-        self.block(&mut items)?;
+        self.statements(&mut items, &mut locals)?;
         statements.extend(items);
         Ok(Function {
             track_caller: self
@@ -331,7 +333,7 @@ impl Folder<'_, '_> {
         if let Some(ty) = &mut body.result {
             self.ty(ty)?
         }
-        self.block(&mut body.statements)?;
+        self.statements(&mut body.statements, &mut body.locals)?;
         Ok(body)
     }
 
