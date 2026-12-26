@@ -1,0 +1,163 @@
+use super::{ArgumentType, Lowering, error, resolve_overload};
+use crate::{
+    hir::{Argument, Call, FunctionId, LocalId, Match, MatchArm, Pattern, Statement, Type, Value},
+    syntax::ast::Lexeme,
+    types::RecordAccess,
+};
+
+// Recursive fields go through a named specialization rather than expanding
+// their entire layout into a single expression.
+fn field_function(
+    ty: &Type,
+    site: &Lexeme,
+    context: &Lowering<'_, '_>,
+) -> Result<FunctionId, String> {
+    let position = context
+        .signatures
+        .contracts
+        .trait_id("Hash")
+        .ok_or_else(|| error(context.sources, site, "missing Hash trait"))?;
+    let helper = Lexeme {
+        text: "hash_field".into(),
+        position,
+    };
+    let args = [
+        ArgumentType::known(Type::Int),
+        ArgumentType::known(ty.clone()),
+    ];
+    let signature = resolve_overload(&helper, &args, &[], Some(Type::Int), context)?
+        .ok_or_else(|| error(context.sources, site, "missing hash field operation"))?;
+    Ok(signature.id)
+}
+
+pub(in crate::hir::thir) fn derive(
+    value: Value,
+    site: &Lexeme,
+    locals: &mut Vec<Type>,
+    context: &Lowering<'_, '_>,
+) -> Result<Value, String> {
+    let ty = value.ty(locals);
+    let position = site.position;
+    let args = [
+        ArgumentType::known(ty.clone()),
+        ArgumentType::known(ty.clone()),
+    ];
+    let method = Lexeme {
+        text: "eq".into(),
+        position,
+    };
+    if context
+        .signatures
+        .trait_method("PartialEq", false, &method, &args, context.sources)?
+        .is_some()
+    {
+        return Err(error(
+            context.sources,
+            site,
+            format!("custom PartialEq for {ty:?} requires a handwritten Hash implementation"),
+        ));
+    }
+    if let Type::Enum(kind) = &ty {
+        let arms = (0..kind.variants.len())
+            .map(|index| MatchArm {
+                pattern: Pattern::Literal(Box::new(Value::Variant {
+                    kind: kind.clone(),
+                    index,
+                })),
+                guard: None,
+                body: Value::Int(index as i64),
+            })
+            .collect();
+        return Ok(Value::Match {
+            branches: Match {
+                subject: Box::new(value),
+                arms,
+            },
+            result: Type::Int,
+        });
+    }
+    let Type::Record { definition, .. } = &ty else {
+        unreachable!()
+    };
+    if definition.access != RecordAccess::Public {
+        return Err(error(
+            context.sources,
+            site,
+            format!("cannot derive Hash for {ty:?}"),
+        ));
+    }
+    let fields = super::super::records::concrete_layout(&context.records.borrow(), &ty);
+    let combine = |state: Value, item: Value, field: &Type| -> Result<Value, String> {
+        Ok(Value::Call {
+            call: Call {
+                position,
+                receiver: None,
+                function: field_function(field, site, context)?,
+                arguments: vec![Argument::Value(state), Argument::Value(item)],
+            },
+            result: Type::Int,
+        })
+    };
+    if !definition.variants.is_empty() {
+        let mut arms = Vec::new();
+        for (index, field) in fields.into_iter().enumerate() {
+            let element = field.option_element().expect("variant payload");
+            let tag = Value::Int(index as i64);
+            let (inner, body) = if element == Type::Unit {
+                (Pattern::Wildcard, tag)
+            } else {
+                let id = LocalId(locals.len());
+                locals.push(element.clone());
+                (
+                    Pattern::Bind(id),
+                    combine(tag, Value::Local(id, None), &element)?,
+                )
+            };
+            arms.push(MatchArm {
+                pattern: Pattern::Variant {
+                    index,
+                    element,
+                    inner: Box::new(inner),
+                },
+                guard: None,
+                body,
+            });
+        }
+        return Ok(Value::Match {
+            branches: Match {
+                subject: Box::new(value),
+                arms,
+            },
+            result: Type::Int,
+        });
+    }
+    let root = LocalId(locals.len());
+    locals.push(ty);
+    let state = LocalId(locals.len());
+    locals.push(Type::Int);
+    let mut statements = vec![
+        Statement::Assign {
+            destination: root,
+            value,
+        },
+        Statement::Assign {
+            destination: state,
+            value: Value::Int(0),
+        },
+    ];
+    for (index, field) in fields.into_iter().enumerate() {
+        let item = Value::Field {
+            receiver: Box::new(Value::Local(root, None)),
+            index,
+            ty: field.clone(),
+        };
+        statements.push(Statement::Assign {
+            destination: state,
+            value: combine(Value::Local(state, None), item, &field)?,
+        });
+    }
+    Ok(Value::Block {
+        statements,
+        tail: Box::new(Value::Local(state, None)),
+    })
+}

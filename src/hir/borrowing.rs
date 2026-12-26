@@ -126,7 +126,7 @@ impl Value {
     pub(crate) fn may_write(&self, local: LocalId) -> bool {
         match self {
             Self::Block { statements, tail } => writes(statements, local) || tail.may_write(local),
-            Self::Unit | Self::Unreachable(_) => false,
+            Self::Unit | Self::Constant(_) | Self::Unreachable(_) => false,
             Self::Call { call, .. } => call.may_write(local),
             Self::Compare {
                 left, right, rest, ..

@@ -1,7 +1,7 @@
 mod borrowing;
 mod flow;
 mod ir;
-mod lower;
+mod thir;
 mod types;
 
 pub(crate) use borrowing::writes;
@@ -11,7 +11,7 @@ pub(crate) use ir::{
     IntegerOp, LocalId, Match, MatchArm, OutputMode, OutputValue, Pattern, Program, Projection,
     Reader, Relation, SequenceTarget, Statement, Type, Value,
 };
-pub(crate) use lower::lower;
+pub(crate) use thir::lower;
 
 // Independent budgets keep recursive type growth bounded in each compiler pass.
 // Function signatures, equality helpers and aggregate layouts have separate caches.

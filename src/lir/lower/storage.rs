@@ -46,6 +46,7 @@ impl<'a> Storage<'a> {
                 layouts.types.push(ty.clone());
                 Type::Record(id)
             }
+            H::Rigid(_) => unreachable!("unresolved type in HIR"),
             H::Enum(_) | H::Int => Type::Int,
             H::Int128 => Type::Int128,
             H::Float => Type::Float,

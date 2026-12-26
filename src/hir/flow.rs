@@ -201,6 +201,7 @@ pub(crate) fn value_flow(value: &Value) -> Flow {
         | Convert { value, .. } => value_flow(value),
         Pop { vector, .. } => projections(&vector.path),
         Unit
+        | Constant(_)
         | Local(..)
         | Function(_)
         | Variant { .. }

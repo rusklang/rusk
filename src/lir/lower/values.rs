@@ -3,6 +3,7 @@ use super::*;
 impl FunctionLowering<'_> {
     pub(super) fn value(&mut self, value: &hir::Value) -> Operand {
         match value {
+            hir::Value::Constant(_) => unreachable!("unresolved constant in HIR"),
             hir::Value::Unit => Operand::Bool(false),
             hir::Value::Unreachable(ty) => Operand::Local(self.local(self.storage.ty(ty))),
             hir::Value::Block { statements, tail } => {

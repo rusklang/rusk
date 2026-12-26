@@ -3,7 +3,7 @@ pub(crate) use crate::syntax::ast::{ComparisonOp, OutputMode};
 use crate::types::BitCount;
 
 pub(crate) struct Program {
-    pub(super) records: Vec<super::lower::RecordFields>,
+    pub(super) records: Vec<super::thir::RecordFields>,
     pub(crate) interactive: bool,
     pub(crate) locals: Vec<Type>,
     pub(crate) statements: Vec<Statement>,
@@ -196,6 +196,7 @@ pub(crate) enum Pattern {
 }
 
 pub(crate) enum Value {
+    Constant(super::types::Constant),
     Unit,
     // A block that transfers control can occupy any expression position.
     Unreachable(Type),
@@ -546,6 +547,10 @@ impl Value {
     pub(super) fn ty(&self, locals: &[Type]) -> Type {
         match self {
             Self::Block { tail, .. } => tail.ty(locals),
+            Self::Constant(c) => match c.kind() {
+                super::types::ConstantKind::Bool => Type::Bool,
+                super::types::ConstantKind::Int => Type::Int,
+            },
             Self::Unit => Type::Unit,
             Self::Unreachable(ty) => ty.clone(),
             Self::Binary { result, .. }
