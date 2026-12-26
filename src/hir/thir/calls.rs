@@ -33,7 +33,9 @@ pub(super) use builtins::adapter;
 pub(super) use indexing::{bind_index_method, dispatch as index_dispatch, index_method};
 use inference::{accepts_hint, parameter_hints};
 pub(super) use inference::{argument_hints, known_argument_type};
-pub(super) use operators::{binary_method, builtin_update, compound_hook, trait_operator};
+pub(super) use operators::{
+    binary_method, builtin_update, check_operands, compound_hook, trait_operator,
+};
 pub(super) use overload::{resolve_at, resolve_overload};
 
 pub(super) enum ResolvedCall {

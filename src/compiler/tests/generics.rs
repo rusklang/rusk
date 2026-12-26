@@ -423,6 +423,8 @@ fn only_callback_dependent_checks_wait_for_specialization() {
         );
     }
     for (body, reason) in [
+        ("let y=x+f(1);", "Add"),
+        ("x+=f(1);", "AddAssign"),
         ("wt f(1),x;", "Writable"),
         ("wt (f(1),x);", "Writable"),
         ("wt f(1).unknown();", "unknown"),

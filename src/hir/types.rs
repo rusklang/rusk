@@ -18,6 +18,15 @@ pub(crate) struct RecordType {
     pub(crate) variants: Vec<(String, usize)>,
 }
 
+impl RecordType {
+    pub(super) fn hook(
+        &self,
+        sources: &crate::source::SourceFiles,
+    ) -> Option<crate::hooks::RecordHook> {
+        crate::hooks::record(&self.name, self.position, sources)
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum ConstantKind {
     Int,

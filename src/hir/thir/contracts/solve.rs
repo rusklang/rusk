@@ -411,3 +411,31 @@ impl Contracts<'_> {
             })
     }
 }
+
+impl Contracts<'_> {
+    pub(in crate::hir::thir) fn operands(
+        &self,
+        provider: &str,
+        receiver: &crate::hir::Type,
+    ) -> Vec<crate::hir::Type> {
+        let Some(id) = self.trait_id(provider) else {
+            return Vec::new();
+        };
+        let value = Term::concrete(receiver);
+        let current = self.current.borrow();
+        let mut symbols = self.symbols.borrow_mut();
+        current
+            .assumptions
+            .iter()
+            .filter_map(|req| {
+                let [lhs, rhs] = req.goal.arguments.as_slice() else {
+                    return None;
+                };
+                if req.goal.trait_id != id || *lhs != value {
+                    return None;
+                }
+                symbols.argument(rhs, None)?.ty().cloned()
+            })
+            .collect()
+    }
+}

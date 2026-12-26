@@ -28,6 +28,45 @@ pub(in crate::hir::thir) fn trait_operator<const N: usize>(
     bind_operator(&name, &signature, operands, values, locals, context)
 }
 
+/// If only the RHS depends on a callback, a rigid receiver must still
+/// declare the operation. A concrete implementation for the eventual type
+/// argument cannot supply an extra overload absent from the definition.
+pub(in crate::hir::thir) fn check_operands(
+    op: crate::hir::IntegerOp,
+    update: bool,
+    site: &ast::Lexeme,
+    left: &Type,
+    right: &Type,
+    context: &Lowering<'_, '_>,
+) -> Result<(), String> {
+    if !matches!(left, Type::Rigid(_)) || left.delayed() || !right.delayed() {
+        return Ok(());
+    }
+    let method = if update {
+        op.contract().update
+    } else {
+        op.contract().binary
+    };
+    let contracts = &context.signatures.contracts;
+    let mut allowed = contracts.operands(method.0, left);
+    if op.ordered_method(update).is_some()
+        && contracts
+            .require("PartialOrd", left, site, context.sources)
+            .is_ok()
+    {
+        allowed.push(left.clone());
+    }
+    if allowed.is_empty() {
+        return contracts.require_operation(method.0, left, Some(right), site, context.sources);
+    }
+    context.signatures.defer(callable::Deferred::Operand {
+        site: site.clone(),
+        actual: right.clone(),
+        allowed,
+    });
+    Ok(())
+}
+
 pub(in crate::hir::thir) fn binary_method(
     op: crate::hir::IntegerOp,
     update: bool,
@@ -83,6 +122,7 @@ pub(in crate::hir::thir) fn compound_hook(
         position,
     };
     if expected.delayed() || right.ty(locals).delayed() {
+        check_operands(op, true, &site, &expected, &right.ty(locals), context)?;
         let values = vec![Value::Local(left, None), right];
         let inv = callable::Invocation::new(
             callable::Operation::Update(op),

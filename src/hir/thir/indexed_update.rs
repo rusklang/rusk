@@ -165,27 +165,11 @@ impl KeyMode {
         let Type::Record { definition, .. } = ty else {
             return Ok(Self::Raw);
         };
-        if !context
-            .sources
-            .is_standard_definition(definition.position.file)
-            || !matches!(
-                definition.name.as_str(),
-                "Array"
-                    | "StaticArray"
-                    | "SparseArray"
-                    | "Deque"
-                    | "BitVec"
-                    | "Bits"
-                    | "Slice"
-                    | "FoldableArray"
-                    | "LazyFoldableArray"
-                    | "SparseFoldableArray"
-                    | "SparseLazyFoldableArray"
-                    | "DynamicSequence"
-                    | "FoldableDynamicSequence"
-                    | "LazyFoldableDynamicSequence"
-            )
-        {
+        use crate::hooks::RecordHook;
+        if !matches!(
+            definition.hook(context.sources),
+            Some(RecordHook::Array | RecordHook::StaticArray | RecordHook::Positional)
+        ) {
             return Ok(Self::Raw);
         }
         let name = ast::Lexeme {

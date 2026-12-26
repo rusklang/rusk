@@ -423,7 +423,7 @@ pub(super) fn lower_expected(
             }
             let (call, result) = if let Some(element) = operand.ty(locals).sequence_element() {
                 let key = lower_expression(index, bindings, locals, context)?;
-                if !matches!(key.ty(locals),Type::Record {definition,..} if is_slice_key(&definition.name))
+                if !matches!(key.ty(locals),Type::Record {definition,..} if definition.hook(sources)==Some(crate::hooks::RecordHook::SliceKey))
                 {
                     let index = require_type(
                         key,
@@ -573,6 +573,14 @@ pub(super) fn lower_expected(
                 right.infer_vector_type(left.ty(locals));
             }
             if left.ty(locals).delayed() || right.ty(locals).delayed() {
+                calls::check_operands(
+                    op,
+                    false,
+                    operator,
+                    &left.ty(locals),
+                    &right.ty(locals),
+                    context,
+                )?;
                 let function = context.signatures.defer(calls::callable::Deferred::Binary {
                     name: operator.clone(),
                     op,
@@ -653,10 +661,6 @@ pub(super) fn unary_trait(operator: &ast::Lexeme) -> (&'static str, &'static str
         "~" => ("BitNot", "bitnot"),
         _ => unreachable!("invalid unary arithmetic operator"),
     }
-}
-
-pub(super) fn is_slice_key(name: &str) -> bool {
-    matches!(name, "Range" | "RangeInclusive" | "RangeFrom")
 }
 
 pub(super) fn native_unary(value: Value, ty: Type, operator: &ast::Lexeme) -> Value {

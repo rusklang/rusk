@@ -220,12 +220,22 @@ pub(in crate::hir::thir) enum Component {
 }
 
 pub(in crate::hir::thir) enum Deferred {
+    ArrayLength {
+        site: Position,
+        expected: crate::hir::types::Constant,
+        actual: crate::hir::types::Constant,
+    },
     Component {
         site: ast::Lexeme,
         owner: Type,
         kind: Component,
     },
     Invoke(Invocation),
+    Operand {
+        site: ast::Lexeme,
+        actual: Type,
+        allowed: Vec<Type>,
+    },
     Writer {
         ty: Type,
         site: Position,

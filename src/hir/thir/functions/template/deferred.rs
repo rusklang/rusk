@@ -147,6 +147,26 @@ impl Folder<'_, '_> {
                 continue;
             };
             let (name, expected, result, resolved) = match op.as_ref() {
+                Deferred::ArrayLength {
+                    site,
+                    expected,
+                    actual,
+                } => {
+                    use crate::hir::types::Constant;
+                    let (mut a, mut b) = (expected.clone(), actual.clone());
+                    self.constant(&mut a)?;
+                    self.constant(&mut b)?;
+                    let (Constant::Int(expected), Constant::Int(actual)) = (a, b) else {
+                        unreachable!()
+                    };
+                    crate::hir::thir::arrays::check_length(
+                        *site,
+                        expected,
+                        actual,
+                        self.root.sources,
+                    )?;
+                    continue;
+                }
                 Deferred::Component { site, owner, kind } => {
                     let mut ty = owner.clone();
                     self.ty(&mut ty)?;
@@ -200,6 +220,31 @@ impl Folder<'_, '_> {
                         crate::hir::thir::comparison::resolve(*op, site, operands, self.root)?;
                     self.delayed
                         .insert(FunctionId(i), Resolved::Comparison(relation));
+                    continue;
+                }
+                Deferred::Operand {
+                    site,
+                    actual,
+                    allowed,
+                } => {
+                    let mut actual = actual.clone();
+                    self.ty(&mut actual)?;
+                    let mut allowed = allowed.clone();
+                    for ty in &mut allowed {
+                        self.ty(ty)?;
+                    }
+                    if !allowed.contains(&actual) {
+                        let types = allowed
+                            .iter()
+                            .map(|t| format!("{t:?}"))
+                            .collect::<Vec<_>>()
+                            .join(" or ");
+                        return Err(error(
+                            self.root.sources,
+                            site,
+                            format!("operator '{}' expects {types}, got {actual:?}", site.text),
+                        ));
+                    }
                     continue;
                 }
                 Deferred::Equal {
