@@ -104,35 +104,39 @@ type ParsedModule = (&'static Module, Result<ast::File, String>);
 fn parse_bundled(sources: &mut SourceFiles, explicit: &HashSet<&'static str>) -> Vec<ParsedModule> {
     // Assign IDs before parsing and restore declaration order afterwards.
     // Scheduling must not affect diagnostic order or overload resolution.
-    let modules: Vec<_> = MODULES
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let mut modules: Vec<_> = MODULES
         .iter()
         .filter(|m| !explicit.contains(m.path))
-        .map(|m| (m, sources.add(m.path.into(), None)))
+        .enumerate()
+        .map(|(i, m)| (i, m, sources.add(m.path.into(), None)))
         .collect();
+    // Start the largest modules first. Workers claim disjoint indices and
+    // return owned ASTs. The calling thread also drains the queue if spawning
+    // a worker fails.
+    modules.sort_unstable_by_key(|(_, m, _)| std::cmp::Reverse(m.source.len()));
     let workers = std::thread::available_parallelism()
         .map_or(1, usize::from)
-        .min(4);
-    let parse = |worker| {
-        modules
-            .iter()
-            .enumerate()
-            .skip(worker)
-            .step_by(workers)
-            .map(|(i, &(m, id))| (i, (m, syntax::parse_file(m.source, id, sources))))
-            .collect::<Vec<_>>()
+        .min(modules.len())
+        .min(6);
+    let next = AtomicUsize::new(0);
+    let parse = || {
+        let mut units = Vec::new();
+        while let Some(&(i, m, id)) = modules.get(next.fetch_add(1, Ordering::Relaxed)) {
+            units.push((i, (m, syntax::parse_file(m.source, id, sources))));
+        }
+        units
     };
     let mut units = std::thread::scope(|scope| {
         let tasks: Vec<_> = (1..workers)
-            .map(|worker| std::thread::Builder::new().spawn_scoped(scope, move || parse(worker)))
+            .filter_map(|_| std::thread::Builder::new().spawn_scoped(scope, &parse).ok())
             .collect();
-        let mut units = parse(0);
-        for (worker, task) in tasks.into_iter().enumerate() {
-            units.extend(match task {
-                Ok(handle) => handle
-                    .join()
+        let mut units = parse();
+        for task in tasks {
+            units.extend(
+                task.join()
                     .unwrap_or_else(|err| std::panic::resume_unwind(err)),
-                Err(_) => parse(worker + 1),
-            });
+            );
         }
         units
     });
