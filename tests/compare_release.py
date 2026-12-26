@@ -54,7 +54,13 @@ INVALID = [
     'fn choose(x:Int, *, a:Str) {} fn choose<T>(x:T, *, y:T) {}\nchoose(1, y:true);',
     'fn pick(x: Vec<Int>) {} fn pick(x: Vec<Bool>) {}\npick(false);',
 ]
-DIAGNOSTICS = {}
+# Typed field initializers now preserve both sides of the mismatch.
+DIAGNOSTICS = {
+    "struct A { x:Int; } let a=A{x:true};": (
+        "{path}:1:29: field 'x' expects Int\n",
+        "{path}:1:29: field 'x' expects Int, got Bool\n",
+    ),
+}
 TARGETS = {"llvm": ["--target", "llvm-ir"], "cpp": ["--target", "cpp"],
            "llvm-compact": ["--target", "llvm-ir", "--compact"],
            "cpp-compact": ["--target", "cpp", "--compact"]}
