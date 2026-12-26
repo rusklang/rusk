@@ -142,7 +142,7 @@ impl Place<'_> {
             };
             let mut inner = Vec::new();
             let mut nested = Value::Unit;
-            let (read, mut call) = if !rest.is_empty() {
+            let (read, call) = if !rest.is_empty() {
                 let read = place.read(bindings, locals, context)?;
                 let child = read.old;
                 let setter = place.setter(read.key, Value::Local(child, None), locals, context)?;
@@ -174,43 +174,38 @@ impl Place<'_> {
                 .0;
                 (None, setter)
             };
-            let result = if !rest.is_empty() {
-                nested
-            } else if capture {
-                // The assigned value is the final argument. Save it at its normal
-                // evaluation point so a key expression can still change the RHS.
-                match call.arguments.last_mut().unwrap() {
+            let mut result = None;
+            if rest.is_empty() && capture {
+                nested = match call.arguments.last().unwrap() {
                     Argument::Value(value) => {
                         let slot = LocalId(locals.len());
                         locals.push(value.ty(locals));
-                        let rhs = std::mem::replace(value, Value::Unit);
-                        *value = Value::WithLocal {
-                            local: slot,
-                            value: Box::new(rhs),
-                            body: Box::new(Value::Local(slot, None)),
-                        };
+                        result = Some(slot);
                         Value::Local(slot, None)
                     }
                     Argument::Ref(slot) => Value::Local(*slot, None),
                     Argument::FieldRef { .. } => {
                         unreachable!("only the receiver can be a field reference")
                     }
-                }
-            } else {
-                Value::Unit
-            };
+                };
+            }
             let update = IndexedWrite {
+                result,
                 vector,
                 read,
                 inner,
                 setter: call,
             };
-            if element.delayed() {
+            // A declared index bound can specialize to a native place. A
+            // callback can also supply a signed key for a known collection.
+            if matches!(element, Type::Rigid(_))
+                || matches!(&update.setter.arguments[1], Argument::Value(key) if key.ty(locals).delayed())
+            {
                 statements.push(Statement::PendingIndex(Box::new(update)));
             } else {
                 update.emit(locals, context, statements)?;
             }
-            return Ok(result);
+            return Ok(nested);
         }
         let mut path = Vec::new();
         for (depth, projection) in indices.iter().enumerate() {

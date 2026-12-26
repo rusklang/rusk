@@ -173,6 +173,18 @@ impl IndexedWrite {
             });
         }
         statements.extend(self.inner);
+        if let Some(local) = self.result {
+            // Capture a trait setter's value at its original argument position.
+            // Native assignments capture the result at the final place instead.
+            let Some(Argument::Value(value)) = self.setter.arguments.last_mut() else {
+                unreachable!()
+            };
+            *value = Value::WithLocal {
+                local,
+                value: Box::new(std::mem::replace(value, Value::Unit)),
+                body: Box::new(Value::Local(local, None)),
+            };
+        }
         statements.push(Statement::Call(self.setter));
         Ok(())
     }
@@ -180,75 +192,7 @@ impl IndexedWrite {
 
 // IndexSet is also implemented by dictionaries and by user code. Only the
 // positional implementations supplied by the library interpret negative keys.
-pub(super) enum KeyMode {
-    Raw,
-    Sequence,
-    Length(crate::hir::FunctionId, Position),
-}
-
-impl KeyMode {
-    pub(super) fn resolve(
-        ty: &Type,
-        key: &Type,
-        site: &ast::Lexeme,
-        context: &Lowering<'_, '_>,
-    ) -> Result<Self, String> {
-        if *key != Type::Int {
-            return Ok(Self::Raw);
-        }
-        if ty.sequence_element().is_some() {
-            return Ok(Self::Sequence);
-        }
-        let Type::Record { definition, .. } = ty else {
-            return Ok(Self::Raw);
-        };
-        use crate::hooks::RecordHook;
-        if !matches!(
-            definition.hook(context.sources),
-            Some(RecordHook::Array | RecordHook::StaticArray | RecordHook::Positional)
-        ) {
-            return Ok(Self::Raw);
-        }
-        let name = ast::Lexeme {
-            text: "len".into(),
-            position: site.position,
-        };
-        let args = [ArgumentType::known(ty.clone())];
-        let sig = context
-            .signatures
-            .trait_method("HasLen", true, &name, &args, context.sources)?
-            .ok_or_else(|| {
-                super::error(
-                    context.sources,
-                    site,
-                    format!("missing HasLen::len for {ty:?}"),
-                )
-            })?;
-        Ok(Self::Length(sig.id, site.position))
-    }
-
-    pub(super) fn apply(&self, key: Value, receiver: Value) -> Value {
-        let length = match self {
-            Self::Raw => return key,
-            Self::Sequence => Value::Length(Box::new(receiver)),
-            Self::Length(function, position) => Value::Call {
-                call: Call {
-                    position: *position,
-                    receiver: None,
-                    function: *function,
-                    arguments: vec![Argument::Value(receiver)],
-                },
-                result: Type::Int,
-            },
-        };
-        Value::NormalizedIndex {
-            index: Box::new(key),
-            length: Box::new(length),
-        }
-    }
-}
-
-pub(super) fn freeze_position(
+fn freeze_position(
     receiver: LocalId,
     key: &mut Argument,
     site: &ast::Lexeme,
@@ -258,34 +202,47 @@ pub(super) fn freeze_position(
     let Argument::Value(raw) = key else {
         return Ok(());
     };
-    if matches!(raw,Value::Int(n) if *n>=0) {
+    if matches!(raw, Value::Int(n) if *n >= 0) || raw.ty(locals) != Type::Int {
         return Ok(());
     }
     let ty = &locals[receiver.0];
-    let key = raw.ty(locals);
-    let index = std::mem::replace(raw, Value::Unit);
-    let owner = Value::Local(receiver, None);
-    *raw = if matches!(ty, Type::Rigid(_)) {
-        // A bound records IndexSet, never an extra implicit HasLen requirement.
-        // The concrete implementation determines whether this is an offset.
-        let function = context
-            .signatures
-            .defer(calls::callable::Deferred::Position {
-                site: site.clone(),
-                owner: ty.clone(),
-                key: key.clone(),
-            });
-        Value::Call {
-            call: Call {
-                position: site.position,
-                receiver: None,
-                function,
-                arguments: vec![Argument::Value(index), Argument::Value(owner)],
-            },
-            result: key,
-        }
-    } else {
-        KeyMode::resolve(ty, &key, site, context)?.apply(index, owner)
+    let Type::Record { definition, .. } = ty else {
+        return Ok(());
+    };
+    use crate::hooks::RecordHook;
+    if !matches!(
+        definition.hook(context.sources),
+        Some(RecordHook::Array | RecordHook::StaticArray | RecordHook::Positional)
+    ) {
+        return Ok(());
+    }
+    let name = ast::Lexeme {
+        text: "len".into(),
+        position: site.position,
+    };
+    let args = [ArgumentType::known(ty.clone())];
+    let sig = context
+        .signatures
+        .trait_method("HasLen", true, &name, &args, context.sources)?
+        .ok_or_else(|| {
+            super::error(
+                context.sources,
+                site,
+                format!("missing HasLen::len for {ty:?}"),
+            )
+        })?;
+    let length = Value::Call {
+        call: Call {
+            position: site.position,
+            receiver: None,
+            function: sig.id,
+            arguments: vec![Argument::Value(Value::Local(receiver, None))],
+        },
+        result: Type::Int,
+    };
+    *raw = Value::NormalizedIndex {
+        index: Box::new(std::mem::replace(raw, Value::Unit)),
+        length: Box::new(length),
     };
     Ok(())
 }

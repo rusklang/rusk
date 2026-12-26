@@ -260,11 +260,6 @@ pub(in crate::hir::thir) enum Deferred {
         site: Position,
         variable: bool,
     },
-    Position {
-        site: ast::Lexeme,
-        owner: Type,
-        key: Type,
-    },
     Comparison {
         site: ast::Lexeme,
         op: crate::hir::ComparisonOp,

@@ -29,7 +29,7 @@ python3 tools/candidate.py
 
 生成済みの公式 checker と入力、ローカルの `~/procon-statements/aoj/problems`、同梱の `verification/atcoder.json` を使います。[検証対象](../verification/problems.tsv) は Library Checker 23 問 24 解答、AOJ 53 解答、AtCoder 132 問 388 サンプルです。リーク検査が動作しない環境では、対応する環境で再実行します。
 
-`tests/verify.py matrix` はリリース前の追加検査です。全 868 本で、入力ファイルと自動生成分を合わせた 1,958 ケースを、LLVM IR・C++20、通常・短縮、`-O0`・`-O2` の 8 通りで実行します。期待する終了コード、標準出力、標準エラーを照合します。特定のグループだけなら、例えば `python3 tests/verify.py matrix --group index_timing --group index_observers` と指定できます。
+`tests/verify.py matrix` はリリース前の追加検査です。全 870 本で、入力ファイルと自動生成分を合わせた 1,964 ケースを、LLVM IR・C++20、通常・短縮、`-O0`・`-O2` の 8 通りで実行します。期待する終了コード、標準出力、標準エラーを照合します。特定のグループだけなら、例えば `python3 tests/verify.py matrix --group index_timing --group index_observers` と指定できます。
 
 短縮版は通常版とのバイト数と元ソースの JSON を比較し、生成したプログラムを実行します。LLVM IR は短縮時とリンク時に同じ `CLANG` を使用します。単独で実行する場合は以下のコマンドを使います。
 

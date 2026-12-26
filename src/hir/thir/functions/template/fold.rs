@@ -62,6 +62,7 @@ impl Folder<'_, '_> {
                         self.local(slot);
                     }
                     self.value(value)?;
+                    Self::native_update(compound, value);
                     Self::join_native_path(statement);
                 }
                 Write(values, _) => {

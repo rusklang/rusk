@@ -325,8 +325,23 @@ impl FunctionLowering<'_> {
                 this.check_index_bounds(path, bounds);
             }
         };
+        // A min/max update may skip its store, but its expression result
+        // still reads the current place. Check once on the common path.
+        let check_both_branches = result_slot.is_some()
+            && matches!(
+                compound,
+                Some(hir::IndexUpdate::Builtin(
+                    hir::IntegerOp::Minimum | hir::IntegerOp::Maximum,
+                    _
+                ))
+            );
+        if check_both_branches {
+            recheck(self, &mut path);
+        }
         let mut store = |this: &mut Self, result| {
-            recheck(this, &mut path);
+            if !check_both_branches {
+                recheck(this, &mut path);
+            }
             this.operations.push(match last {
                 PathStep::Index(index) => Operation::VectorStore {
                     vector: path.clone(),
@@ -346,7 +361,6 @@ impl FunctionLowering<'_> {
             store(self, right);
         }
         if let Some(destination) = result_slot {
-            // No intervening expression can change the checked path.
             let value = load(self, &path);
             self.operations
                 .push(Operation::Assign { destination, value });

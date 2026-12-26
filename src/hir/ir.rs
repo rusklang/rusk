@@ -116,6 +116,7 @@ pub(crate) struct IndexRead {
 
 #[derive(Clone)]
 pub(crate) struct IndexedWrite {
+    pub(super) result: Option<LocalId>,
     pub(super) vector: LocalId,
     pub(super) read: Option<IndexRead>,
     pub(super) inner: Vec<Statement>,

@@ -1,4 +1,4 @@
-//! Specialize indexed writes on opaque callback results. A trait reads
+//! Specialize indexed writes on type parameters and callback results. A trait reads
 //! and writes an intermediate value. A native place stays attached to
 //! its root across side effects in subsequent keys and the right operand.
 use super::{deferred::Resolved, *};
@@ -8,12 +8,16 @@ impl Folder<'_, '_> {
     pub(super) fn indexed_write(&mut self, mut update: IndexedWrite) -> Result<Statement, String> {
         let vector = update.vector;
         let position = update.setter.position;
-        let step = match &self.delayed[&update.setter.function] {
-            Resolved::Field { index, ty } => Projection::Field {
+        let mut receiver = vector;
+        self.local(&mut receiver);
+        let step = match self.delayed.get(&update.setter.function) {
+            Some(Resolved::Field { index, ty }) => Projection::Field {
                 index: *index,
                 ty: ty.clone(),
             },
-            Resolved::NativeSetter => {
+            // Vec and Str have only their standard Int setters. The bound
+            // has already been checked in the definition and at the call.
+            _ if self.locals[receiver.0].sequence_element().is_some() => {
                 let access = update
                     .read
                     .as_mut()
@@ -23,8 +27,8 @@ impl Folder<'_, '_> {
                 };
                 Projection::Index(position, std::mem::replace(key, Value::Unit))
             }
-            Resolved::Function { .. } => {
-                self.local(&mut update.vector);
+            Some(Resolved::Function { .. }) | None => {
+                update.vector = receiver;
                 if let Some(read) = &mut update.read {
                     self.call(&mut read.getter)?;
                     self.ty(&mut read.result)?;
@@ -57,12 +61,49 @@ impl Folder<'_, '_> {
         });
         Ok(Statement::SetIndex {
             position,
-            result: None,
+            result: update.result,
             vector,
             indices: vec![step],
             compound,
             value,
         })
+    }
+
+    // A native operator on a previously abstract element must update the
+    // actual place. In particular, a failed min/max comparison skips the
+    // store, leaving any changes made by the RHS visible to the result.
+    pub(super) fn native_update(compound: &mut Option<IndexUpdate>, value: &mut Value) {
+        let Some(IndexUpdate::Capture(slot)) = *compound else {
+            return;
+        };
+        match value {
+            Value::Binary {
+                op,
+                position,
+                left,
+                right,
+                ..
+            } if matches!(**left, Value::Local(id, _) if id == slot) => {
+                *compound = Some(IndexUpdate::Builtin(*op, *position));
+                *value = std::mem::replace(right.as_mut(), Value::Unit);
+            }
+            Value::Block { statements, tail } if matches!(**tail, Value::Local(id, _) if id == slot) => {
+                if let [
+                    Statement::Update {
+                        destination,
+                        op,
+                        position,
+                        value: rhs,
+                    },
+                ] = statements.as_mut_slice()
+                    && *destination == slot
+                {
+                    *compound = Some(IndexUpdate::Builtin(*op, *position));
+                    *value = std::mem::replace(rhs, Value::Unit);
+                }
+            }
+            _ => {}
+        }
     }
 
     // Fold inside out. Only a single native child can be merged. Trait

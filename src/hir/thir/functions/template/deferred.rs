@@ -23,7 +23,6 @@ pub(super) enum Resolved {
     Field { index: usize, ty: Type },
     Update(IntegerOp),
     Writer(Option<(FunctionId, bool)>),
-    Position(crate::hir::thir::indexed_update::KeyMode),
     Comparison(crate::hir::Relation),
     Condition(crate::hir::thir::conditions::Predicate),
 }
@@ -93,15 +92,6 @@ impl Resolved {
                 Some(value)
             }
             Self::Inline(op) => Some(op.apply(call, result)),
-            Self::Position(mode) => {
-                let Argument::Value(owner) = call.arguments.pop().unwrap() else {
-                    unreachable!()
-                };
-                let Argument::Value(key) = call.arguments.pop().unwrap() else {
-                    unreachable!()
-                };
-                Some(mode.apply(key, owner))
-            }
             Self::Condition(predicate) => {
                 let Argument::Value(v) = call.arguments.pop().unwrap() else {
                     unreachable!()
@@ -161,7 +151,16 @@ impl Folder<'_, '_> {
                 use contracts::Operator;
                 let mut args = call.arguments.clone();
                 self.arguments(&mut args)?;
-                if let [GenericArgument::Type(a), GenericArgument::Type(b)] = args.as_slice() {
+                // PartialOrd's default updates take Self twice but have only
+                // one type argument. Explicit method calls are not operators.
+                if let [GenericArgument::Type(ty)] = args.as_slice()
+                    && let Operator::Update(op) = operator
+                    && op.ordered_method(true).is_some()
+                    && ty.supports_order(self.root.ordering)
+                {
+                    self.delayed.insert(FunctionId(i), Resolved::Update(op));
+                } else if let [GenericArgument::Type(a), GenericArgument::Type(b)] = args.as_slice()
+                {
                     let ordering = self.root.ordering;
                     let native = match operator {
                         Operator::Binary(op)
@@ -327,16 +326,6 @@ impl Folder<'_, '_> {
                     let selection = calls::writer(&ty, *site, *variable, self.root)?;
                     self.delayed
                         .insert(FunctionId(i), Resolved::Writer(selection));
-                    continue;
-                }
-                Deferred::Position { site, owner, key } => {
-                    let (mut owner, mut key) = (owner.clone(), key.clone());
-                    self.ty(&mut owner)?;
-                    self.ty(&mut key)?;
-                    let mode = crate::hir::thir::indexed_update::KeyMode::resolve(
-                        &owner, &key, site, self.root,
-                    )?;
-                    self.delayed.insert(FunctionId(i), Resolved::Position(mode));
                     continue;
                 }
                 Deferred::Comparison { site, op, types } => {
