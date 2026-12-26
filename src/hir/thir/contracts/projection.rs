@@ -7,6 +7,8 @@ use terms::Constructor;
 
 pub(in crate::hir::thir) type Projections = HashMap<String, Option<Rc<Projection>>>;
 
+pub(super) type Candidates = Rc<[Rc<Rule>]>;
+
 pub(in crate::hir) struct Projection {
     symbols: symbols::SharedSymbols,
     trait_id: Position,
@@ -14,7 +16,7 @@ pub(in crate::hir) struct Projection {
     arguments: Vec<Term>,
     member: String,
     pub(in crate::hir::thir) constant: Option<crate::hir::types::ConstantKind>,
-    candidates: Vec<Rc<Rule>>,
+    candidates: Candidates,
 }
 
 pub(super) struct Rule {
@@ -103,7 +105,7 @@ impl Projection {
         let Term::Composite(_, operands) = &symbolic else {
             unreachable!()
         };
-        for rule in &self.candidates {
+        for rule in self.candidates.iter() {
             if let Some(bindings) = rule.matches(operands)
                 && let Some(value) = rule.associated.get(&self.member)
             {
@@ -163,12 +165,10 @@ impl Contracts<'_> {
                     member: name.text.clone(),
                     constant,
                     candidates: self
-                        .implementations
+                        .projection_rules
                         .get(&req.goal.trait_id)
-                        .into_iter()
-                        .flatten()
-                        .map(|i| i.rule.clone())
-                        .collect(),
+                        .cloned()
+                        .unwrap_or_default(),
                 };
                 available
                     .entry(path)

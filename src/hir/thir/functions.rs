@@ -461,8 +461,13 @@ fn lower_named<'ast>(
         _ => lower_block(&function.body, &mut bindings, &mut locals, &context),
     }
     .and_then(|body| {
-        let mut statements = initializers;
-        statements.extend(body);
+        let mut statements = if initializers.is_empty() {
+            body
+        } else {
+            let mut statements = initializers;
+            statements.extend(body);
+            statements
+        };
         if !method.is_some_and(|m| m.prototype())
             && signature.result.is_some()
             && flow(&statements).next

@@ -1,12 +1,15 @@
-//! Reserve stable function IDs before lowering recursive bodies. The outer key
-//! counts specializations, the inner key distinguishes argument order at the ABI.
+//! Reserve stable function IDs before lowering recursive bodies. Keep the ABI
+//! order in the lookup key but count only distinct generic specializations.
 use super::super::interner::{DefId, TypeId};
 use super::{Declaration, Signature, Signatures};
 use crate::{
     hir::{Function, FunctionId, Type, types::GenericArgument},
     source::{Position, SourceFiles},
 };
-use std::{collections::HashMap, rc::Rc};
+use std::{
+    collections::{HashMap, HashSet},
+    rc::Rc,
+};
 
 use super::super::diagnostic::Instantiation;
 
@@ -34,12 +37,12 @@ pub(super) struct InstanceKey {
 
 #[derive(Default)]
 pub(super) struct Instances {
-    ids: HashMap<InstanceKey, HashMap<Vec<usize>, Rc<Signature>>>,
+    ids: HashMap<(InstanceKey, Vec<usize>), Rc<Signature>>,
     pub(super) defaults: HashMap<(InstanceKey, usize), FunctionId>,
     pub(super) lambdas: HashMap<usize, Rc<Signature>>,
     pub(super) queue: Vec<Option<Pending>>,
     equality: HashMap<Type, FunctionId>,
-    generic_count: usize,
+    specializations: HashSet<InstanceKey>,
     active_trace: Option<Rc<Instantiation>>,
 }
 
@@ -150,24 +153,27 @@ impl Signatures<'_> {
             declaration: DefId(decl.index),
             types: self.pool.ids(&types),
         };
-        if let Some(signature) = instances.ids.get(&key).and_then(|abi| abi.get(&order)) {
+        let call = (key, order);
+        if let Some(signature) = instances.ids.get(&call) {
             #[cfg(all(test, feature = "profile-hir"))]
             crate::compiler::profile::count_event(crate::compiler::profile::Metric::InstanceHit, 1);
             return Ok(Rc::clone(signature));
         }
         self.contracts.check_call(decl, &types, site, sources)?;
-        if !self.contracts.checking() && !decl.concrete() && !instances.ids.contains_key(&key) {
-            // A new argument order can reuse the same declaration and type arguments.
-            if instances.generic_count >= crate::hir::MAX_SPECIALIZATIONS {
-                return Err(
-                    site.diagnostic(sources, "generic function specialization limit exceeded")
-                );
-            }
-            instances.generic_count += 1;
+        let (key, order) = &call;
+        let generic = !decl.concrete() && !self.contracts.checking();
+        if generic
+            && instances.specializations.len() >= crate::hir::MAX_SPECIALIZATIONS
+            && !instances.specializations.contains(key)
+        {
+            return Err(site.diagnostic(sources, "generic function specialization limit exceeded"));
         }
         let id = FunctionId(instances.queue.len());
         let bindings: Vec<_> = types.into_iter().map(Some).collect();
-        let mut resolved = signature(decl, &bindings, &order, site, sources)?;
+        let mut resolved = signature(decl, &bindings, order, site, sources)?;
+        if generic {
+            instances.specializations.insert(key.clone());
+        }
         resolved.id = id;
         let signature = Rc::new(resolved);
         let caller = instances.active_trace.clone();
@@ -187,11 +193,7 @@ impl Signatures<'_> {
             order: order.clone(),
             trace,
         })));
-        instances
-            .ids
-            .entry(key)
-            .or_default()
-            .insert(order, signature.clone());
+        instances.ids.insert(call, signature.clone());
         Ok(signature)
     }
 }

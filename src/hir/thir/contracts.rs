@@ -46,6 +46,7 @@ pub(super) struct Contracts<'a> {
     traits: HashMap<&'a str, &'a Contract>,
     inherent_constants: Vec<Implementation<'a>>,
     implementations: HashMap<Position, Vec<Implementation<'a>>>,
+    projection_rules: HashMap<Position, projection::Candidates>,
 }
 
 struct Implementation<'a> {
@@ -192,6 +193,16 @@ impl<'a> Contracts<'a> {
                 } else if !conditions.is_empty() {
                     inherent_conditions.push((&target.name, conditions));
                 }
+            }
+        }
+        // Projected signatures share the completed rule list of their trait.
+        // Conditions and parent declarations only need symbolic projections
+        // while the implementation heads are still being indexed.
+        for (&id, family) in &index.implementations {
+            if family.iter().any(|i| !i.rule.associated.is_empty()) {
+                index
+                    .projection_rules
+                    .insert(id, family.iter().map(|i| i.rule.clone()).collect());
             }
         }
         // Report the original derive request before any generated parent impl.

@@ -17,6 +17,16 @@ pub(super) fn bind_parameters<'ast>(
 ) -> Result<Vec<Statement>, String> {
     let sources = context.sources;
     let mut initializers = Vec::new();
+    if function.parameters.iter().all(|p| p.default.is_none()) {
+        // The signature has checked names and arity. Without defaults
+        // no initializer needs a view of the earlier arguments.
+        for (slot, &i) in order.iter().enumerate() {
+            let param = &function.parameters[i];
+            super::super::check_new_binding(&param.name, bindings, sources)?;
+            bindings.insert(&param.name.text, LocalId(slot));
+        }
+        return Ok(initializers);
+    }
     let mut slots = vec![None; function.parameters.len()];
     for (slot, &parameter) in order.iter().enumerate() {
         slots[parameter] = Some(LocalId(slot));
