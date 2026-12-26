@@ -29,11 +29,10 @@ def execute(program, data, **kwargs):
     )
 
 
-def build_compact(rusk, source, program, backend):
-    """Check the embedded sources and byte count, then link the shortened output."""
+def generated_pair(rusk, source, generated, backend):
+    """Keep both outputs for the optimization matrix, with the same provenance checks."""
     llvm = backend == "llvm"
     target = "llvm-ir" if llvm else "cpp"
-    generated = program.with_suffix(".ll" if llvm else ".cpp")
     prefix = b"; Rusk source JSON: " if llvm else b"// Rusk source JSON: "
 
     def provenance(data):
@@ -48,8 +47,19 @@ def build_compact(rusk, source, program, backend):
         raise RuntimeError(f"{source}: compact {target} changed source metadata")
     if len(compact) >= len(ordinary):
         raise RuntimeError(f"{source}: compact {target} did not shrink")
-    if llvm:
-        command(CLANG, "-Wno-override-module", "-O2", generated, "-lm", "-o", program)
+    return ordinary, compact
+
+
+def link_generated(generated, program, backend, optimization):
+    if backend == "llvm":
+        command(CLANG, "-Wno-override-module", optimization, generated, "-lm", "-o", program)
     else:
-        command(CXX, "-std=c++20", "-pedantic-errors", "-O2", generated, "-o", program)
+        command(CXX, "-std=c++20", "-pedantic-errors", optimization, generated, "-o", program)
+
+
+def build_compact(rusk, source, program, backend):
+    """Check the embedded sources and byte count, then link the shortened output."""
+    generated = program.with_suffix(".ll" if backend == "llvm" else ".cpp")
+    ordinary, compact = generated_pair(rusk, source, generated, backend)
+    link_generated(generated, program, backend, "-O2")
     return len(ordinary), len(compact)

@@ -1,5 +1,8 @@
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from partitions import select
 from .common import (
     CASES,
@@ -9,6 +12,8 @@ from .common import (
     build_compact,
     command,
     execute,
+    generated_pair,
+    link_generated,
 )
 from .fixtures import fixtures
 
@@ -19,14 +24,51 @@ def compare_result(label, result, expected):
         raise RuntimeError(f"{label}\nexpected {expected!r}\nreceived {actual!r}")
 
 
-def verify_compact(rusk, work, groups, shard, backend):
+def selected_sources(groups, shard):
     sources = {p.parent.name: p for p in sorted(CASES.glob("*/main.rusk"))}
     if groups and (unknown := set(groups).difference(sources)):
-        raise ValueError(f"unknown compact groups: {', '.join(sorted(unknown))}")
+        raise ValueError(f"unknown program groups: {', '.join(sorted(unknown))}")
+    return [(group, sources[group]) for group in select(groups or sources, shard)]
+
+
+def verify_matrix(rusk, work, groups, shard, jobs):
+    """Run every fixture, including generated inputs, with all eight output configurations."""
+    selected = selected_sources(groups, shard)
+
+    def check(entry):
+        group, source = entry
+        with TemporaryDirectory(dir=work, prefix=group + "-") as folder:
+            return run(group, source, Path(folder) / "main")
+
+    def run(group, source, program):
+        cases = list(fixtures(source.parent))
+        if not cases:
+            raise ValueError(f"no cases for {group}")
+        for backend, suffix in (("llvm", ".ll"), ("cpp", ".cpp")):
+            generated = program.with_suffix(suffix)
+            pair = generated_pair(rusk, source, generated, backend)
+            for mode, data in zip(("normal", "compact"), pair, strict=True):
+                generated.write_bytes(data)
+                for opt in ("-O0", "-O2"):
+                    link_generated(generated, program, backend, opt)
+                    for name, stdin, status, stdout, stderr in cases:
+                        result = execute(program, stdin)
+                        compare_result(f"{group}/{name} ({backend} {mode} {opt})", result,
+                                       (status, stdout, stderr))
+        return group, len(cases)
+
+    total = 0
+    with ThreadPoolExecutor(jobs) as pool:
+        for group, count in pool.map(check, selected):
+            print(f"matrix: {group} ({count} cases x 8)", flush=True)
+            total += count
+    print(f"matrix: {len(selected)} programs, {total} cases x 8 = {total * 8} executions")
+
+
+def verify_compact(rusk, work, groups, shard, backend):
     program = work / "compact"
     checked = 0
-    for group in select(groups or sources, shard):
-        source = sources[group]
+    for group, source in selected_sources(groups, shard):
         before, after = build_compact(rusk, source, program, backend)
         for name, stdin, status, stdout, stderr in fixtures(source.parent):
             compare_result(f"{group}/{name} (compact)", execute(program, stdin), (status, stdout, stderr))
