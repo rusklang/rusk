@@ -15,7 +15,7 @@ from candidate_licenses import collect_notices
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = "x86_64-unknown-linux-gnu"
-CLI_SCRIPTS = ("native_cli.py", "native_api.py")
+CLI_SCRIPTS = ("native_cli.py", "native_api.py", "definition_checks.py")
 
 
 def checkout(repository, revision, destination):
