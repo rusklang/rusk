@@ -44,7 +44,7 @@ impl Inline {
 }
 
 impl Folder<'_, '_> {
-    pub(super) fn invoke(&self, inv: &Invocation) -> Result<(Type, Resolved), String> {
+    pub(super) fn invoke(&self, inv: &Invocation) -> Result<(Type, Resolved), Failure> {
         let mut args = inv.arguments.clone();
         for a in &mut args {
             self.ty(&mut a.ty)?;
@@ -193,11 +193,11 @@ impl Folder<'_, '_> {
         if matches!(inv.op, Operation::Map(_))
             && sig.result.as_ref().is_none_or(|r| r == &Type::Unit)
         {
-            return Err(error(
-                sources,
-                name,
+            return Err(Diagnostic::message(
+                name.position,
                 "no matching overload of 'map': callback must return a value",
-            ));
+            )
+            .into());
         }
         for (i, (arg, (expected, _))) in args.iter().zip(&sig.parameters).enumerate() {
             if arg.ty != *expected
@@ -205,15 +205,13 @@ impl Folder<'_, '_> {
                     .inferable_depth
                     .is_some_and(|min| expected.vector_depth() >= min)
             {
-                return Err(inv.sites[i].0.diagnostic(
-                    sources,
-                    format!(
-                        "argument {} of '{}' expects {expected:?}, got {:?}",
-                        i + 1,
-                        name.text,
-                        arg.ty
-                    ),
-                ));
+                return Err(Diagnostic::mismatch(
+                    inv.sites[i].0,
+                    format!("argument {} of '{}'", i + 1, name.text),
+                    expected,
+                    &arg.ty,
+                )
+                .into());
             }
         }
         Ok((

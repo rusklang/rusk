@@ -470,9 +470,12 @@ fn lower_named<'ast>(
         }
         Ok(statements)
     });
-    let statements = body.map_err(|message| match trace {
-        Some(frame) => frame.annotate(message, sources),
-        None => message,
+    let statements = body.map_err(|message| {
+        super::diagnostic::Failure::from(message).render(
+            trace.as_deref(),
+            function.name.position,
+            sources,
+        )
     })?;
     Ok(Function {
         track_caller: sources.is_library(function.name.position.file),

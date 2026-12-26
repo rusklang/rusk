@@ -388,7 +388,6 @@ impl Contracts<'_> {
         let current = self.current.borrow();
         self.prove(goal, &mut Vec::new(), &current.assumptions, sources)
             .map_err(|why| {
-                let argument = rhs.map(|r| format!("<{r:?}>")).unwrap_or_default();
                 if let Some(owner) = &current.name {
                     let kind = if provider == "Callable" {
                         "call to"
@@ -398,11 +397,14 @@ impl Contracts<'_> {
                     let diagnostic = super::super::diagnostic::Diagnostic::missing(
                         site.position,
                         format!("{kind} '{}'", site.text),
-                        format!("{ty:?}: {provider}{argument}"),
+                        ty.clone(),
+                        provider.into(),
+                        rhs.cloned(),
                         owner.text.clone(),
                     );
                     return format!("{}\n{why}", diagnostic.render(sources));
                 }
+                let argument = rhs.map(|r| format!("<{r:?}>")).unwrap_or_default();
                 let message = format!(
                     "trait requirement '{provider}{argument}' not satisfied for {ty:?} at '{}'",
                     site.text
@@ -413,6 +415,45 @@ impl Contracts<'_> {
 }
 
 impl Contracts<'_> {
+    // Writable and WritableMut are alternatives for a single output item.
+    // A value expression cannot be passed to the mutable alternative.
+    #[cold]
+    pub(in crate::hir::thir) fn missing_writer(
+        &self,
+        ty: &crate::hir::Type,
+        site: &Lexeme,
+        variable: bool,
+        detail: String,
+    ) -> super::super::diagnostic::Diagnostic {
+        use super::super::diagnostic::Diagnostic;
+        let mut diagnostic = if let Some(owner) = &self.current.borrow().name {
+            let mut d = Diagnostic::missing(
+                site.position,
+                "operator 'write'".into(),
+                ty.clone(),
+                "Writable".into(),
+                None,
+                owner.text.clone(),
+            );
+            if variable {
+                d.suggest(format!("A variable can also use '{ty:?}: WritableMut'"));
+            } else if matches!(ty, crate::hir::Type::Tuple(_) | crate::hir::Type::Vector(_)) {
+                d.suggest(detail);
+            }
+            d
+        } else {
+            return Diagnostic::message(site.position, detail);
+        };
+        for provider in ["Writable", "WritableMut"] {
+            if (variable || provider == "Writable")
+                && let Some(at) = self.trait_id(provider)
+            {
+                diagnostic.note(at, format!("trait '{provider}' declared here"));
+            }
+        }
+        diagnostic
+    }
+
     pub(in crate::hir::thir) fn operands(
         &self,
         provider: &str,

@@ -8,11 +8,7 @@ use crate::{
 };
 use std::{collections::HashMap, rc::Rc};
 
-pub(super) struct Instantiation {
-    name: String,
-    site: Position,
-    caller: Option<Rc<Instantiation>>,
-}
+use super::super::diagnostic::Instantiation;
 
 pub(super) enum Pending {
     Named(NamedInstance),
@@ -45,22 +41,6 @@ pub(super) struct Instances {
     equality: HashMap<Type, FunctionId>,
     generic_count: usize,
     active_trace: Option<Rc<Instantiation>>,
-}
-
-impl Instantiation {
-    pub(super) fn annotate(&self, mut message: String, sources: &SourceFiles) -> String {
-        let mut next = Some(self);
-        while let Some(frame) = next {
-            message.push('\n');
-            message.push_str(
-                &frame
-                    .site
-                    .diagnostic(sources, format!("while instantiating '{}'", frame.name)),
-            );
-            next = frame.caller.as_deref();
-        }
-        message
-    }
 }
 
 impl Signatures<'_> {

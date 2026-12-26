@@ -440,3 +440,59 @@ fn only_callback_dependent_checks_wait_for_specialization() {
         );
     }
 }
+
+#[test]
+fn diagnostics_keep_user_sites_and_the_full_specialization_path() {
+    let path = Path::new("日本語 directory/example.rusk");
+    let source = "fn inside<F:Callable>(f:F){wt [1].any(f);}\nfn wrap<F:Callable>(f:F){inside(f);}\nwrap((n:Int)=>n);";
+    let error = transpile(source, path).unwrap_err();
+    let lines: Vec<_> = error.lines().collect();
+    assert_eq!(lines.len(), 5, "{error}");
+    assert_eq!(
+        lines[0],
+        "日本語 directory/example.rusk:1:35: expected Bool, got Int from 'predicate'"
+    );
+    assert!(
+        lines[1].starts_with("<stdlib/algorithms/sequence.rusk>:")
+            && lines[1].ends_with(": required here"),
+        "{error}"
+    );
+    for (line, note) in lines[2..].iter().zip([
+        "1:35: while instantiating 'any'",
+        "2:26: while instantiating 'inside'",
+        "3:1: while instantiating 'wrap'",
+    ]) {
+        assert_eq!(*line, format!("日本語 directory/example.rusk:{note}"));
+    }
+    for callback in ["()=>true", "(x:Str)=>true", "(n:Int)=>1"] {
+        let source = format!("fn wrap<F:Callable>(f:F){{wt [1].any(f);}}\nwrap({callback});");
+        let error = transpile(&source, path).unwrap_err();
+        assert!(
+            error.starts_with("日本語 directory/example.rusk:1:33:"),
+            "{error}"
+        );
+        assert!(!error.contains("__Rusk"), "{error}");
+    }
+}
+
+#[test]
+fn output_alternatives_give_one_primary_per_item() {
+    let error = transpile(
+        "fn f<T>(x:T){wt x;}\nfn g<T>(x:T){wt [x];}",
+        Path::new("test.rusk"),
+    )
+    .unwrap_err();
+    let primary: Vec<_> = error
+        .lines()
+        .filter(|line| line.starts_with("test.rusk:"))
+        .collect();
+    assert_eq!(primary.len(), 2, "{error}");
+    assert!(
+        primary[0].contains("T: Writable'") && primary[0].contains("T: WritableMut'"),
+        "{error}"
+    );
+    assert!(
+        primary[1].contains("Vec<T>: Writable'") && !primary[1].contains("WritableMut"),
+        "{error}"
+    );
+}

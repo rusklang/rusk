@@ -169,7 +169,15 @@ pub(super) fn resolve(
         return Err(error(
             sources,
             name,
-            format!("expected Option, got {:?}", values[0].ty(locals)),
+            format!(
+                "{}expected Option, got {:?}",
+                match name.text.as_str() {
+                    crate::hooks::UNWRAP => "operator '?!': ",
+                    crate::hooks::COALESCE_TEST | crate::hooks::COALESCE_VALUE => "operator '??': ",
+                    _ => "",
+                },
+                values[0].ty(locals)
+            ),
         ));
     }
     if !explicit.is_empty() {

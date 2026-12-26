@@ -100,7 +100,7 @@ pub(super) fn lower(
             position.diagnostic(
                 context.sources,
                 if context.signatures.contracts.checking() {
-                    format!("no matching overload of '{text}' for {ty:?}")
+                    format!("operator '??': no matching overload of '{text}' for {ty:?}")
                 } else {
                     format!("expected an Option operand or a '{text}' implementation for {ty:?}")
                 },

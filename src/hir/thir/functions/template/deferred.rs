@@ -107,7 +107,7 @@ impl Resolved {
 impl Folder<'_, '_> {
     // Invocation arguments are typed before the call itself, so results
     // consumed by later obligations are available in reservation order.
-    pub(super) fn resolve_deferred(&mut self) -> Result<(), String> {
+    pub(super) fn resolve_deferred(&mut self) -> Result<(), Failure> {
         let table = self.root.signatures;
         // Reserve all siblings first, including mutually recursive closures.
         let mut lambdas: Vec<_> = self.body.lambdas.iter().collect();
@@ -239,11 +239,11 @@ impl Folder<'_, '_> {
                             .map(|t| format!("{t:?}"))
                             .collect::<Vec<_>>()
                             .join(" or ");
-                        return Err(error(
-                            self.root.sources,
-                            site,
+                        return Err(Diagnostic::message(
+                            site.position,
                             format!("operator '{}' expects {types}, got {actual:?}", site.text),
-                        ));
+                        )
+                        .into());
                     }
                     continue;
                 }
@@ -256,8 +256,7 @@ impl Folder<'_, '_> {
                     self.ty(&mut a)?;
                     self.ty(&mut b)?;
                     if a != b {
-                        return Err(site
-                            .diagnostic(self.root.sources, format!("expected {a:?}, got {b:?}")));
+                        return Err(Diagnostic::result(*site, None, a, b).into());
                     }
                     continue;
                 }
@@ -324,11 +323,9 @@ impl Folder<'_, '_> {
             if let Some(mut ty) = expected.clone() {
                 self.ty(&mut ty)?;
                 if ty != result {
-                    return Err(error(
-                        self.root.sources,
-                        name,
-                        format!("expected {ty:?}, got {result:?} from '{}'", name.text),
-                    ));
+                    return Err(
+                        Diagnostic::result(name.position, Some(&name.text), ty, result).into(),
+                    );
                 }
             } else {
                 self.args.result(FunctionId(i), &result);

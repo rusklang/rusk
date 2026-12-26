@@ -101,20 +101,21 @@ pub(in crate::hir::thir) fn writer(
         text: "write".into(),
         position,
     };
-    let (provider, method) =
-        if let Err(primary) = contracts.require("Writable", ty, &site, context.sources) {
-            contracts
-                .require("WritableMut", ty, &site, context.sources)
-                .map_err(|why| {
-                    format!(
-                        "{primary}\n{why}\n{}",
-                        error(context.sources, &site, missing_writer(ty, &site, context))
-                    )
-                })?;
-            ("WritableMut", "write_mut")
-        } else {
-            ("Writable", "write")
-        };
+    let (provider, method) = if contracts
+        .require("Writable", ty, &site, context.sources)
+        .is_err()
+    {
+        contracts
+            .require("WritableMut", ty, &site, context.sources)
+            .map_err(|_| {
+                contracts
+                    .missing_writer(ty, &site, variable, missing_writer(ty, &site, context))
+                    .render(context.sources)
+            })?;
+        ("WritableMut", "write_mut")
+    } else {
+        ("Writable", "write")
+    };
     let name = ast::Lexeme {
         text: method.into(),
         position,

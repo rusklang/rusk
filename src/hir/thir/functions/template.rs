@@ -8,6 +8,7 @@ mod types;
 
 use super::super::{
     RecordFields, contracts,
+    diagnostic::{Diagnostic, Failure},
     interner::{DefId, TypeId},
 };
 use super::{instances::InstanceKey, *};
@@ -150,12 +151,13 @@ pub(super) fn specialize(
         delayed: HashMap::new(),
         records: first,
     };
-    folder
-        .function(&instance, decl)
-        .map_err(|e| match instance.trace {
-            Some(trace) => trace.annotate(e, root.sources),
-            None => e,
-        })
+    folder.function(&instance, decl).map_err(|e| {
+        e.render(
+            instance.trace.as_deref(),
+            decl.function.name.position,
+            root.sources,
+        )
+    })
 }
 
 struct Folder<'a, 'ast> {
@@ -173,7 +175,7 @@ impl Folder<'_, '_> {
         &mut self,
         instance: &NamedInstance,
         decl: &Declaration<'_>,
-    ) -> Result<Function, String> {
+    ) -> Result<Function, Failure> {
         let table = self.root.signatures;
         // Local nominal layouts can be inspected by a later deferred field
         // access. Captures are the only layouts whose types may themselves
