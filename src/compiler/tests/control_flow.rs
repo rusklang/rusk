@@ -238,3 +238,20 @@ fn lambda_result_uses_only_reachable_exits_after_checking_every_expression() {
         }
     }
 }
+
+#[test]
+fn reachable_returns_still_hint_later_literal_types() {
+    let path = Path::new("literal_returns.rusk");
+    for body in [
+        "if b{return [true];}else{return [];}",
+        "if b{return Some(1);}else{return None;}",
+        "if b{return 1i128;}else{return 2;}",
+        "if b{return Some(1);}else {};return None;",
+        "if false{return 1;}else {};if b{return Some(1);}else {};return None;",
+        "match b{true=>{return Some(1);},false=>{return None;}}",
+        "while false{return 1;}if b{return [true];}else {};return [];",
+    ] {
+        let src = format!("let f=(b:Bool)=>{{{body}}};let y=f(true);");
+        transpile(&src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+}

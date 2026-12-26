@@ -261,17 +261,7 @@ pub(super) fn resolve(
                 .position()
                 .diagnostic(sources, format!("'{}' expects a vector or Str", name.text)));
         }
-        let length = Value::Length(Box::new(value));
-        let result = if name.text == "is_empty" {
-            Value::Compare {
-                op: crate::hir::Relation::Native(ComparisonOp::Equal),
-                left: Box::new(length),
-                right: Box::new(Value::Int(0)),
-                rest: Vec::new(),
-            }
-        } else {
-            length
-        };
+        let result = length(value, name.text == "is_empty");
         return Ok(ResolvedCall::BuiltinValue(result));
     }
     if context.standard_library
@@ -432,4 +422,93 @@ pub(super) fn resolve(
         "no matching overload of '{}' for ({types})",
         name.text
     )))
+}
+
+fn length(value: Value, empty: bool) -> Value {
+    let length = Value::Length(Box::new(value));
+    if empty {
+        Value::Compare {
+            op: crate::hir::Relation::Native(ComparisonOp::Equal),
+            left: Box::new(length),
+            right: Box::new(Value::Int(0)),
+            rest: Vec::new(),
+        }
+    } else {
+        length
+    }
+}
+
+// When a Callable result determines a builtin, construct a typed adapter
+// for its operands. The ordinary resolver sees source locations and whether
+// an operand is a variable, never the original expressions. Each operand is
+// evaluated exactly once at the call site, including mutable receivers.
+pub(in crate::hir::thir) fn adapter(
+    invocation: &callable::Invocation,
+    lookup: overload::Lookup,
+    arguments: &[ArgumentType],
+    explicit: &[GenericArgument],
+    expected: Option<Type>,
+    context: &Lowering<'_, '_>,
+) -> Result<std::rc::Rc<Signature>, String> {
+    use crate::hir::{Function, Statement, writes};
+    let expression = ast::Call {
+        name: invocation.name.clone(),
+        callee: None,
+        type_arguments: vec![],
+        method: lookup == overload::Lookup::Method,
+        keywords: invocation.keywords.clone(),
+        arguments: invocation
+            .sites
+            .iter()
+            .map(|(position, variable)| match variable {
+                Some(n) => ast::Expression::Name(n.clone()),
+                None => ast::Expression::Unit(*position),
+            })
+            .collect(),
+    };
+    let locals: Vec<_> = arguments.iter().map(|a| a.ty.clone()).collect();
+    let parameters = (0..locals.len())
+        .map(|i| Value::Local(LocalId(i), None))
+        .collect();
+    let element_hint = explicit
+        .first()
+        .and_then(GenericArgument::ty)
+        .cloned()
+        .or_else(|| expected.as_ref().and_then(Type::option_element));
+    let selected = resolve(
+        &expression,
+        CallTypes {
+            explicit,
+            arguments,
+            expected,
+            element_hint,
+        },
+        parameters,
+        &locals,
+        context,
+    )?;
+    let (result, statements) = match selected {
+        ResolvedCall::BuiltinValue(value) => {
+            (Some(value.ty(&locals)), vec![Statement::ret(Some(value))])
+        }
+        ResolvedCall::Statement(statement) => (None, vec![*statement]),
+        ResolvedCall::Function { call, result: None } => (None, vec![Statement::Call(call)]),
+        ResolvedCall::Function {
+            call,
+            result: Some(ty),
+        } => (
+            Some(ty.clone()),
+            vec![Statement::ret(Some(Value::Call { call, result: ty }))],
+        ),
+    };
+    let ref_parameters = (0..locals.len())
+        .map(|i| writes(&statements, LocalId(i)))
+        .collect();
+    Ok(context.signatures.adapter(Function {
+        track_caller: false,
+        locals,
+        ref_parameters,
+        result,
+        statements,
+    }))
 }

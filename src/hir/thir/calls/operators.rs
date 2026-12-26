@@ -82,6 +82,22 @@ pub(in crate::hir::thir) fn compound_hook(
         text: format!("{}=", op.contract().symbol),
         position,
     };
+    if expected.delayed() || right.ty(locals).delayed() {
+        let values = vec![Value::Local(left, None), right];
+        let inv = callable::Invocation::new(
+            callable::Operation::Update(op),
+            &site,
+            [lhs, rhs],
+            &values,
+            locals,
+            Some(Type::Unit),
+        );
+        let (call, _) = inv.reserve(None, values, context);
+        return Ok(Value::Block {
+            statements: vec![super::super::Statement::Call(call)],
+            tail: Box::new(Value::Local(left, None)),
+        });
+    }
     let (provider, method) = binary_method(op, true, &site, &expected, &right.ty(locals), context)?;
     let name = ast::Lexeme {
         text: method.into(),

@@ -250,6 +250,22 @@ pub(in crate::hir::thir) fn signature(
 }
 
 impl Signatures<'_> {
+    pub(in crate::hir::thir) fn adapter(&self, body: Function) -> Rc<Signature> {
+        let mut instances = self.instances.borrow_mut();
+        let sig = Rc::new(Signature {
+            id: FunctionId(instances.queue.len()),
+            parameters: body
+                .locals
+                .iter()
+                .cloned()
+                .zip(body.ref_parameters.iter().copied())
+                .collect(),
+            result: body.result.clone(),
+        });
+        instances.queue.push(Some(Pending::Ready(body)));
+        sig
+    }
+
     pub(in crate::hir::thir) fn defer(
         &self,
         op: super::super::calls::callable::Deferred,

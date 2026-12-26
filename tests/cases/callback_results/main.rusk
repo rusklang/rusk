@@ -1,0 +1,72 @@
+fn report<F: Callable>(f: F) {
+    let values = f(2);
+    wt values, values.len(), values[-1];
+    for item in values {
+        wt -item, item + 1;
+    }
+    values[-1] += 4;
+    wt values, values.filter(x => x > 1).collect();
+    let selected = (values[0] = 7);
+    wt selected, values;
+}
+
+fn transform<F: Callable>(f: F) {
+    wt [1, 2, 3].map(f).filter(x => x > 1).fold(0, (acc, x) => acc + x);
+    let x = f(4);
+    let before: Int = x;
+    x += 1;
+    wt (before, x), [x, f(3)], Int(x);
+}
+
+fn pair<F: Callable>(f: F) {
+    let (first, second) = f(4);
+    wt first, second, f(5)[0];
+}
+
+fn from_option<F: Callable>(f: F) {
+    match f(0) {
+        Some(x) => { wt x; }
+        None => { wt "none"; }
+    }
+    wt f(1).unwrap(), f(0) ?? 42;
+}
+
+struct Data { value: Int; }
+enum Boxed<T> { Item(T) }
+fn from_record<F: Callable, G: Callable>(f: F, g: G) {
+    wt f(3).value;
+    match g(4) { Boxed::Item(x) => { wt x; } }
+}
+
+fn select_value(x: Int) -> Int { return x + 1; }
+fn select_value(x: Str) -> Int { return x.len(); }
+fn choose<F: Callable>(f: F) {
+    let x = f(4);
+    wt select_value(x);
+}
+
+report((x: Int) => [x, 1]);
+transform((x: Int) => x + 1);
+pair((x: Int) => (x, true));
+from_option((x: Int) => if x > 0 { Some(x) } else { None::<Int>() });
+from_record((x: Int) => Data {value: x}, (x: Int) => Boxed::Item(x));
+choose((x: Int) => x);
+choose((x: Int) => "abc");
+
+fn identity<T>(x: T) -> T { return x; }
+fn local_field<F: Callable>(f: F) {
+    struct Local { n: Int; }
+    let obj = f(Local { n: 11 });
+    let get = () => obj.n;
+    wt obj.n, get();
+}
+
+fn append<F: Callable>(f: F) {
+    let xs = f(3);
+    xs.push_back(5);
+    wt xs.pop_back(), xs;
+    assert(xs.len() == 1);
+}
+
+local_field(identity);
+append((x: Int) => [x]);

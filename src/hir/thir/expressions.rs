@@ -1,3 +1,4 @@
+use super::calls::callable::{Invocation, Operation};
 use super::*;
 
 pub(super) fn lower_integer_op(op: ast::IntegerOp) -> IntegerOp {
@@ -190,7 +191,20 @@ pub(super) fn lower_expected(
             fields,
         } => records::construct(name, type_arguments, fields, bindings, locals, context),
         ast::Expression::Field { receiver, name } => {
-            let receiver = lower_expression(receiver, bindings, locals, context)?;
+            let source = receiver.as_ref();
+            let receiver = lower_expression(source, bindings, locals, context)?;
+            if receiver.ty(locals).delayed() {
+                let values = vec![receiver];
+                return Ok(Invocation::new(
+                    Operation::Field,
+                    name,
+                    [source],
+                    &values,
+                    locals,
+                    expected,
+                )
+                .delay(None, values, context));
+            }
             let (index, ty) = records::field(&receiver.ty(locals), name, context)?;
             Ok(Value::Field {
                 receiver: Box::new(receiver),
@@ -390,6 +404,23 @@ pub(super) fn lower_expected(
                 position: *position,
             };
             let args = [vector.as_ref(), index.as_ref()];
+            if operand.ty(locals).delayed() {
+                let literal = match index.as_ref() {
+                    ast::Expression::Number(n) => Some(n.clone()),
+                    _ => None,
+                };
+                let key = lower_expression(index, bindings, locals, context)?;
+                let values = vec![operand, key];
+                return Ok(Invocation::new(
+                    Operation::Index(literal),
+                    &name,
+                    args,
+                    &values,
+                    locals,
+                    expected,
+                )
+                .delay(None, values, context));
+            }
             let (call, result) = if let Some(element) = operand.ty(locals).sequence_element() {
                 let key = lower_expression(index, bindings, locals, context)?;
                 if !matches!(key.ty(locals),Type::Record {definition,..} if is_slice_key(&definition.name))
@@ -432,7 +463,11 @@ pub(super) fn lower_expected(
                 context,
                 expected.clone(),
             )?;
-            let mut alternative = lower_expected(else_value, bindings, locals, context, expected)?;
+            let mut other = context.clone();
+            if !matches!(matched.test, Value::Bool(_)) {
+                other.return_hint(locals, || crate::hir::value_flow(&consequent));
+            }
+            let mut alternative = lower_expected(else_value, bindings, locals, &other, expected)?;
             if matches!(origin, ast::IfOrigin::Logical(_)) {
                 consequent = truth(consequent, locals, then_value, context)?;
                 alternative = truth(alternative, locals, else_value, context)?;
@@ -492,6 +527,18 @@ pub(super) fn lower_expected(
                 lower_expected(operand, bindings, locals, context, expected)?
             };
             let ty = value.ty(locals);
+            if ty.delayed() {
+                let values = vec![value];
+                return Ok(Invocation::new(
+                    Operation::Unary,
+                    operator,
+                    [operand.as_ref()],
+                    &values,
+                    locals,
+                    None,
+                )
+                .delay(None, values, context));
+            }
             let (provider, method) = unary_trait(operator);
             context
                 .signatures
@@ -507,28 +554,7 @@ pub(super) fn lower_expected(
                     context,
                 );
             }
-            if matches!(expression, ast::Expression::Positive { .. }) {
-                return Ok(value);
-            }
-            let literal = |n: i64| {
-                if ty == Type::Int128 {
-                    Value::Int128(n.into())
-                } else {
-                    Value::Int(n)
-                }
-            };
-            let (op, left, right) = if negative {
-                (IntegerOp::Subtract, literal(0), value)
-            } else {
-                (IntegerOp::BitXor, value, literal(-1))
-            };
-            Ok(Value::Binary {
-                result: ty,
-                op,
-                position: operator.position,
-                left: Box::new(left),
-                right: Box::new(right),
-            })
+            Ok(native_unary(value, ty, operator))
         }
         ast::Expression::Compare { left, first, rest } => {
             comparison::lower(left, first, rest, bindings, locals, context)
@@ -547,16 +573,17 @@ pub(super) fn lower_expected(
                 right.infer_vector_type(left.ty(locals));
             }
             if left.ty(locals).delayed() || right.ty(locals).delayed() {
-                let result = expected
-                    .clone()
-                    .unwrap_or_else(|| context.signatures.contracts.result_slot(operator));
                 let function = context.signatures.defer(calls::callable::Deferred::Binary {
                     name: operator.clone(),
                     op,
                     left: left.ty(locals),
                     right: right.ty(locals),
-                    expected,
+                    expected: expected.clone(),
                 });
+                let result = expected.clone().unwrap_or_else(|| {
+                    context.signatures.contracts.result_slot(function, operator)
+                });
+
                 return Ok(Value::Call {
                     call: crate::hir::Call {
                         position: operator.position,
@@ -630,4 +657,29 @@ pub(super) fn unary_trait(operator: &ast::Lexeme) -> (&'static str, &'static str
 
 pub(super) fn is_slice_key(name: &str) -> bool {
     matches!(name, "Range" | "RangeInclusive" | "RangeFrom")
+}
+
+pub(super) fn native_unary(value: Value, ty: Type, operator: &ast::Lexeme) -> Value {
+    if operator.text == "+" {
+        return value;
+    }
+    let literal = |n: i64| {
+        if ty == Type::Int128 {
+            Value::Int128(n.into())
+        } else {
+            Value::Int(n)
+        }
+    };
+    let (op, left, right) = if operator.text == "-" {
+        (IntegerOp::Subtract, literal(0), value)
+    } else {
+        (IntegerOp::BitXor, value, literal(-1))
+    };
+    Value::Binary {
+        result: ty,
+        op,
+        position: operator.position,
+        left: Box::new(left),
+        right: Box::new(right),
+    }
 }

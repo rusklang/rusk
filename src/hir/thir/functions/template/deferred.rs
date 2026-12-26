@@ -4,7 +4,7 @@ use crate::hir::{
     thir::{
         calls::{
             self,
-            callable::{Callee, Deferred, Invocation},
+            callable::{Component, Deferred},
         },
         generics::ArgumentType,
     },
@@ -13,7 +13,9 @@ use std::collections::HashSet;
 
 pub(super) enum Resolved {
     Function { sig: Rc<Signature>, closure: bool },
+    Inline(super::operation::Inline),
     Native(IntegerOp),
+    Writer(Option<(FunctionId, bool)>),
     Position(crate::hir::thir::indexed_update::KeyMode),
     Comparison(crate::hir::Relation),
     Condition(crate::hir::thir::conditions::Predicate),
@@ -64,6 +66,7 @@ impl Resolved {
 
     pub(super) fn value(&self, call: &mut Call, result: &Type) -> Option<Value> {
         match self {
+            Self::Inline(op) => Some(op.apply(call, result)),
             Self::Position(mode) => {
                 let Argument::Value(owner) = call.arguments.pop().unwrap() else {
                     unreachable!()
@@ -105,7 +108,25 @@ impl Folder<'_, '_> {
     // Invocation arguments are typed before the call itself, so results
     // consumed by later obligations are available in reservation order.
     pub(super) fn resolve_deferred(&mut self) -> Result<(), String> {
+        let table = self.root.signatures;
+        // Reserve all siblings first, including mutually recursive closures.
+        let mut lambdas: Vec<_> = self.body.lambdas.iter().collect();
+        lambdas.sort_by_key(|(_, sig)| sig.id.0);
+        let mut lambdas = lambdas.into_iter().peekable();
         for (i, pending) in self.body.functions.iter().enumerate() {
+            if let Some((&record, sig)) = lambdas.next_if(|(_, sig)| sig.id.0 == i) {
+                let mut parameters = sig.parameters.clone();
+                for (ty, _) in &mut parameters {
+                    self.ty(ty)?;
+                }
+                let mut result = sig.result.clone();
+                if let Some(ty) = &mut result {
+                    self.ty(ty)?;
+                }
+                self.functions[sig.id.0] =
+                    Some(table.reserve_lambda(self.record(record), parameters, result));
+            }
+
             // A builtin implementation of the selected binary operator uses
             // exactly the same native instruction as in a non-generic body.
             if let Pending::Bound(call) = pending
@@ -126,6 +147,40 @@ impl Folder<'_, '_> {
                 continue;
             };
             let (name, expected, result, resolved) = match op.as_ref() {
+                Deferred::Component { site, owner, kind } => {
+                    let mut ty = owner.clone();
+                    self.ty(&mut ty)?;
+                    let part = match (kind, &ty) {
+                        (Component::Tuple(i), Type::Tuple(fields)) => fields.get(*i).cloned(),
+                        (Component::Parameter(i), Type::Record { arguments, .. }) => {
+                            arguments.get(*i).and_then(GenericArgument::ty).cloned()
+                        }
+                        (Component::Element, _) => ty.option_element(),
+                        (Component::Item(provider), _) => {
+                            table
+                                .contracts
+                                .callback_item(&ty, provider, self.root.sources)
+                        }
+                        _ => None,
+                    }
+                    .ok_or_else(|| {
+                        error(
+                            self.root.sources,
+                            site,
+                            format!("incompatible type for '{}': {ty:?}", site.text),
+                        )
+                    })?;
+                    self.args.result(FunctionId(i), &part);
+                    continue;
+                }
+                Deferred::Writer { site, ty, variable } => {
+                    let mut ty = ty.clone();
+                    self.ty(&mut ty)?;
+                    let selection = calls::writer(&ty, *site, *variable, self.root)?;
+                    self.delayed
+                        .insert(FunctionId(i), Resolved::Writer(selection));
+                    continue;
+                }
                 Deferred::Position { site, owner, key } => {
                     let (mut owner, mut key) = (owner.clone(), key.clone());
                     self.ty(&mut owner)?;
@@ -168,20 +223,15 @@ impl Folder<'_, '_> {
                         &t, site, *negate, self.root,
                     )?;
                     if *negate {
-                        self.args.result(site.position, &predicate.result());
+                        self.args.result(FunctionId(i), &predicate.result());
                     }
                     self.delayed
                         .insert(FunctionId(i), Resolved::Condition(predicate));
                     continue;
                 }
                 Deferred::Invoke(inv) => {
-                    let (sig, closure) = self.invoke(inv)?;
-                    (
-                        &inv.name,
-                        &inv.expected,
-                        sig.result.clone().unwrap_or(Type::Unit),
-                        Resolved::Function { sig, closure },
-                    )
+                    let (result, selected) = self.invoke(inv)?;
+                    (&inv.name, &inv.expected, result, selected)
                 }
                 Deferred::Binary {
                     name,
@@ -236,103 +286,10 @@ impl Folder<'_, '_> {
                     ));
                 }
             } else {
-                self.args.result(name.position, &result);
+                self.args.result(FunctionId(i), &result);
             }
             self.delayed.insert(FunctionId(i), resolved);
         }
         Ok(())
-    }
-
-    fn invoke(&self, inv: &Invocation) -> Result<(Rc<Signature>, bool), String> {
-        let mut ty = inv.receiver.clone();
-        self.ty(&mut ty)?;
-        let mut args = inv.arguments.clone();
-        for a in &mut args {
-            self.ty(&mut a.ty)?;
-        }
-        let name = &inv.name;
-        let sources = self.root.sources;
-        let (sig, closure) = match Callee::resolve(&ty, self.root) {
-            Some(Callee::Family(f)) => {
-                let lookup = self.root.signatures.family_name(f.declaration);
-                let mut explicit = inv.explicit.clone();
-                self.arguments(&mut explicit)?;
-                if !f.arguments.is_empty() {
-                    if !explicit.is_empty() {
-                        return Err(error(
-                            sources,
-                            name,
-                            "type arguments already supplied to this function value",
-                        ));
-                    }
-                    explicit.clone_from(&f.arguments);
-                }
-                let mut expected = inv.expected.clone();
-                if let Some(t) = &mut expected {
-                    self.ty(t)?;
-                }
-                let sig = calls::resolve_at(
-                    lookup,
-                    Some(name),
-                    &inv.keywords,
-                    &args,
-                    &explicit,
-                    expected,
-                    self.root,
-                )?
-                .ok_or_else(|| {
-                    error(
-                        sources,
-                        name,
-                        format!(
-                            "no matching overload of '{}' for callback '{}'",
-                            lookup.text, name.text
-                        ),
-                    )
-                })?;
-                (sig, false)
-            }
-            Some(Callee::Closure(sig)) => {
-                if let Some(key) = inv.keywords.first() {
-                    return Err(error(sources, key, "lambda does not take named arguments"));
-                }
-                if !inv.explicit.is_empty() {
-                    return Err(error(sources, name, "lambda does not take type arguments"));
-                }
-                if sig.parameters.len() != args.len() {
-                    return Err(error(
-                        sources,
-                        name,
-                        format!(
-                            "lambda expects {} arguments, got {}",
-                            sig.parameters.len(),
-                            args.len()
-                        ),
-                    ));
-                }
-                (sig, true)
-            }
-            _ => {
-                return Err(error(
-                    sources,
-                    name,
-                    format!("value of type {ty:?} is not callable"),
-                ));
-            }
-        };
-        for (i, (arg, (expected, _))) in args.iter().zip(&sig.parameters).enumerate() {
-            if arg.ty != *expected && arg.inferable_depth.is_none() {
-                return Err(inv.sites[i].0.diagnostic(
-                    sources,
-                    format!(
-                        "argument {} of '{}' expects {expected:?}, got {:?}",
-                        i + 1,
-                        name.text,
-                        arg.ty
-                    ),
-                ));
-            }
-        }
-        Ok((sig, closure))
     }
 }

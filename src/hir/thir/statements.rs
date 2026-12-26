@@ -84,20 +84,37 @@ pub(super) fn lower_block_items<'ast>(
     let mut declared = HashMap::new();
     let mut group = lambdas::Group::reserve(block, bindings, locals, &mut declared, context)?;
     let mut statements = Vec::with_capacity(block.len());
+    let mut scope = context.clone();
+    let mut start = 0;
+    let mut reachable = true;
     for statement in block {
+        if reachable && matches!(scope.result, ReturnContext::Lambda(None)) {
+            let paths = crate::hir::flow(&statements[start..]);
+            reachable = paths.next;
+            scope.return_hint(locals, || paths);
+            start = statements.len();
+        }
+        let context = &scope;
         let lowered = match statement {
             ast::Statement::TypeDeclaration(_) => continue,
             ast::Statement::Function(function) => {
                 group.lower(function, bindings, locals, &mut statements, context)?;
                 continue;
             }
-            ast::Statement::Match(m) => Statement::Match(matches::lower_match(
-                m,
-                bindings,
-                locals,
-                context,
-                |body, scope, locals| lower_block(body, scope, locals, context),
-            )?),
+            ast::Statement::Match(m) => {
+                let mut arm = context.clone();
+                Statement::Match(matches::lower_match(
+                    m,
+                    bindings,
+                    locals,
+                    context,
+                    |body, scope, locals| {
+                        let block = lower_block(body, scope, locals, &arm)?;
+                        arm.return_hint(locals, || crate::hir::flow(&block));
+                        Ok(block)
+                    },
+                )?)
+            }
             ast::Statement::Block(body) => {
                 statements.extend(lower_block(body, bindings, locals, context)?);
                 continue;
@@ -149,12 +166,12 @@ pub(super) fn lower_block_items<'ast>(
                     check_new_binding(name, bindings, sources)?;
                 }
                 let mut value = lower_expected(value, bindings, locals, context, expected.clone())?;
-                if let Some(expected) = expected {
+                if let Some(expected) = &expected {
                     value.infer_vector_type(expected.clone());
-                    if !context.compatible(pattern.position(), &expected, &value.ty(locals)) {
+                    if !context.compatible(pattern.position(), expected, &value.ty(locals)) {
                         return Err(context.mismatch(
                             pattern.position(),
-                            &expected,
+                            expected,
                             &value.ty(locals),
                             format!("expected {expected:?}, got {:?}", value.ty(locals)),
                         ));
@@ -162,7 +179,7 @@ pub(super) fn lower_block_items<'ast>(
                 }
                 let diverges = !crate::hir::value_flow(&value).next;
                 if failure.is_some() || !matches!(pattern, ast::Pattern::Named(_, None)) {
-                    let (test, names) =
+                    let (test, names, subject_type) =
                         patterns::match_subject(pattern, value, bindings, locals, context)?;
                     let failure = if let Some((position, failure)) = failure {
                         let block = lower_block(failure, bindings, locals, context)?;
@@ -173,14 +190,10 @@ pub(super) fn lower_block_items<'ast>(
                         }
                         block
                     } else {
-                        let Value::Matches {
-                            pattern: typed,
-                            subject,
-                        } = &test
-                        else {
+                        let Value::Matches { pattern: typed, .. } = &test else {
                             unreachable!()
                         };
-                        if !matches::irrefutable(typed, &subject.ty(locals))
+                        if !matches::irrefutable(typed, &subject_type)
                             .map_err(|e| pattern.position().diagnostic(sources, e))?
                         {
                             return Err(pattern.position().diagnostic(
@@ -213,8 +226,13 @@ pub(super) fn lower_block_items<'ast>(
                         else_block: failure,
                     }
                 } else if let ast::Pattern::Named(name, None) = pattern {
-                    let destination =
-                        declare(name, value.ty(locals), bindings, locals, &mut declared);
+                    let destination = declare(
+                        name,
+                        expected.unwrap_or_else(|| value.ty(locals)),
+                        bindings,
+                        locals,
+                        &mut declared,
+                    );
                     if diverges {
                         context.diverging_bindings.borrow_mut().push(destination);
                     }
@@ -280,13 +298,18 @@ pub(super) fn lower_block_items<'ast>(
                 keyword,
                 value: expression,
             } => {
-                if let ReturnContext::Lambda = &context.result {
+                if let ReturnContext::Lambda(hint) = &context.result {
                     // Reachability is only known once the containing expressions,
                     // branches and labelled loops have been typed.
-                    let value = match expression {
-                        Some(expr) => lower_expression(expr, bindings, locals, context)?,
+                    let mut value = match expression {
+                        Some(expr) => {
+                            lower_expected(expr, bindings, locals, context, hint.clone())?
+                        }
                         None => Value::Unit,
                     };
+                    if let Some(ty) = hint {
+                        value.infer_vector_type(ty.clone());
+                    }
                     statements.push(Statement::Return(Some(value), Some(keyword.position)));
                     continue;
                 }
@@ -376,11 +399,15 @@ pub(super) fn lower_block_items<'ast>(
                     locals,
                     &inner,
                 )?;
+                let mut other = context.clone();
+                if *test_after_body || !matches!(matched.test, Value::Bool(false)) {
+                    other.return_hint(locals, || crate::hir::flow(&body));
+                }
                 Statement::While {
                     test_after_body: *test_after_body,
                     condition: matched.test,
                     body,
-                    else_block: lower_block(else_block, bindings, locals, context)?,
+                    else_block: lower_block(else_block, bindings, locals, &other)?,
                 }
             }
             ast::Statement::For {
@@ -434,10 +461,12 @@ pub(super) fn lower_block_items<'ast>(
                         }]
                     }
                 };
+                let mut other = context.clone();
+                other.return_hint(locals, || crate::hir::flow(&body));
                 iteration.finish(
                     destination,
                     body,
-                    lower_block(else_block, bindings, locals, context)?,
+                    lower_block(else_block, bindings, locals, &other)?,
                 )
             }
             ast::Statement::Break(position, label) => {
@@ -458,10 +487,14 @@ pub(super) fn lower_block_items<'ast>(
                     locals,
                     context,
                 )?;
+                let mut other = context.clone();
+                if !matches!(matched.test, Value::Bool(_)) {
+                    other.return_hint(locals, || crate::hir::flow(&then_block));
+                }
                 Statement::If {
                     condition: matched.test,
                     then_block,
-                    else_block: lower_block(else_block, bindings, locals, context)?,
+                    else_block: lower_block(else_block, bindings, locals, &other)?,
                 }
             }
         };

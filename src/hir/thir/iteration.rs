@@ -90,11 +90,11 @@ pub(super) fn lower(
             if let Some(element) = value.ty(locals).sequence_element() {
                 return Ok((Loop::Builtin(ForSource::Sequence(value)), element));
             }
-            let candidates = [
+            let candidates = &[
                 ("IntoIterator", "into_iter"),
                 ("IntoIteratorMut", "into_iter_mut"),
             ];
-            let cursor = method(&candidates, expr, value, locals, context)?;
+            let cursor = method(candidates, expr, value, locals, context)?;
             let local = LocalId(locals.len());
             locals.push(cursor.ty(locals));
             statements.push(Statement::Assign {
@@ -108,17 +108,10 @@ pub(super) fn lower(
                 text: "__cursor".into(),
                 position,
             });
-            let step = |name| {
-                method(
-                    &[("Iterator", name)],
-                    &slot,
-                    Value::Local(local, None),
-                    locals,
-                    context,
-                )
-            };
-            let condition = step("has_next")?;
-            let next = step("next")?;
+            let step =
+                |candidate| method(candidate, &slot, Value::Local(local, None), locals, context);
+            let condition = step(&[("Iterator", "has_next")])?;
+            let next = step(&[("Iterator", "next")])?;
             let element = next.ty(locals);
             (Loop::Cursor { condition, next }, element)
         }
@@ -126,7 +119,7 @@ pub(super) fn lower(
 }
 
 fn method(
-    candidates: &[(&str, &str)],
+    candidates: &'static [(&'static str, &'static str)],
     expr: &ast::Expression,
     value: Value,
     locals: &[Type],
@@ -134,6 +127,45 @@ fn method(
 ) -> Result<Value, String> {
     let position = expr.position();
     let ty = value.ty(locals);
+    if ty.delayed() {
+        let site = ast::Lexeme {
+            text: candidates[0].1.into(),
+            position,
+        };
+        let values = vec![value];
+        let expected = (site.text == "has_next").then_some(Type::Bool);
+        return Ok(calls::callable::Invocation::new(
+            calls::callable::Operation::Iterate(candidates),
+            &site,
+            [expr],
+            &values,
+            locals,
+            expected,
+        )
+        .delay(None, values, context));
+    }
+    let (name, signature) = select(candidates, &ty, position, context)?;
+    let result = signature
+        .result
+        .clone()
+        .ok_or_else(|| position.diagnostic(context.sources, "iterator must return a value"))?;
+    let call = calls::bind_arguments(
+        &name,
+        [expr].into_iter(),
+        &signature,
+        vec![value],
+        locals,
+        context,
+    )?;
+    Ok(Value::Call { call, result })
+}
+
+pub(super) fn select(
+    candidates: &[(&str, &str)],
+    ty: &Type,
+    position: crate::source::Position,
+    context: &Lowering<'_, '_>,
+) -> Result<(ast::Lexeme, std::rc::Rc<super::functions::Signature>), String> {
     let args = [ArgumentType::known(ty.clone())];
     for &(provider, member) in candidates {
         let name = ast::Lexeme {
@@ -147,21 +179,7 @@ fn method(
         else {
             continue;
         };
-        let result = signature.result.clone().ok_or_else(|| {
-            position.diagnostic(
-                context.sources,
-                format!("'{provider}::{member}' must return a value"),
-            )
-        })?;
-        let call = calls::bind_arguments(
-            &name,
-            std::iter::once(expr),
-            &signature,
-            vec![value],
-            locals,
-            context,
-        )?;
-        return Ok(Value::Call { call, result });
+        return Ok((name, signature));
     }
     if matches!(ty, Type::Rigid(_)) {
         return Err(position.diagnostic(

@@ -131,7 +131,19 @@ struct Lowering<'context, 'ast> {
 enum ReturnContext {
     TopLevel,
     Function(Option<Type>),
-    Lambda,
+    Lambda(Option<Type>),
+}
+
+impl Lowering<'_, '_> {
+    /// A prior reachable return supplies literal and overload context. Final
+    /// agreement is checked only after the entire lambda has been typed.
+    fn return_hint<'a>(&mut self, locals: &[Type], paths: impl FnOnce() -> super::flow::Flow<'a>) {
+        if matches!(self.result, ReturnContext::Lambda(None))
+            && let Some((value, _)) = paths().returned.first()
+        {
+            self.result = ReturnContext::Lambda(Some(value.ty(locals)));
+        }
+    }
 }
 
 fn require_type(

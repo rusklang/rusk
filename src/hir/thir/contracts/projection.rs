@@ -38,7 +38,7 @@ impl Rule {
 impl Term {
     pub(super) fn as_argument(&self) -> Option<GenericArgument> {
         let ty = match self {
-            Self::Variable(_) | Self::Lambda(_) => return None,
+            Self::Variable(_) | Self::Lambda(_) | Self::Result(_) => return None,
             Self::Constant(value) => return Some(GenericArgument::Constant(value.clone())),
             Self::Atom(ty) => ty.clone(),
             Self::Composite(kind, fields) => match kind {

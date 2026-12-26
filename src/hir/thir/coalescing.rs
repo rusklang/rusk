@@ -57,6 +57,18 @@ pub(super) fn lower(
         let name = name(text);
         let argument = Value::Local(local, Some(operand.position()));
         let ty = argument.ty(locals);
+        if ty.delayed() {
+            let values = vec![argument];
+            return Ok(calls::callable::Invocation::new(
+                calls::callable::Operation::Named(calls::overload::Lookup::Free),
+                &name,
+                [operand],
+                &values,
+                locals,
+                expected,
+            )
+            .delay(None, values, context));
+        }
         let types = [super::generics::ArgumentType::known(ty.clone())];
         if let Some(signature) = calls::resolve_overload(&name, &types, &[], expected, context)? {
             let arg = if signature.parameters[0].1 {

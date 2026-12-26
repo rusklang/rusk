@@ -32,6 +32,86 @@ impl Callee {
         }
     }
 
+    pub(in crate::hir::thir) fn prepare<'a>(
+        &'a self,
+        name: &ast::Lexeme,
+        keywords: &[ast::Lexeme],
+        count: usize,
+        explicit: &'a [GenericArgument],
+        sources: &crate::source::SourceFiles,
+    ) -> Result<&'a [GenericArgument], String> {
+        Ok(match self {
+            Self::Family(family) if !family.arguments.is_empty() => {
+                if !explicit.is_empty() {
+                    return Err(error(
+                        sources,
+                        name,
+                        "type arguments already supplied to this function value",
+                    ));
+                }
+                &family.arguments
+            }
+            Self::Closure(signature) => {
+                if let Some(key) = keywords.first() {
+                    return Err(error(sources, key, "lambda does not take named arguments"));
+                }
+                if !explicit.is_empty() {
+                    return Err(error(sources, name, "lambda does not take type arguments"));
+                }
+                if count != signature.parameters.len() {
+                    return Err(error(
+                        sources,
+                        name,
+                        format!(
+                            "lambda expects {} arguments, got {}",
+                            signature.parameters.len(),
+                            count
+                        ),
+                    ));
+                }
+                explicit
+            }
+            _ => explicit,
+        })
+    }
+
+    pub(in crate::hir::thir) fn select(
+        &self,
+        name: &ast::Lexeme,
+        keywords: &[ast::Lexeme],
+        types: &[ArgumentType],
+        explicit: &[GenericArgument],
+        expected: Option<Type>,
+        context: &Lowering<'_, '_>,
+    ) -> Result<Rc<Signature>, String> {
+        Ok(match self {
+            Self::Family(family) => {
+                let family = context.signatures.family_name(family.declaration);
+                resolve_at(
+                    family,
+                    Some(name),
+                    keywords,
+                    types,
+                    explicit,
+                    expected,
+                    context,
+                )?
+                .ok_or_else(|| {
+                    error(
+                        context.sources,
+                        name,
+                        format!(
+                            "no matching overload of '{}' for callback '{}'",
+                            family.text, name.text
+                        ),
+                    )
+                })?
+            }
+            Self::Closure(signature) => signature.clone(),
+            Self::Required => unreachable!("no signature before specialization"),
+        })
+    }
+
     pub(super) fn invoke(
         self,
         receiver: Value,
@@ -56,19 +136,7 @@ impl Callee {
                     .require("Callable", &ty, name, context.sources)?;
             }
         }
-        let explicit = match &self {
-            Self::Family(family) if !family.arguments.is_empty() => {
-                if !explicit.is_empty() {
-                    return Err(error(
-                        context.sources,
-                        name,
-                        "type arguments already supplied to this function value",
-                    ));
-                }
-                &family.arguments
-            }
-            _ => explicit,
-        };
+        let explicit = self.prepare(name, keywords, arguments.len(), explicit, context.sources)?;
         let hints = match (&self, &inputs) {
             (Self::Required, _) => vec![None; arguments.len()],
             (Self::Family(_), Inputs::Lowered(_)) => Vec::new(),
@@ -84,38 +152,11 @@ impl Callee {
                 )
                 .1
             }
-            (Self::Closure(signature), _) => {
-                if let Some(key) = keywords.first() {
-                    return Err(error(
-                        context.sources,
-                        key,
-                        "lambda does not take named arguments",
-                    ));
-                }
-                if !explicit.is_empty() {
-                    return Err(error(
-                        context.sources,
-                        name,
-                        "lambda does not take type arguments",
-                    ));
-                }
-                if arguments.len() != signature.parameters.len() {
-                    return Err(error(
-                        context.sources,
-                        name,
-                        format!(
-                            "lambda expects {} arguments, got {}",
-                            signature.parameters.len(),
-                            arguments.len()
-                        ),
-                    ));
-                }
-                signature
-                    .parameters
-                    .iter()
-                    .map(|(ty, _)| Some(ty.clone()))
-                    .collect()
-            }
+            (Self::Closure(signature), _) => signature
+                .parameters
+                .iter()
+                .map(|(ty, _)| Some(ty.clone()))
+                .collect(),
         };
         let values = match inputs {
             Inputs::Lowered(values) => values,
@@ -125,75 +166,32 @@ impl Callee {
                 .map(|(arg, hint)| lower_expected(arg, bindings, locals, context, hint))
                 .collect::<Result<Vec<_>, _>>()?,
         };
+        if matches!(self, Self::Required) {
+            let invocation = Invocation::new(
+                Operation::Callback(receiver.ty(locals)),
+                name,
+                arguments.iter(),
+                &values,
+                locals,
+                expected,
+            )
+            .with_call(keywords, explicit);
+            return Ok(ResolvedCall::BuiltinValue(invocation.delay(
+                Some(receiver),
+                values,
+                context,
+            )));
+        }
         let is_closure = matches!(self, Self::Closure(_));
-        let signature = match &self {
-            Self::Family(family) => {
-                let family = context.signatures.family_name(family.declaration);
-                let types: Vec<_> = values
-                    .iter()
-                    .map(|v| ArgumentType::from_value(v, locals))
-                    .collect();
-                resolve_at(
-                    family,
-                    Some(name),
-                    keywords,
-                    &types,
-                    explicit,
-                    expected,
-                    context,
-                )?
-                .ok_or_else(|| {
-                    error(
-                        context.sources,
-                        name,
-                        format!(
-                            "no matching overload of '{}' for callback '{}'",
-                            family.text, name.text
-                        ),
-                    )
-                })?
-            }
-            Self::Closure(signature) => signature.clone(),
-            Self::Required => {
-                let result = expected
-                    .clone()
-                    .unwrap_or_else(|| context.signatures.contracts.result_slot(name));
-                let op = Deferred::Invoke(Invocation {
-                    name: name.clone(),
-                    keywords: keywords.to_vec(),
-                    explicit: explicit.to_vec(),
-                    receiver: receiver.ty(locals),
-                    arguments: values
-                        .iter()
-                        .map(|v| ArgumentType::from_value(v, locals))
-                        .collect(),
-                    sites: arguments
-                        .iter()
-                        .map(|a| {
-                            (
-                                a.position(),
-                                if let ast::Expression::Name(n) = a {
-                                    Some(n.clone())
-                                } else {
-                                    None
-                                },
-                            )
-                        })
-                        .collect(),
-                    expected,
-                });
-                let function = context.signatures.defer(op);
-                return Ok(ResolvedCall::Function {
-                    call: crate::hir::Call {
-                        position: name.position,
-                        receiver: Some(Box::new(receiver)),
-                        function,
-                        arguments: values.into_iter().map(Argument::Value).collect(),
-                    },
-                    result: Some(result),
-                });
-            }
+        let types = if is_closure {
+            Vec::new()
+        } else {
+            values
+                .iter()
+                .map(|v| ArgumentType::from_value(v, locals))
+                .collect()
         };
+        let signature = self.select(name, keywords, &types, explicit, expected, context)?;
         let mut call = bind_arguments(name, arguments.iter(), &signature, values, locals, context)?;
         // The closure environment is its first ABI argument. A named family has
         // no environment, but evaluating its receiver can still have effects.
@@ -214,8 +212,25 @@ use crate::{
     source::Position,
 };
 
+pub(in crate::hir::thir) enum Component {
+    Tuple(usize),
+    Element,
+    Parameter(usize),
+    Item(&'static str),
+}
+
 pub(in crate::hir::thir) enum Deferred {
+    Component {
+        site: ast::Lexeme,
+        owner: Type,
+        kind: Component,
+    },
     Invoke(Invocation),
+    Writer {
+        ty: Type,
+        site: Position,
+        variable: bool,
+    },
     Position {
         site: ast::Lexeme,
         owner: Type,
@@ -245,9 +260,21 @@ pub(in crate::hir::thir) enum Deferred {
     },
 }
 
+pub(in crate::hir::thir) enum Operation {
+    Callback(Type),
+    Map(Type),
+    IndexMethod,
+    Update(IntegerOp),
+    Named(super::overload::Lookup),
+    Index(Option<ast::Lexeme>),
+    Field,
+    Unary,
+    Iterate(&'static [(&'static str, &'static str)]),
+}
+
 pub(in crate::hir::thir) struct Invocation {
     pub(in crate::hir::thir) name: ast::Lexeme,
-    pub(in crate::hir::thir) receiver: Type,
+    pub(in crate::hir::thir) op: Operation,
     pub(in crate::hir::thir) keywords: Vec<ast::Lexeme>,
     pub(in crate::hir::thir) explicit: Vec<GenericArgument>,
     pub(in crate::hir::thir) arguments: Vec<ArgumentType>,
@@ -255,7 +282,98 @@ pub(in crate::hir::thir) struct Invocation {
     pub(in crate::hir::thir) expected: Option<Type>,
 }
 
+impl Invocation {
+    pub(in crate::hir::thir) fn new<'a>(
+        op: Operation,
+        name: &ast::Lexeme,
+        expressions: impl IntoIterator<Item = &'a ast::Expression>,
+        values: &[Value],
+        locals: &[Type],
+        expected: Option<Type>,
+    ) -> Self {
+        Self {
+            op,
+            name: name.clone(),
+            keywords: Vec::new(),
+            explicit: Vec::new(),
+            arguments: values
+                .iter()
+                .map(|v| ArgumentType::from_value(v, locals))
+                .collect(),
+            sites: expressions
+                .into_iter()
+                .map(|a| {
+                    (
+                        a.position(),
+                        match a {
+                            ast::Expression::Name(n) => Some(n.clone()),
+                            _ => None,
+                        },
+                    )
+                })
+                .collect(),
+            expected,
+        }
+    }
+
+    pub(in crate::hir::thir) fn with_call(
+        mut self,
+        keywords: &[ast::Lexeme],
+        explicit: &[GenericArgument],
+    ) -> Self {
+        self.keywords = keywords.to_vec();
+        self.explicit = explicit.to_vec();
+        self
+    }
+
+    pub(in crate::hir::thir) fn delay(
+        self,
+        receiver: Option<Value>,
+        values: Vec<Value>,
+        context: &Lowering<'_, '_>,
+    ) -> Value {
+        let (call, result) = self.reserve(receiver, values, context);
+        Value::Call { call, result }
+    }
+
+    pub(in crate::hir::thir) fn reserve(
+        self,
+        receiver: Option<Value>,
+        values: Vec<Value>,
+        context: &Lowering<'_, '_>,
+    ) -> (crate::hir::Call, Type) {
+        let name = self.name.clone();
+        let expected = self.expected.clone();
+        let function = context.signatures.defer(Deferred::Invoke(self));
+        let result =
+            expected.unwrap_or_else(|| context.signatures.contracts.result_slot(function, &name));
+        (
+            crate::hir::Call {
+                position: name.position,
+                receiver: receiver.map(Box::new),
+                function,
+                arguments: values.into_iter().map(Argument::Value).collect(),
+            },
+            result,
+        )
+    }
+}
+
 impl Lowering<'_, '_> {
+    pub(in crate::hir::thir) fn component(
+        &self,
+        site: &ast::Lexeme,
+        owner: &Type,
+        kind: Component,
+    ) -> Type {
+        let id = self.signatures.defer(Deferred::Component {
+            site: site.clone(),
+            owner: owner.clone(),
+            kind,
+        });
+        self.signatures.contracts.result_slot(id, site)
+    }
+
     // Defer only the unknown leaves. Mismatched tuple lengths, nominal
     // identities and all independent arguments fail at definition time.
     pub(in crate::hir::thir) fn compatible(

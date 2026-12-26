@@ -190,6 +190,68 @@ pub(in crate::hir::thir) fn resolve_call(
         .map(Resolution::Function)
 }
 
+/// A delayed value cannot hide a missing name, an impossible call shape
+/// or a mismatch in the other arguments. Check those before postponing lookup.
+pub(super) fn depends_on_result(
+    (name, lookup): (&ast::Lexeme, Lookup),
+    keywords: &[ast::Lexeme],
+    values: &[ArgumentType],
+    explicit: &[GenericArgument],
+    context: &Lowering<'_, '_>,
+) -> bool {
+    if keywords.is_empty()
+        && explicit.is_empty()
+        && matches!(
+            (name.text.as_str(), values.len()),
+            ("push" | "push_back" | "contains", 2)
+                | (
+                    "pop"
+                        | "pop_back"
+                        | "assert"
+                        | "Int"
+                        | "Int128"
+                        | "Char"
+                        | "Float"
+                        | "Str"
+                        | "Bool",
+                    1
+                )
+        )
+    {
+        return true;
+    }
+    if values.len() == 1
+        && keywords.is_empty()
+        && explicit.len() <= 1
+        && explicit.first().is_none_or(|t| t.ty().is_some())
+        && (OptionOperation::named(&name.text).is_some()
+            || matches!(name.text.as_str(), "len" | "is_empty"))
+    {
+        return true;
+    }
+    let methods = (lookup == Lookup::Method)
+        .then(|| context.signatures.methods(name))
+        .into_iter()
+        .flatten();
+    methods
+        .chain(context.signatures.named(name, context.sources))
+        .any(|decl| {
+            let Ok(order) = decl.argument_order(values.len(), keywords) else {
+                return false;
+            };
+            let Some(mut bindings) =
+                decl.call_bindings(explicit, context.dispatch.get(&name.position))
+            else {
+                return false;
+            };
+            values.iter().zip(order).all(|(arg, i)| {
+                arg.ty.delayed()
+                    || arg.inferable_depth.is_some()
+                    || decl.parameters[i].0.infer(arg.ty.clone(), &mut bindings)
+            })
+        })
+}
+
 fn candidates<'a>(
     (name, lookup): (&ast::Lexeme, Lookup),
     site: &ast::Lexeme,

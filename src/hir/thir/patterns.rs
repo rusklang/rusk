@@ -36,7 +36,7 @@ pub(super) fn lower_pattern<'ast>(
     locals: &mut Vec<Type>,
     context: &Lowering<'_, '_>,
 ) -> Result<MatchedCondition<'ast>, String> {
-    let (mut test, introduced) =
+    let (mut test, introduced, _) =
         match_subject(&pattern.pattern, subject, bindings, locals, context)?;
     let scope = if introduced.is_empty() {
         None
@@ -72,11 +72,12 @@ pub(super) fn match_subject<'ast>(
     bindings: &HashMap<&str, LocalId>,
     locals: &mut Vec<Type>,
     context: &Lowering<'_, '_>,
-) -> Result<(Value, Vec<PatternBinding<'ast>>), String> {
+) -> Result<(Value, Vec<PatternBinding<'ast>>, Type), String> {
     let mut introduced = Vec::new();
+    let ty = subject_type(pattern, subject.ty(locals), context)?;
     let pattern = resolve_pattern(
         pattern,
-        subject.ty(locals),
+        ty.clone(),
         bindings,
         &mut introduced,
         locals,
@@ -88,7 +89,80 @@ pub(super) fn match_subject<'ast>(
             pattern,
         },
         introduced,
+        ty,
     ))
+}
+
+// A pattern constrains the shape of an otherwise unknown callback result.
+// Keep the component types symbolic, so bindings and coverage are still
+// checked by the ordinary pattern checker before instantiation.
+pub(super) fn subject_type(
+    pattern: &ast::Pattern,
+    ty: Type,
+    context: &Lowering<'_, '_>,
+) -> Result<Type, String> {
+    use super::{calls::callable::Component, generics::TypeBinding};
+    use crate::hir::types::GenericArgument;
+    if !ty.delayed() {
+        return Ok(ty);
+    }
+    let position = pattern.position();
+    let part = |kind| {
+        context.component(
+            &ast::Lexeme {
+                text: "pattern".into(),
+                position,
+            },
+            &ty,
+            kind,
+        )
+    };
+    let shape = match pattern {
+        ast::Pattern::Tuple(items) => {
+            let fields = items
+                .iter()
+                .enumerate()
+                .map(|(i, p)| subject_type(p, part(Component::Tuple(i)), context))
+                .collect::<Result<_, _>>()?;
+            Type::Tuple(fields)
+        }
+        ast::Pattern::Named(name, payload) if name.text == "Some" || name.text == "None" => {
+            let item = part(Component::Element);
+            let value = if let Some([inner]) = payload.as_deref() {
+                subject_type(inner, item, context)?
+            } else {
+                item
+            };
+            Type::option_of(value)
+        }
+        ast::Pattern::Variant { owner, .. } | ast::Pattern::Record { owner, .. } => {
+            let Some(binding) = context.types.get(owner.name.text.as_str()) else {
+                return Err(error(
+                    context.sources,
+                    &owner.name,
+                    format!("unknown type '{}'", owner.name.text),
+                ));
+            };
+            if let TypeBinding::RecordTemplate(definition) = binding
+                && definition.parameter_kinds.iter().all(Option::is_none)
+            {
+                let arguments = (0..definition.parameter_kinds.len())
+                    .map(|i| GenericArgument::Type(part(Component::Parameter(i))))
+                    .collect();
+                Type::Record {
+                    definition: definition.clone(),
+                    arguments,
+                }
+            } else {
+                super::resolve_type(owner, context.types, context.sources)?
+            }
+        }
+        ast::Pattern::Literal(ast::Expression::Bool { .. }) => Type::Bool,
+        ast::Pattern::Or(items) => return subject_type(&items[0], ty, context),
+        _ => return Ok(ty),
+    };
+    context.compatible(position, &shape, &ty);
+    Ok(shape)
 }
 
 pub(super) fn resolve_pattern<'ast>(
@@ -209,7 +283,7 @@ fn resolve_with_slots<'ast>(
         ast::Pattern::Literal(literal) => {
             let value =
                 super::lower_expected(literal, bindings, locals, context, Some(ty.clone()))?;
-            if value.ty(locals) != ty {
+            if !context.compatible(literal.position(), &ty, &value.ty(locals)) {
                 return Err(literal
                     .position()
                     .diagnostic(context.sources, format!("pattern expects {ty:?}")));
@@ -267,18 +341,18 @@ fn resolve_with_slots<'ast>(
                         locals.push(ty.clone());
                         id
                     });
-                    if locals[destination.0] != ty {
-                        return Err(error(
-                            context.sources,
-                            name,
-                            "or-pattern alternatives must bind the same names with the same types",
-                        ));
-                    }
                     if introduced.iter().any(|b| b.local == destination) {
                         return Err(error(
                             context.sources,
                             name,
                             format!("duplicate variable '{}'", name.text),
+                        ));
+                    }
+                    if !context.compatible(name.position, &locals[destination.0], &ty) {
+                        return Err(error(
+                            context.sources,
+                            name,
+                            "or-pattern alternatives must bind the same names with the same types",
                         ));
                     }
                     introduced.push(PatternBinding {

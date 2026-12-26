@@ -170,7 +170,7 @@ fn lower_callable(
                 &Lowering {
                     captures: Some(&candidates.captures),
                     diverging_bindings: &Default::default(),
-                    result: super::ReturnContext::Lambda,
+                    result: super::ReturnContext::Lambda(None),
                     loop_labels: &[],
                     ..context.clone()
                 },

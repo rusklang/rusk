@@ -12,7 +12,7 @@ pub(super) mod iterators;
 mod operators;
 mod output;
 pub(super) mod overload;
-pub(super) use output::output_value;
+pub(super) use output::{output_value, writer};
 
 use super::coalescing::OptionOperation;
 use super::functions::Signature;
@@ -29,7 +29,8 @@ use std::collections::{HashMap, HashSet};
 use arguments::bind_call;
 pub(super) use arguments::{bind_arguments, reference, reference_argument, sequence_target};
 
-pub(super) use indexing::{bind_index_method, index_method};
+pub(super) use builtins::adapter;
+pub(super) use indexing::{bind_index_method, dispatch as index_dispatch, index_method};
 use inference::{accepts_hint, parameter_hints};
 pub(super) use inference::{argument_hints, known_argument_type};
 pub(super) use operators::{binary_method, builtin_update, compound_hook, trait_operator};
@@ -231,15 +232,35 @@ pub(super) fn lower_call(
         .iter()
         .map(|value| ArgumentType::from_value(value, locals))
         .collect();
-    match overload::resolve_call(
-        (
+    let lookup = if expression.method {
+        overload::Lookup::Method
+    } else {
+        overload::Lookup::Free
+    };
+    if types.iter().any(|arg| arg.ty.delayed())
+        && overload::depends_on_result(
+            (name, lookup),
+            &expression.keywords,
+            &types,
+            &explicit,
+            context,
+        )
+    {
+        let request = callable::Invocation::new(
+            callable::Operation::Named(lookup),
             name,
-            if expression.method {
-                overload::Lookup::Method
-            } else {
-                overload::Lookup::Free
-            },
-        ),
+            arguments,
+            &values,
+            locals,
+            expected,
+        )
+        .with_call(&expression.keywords, &explicit);
+        return Ok(ResolvedCall::BuiltinValue(
+            request.delay(None, values, context),
+        ));
+    }
+    match overload::resolve_call(
+        (name, lookup),
         Some(name),
         &expression.keywords,
         &types,

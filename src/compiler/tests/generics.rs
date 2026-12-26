@@ -351,3 +351,90 @@ fn all_bundled_generic_bodies_are_well_typed() {
         panic!("{e}");
     }
 }
+
+#[test]
+fn callback_empty_literals_need_a_deep_enough_vector_parameter() {
+    let path = Path::new("empty_argument.rusk");
+    for (literal, param, valid) in [
+        ("[]", "Int", false),
+        ("[]", "Vec<Bool>", true),
+        ("[[]]", "Vec<Int>", false),
+        ("[[]]", "Vec<Vec<Bool>>", true),
+    ] {
+        let src = format!("fn run<F:Callable>(f:F){{let y=f({literal});}}run((a:{param})=>1);");
+        let result = transpile(&src, path);
+        if valid {
+            result.unwrap_or_else(|e| panic!("{src}: {e}"));
+        } else {
+            assert!(result.unwrap_err().contains("argument 1 of 'f' expects"));
+        }
+    }
+}
+
+#[test]
+fn only_callback_dependent_checks_wait_for_specialization() {
+    let path = Path::new("deferred.rusk");
+    for (body, call, reason) in [
+        (
+            "let a=f(1);return a;",
+            "test((n:Int)=>false);",
+            "expected Int, got Bool",
+        ),
+        ("return f(1)[0];", "test((n:Int)=>n);", "indexing requires"),
+        (
+            "let (a,b)=f(1);return a;",
+            "test((n:Int)=>n);",
+            "incompatible type for 'pattern'",
+        ),
+        (
+            "let xs=[1,2].map(f);return 0;",
+            "fn say(x:Int){wt x;}test(say);",
+            "callback must return a value",
+        ),
+        (
+            "return f(1);",
+            "test((a:Int,b:Int)=>a);",
+            "lambda expects 2 arguments",
+        ),
+        (
+            "return f(1);",
+            "fn step(ref x:Int)->Int{return x;}test(step);",
+            "variable for a 'ref' parameter",
+        ),
+        (
+            "return f(1).unwrap();",
+            "test((n:Int)=>n);",
+            "expected Option<Int>",
+        ),
+        (
+            "let a=f(1);a[0]=2;return 0;",
+            "test((n:Int)=>n);",
+            "indexing requires",
+        ),
+    ] {
+        let src = format!("fn test<F: Callable>(f:F)->Int{{\n{body}\n}}");
+        transpile(&src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+        let message = transpile(&format!("{src}\n{call}"), path).unwrap_err();
+        assert!(
+            message.starts_with("deferred.rusk:2:")
+                && message.contains(reason)
+                && message.contains("deferred.rusk:4:"),
+            "{src}: {message}"
+        );
+    }
+    for (body, reason) in [
+        ("wt f(1),x;", "Writable"),
+        ("wt (f(1),x);", "Writable"),
+        ("wt f(1).unknown();", "unknown"),
+        ("wt f(1).len(0);", "one argument"),
+        ("let (a,a)=f(1);", "duplicate variable"),
+        ("match f(1){Some(y)=>{}}", "missing: None"),
+    ] {
+        let src = format!("fn test<F:Callable,T>(f:F,x:T){{\n{body}\n}}");
+        let message = transpile(&src, path).unwrap_err();
+        assert!(
+            message.starts_with("deferred.rusk:2:") && message.contains(reason),
+            "{src}: {message}"
+        );
+    }
+}

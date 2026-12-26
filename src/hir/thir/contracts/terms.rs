@@ -10,6 +10,9 @@ use generics::{ArgumentPattern, Layer, Pattern, TypeBindings};
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Term {
     Variable(Position),
+    // Index in a definition's pending operations. Several implicit operations
+    // (e.g. the cursor and next element of a for loop) can share one location.
+    Result(crate::hir::FunctionId),
     // A distinct closure identity before the capture record is materialized.
     Lambda(Position),
     Constant(Constant),

@@ -89,7 +89,7 @@ fn syntax(term: &Term, params: &[ast::GenericParameter], at: &Lexeme) -> Option<
     let mut name = at.clone();
     let mut arguments = Vec::new();
     name.text = match term {
-        Term::Lambda(_) | Term::Constant(Constant::Symbol(..)) => return None,
+        Term::Lambda(_) | Term::Result(_) | Term::Constant(Constant::Symbol(..)) => return None,
         Term::Variable(id) => params
             .iter()
             .find(|p| p.name.position == *id)?

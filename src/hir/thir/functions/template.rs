@@ -3,6 +3,7 @@
 //! the source tree to make another overload or inference decision.
 mod deferred;
 mod fold;
+mod operation;
 mod types;
 
 use super::super::{
@@ -162,28 +163,31 @@ impl Folder<'_, '_> {
         decl: &Declaration<'_>,
     ) -> Result<Function, String> {
         let table = self.root.signatures;
-        self.resolve_deferred()?;
+        // Local nominal layouts can be inspected by a later deferred field
+        // access. Captures are the only layouts whose types may themselves
+        // depend on invocation results.
         let mut layouts = self.body.records.clone();
-        for fields in &mut layouts {
-            for (_, field) in fields {
-                self.field(field)?;
+        let mut captures = Vec::with_capacity(self.body.lambdas.len());
+        for (i, fields) in layouts.iter_mut().enumerate() {
+            if self
+                .body
+                .lambdas
+                .contains_key(&(self.body.first_record + i))
+            {
+                captures.push((self.records + i, std::mem::take(fields)));
+            } else {
+                for (_, field) in fields {
+                    self.field(field)?;
+                }
             }
         }
         self.root.records.borrow_mut().extend(layouts);
-        // Reserve all siblings first, including mutually recursive closures.
-        let mut lambdas: Vec<_> = self.body.lambdas.iter().collect();
-        lambdas.sort_by_key(|(_, sig)| sig.id.0);
-        for (&record, sig) in lambdas {
-            let mut parameters = sig.parameters.clone();
-            for (ty, _) in &mut parameters {
-                self.ty(ty)?;
+        self.resolve_deferred()?;
+        for (id, mut fields) in captures {
+            for (_, field) in &mut fields {
+                self.field(field)?;
             }
-            let mut result = sig.result.clone();
-            if let Some(ty) = &mut result {
-                self.ty(ty)?;
-            }
-            self.functions[sig.id.0] =
-                Some(table.reserve_lambda(self.record(record), parameters, result));
+            self.root.records.borrow_mut()[id] = fields;
         }
         for (i, helper) in self.body.functions.iter().enumerate() {
             if let Pending::Ready(body) = helper

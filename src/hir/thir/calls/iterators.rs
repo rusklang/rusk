@@ -46,6 +46,22 @@ pub(super) fn infer(
             context,
         )?
         .and_then(|sig| sig.result.clone()),
+        Some(Callee::Required) => {
+            // map has one output parameter inferred from the callback signature.
+            // This obligation has no runtime call (the cursor performs the call).
+            use super::callable::{Deferred, Invocation, Operation};
+            let inv = Invocation {
+                op: Operation::Map(callback.ty.clone()),
+                name: site.clone(),
+                keywords: Vec::new(),
+                explicit: Vec::new(),
+                expected: None,
+                arguments: vec![parameter],
+                sites: vec![(site.position, None)],
+            };
+            let id = context.signatures.defer(Deferred::Invoke(inv));
+            Some(context.signatures.contracts.result_slot(id, site))
+        }
         _ => None,
     };
     let Some(result) = result else {
@@ -74,11 +90,19 @@ pub(super) fn callback_parameters(
     })?
     .bind(
         |provider| {
-            context.signatures.contracts.callback_item(
-                &previous.first()?.ty(locals),
-                provider,
-                context.sources,
-            )
+            let owner = previous.first()?.ty(locals);
+            if owner.delayed() {
+                Some(context.component(
+                    &call.name,
+                    &owner,
+                    super::callable::Component::Item(provider),
+                ))
+            } else {
+                context
+                    .signatures
+                    .contracts
+                    .callback_item(&owner, provider, context.sources)
+            }
         },
         || Some(previous.get(1)?.ty(locals)),
         Type::Int,
@@ -97,7 +121,7 @@ pub(in crate::hir::thir) enum CallbackInputs {
 impl CallbackInputs {
     pub(in crate::hir::thir) fn bind<T: Clone>(
         self,
-        item: impl FnOnce(&str) -> Option<T>,
+        item: impl FnOnce(&'static str) -> Option<T>,
         seed: impl FnOnce() -> Option<T>,
         integer: T,
     ) -> Option<Vec<T>> {
@@ -167,6 +191,9 @@ pub(super) fn check_callback(
     let Some((callback, previous)) = values.split_last() else {
         return Ok(());
     };
+    if previous.first().is_some_and(|v| v.ty(locals).delayed()) {
+        return Ok(());
+    }
     let ty = callback.ty(locals);
     let Some(callee) = Callee::resolve(&ty, context) else {
         return Ok(());
@@ -260,20 +287,21 @@ pub(super) fn check_callback(
             }
             return Err(mismatch(expected, &result));
         }
-        "all"
-        | "any"
-        | "partition"
-        | "sort_by_comp"
-        | "next_permutation_by_comp"
-        | "prev_permutation_by_comp"
-        | "first_true" => {
+        "all" | "any" | "partition" | "first_true" => {
             return if result == Type::Bool {
                 Ok(())
             } else {
                 Err(mismatch(&Type::Bool, &result))
             };
         }
-        "filter" | "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp" => "Truth",
+        "filter"
+        | "sort_by_comp"
+        | "next_permutation_by_comp"
+        | "prev_permutation_by_comp"
+        | "min_by_comp"
+        | "max_by_comp"
+        | "argmin_by_comp"
+        | "argmax_by_comp" => "Truth",
         "sort_by_key" => "Ord",
         _ => return Ok(()),
     };

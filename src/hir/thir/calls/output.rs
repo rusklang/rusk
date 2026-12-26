@@ -42,26 +42,73 @@ pub(in crate::hir::thir) fn output_value(
 ) -> Result<crate::hir::OutputValue, String> {
     use crate::hir::OutputValue;
     let ty = value.ty(locals);
-    if ty.has_builtin_writer() {
-        return Ok(OutputValue {
-            value,
-            writer: None,
+    let position = expression.position();
+    let variable = matches!(
+        (expression, &value),
+        (ast::Expression::Name(_), Value::Local(_, _))
+    );
+    let writer = if context.signatures.contracts.checking() && ty.contains_result() {
+        check_items(
+            &ty,
+            &ast::Lexeme {
+                text: "write".into(),
+                position,
+            },
+            context,
+        )?;
+        let placeholder = context.signatures.defer(callable::Deferred::Writer {
+            ty,
+            site: position,
+            variable,
         });
+        Some((placeholder, false, position))
+    } else {
+        writer(&ty, position, variable, context)?.map(|(f, by_ref)| (f, by_ref, position))
+    };
+    Ok(OutputValue { value, writer })
+}
+
+fn check_items(ty: &Type, site: &ast::Lexeme, context: &Lowering<'_, '_>) -> Result<(), String> {
+    match ty {
+        Type::Tuple(fields) => {
+            for field in fields.iter() {
+                check_items(field, site, context)?;
+            }
+        }
+        Type::Vector(element) => check_items(element, site, context)?,
+        _ if !ty.contains_result() => {
+            context
+                .signatures
+                .contracts
+                .require("Writable", ty, site, context.sources)?
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+pub(in crate::hir::thir) fn writer(
+    ty: &Type,
+    position: crate::source::Position,
+    variable: bool,
+    context: &Lowering<'_, '_>,
+) -> Result<Option<(crate::hir::FunctionId, bool)>, String> {
+    if ty.has_builtin_writer() {
+        return Ok(None);
     }
     let contracts = &context.signatures.contracts;
-    let position = expression.position();
     let site = ast::Lexeme {
         text: "write".into(),
         position,
     };
     let (provider, method) =
-        if let Err(primary) = contracts.require("Writable", &ty, &site, context.sources) {
+        if let Err(primary) = contracts.require("Writable", ty, &site, context.sources) {
             contracts
-                .require("WritableMut", &ty, &site, context.sources)
+                .require("WritableMut", ty, &site, context.sources)
                 .map_err(|why| {
                     format!(
                         "{primary}\n{why}\n{}",
-                        error(context.sources, &site, missing_writer(&ty, &site, context))
+                        error(context.sources, &site, missing_writer(ty, &site, context))
                     )
                 })?;
             ("WritableMut", "write_mut")
@@ -89,20 +136,12 @@ pub(in crate::hir::thir) fn output_value(
             )
         })?;
     let by_ref = signature.parameters[0].1;
-    if by_ref
-        && !matches!(
-            (expression, &value),
-            (ast::Expression::Name(_), Value::Local(_, _))
-        )
-    {
+    if by_ref && !variable {
         return Err(error(
             context.sources,
             &name,
             "ref output writer requires a variable",
         ));
     }
-    Ok(OutputValue {
-        value,
-        writer: Some((signature.id, by_ref, expression.position())),
-    })
+    Ok(Some((signature.id, by_ref)))
 }

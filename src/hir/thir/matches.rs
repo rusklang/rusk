@@ -192,7 +192,13 @@ pub(super) fn lower_match<'ast, B, T>(
     ) -> Result<T, String>,
 ) -> Result<Match<T>, String> {
     let subject = lower_expression(&m.subject, bindings, locals, context)?;
-    let ty = subject.ty(locals);
+    let mut ty = subject.ty(locals);
+    for (arm, _) in &m.arms {
+        if !ty.delayed() {
+            break;
+        }
+        ty = super::patterns::subject_type(&arm.pattern, ty, context)?;
+    }
     let mut coverage = Coverage::default();
     let mut arms = Vec::new();
     for (arm, body) in &m.arms {
@@ -250,8 +256,11 @@ pub(super) fn lower_match_value(
     context: &Lowering<'_, '_>,
     expected: Option<Type>,
 ) -> Result<Value, String> {
+    let mut arm = context.clone();
     let mut branches = lower_match(m, bindings, locals, context, |expr, scope, locals| {
-        lower_expected(expr, scope, locals, context, expected.clone())
+        let v = lower_expected(expr, scope, locals, &arm, expected.clone())?;
+        arm.return_hint(locals, || crate::hir::value_flow(&v));
+        Ok(v)
     })?;
     let values = branches.arms.iter().map(|arm| &arm.body);
     let result = values

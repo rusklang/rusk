@@ -39,8 +39,12 @@ impl Folder<'_, '_> {
                 Write(values, _) => {
                     for out in values {
                         self.value(&mut out.value)?;
-                        if let Some((f, ..)) = &mut out.writer {
-                            self.target(f)?;
+                        if let Some((f, _, site)) = &mut out.writer {
+                            if let Some(deferred::Resolved::Writer(choice)) = self.delayed.get(f) {
+                                out.writer = choice.map(|(id, by_ref)| (id, by_ref, *site));
+                            } else {
+                                self.target(f)?;
+                            }
                         }
                     }
                 }

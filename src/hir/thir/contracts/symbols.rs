@@ -4,7 +4,7 @@
 use super::super::interner::ParamId;
 use super::{generics, solve::Requirement, terms::Constructor, *};
 use crate::hir::{
-    Type,
+    FunctionId, Type,
     types::{Constant, ConstantKind, GenericArgument},
 };
 use std::{cell::RefCell, rc::Rc};
@@ -19,6 +19,7 @@ pub(crate) struct Symbol {
 #[derive(Default)]
 pub(super) struct Symbols {
     params: HashMap<ParamId, GenericArgument>,
+    results: HashMap<FunctionId, GenericArgument>,
     associated: HashMap<Term, GenericArgument>,
     equalities: HashMap<Term, Term>,
 }
@@ -83,6 +84,7 @@ impl Symbols {
         let arg = match term {
             Term::Variable(p) => self.params.get(&ParamId(*p))?.clone(),
             Term::Lambda(_) => return None,
+            Term::Result(id) => self.results.get(id)?.clone(),
             Term::Composite(Constructor::Associated(_, member), args) => {
                 if let Some(known) = self.equalities.get(term).cloned() {
                     return self.convert(&known, kind, depth + 1);
@@ -129,7 +131,7 @@ pub(super) struct Environment {
     pub(super) assumptions: Vec<Requirement>,
 }
 
-pub(in crate::hir::thir) struct Substitution(HashMap<Position, Term>);
+pub(in crate::hir::thir) struct Substitution(HashMap<Position, Term>, HashMap<FunctionId, Term>);
 
 impl Substitution {
     pub(in crate::hir::thir) fn new(
@@ -142,6 +144,7 @@ impl Substitution {
                 .zip(args)
                 .map(|(p, arg)| (p.name.position, Term::argument(arg)))
                 .collect(),
+            HashMap::new(),
         )
     }
 }
@@ -197,6 +200,9 @@ impl<'a> Contracts<'a> {
         sources: &SourceFiles,
     ) -> Result<GenericArgument, String> {
         let mut term = symbol.term.substitute(&args.0);
+        if !args.1.is_empty() {
+            args.fill_results(&mut term);
+        }
         self.normalize_term(&mut term, &[], sources)?;
         term.as_argument()
             .ok_or_else(|| format!("cannot specialize '{}'", symbol.name))
@@ -204,6 +210,17 @@ impl<'a> Contracts<'a> {
 }
 
 impl Type {
+    pub(in crate::hir::thir) fn contains_result(&self) -> bool {
+        let has = |a: &GenericArgument| a.ty().is_some_and(Self::contains_result);
+        match self {
+            Self::Option(t) | Self::Vector(t) => t.contains_result(),
+            Self::Tuple(items) => items.iter().any(Self::contains_result),
+            Self::Record { arguments, .. } => arguments.iter().any(has),
+            Self::Function(f) => f.arguments.iter().any(has),
+            _ => self.delayed(),
+        }
+    }
+
     pub(in crate::hir::thir) fn delayed(&self) -> bool {
         matches!(self, Type::Rigid(s) if s.delayed)
     }
@@ -212,23 +229,39 @@ impl Type {
 impl Contracts<'_> {
     // Unlike a rigid type parameter, the result of a Callable invocation
     // is not declared. A later obligation may depend on this exact result.
-    pub(in crate::hir::thir) fn result_slot(&self, at: &Lexeme) -> Type {
+    pub(in crate::hir::thir) fn result_slot(&self, id: FunctionId, at: &Lexeme) -> Type {
         let ty = Type::Rigid(Rc::new(Symbol {
             name: format!("result of '{}'", at.text),
-            term: Term::Variable(at.position),
+            term: Term::Result(id),
             delayed: true,
         }));
         self.symbols
             .borrow_mut()
-            .params
-            .insert(ParamId(at.position), GenericArgument::Type(ty.clone()));
+            .results
+            .insert(id, GenericArgument::Type(ty.clone()));
         ty
     }
 }
 
 impl Substitution {
-    pub(in crate::hir::thir) fn result(&mut self, at: Position, ty: &Type) {
-        self.0.insert(at, Term::concrete(ty));
+    pub(in crate::hir::thir) fn result(&mut self, id: FunctionId, ty: &Type) {
+        self.1.insert(id, Term::concrete(ty));
+    }
+
+    fn fill_results(&self, term: &mut Term) {
+        match term {
+            Term::Result(id) => {
+                if let Some(t) = self.1.get(id) {
+                    *term = t.clone();
+                }
+            }
+            Term::Composite(_, args) => {
+                for arg in args {
+                    self.fill_results(arg);
+                }
+            }
+            _ => {}
+        }
     }
 }
 
@@ -279,11 +312,7 @@ impl Contracts<'_> {
 impl Symbols {
     pub(super) fn depends_on_invocation(&self, term: &Term) -> bool {
         match term {
-            Term::Variable(p) => self
-                .params
-                .get(&ParamId(*p))
-                .and_then(GenericArgument::ty)
-                .is_some_and(Type::delayed),
+            Term::Result(_) => true,
             Term::Composite(_, args) => args.iter().any(|t| self.depends_on_invocation(t)),
             _ => false,
         }

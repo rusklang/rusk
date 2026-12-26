@@ -57,11 +57,6 @@ fn condition(
     }
     let ty = value.ty(locals);
     if ty.delayed() {
-        let result = if negate {
-            context.signatures.contracts.result_slot(site)
-        } else {
-            Type::Bool
-        };
         let function = context
             .signatures
             .defer(calls::callable::Deferred::Condition {
@@ -69,6 +64,12 @@ fn condition(
                 ty,
                 negate,
             });
+        let result = if negate {
+            context.signatures.contracts.result_slot(function, site)
+        } else {
+            Type::Bool
+        };
+
         return Ok(Value::Call {
             call: crate::hir::Call {
                 position: site.position,

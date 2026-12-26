@@ -3,7 +3,10 @@ use super::*;
 
 // Limit overload resolution to the index contracts. Hints need the same
 // candidates as the call, but nested key and value expressions do not.
-fn dispatch(name: &ast::Lexeme, context: &Lowering<'_, '_>) -> Result<Dispatch, String> {
+pub(in crate::hir::thir) fn dispatch(
+    name: &ast::Lexeme,
+    context: &Lowering<'_, '_>,
+) -> Result<Dispatch, String> {
     let contracts = &context.signatures.contracts;
     let id = |s: &str| {
         contracts.trait_id(s).ok_or_else(|| {
@@ -64,6 +67,20 @@ pub(in crate::hir::thir) fn bind_index_method<const N: usize>(
     expected: Option<Type>,
 ) -> Result<(Call, Option<Type>), String> {
     let ty = values[0].ty(locals);
+    if values.iter().any(|v| v.ty(locals).delayed()) {
+        let getter = name.text == "index";
+        let expected = if getter { expected } else { Some(Type::Unit) };
+        let inv = callable::Invocation::new(
+            callable::Operation::IndexMethod,
+            &name,
+            expressions,
+            &values,
+            locals,
+            expected,
+        );
+        let (call, result) = inv.reserve(None, values, context);
+        return Ok((call, getter.then_some(result)));
+    }
     let types: Vec<_> = values
         .iter()
         .map(|v| ArgumentType::from_value(v, locals))
