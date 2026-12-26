@@ -32,13 +32,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
     parser.add_argument("--common", action="store_true", help="restrict to the 0.2.4 matrix")
-    parser.add_argument("--check", choices=("0.2.4", "0.3.0"),
+    parser.add_argument("--check", choices=("0.2.4", "0.3.0", "0.3.1"),
                         help="verify the complete matrix for this language version")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--output", type=Path, default=ROOT / "target/operator-matrix.tsv")
     args = parser.parse_args()
     if args.check and (args.check == "0.2.4") != args.common:
-        parser.error("--check 0.2.4 requires --common, --check 0.3.0 requires the full matrix")
+        parser.error("--check 0.2.4 requires --common, --check 0.3.x requires the full matrix")
     binary = args.rusk.resolve()
     output = args.output
     output.parent.mkdir(exist_ok=True)

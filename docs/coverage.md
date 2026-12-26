@@ -6,7 +6,7 @@
 
 旧版は `053343c923d511be2cb94cc07d18a0c5c71cb151` に固定しています。ヘッダーのバージョン選択で `v0.1.1` に切り替えると、旧版の本文と当時の API 一覧を確認できます。
 
-| 旧版の内容 | 0.3.0 の対応先 |
+| 旧版の内容 | 0.3.1 の対応先 |
 |---|---|
 | 導入・チュートリアル・コマンド・整形 | [インストール](index.md)、[区間和の演習](tutorial.md)、[CLI](cli.md) |
 | 共有・再束縛・アクセス制限・脱出解析 | [値の規則](semantics.md)、[関数とコピー](functions.md)、[旧契約の移行](migration-0.2.md) |
@@ -61,14 +61,16 @@ python3 tools/documentation_inventory.py --rusk target/release/rusk
 ```sh
 cargo test --locked grammar_coverage -- --ignored --nocapture
 cargo build --locked --release
-python3 tools/operator_matrix.py --jobs 4 --check 0.3.0
+python3 tools/operator_matrix.py --jobs 4 --check 0.3.1
 ```
 
-最初のコマンドは Parol が選んだ生成規則ごとに、対応するファイルを `target/language-coverage.json` に書きます。対象は `tests/cases`、`tests/compile_errors`、`examples`、`verification`、`lib` の Rusk ソースです。旧版の `v0.1` は除きます。省略・反復を展開した後の規則を数えるため、文法台帳の件数とは異なります。0.3.0 では非終端記号405個、生成規則636個をすべて通ります。CI と `tools/test.py --suite tests` は未検証の生成規則が1件でもあれば失敗します。空の列挙型や位置引数に既定値を指定したメソッドは、構文解析が成功したあとに拒否する例です。
+最初のコマンドは Parol が選んだ生成規則ごとに、対応するファイルを `target/language-coverage.json` に書きます。対象は `tests/cases`、`tests/compile_errors`、`examples`、`verification`、`lib` の Rusk ソースです。旧版の `v0.1` は除きます。省略・反復を展開した後の規則を数えるため、文法台帳の件数とは異なります。0.3.1 では非終端記号405個、生成規則636個をすべて通ります。CI と `tools/test.py --suite tests` は未検証の生成規則が1件でもあれば失敗します。空の列挙型や位置引数に既定値を指定したメソッドは、構文解析が成功したあとに拒否する例です。
 
-最後のコマンドは引数の型を明示して、単項演算5種と二項演算40種の成否と診断を `target/operator-matrix.tsv` に記録します。基本型、タプル、配列、範囲など20種の型を組み合わせた16,100件です。型名の解決に失敗した場合は集計前に停止します。`--check 0.3.0` は型ごとの規則を記した `tools/operator_contract.py` と照合し、受理する365件と拒否する15,735件のどれか一つでも異なれば失敗します。
+最後のコマンドは引数の型を明示して、単項演算5種と二項演算40種の成否と診断を `target/operator-matrix.tsv` に記録します。基本型、タプル、配列、範囲など20種の型を組み合わせた16,100件です。型名の解決に失敗した場合は集計前に停止します。`--check 0.3.1` は型ごとの規則を記した `tools/operator_contract.py` と照合し、受理する365件と拒否する15,735件のどれか一つでも異なれば失敗します。
 
-0.2.4 の検査には `--common --check 0.2.4` を指定し、`--rusk` と `--output` で処理系と保存先を分けます。対象は `Int`、`Int128`、`Float`、`Bool`、`Char`、`Str`、`Vec<Int>`、`Option<Int>` の8型で、閉区間 `..=` を除く2,536件です。0.2.4 で受理した267件はすべて0.3.0でも使え、さらに `Option<Int>` 同士の順序比較と最小・最大の9件を受理します。リテラルの型推論、ユーザー定義演算、実行時の値や評価順序はこの集計の対象外です。
+0.3.0 と 0.3.1 の組み合わせと成否は同じです。0.3.0 の実行ファイルを照合するときは `--check 0.3.0` に切り替えます。
+
+0.2.4 の検査には `--common --check 0.2.4` を指定し、`--rusk` と `--output` で処理系と保存先を分けます。対象は `Int`、`Int128`、`Float`、`Bool`、`Char`、`Str`、`Vec<Int>`、`Option<Int>` の8型で、閉区間 `..=` を除く2,536件です。0.2.4 で受理した267件はすべて0.3.1でも使え、さらに `Option<Int>` 同士の順序比較と最小・最大の9件を受理します。リテラルの型推論、ユーザー定義演算、実行時の値や評価順序はこの集計の対象外です。
 
 ## 実行時の診断とバックエンドの差分
 
