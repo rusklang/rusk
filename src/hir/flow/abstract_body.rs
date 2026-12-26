@@ -1,6 +1,7 @@
 //! Reachability before specialization. Track jumps with the same loop depths
 //! as HIR, but leave type-dependent conditions open and never enter closures.
-use super::{Flow, Jump};
+use super::Jump;
+type Flow = super::Flow<'static>;
 use crate::syntax::ast::{self, Condition, Expression as E, Lexeme, Statement as S};
 
 pub(in crate::hir) fn reaches_tail(stmts: &[S]) -> bool {
@@ -30,6 +31,7 @@ impl<'a> Walker<'a> {
         Flow {
             next: false,
             jumps: [kind(depth)].into(),
+            returned: Vec::new(),
         }
     }
 

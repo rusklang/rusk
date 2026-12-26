@@ -9,12 +9,13 @@ enum Jump {
 }
 
 #[derive(Default)]
-pub(crate) struct Flow {
+pub(crate) struct Flow<'a> {
+    pub(super) returned: Vec<(&'a Value, crate::source::Position)>,
     pub(crate) next: bool,
     jumps: BTreeSet<Jump>,
 }
 
-impl Flow {
+impl Flow<'_> {
     pub(crate) fn reaches_test(&self) -> bool {
         self.next || self.jumps.contains(&Jump::Continue(0))
     }
@@ -35,6 +36,7 @@ impl Flow {
             let later = effect();
             self.next = later.next;
             self.jumps.extend(later.jumps);
+            self.returned.extend(later.returned);
         }
         self
     }
@@ -42,6 +44,7 @@ impl Flow {
     fn merge(&mut self, other: Self) {
         self.next |= other.next;
         self.jumps.extend(other.jumps);
+        self.returned.extend(other.returned);
     }
 
     // Consume jumps targeting this loop and carry the others into the enclosing scope.
@@ -55,19 +58,23 @@ impl Flow {
                 Jump::Continue(depth) => depth.checked_sub(1).map(Jump::Continue),
             })
             .collect();
-        Self { next, jumps }
+        Self {
+            next,
+            jumps,
+            returned: self.returned,
+        }
     }
 }
 
 // The generic AST walk and concrete HIR must agree on which loop exits
 // reach the next statement. Only natural termination runs the else block.
-fn loop_exits(
+fn loop_exits<'a>(
     after: bool,
     known: Option<bool>,
-    test: Flow,
-    body: Flow,
-    otherwise: impl FnOnce() -> Flow,
-) -> Flow {
+    test: Flow<'a>,
+    body: Flow<'a>,
+    otherwise: impl FnOnce() -> Flow<'a>,
+) -> Flow<'a> {
     let can_test = !after || body.reaches_test();
     let mut exits = if after || (test.next && known != Some(false)) {
         body.leave_loop()
@@ -83,26 +90,26 @@ fn loop_exits(
     exits
 }
 
-pub(crate) fn flow(statements: &[Statement]) -> Flow {
+pub(crate) fn flow(statements: &[Statement]) -> Flow<'_> {
     statements.iter().fold(Flow::next(), |path, stmt| {
         path.then(|| statement_flow(stmt))
     })
 }
 
-fn values<'a>(items: impl IntoIterator<Item = &'a Value>) -> Flow {
+fn values<'a>(items: impl IntoIterator<Item = &'a Value>) -> Flow<'a> {
     items
         .into_iter()
         .fold(Flow::next(), |path, item| path.then(|| value_flow(item)))
 }
 
-fn projections(path: &[Projection]) -> Flow {
+fn projections(path: &[Projection]) -> Flow<'_> {
     values(path.iter().filter_map(|part| match part {
         Projection::Index(_, index) => Some(index),
         Projection::Field { .. } => None,
     }))
 }
 
-fn call_flow(call: &Call) -> Flow {
+fn call_flow(call: &Call) -> Flow<'_> {
     values(
         call.receiver
             .iter()
@@ -114,7 +121,11 @@ fn call_flow(call: &Call) -> Flow {
     )
 }
 
-fn branches(condition: &Value, yes: impl FnOnce() -> Flow, no: impl FnOnce() -> Flow) -> Flow {
+fn branches<'a>(
+    condition: &'a Value,
+    yes: impl FnOnce() -> Flow<'a>,
+    no: impl FnOnce() -> Flow<'a>,
+) -> Flow<'a> {
     value_flow(condition).then(|| match condition {
         Value::Bool(true) => yes(),
         Value::Bool(false) => no(),
@@ -126,7 +137,7 @@ fn branches(condition: &Value, yes: impl FnOnce() -> Flow, no: impl FnOnce() -> 
     })
 }
 
-fn matching<T>(arms: &Match<T>, body: impl Fn(&T) -> Flow) -> Flow {
+fn matching<'a, T>(arms: &'a Match<T>, body: impl Fn(&'a T) -> Flow<'a>) -> Flow<'a> {
     value_flow(&arms.subject).then(|| {
         let mut either = Flow::default();
         for arm in &arms.arms {
@@ -137,7 +148,7 @@ fn matching<T>(arms: &Match<T>, body: impl Fn(&T) -> Flow) -> Flow {
     })
 }
 
-pub(crate) fn value_flow(value: &Value) -> Flow {
+pub(crate) fn value_flow(value: &Value) -> Flow<'_> {
     use Value::*;
     match value {
         Unreachable(_) => Flow::default(),
@@ -216,16 +227,27 @@ pub(crate) fn value_flow(value: &Value) -> Flow {
     }
 }
 
-pub(crate) fn statement_flow(statement: &Statement) -> Flow {
+pub(crate) fn statement_flow(statement: &Statement) -> Flow<'_> {
     match statement {
         Statement::Uninitialized { .. } => Flow::next(),
-        Statement::Return(value) => values(value).then(Flow::default),
+        Statement::Return(value, at) => {
+            let mut path = values(value);
+            if path.next
+                && let (Some(value), Some(at)) = (value, at)
+            {
+                path.returned.push((value, *at));
+            }
+            path.next = false;
+            path
+        }
         Statement::Continue(depth) => Flow {
             next: false,
+            returned: Vec::new(),
             jumps: BTreeSet::from([Jump::Continue(*depth)]),
         },
         Statement::Break(depth) => Flow {
             next: false,
+            returned: Vec::new(),
             jumps: BTreeSet::from([Jump::Break(*depth)]),
         },
         Statement::Match(arms) => matching(arms, |body| flow(body)),

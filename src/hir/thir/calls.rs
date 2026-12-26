@@ -3,7 +3,7 @@ pub(super) mod associated;
 pub(super) use associated::qualified;
 mod builtins;
 pub(super) use builtins::{is_sequence_builtin, string_search};
-mod callable;
+pub(super) mod callable;
 mod diagnostics;
 mod hashing;
 pub(super) use hashing::derive as derive_hash;
@@ -28,7 +28,7 @@ use crate::{
 use std::collections::{HashMap, HashSet};
 
 use arguments::bind_call;
-pub(super) use arguments::{bind_arguments, reference_argument, sequence_target};
+pub(super) use arguments::{bind_arguments, reference, reference_argument, sequence_target};
 
 pub(super) use indexing::{bind_index_method, index_method};
 use inference::{accepts_hint, parameter_hints};
@@ -52,6 +52,19 @@ pub(super) fn lower_call(
     let ast::Call {
         name, arguments, ..
     } = expression;
+    let nested;
+    let context = if expression.method
+        && matches!(arguments.first(),Some(ast::Expression::Name(n)) if n.text=="self")
+        && let Some(scope) = default_scope(name, context)
+    {
+        nested = scope;
+        &Lowering {
+            dispatch: &nested,
+            ..context.clone()
+        }
+    } else {
+        context
+    };
     let sources = context.sources;
     let explicit = expression
         .type_arguments
@@ -196,6 +209,7 @@ pub(super) fn lower_call(
         }
         values.push(value);
     }
+    iterators::check_callback(expression, &values, locals, context)?;
     if context.standard_library && name.text == "__require__" {
         let [condition, Value::Str { bytes, .. }] = &values[..] else {
             return Err(error(
@@ -310,4 +324,19 @@ pub(super) fn lower_call(
         locals,
         context,
     )
+}
+
+fn default_scope(
+    name: &ast::Lexeme,
+    context: &Lowering<'_, '_>,
+) -> Option<super::contracts::Dispatch> {
+    // Calls on Self in a default body use the implementing trait even if
+    // the concrete receiver has an unrelated inherent method of that name.
+    let target = context.default_impl?;
+    let dispatch = super::contracts::Dispatch::from([(name.position, target.clone())]);
+    context
+        .signatures
+        .associated(&name.text)
+        .any(|(d, _)| context.signatures.accepts(&dispatch, name, d.index))
+        .then_some(dispatch)
 }

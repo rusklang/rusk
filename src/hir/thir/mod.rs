@@ -7,6 +7,7 @@ mod coalescing;
 mod comparison;
 mod conditions;
 mod contracts;
+mod diagnostic;
 mod interner;
 pub(in crate::hir) use contracts::Symbol;
 mod enums;
@@ -76,6 +77,7 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
     let _stage = crate::diagnostics::enter(crate::diagnostics::Stage::Hir);
     let context = Lowering {
         dispatch: &Default::default(),
+        default_impl: None,
         captures: None,
         diverging_bindings: &Default::default(),
         sources,
@@ -87,6 +89,7 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
         result: ReturnContext::TopLevel,
         loop_labels: &[],
     };
+    functions::check_definitions(&context)?;
     let mut locals = Vec::new();
     let statements = lower_block(&ast.statements, &mut HashMap::new(), &mut locals, &context)?;
     let functions = lower_functions(&context, &library)?;
@@ -102,6 +105,7 @@ pub(crate) fn lower(ast: &ast::Program, sources: &SourceFiles) -> Result<Program
 #[derive(Clone)]
 struct Lowering<'context, 'ast> {
     dispatch: &'context contracts::Dispatch,
+    default_impl: Option<&'context contracts::Target>,
     captures: Option<&'context lambdas::Captures>,
     // LIR has no reads for unreachable closures. Keep track of initializers
     // that can never produce a value while collecting their captures in HIR.
@@ -120,7 +124,7 @@ struct Lowering<'context, 'ast> {
 enum ReturnContext {
     TopLevel,
     Function(Option<Type>),
-    Lambda(std::rc::Rc<std::cell::RefCell<Option<Type>>>),
+    Lambda,
 }
 
 fn require_type(
@@ -132,6 +136,15 @@ fn require_type(
     message: &str,
 ) -> Result<Value, String> {
     if value.ty(locals) != expected {
+        let actual = value.ty(locals);
+        if matches!(actual, Type::Rigid(_)) || matches!(expected, Type::Rigid(_)) {
+            let detail = if message.ends_with(&format!("expects {expected:?}")) {
+                format!("{message}, got {actual:?}")
+            } else {
+                format!("{message}; operand expects {expected:?}, got {actual:?}")
+            };
+            return Err(position.diagnostic(sources, detail));
+        }
         return Err(position.diagnostic(sources, message));
     }
     Ok(value)

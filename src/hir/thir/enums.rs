@@ -94,10 +94,20 @@ pub(super) fn construct(
                 (definition, None)
             }
             _ => {
+                if binding.is_none() && super::generics::builtin_type(&owner.name.text).is_none() {
+                    return Err(error(
+                        sources,
+                        &owner.name,
+                        format!("unknown type '{}'", owner.name.text),
+                    ));
+                }
                 return Err(error(
                     sources,
-                    &owner.name,
-                    format!("expected enum type '{}'", owner.name.text),
+                    variant,
+                    format!(
+                        "unknown associated item '{}::{}'",
+                        owner.name.text, variant.text
+                    ),
                 ));
             }
         },

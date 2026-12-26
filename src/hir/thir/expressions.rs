@@ -282,6 +282,7 @@ pub(super) fn lower_expected(
             Ok(Value::Function(std::rc::Rc::new(
                 crate::hir::types::FunctionFamily {
                     declaration: declaration.index,
+                    name: name.text.clone(),
                     arguments,
                 },
             )))
@@ -303,6 +304,7 @@ pub(super) fn lower_expected(
                 return Ok(Value::Function(std::rc::Rc::new(
                     crate::hir::types::FunctionFamily {
                         declaration: declaration.index,
+                        name: name.text.clone(),
                         arguments: Vec::new(),
                     },
                 )));
@@ -331,9 +333,12 @@ pub(super) fn lower_expected(
             for (value, element) in values.iter_mut().zip(elements) {
                 value.infer_vector_type(element_type.clone());
                 if value.ty(locals) != element_type {
-                    return Err(element
-                        .position()
-                        .diagnostic(sources, format!("expected {element_type:?}")));
+                    return Err(context.mismatch(
+                        element.position(),
+                        &element_type,
+                        &value.ty(locals),
+                        format!("expected {element_type:?}"),
+                    ));
                 }
             }
             let ty = Type::vector_of(element_type);
@@ -438,8 +443,10 @@ pub(super) fn lower_expected(
             let result = consequent.ty(locals);
             let other_type = alternative.ty(locals);
             if result != other_type {
-                return Err(else_value.position().diagnostic(
-                    sources,
+                return Err(context.mismatch(
+                    else_value.position(),
+                    &result,
+                    &other_type,
                     format!(
                         "if branches must have the same type, got {result:?} and {other_type:?}"
                     ),
@@ -538,6 +545,30 @@ pub(super) fn lower_expected(
             if matches!(op, IntegerOp::Add | IntegerOp::Minimum | IntegerOp::Maximum) {
                 left.infer_vector_type(right.ty(locals));
                 right.infer_vector_type(left.ty(locals));
+            }
+            if left.ty(locals).delayed() || right.ty(locals).delayed() {
+                let result = expected
+                    .clone()
+                    .unwrap_or_else(|| context.signatures.contracts.result_slot(operator));
+                let function = context.signatures.defer(calls::callable::Deferred::Binary {
+                    name: operator.clone(),
+                    op,
+                    left: left.ty(locals),
+                    right: right.ty(locals),
+                    expected,
+                });
+                return Ok(Value::Call {
+                    call: crate::hir::Call {
+                        position: operator.position,
+                        receiver: None,
+                        function,
+                        arguments: vec![
+                            crate::hir::Argument::Value(left),
+                            crate::hir::Argument::Value(right),
+                        ],
+                    },
+                    result,
+                });
             }
             let Some(result) = op.result(left.ty(locals), right.ty(locals), context.ordering)
             else {

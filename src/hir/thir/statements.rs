@@ -152,8 +152,10 @@ pub(super) fn lower_block_items<'ast>(
                 if let Some(expected) = expected {
                     value.infer_vector_type(expected.clone());
                     if value.ty(locals) != expected {
-                        return Err(pattern.position().diagnostic(
-                            sources,
+                        return Err(context.mismatch(
+                            pattern.position(),
+                            &expected,
+                            &value.ty(locals),
                             format!("expected {expected:?}, got {:?}", value.ty(locals)),
                         ));
                     }
@@ -278,28 +280,14 @@ pub(super) fn lower_block_items<'ast>(
                 keyword,
                 value: expression,
             } => {
-                if let ReturnContext::Lambda(inferred) = &context.result {
-                    let hint = inferred.borrow().clone();
-                    let mut value = match expression {
-                        Some(expr) => {
-                            lower_expected(expr, bindings, locals, context, hint.clone())?
-                        }
+                if let ReturnContext::Lambda = &context.result {
+                    // Reachability is only known once the containing expressions,
+                    // branches and labelled loops have been typed.
+                    let value = match expression {
+                        Some(expr) => lower_expression(expr, bindings, locals, context)?,
                         None => Value::Unit,
                     };
-                    if let Some(ty) = hint {
-                        value.infer_vector_type(ty.clone());
-                        value = require_type(
-                            value,
-                            ty,
-                            locals,
-                            keyword.position,
-                            sources,
-                            "lambda return values must have the same type",
-                        )?;
-                    } else if crate::hir::value_flow(&value).next {
-                        inferred.replace(Some(value.ty(locals)));
-                    }
-                    statements.push(Statement::Return(Some(value)));
+                    statements.push(Statement::Return(Some(value), Some(keyword.position)));
                     continue;
                 }
                 let ReturnContext::Function(result) = context.result.clone() else {
@@ -317,7 +305,7 @@ pub(super) fn lower_block_items<'ast>(
                             lower_expected(expr, bindings, locals, context, Some(Type::Unit))?;
                         if value.ty(locals) == Type::Unit {
                             statements.push(Statement::Discard(value));
-                            statements.push(Statement::Return(None));
+                            statements.push(Statement::ret(None));
                             continue;
                         }
                         return Err(error(
@@ -340,15 +328,17 @@ pub(super) fn lower_block_items<'ast>(
                         value.infer_vector_type(expected.clone());
                         let actual = value.ty(locals);
                         if actual != expected {
-                            return Err(expression.position().diagnostic(
-                                sources,
+                            return Err(context.mismatch(
+                                expression.position(),
+                                &expected,
+                                &actual,
                                 format!("return expects {expected:?}, got {actual:?}"),
                             ));
                         }
                         Some(value)
                     }
                 };
-                Statement::Return(value)
+                Statement::ret(value)
             }
             ast::Statement::Call(call) => {
                 match lower_call(call, bindings, locals, context, None)? {

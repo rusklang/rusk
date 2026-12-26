@@ -1,5 +1,7 @@
 //! Index trait declarations before checking any references. The source
 //! position identifies a declaration independently of its spelling.
+mod bound;
+pub(super) use bound::{BoundCall, Request};
 mod symbols;
 pub(super) use symbols::Substitution as Arguments;
 pub(in crate::hir) use symbols::Symbol;

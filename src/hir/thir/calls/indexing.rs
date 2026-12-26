@@ -71,6 +71,19 @@ pub(in crate::hir::thir) fn bind_index_method<const N: usize>(
         .map(|v| ArgumentType::from_value(v, locals))
         .collect();
     let methods = dispatch(&name, context)?;
+    let need = || {
+        let key = &types[1].ty;
+        let missing = if name.text == "index" {
+            format!("{ty:?}: Index<{key:?}, _> or {ty:?}: IndexMut<{key:?}, _>")
+        } else {
+            format!("{ty:?}: IndexSet<{key:?}, _>")
+        };
+        error(
+            context.sources,
+            &name,
+            format!("indexing requires {missing}"),
+        )
+    };
     let signature = overload::resolve_call(
         (&name, overload::Lookup::Method),
         None,
@@ -82,9 +95,40 @@ pub(in crate::hir::thir) fn bind_index_method<const N: usize>(
             dispatch: &methods,
             ..context.clone()
         },
-    )?
+    )
+    .map_err(|e| {
+        if !context.signatures.contracts.checking() {
+            return e;
+        }
+        if name.text == "index" && !matches!(ty, Type::Rigid(_)) {
+            let providers = context.signatures.methods(&name).filter(|decl| {
+                context.signatures.method_trait(decl.index)
+                    == context.signatures.contracts.trait_id("IndexMut")
+            });
+            for decl in providers {
+                if decl.infer(&types, &[0, 1], &[], None).is_some() {
+                    return format!(
+                        "{}\n{e}",
+                        error(
+                            context.sources,
+                            &name,
+                            format!("cannot prove IndexMut for {ty:?}")
+                        )
+                    );
+                }
+            }
+        }
+        if name.text == "index" {
+            format!("{}\n{e}", need())
+        } else {
+            e
+        }
+    })?
     .signature()
     .ok_or_else(|| {
+        if context.signatures.contracts.checking() {
+            return need();
+        }
         let (operation, provider) = if name.text == "index" {
             ("indexing", "Index or IndexMut")
         } else {

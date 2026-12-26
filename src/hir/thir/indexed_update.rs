@@ -127,6 +127,7 @@ impl IndexedPlace<'_> {
             args,
             receiver,
         } = self;
+        let at = site.position;
         let (setter, _) = calls::bind_index_method(
             site,
             args,
@@ -138,7 +139,20 @@ impl IndexedPlace<'_> {
             locals,
             context,
             None,
-        )?;
+        )
+        .map_err(|e| {
+            if context.signatures.contracts.checking() {
+                format!(
+                    "{}\n{e}",
+                    at.diagnostic(
+                        context.sources,
+                        "indexed update requires matching read and write types"
+                    )
+                )
+            } else {
+                e
+            }
+        })?;
         Ok(setter)
     }
 }

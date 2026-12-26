@@ -114,8 +114,31 @@ pub(in crate::hir::thir) fn reference_argument(
     references: &mut HashSet<LocalId>,
     sources: &SourceFiles,
 ) -> Result<LocalId, String> {
-    let (ast::Expression::Name(variable), Value::Local(local, _)) = (argument, value) else {
-        return Err(argument.position().diagnostic(
+    let variable = if let ast::Expression::Name(n) = argument {
+        Some(n)
+    } else {
+        None
+    };
+    reference(
+        (argument.position(), variable),
+        value,
+        name,
+        index,
+        references,
+        sources,
+    )
+}
+
+pub(in crate::hir::thir) fn reference(
+    (position, variable): (crate::source::Position, Option<&ast::Lexeme>),
+    value: &Value,
+    name: &str,
+    index: usize,
+    references: &mut HashSet<LocalId>,
+    sources: &SourceFiles,
+) -> Result<LocalId, String> {
+    let (Some(variable), Value::Local(local, _)) = (variable, value) else {
+        return Err(position.diagnostic(
             sources,
             format!(
                 "argument {} of '{}' must be a variable for a 'ref' parameter",

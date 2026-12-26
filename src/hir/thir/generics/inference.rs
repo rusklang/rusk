@@ -3,6 +3,7 @@
 use super::{Declaration, GenericArgument, Pattern, Type, ast};
 use crate::hir::Value;
 
+#[derive(Clone)]
 pub(in crate::hir::thir) struct ArgumentType {
     pub(in crate::hir::thir) ty: Type,
     pub(in crate::hir::thir) inferable_depth: Option<usize>,

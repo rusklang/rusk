@@ -1,6 +1,6 @@
 use super::{
-    Lowering, calls, error, indexed_update, lower_expected, lower_int, lower_integer_op, records,
-    resolve, tuple_index,
+    Lowering, calls, indexed_update, lower_expected, lower_int, lower_integer_op, records, resolve,
+    tuple_index,
 };
 use crate::{
     hir::{Argument, LocalId, Statement, Type, Value},
@@ -60,9 +60,10 @@ pub(super) fn lower(
             }
         } else {
             if expected != actual {
-                return Err(error(
-                    sources,
-                    name,
+                return Err(context.mismatch(
+                    name.position,
+                    &expected,
+                    &actual,
                     format!(
                         "cannot assign {actual:?} to '{}' of type {expected:?}",
                         name.text
@@ -114,7 +115,10 @@ impl Place<'_> {
         let sources = context.sources;
         let mut element = locals[vector.0].clone();
         if let [ast::Projection::Index(position, key), rest @ ..] = indices
-            && matches!(element, Type::Record { .. } | Type::Enum(_))
+            && matches!(
+                element,
+                Type::Record { .. } | Type::Enum(_) | Type::Rigid(_)
+            )
         {
             let receiver = ast::Expression::Name(ast::Lexeme {
                 text: name.text.clone(),
@@ -217,7 +221,10 @@ impl Place<'_> {
                 path.push(crate::hir::Projection::Field { index, ty });
                 continue;
             }
-            if matches!(element, Type::Record { .. } | Type::Enum(_)) {
+            if matches!(
+                element,
+                Type::Record { .. } | Type::Enum(_) | Type::Rigid(_)
+            ) {
                 // Native projections keep their checked path until store.
                 // Treat the remaining trait operations as one update.
                 let child = LocalId(locals.len());
@@ -282,7 +289,12 @@ impl Place<'_> {
             }
         } else {
             if actual != element {
-                return Err(position_of_value.diagnostic(sources, format!("expected {element:?}")));
+                return Err(context.mismatch(
+                    position_of_value,
+                    &element,
+                    &actual,
+                    format!("expected {element:?}"),
+                ));
             }
             None
         };

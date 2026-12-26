@@ -379,8 +379,18 @@ impl Contracts<'_> {
             .map_err(|why| {
                 let argument = rhs.map(|r| format!("<{r:?}>")).unwrap_or_default();
                 if let Some(owner) = &current.name {
-                    let kind = if provider=="Callable" {"call to"} else {"operator"};
-                    return format!("{}\n{why}",error(sources,site,format!("{kind} '{}' requires '{ty:?}: {provider}{argument}' in generic function '{}'",site.text,owner.text)));
+                    let kind = if provider == "Callable" {
+                        "call to"
+                    } else {
+                        "operator"
+                    };
+                    let diagnostic = super::super::diagnostic::Diagnostic::missing(
+                        site.position,
+                        format!("{kind} '{}'", site.text),
+                        format!("{ty:?}: {provider}{argument}"),
+                        owner.text.clone(),
+                    );
+                    return format!("{}\n{why}", diagnostic.render(sources));
                 }
                 let message = format!(
                     "trait requirement '{provider}{argument}' not satisfied for {ty:?} at '{}'",

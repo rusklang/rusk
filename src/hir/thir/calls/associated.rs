@@ -12,14 +12,39 @@ pub(in crate::hir::thir) fn qualified(
     locals: &mut Vec<Type>,
     context: &Lowering<'_, '_>,
 ) -> Result<Option<Value>, String> {
+    let nested;
+    let context = if owner.name.text == "Self"
+        && let Some(scope) = super::default_scope(name, context)
+    {
+        nested = scope;
+        &Lowering {
+            dispatch: &nested,
+            ..context.clone()
+        }
+    } else {
+        context
+    };
     let mut family = context.signatures.associated(&name.text).peekable();
-    if family.peek().is_none() {
+    if family.peek().is_none()
+        && !matches!(
+            context
+                .types
+                .get(owner.name.text.as_str())
+                .and_then(TypeBinding::ty),
+            Some(Type::Rigid(_))
+        )
+        && context
+            .signatures
+            .contracts
+            .trait_path(owner, context.types)
+            .is_none()
+    {
         return Ok(None);
     }
     let sources = context.sources;
     // Keep inferred enum constructors such as Result::Ok(x) available.
     if owner.arguments.is_empty()
-        && matches!(context.types.get(owner.name.text.as_str()),Some(TypeBinding::RecordTemplate(r)) if r.variants.iter().any(|(v,_)|v==&name.text))
+        && matches!(context.types.get(owner.name.text.as_str()),Some(TypeBinding::RecordTemplate(r)) if !r.variants.is_empty() && (family.peek().is_none() || r.variants.iter().any(|(v,_)|v==&name.text)))
     {
         return Ok(None);
     }
@@ -47,6 +72,50 @@ pub(in crate::hir::thir) fn qualified(
         )
     };
     let trait_call = matches!(mode, Lookup::Trait(_));
+    if matches!(ty, Type::Rigid(_)) {
+        for expr in arguments.iter().skip(lowered.len()) {
+            lowered.push(lower_expected(expr, bindings, locals, context, None)?);
+        }
+        let actual: Vec<_> = lowered
+            .iter()
+            .map(|v| ArgumentType::from_value(v, locals))
+            .collect();
+        let provider = if let Lookup::Trait(id) = mode {
+            Some(id)
+        } else {
+            None
+        };
+        let target = provider.map(super::super::contracts::Target::Trait);
+        let sig = context
+            .signatures
+            .bound_method(
+                super::super::contracts::Request {
+                    receiver: &ty,
+                    name,
+                    method: trait_call,
+                    target: target.as_ref(),
+                    keywords,
+                    values: &actual,
+                    explicit: &[],
+                    expected: expected.as_ref(),
+                },
+                sources,
+            )?
+            .ok_or_else(|| {
+                context
+                    .signatures
+                    .contracts
+                    .unknown_member(&ty, name, provider, sources)
+            })?;
+        let call = bind_arguments(name, arguments.iter(), &sig, lowered, locals, context)?;
+        return Ok(Some(match &sig.result {
+            Some(result) => Value::Call {
+                call,
+                result: result.clone(),
+            },
+            None => Value::after(super::super::Statement::Call(call)),
+        }));
+    }
     let Some(choices) = choices(&ty, name, arguments.len(), keywords, mode, context)? else {
         if trait_call {
             return Err(error(

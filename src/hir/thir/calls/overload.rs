@@ -117,6 +117,24 @@ pub(in crate::hir::thir) fn resolve_call(
 ) -> Result<Resolution, String> {
     let method = lookup == Lookup::Method;
     let site = call_site.unwrap_or(name);
+    if method
+        && let Some(first) = values.first()
+        && let Some(sig) = context.signatures.bound_method(
+            super::super::contracts::Request {
+                receiver: &first.ty,
+                name,
+                method: true,
+                target: context.dispatch.get(&name.position),
+                keywords,
+                values,
+                explicit,
+                expected: expected.as_ref(),
+            },
+            context.sources,
+        )?
+    {
+        return Ok(Resolution::Function(sig));
+    }
     let mut matches = candidates(
         (name, lookup),
         site,

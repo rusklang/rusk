@@ -16,11 +16,14 @@ pub(super) struct Instantiation {
 
 pub(super) enum Pending {
     Named(NamedInstance),
+    Deferred(Box<super::super::calls::callable::Deferred>),
+    Bound(Box<super::super::contracts::BoundCall>),
     Equality(Type, Position),
     Ready(Function),
 }
 
 pub(super) struct NamedInstance {
+    pub(super) site: Position,
     pub(super) signature: Rc<Signature>,
     pub(super) key: InstanceKey,
     pub(super) order: Vec<usize>,
@@ -36,9 +39,9 @@ pub(super) struct InstanceKey {
 #[derive(Default)]
 pub(super) struct Instances {
     ids: HashMap<InstanceKey, HashMap<Vec<usize>, Rc<Signature>>>,
-    defaults: HashMap<(InstanceKey, usize), FunctionId>,
-    lambdas: HashMap<usize, Rc<Signature>>,
-    queue: Vec<Option<Pending>>,
+    pub(super) defaults: HashMap<(InstanceKey, usize), FunctionId>,
+    pub(super) lambdas: HashMap<usize, Rc<Signature>>,
+    pub(super) queue: Vec<Option<Pending>>,
     equality: HashMap<Type, FunctionId>,
     generic_count: usize,
     active_trace: Option<Rc<Instantiation>>,
@@ -171,7 +174,7 @@ impl Signatures<'_> {
             return Ok(Rc::clone(signature));
         }
         self.contracts.check_call(decl, &types, site, sources)?;
-        if !decl.concrete() && !instances.ids.contains_key(&key) {
+        if !self.contracts.checking() && !decl.concrete() && !instances.ids.contains_key(&key) {
             // A new argument order can reuse the same declaration and type arguments.
             if instances.generic_count >= crate::hir::MAX_SPECIALIZATIONS {
                 return Err(
@@ -182,32 +185,9 @@ impl Signatures<'_> {
         }
         let id = FunctionId(instances.queue.len());
         let bindings: Vec<_> = types.into_iter().map(Some).collect();
-        let unresolved = || {
-            site.diagnostic(
-                sources,
-                format!(
-                    "cannot resolve associated type in '{}'",
-                    decl.function.name.text
-                ),
-            )
-        };
-        let signature = Rc::new(Signature {
-            id,
-            parameters: order
-                .iter()
-                .map(|&i| &decl.parameters[i])
-                .map(|(p, r)| {
-                    p.substitute(&bindings)
-                        .map(|t| (t, *r))
-                        .ok_or_else(unresolved)
-                })
-                .collect::<Result<_, _>>()?,
-            result: decl
-                .result
-                .as_ref()
-                .map(|p| p.substitute(&bindings).ok_or_else(unresolved))
-                .transpose()?,
-        });
+        let mut resolved = signature(decl, &bindings, &order, site, sources)?;
+        resolved.id = id;
+        let signature = Rc::new(resolved);
         let caller = instances.active_trace.clone();
         let trace = if decl.concrete() {
             caller
@@ -219,6 +199,7 @@ impl Signatures<'_> {
             }))
         };
         instances.queue.push(Some(Pending::Named(NamedInstance {
+            site,
             signature: signature.clone(),
             key: key.clone(),
             order: order.clone(),
@@ -230,5 +211,64 @@ impl Signatures<'_> {
             .or_default()
             .insert(order, signature.clone());
         Ok(signature)
+    }
+}
+
+pub(in crate::hir::thir) fn signature(
+    decl: &Declaration<'_>,
+    bindings: &[Option<GenericArgument>],
+    order: &[usize],
+    site: Position,
+    sources: &SourceFiles,
+) -> Result<Signature, String> {
+    let unresolved = || {
+        site.diagnostic(
+            sources,
+            format!(
+                "cannot resolve associated type in '{}'",
+                decl.function.name.text
+            ),
+        )
+    };
+    Ok(Signature {
+        id: FunctionId(usize::MAX),
+        parameters: order
+            .iter()
+            .map(|&i| &decl.parameters[i])
+            .map(|(p, r)| {
+                p.substitute(bindings)
+                    .map(|t| (t, *r))
+                    .ok_or_else(unresolved)
+            })
+            .collect::<Result<_, _>>()?,
+        result: decl
+            .result
+            .as_ref()
+            .map(|p| p.substitute(bindings).ok_or_else(unresolved))
+            .transpose()?,
+    })
+}
+
+impl Signatures<'_> {
+    pub(in crate::hir::thir) fn defer(
+        &self,
+        op: super::super::calls::callable::Deferred,
+    ) -> FunctionId {
+        debug_assert!(self.contracts.checking());
+        let mut instances = self.instances.borrow_mut();
+        let id = FunctionId(instances.queue.len());
+        instances.queue.push(Some(Pending::Deferred(Box::new(op))));
+        id
+    }
+
+    pub(in crate::hir::thir) fn reserve_bound(
+        &self,
+        call: super::super::contracts::BoundCall,
+        mut signature: Signature,
+    ) -> Rc<Signature> {
+        let mut instances = self.instances.borrow_mut();
+        signature.id = FunctionId(instances.queue.len());
+        instances.queue.push(Some(Pending::Bound(Box::new(call))));
+        Rc::new(signature)
     }
 }

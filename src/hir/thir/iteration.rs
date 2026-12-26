@@ -173,6 +173,12 @@ fn method(
         )?;
         return Ok(Value::Call { call, result });
     }
+    if matches!(ty, Type::Rigid(_)) {
+        return Err(position.diagnostic(
+            context.sources,
+            format!("for requires {ty:?}: IntoIterator or {ty:?}: IntoIteratorMut"),
+        ));
+    }
     let required = candidates
         .iter()
         .map(|(provider, _)| *provider)

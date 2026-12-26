@@ -75,8 +75,9 @@ impl fmt::Debug for GenericArgument {
     }
 }
 
-#[derive(PartialEq, Eq, Hash)]
+#[derive(PartialEq, Eq, Hash, Clone)]
 pub(crate) struct FunctionFamily {
+    pub(crate) name: String,
     pub(crate) declaration: usize,
     pub(crate) arguments: Vec<GenericArgument>,
 }
@@ -201,7 +202,7 @@ impl fmt::Debug for Type {
             Self::Unit => f.write_str("Unit"),
             Self::Rigid(symbol) => f.write_str(&symbol.name),
             Self::Function(family) => {
-                write!(f, "function family #{}", family.declaration)?;
+                write!(f, "function '{}'", family.name)?;
                 if !family.arguments.is_empty() {
                     write!(f, " {:?}", family.arguments)?;
                 }

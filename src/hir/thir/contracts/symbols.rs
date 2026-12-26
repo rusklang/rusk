@@ -13,6 +13,7 @@ use std::{cell::RefCell, rc::Rc};
 pub(crate) struct Symbol {
     pub(in crate::hir) name: String,
     pub(super) term: Term,
+    delayed: bool,
 }
 
 #[derive(Default)]
@@ -25,7 +26,11 @@ pub(super) struct Symbols {
 pub(super) type SharedSymbols = Rc<RefCell<Symbols>>;
 
 fn symbol(term: Term, name: String, kind: Option<ConstantKind>) -> GenericArgument {
-    let s = Rc::new(Symbol { name, term });
+    let s = Rc::new(Symbol {
+        name,
+        term,
+        delayed: false,
+    });
     match kind {
         Some(kind) => GenericArgument::Constant(Constant::Symbol(s, kind)),
         None => GenericArgument::Type(Type::Rigid(s)),
@@ -195,5 +200,78 @@ impl<'a> Contracts<'a> {
         self.normalize_term(&mut term, &[], sources)?;
         term.as_argument()
             .ok_or_else(|| format!("cannot specialize '{}'", symbol.name))
+    }
+}
+
+impl Type {
+    pub(in crate::hir::thir) fn delayed(&self) -> bool {
+        matches!(self, Type::Rigid(s) if s.delayed)
+    }
+}
+
+impl Contracts<'_> {
+    // Unlike a rigid type parameter, the result of a Callable invocation
+    // is not declared. A later obligation may depend on this exact result.
+    pub(in crate::hir::thir) fn result_slot(&self, at: &Lexeme) -> Type {
+        let ty = Type::Rigid(Rc::new(Symbol {
+            name: format!("result of '{}'", at.text),
+            term: Term::Variable(at.position),
+            delayed: true,
+        }));
+        self.symbols
+            .borrow_mut()
+            .params
+            .insert(ParamId(at.position), GenericArgument::Type(ty.clone()));
+        ty
+    }
+}
+
+impl Substitution {
+    pub(in crate::hir::thir) fn result(&mut self, at: Position, ty: &Type) {
+        self.0.insert(at, Term::concrete(ty));
+    }
+}
+
+use super::super::diagnostic::Diagnostic;
+
+impl Contracts<'_> {
+    pub(in crate::hir::thir) fn mismatch(
+        &self,
+        position: Position,
+        expected: &Type,
+        actual: &Type,
+    ) -> Option<Diagnostic> {
+        let current = self.current.borrow();
+        let name = &current.name.as_ref()?.text;
+        let mut d = Diagnostic::mismatch(
+            position,
+            format!("generic function '{name}'"),
+            expected,
+            actual,
+        );
+        for (candidate, other) in [(actual, expected), (expected, actual)] {
+            let Type::Rigid(s) = candidate else { continue };
+            let Term::Composite(Constructor::Associated(id, member), args) = &s.term else {
+                continue;
+            };
+            let Some(req) = current
+                .assumptions
+                .iter()
+                .find(|r| r.goal.trait_id == *id && r.goal.arguments == *args)
+            else {
+                continue;
+            };
+            let mut bound = self.describe(&req.goal, &req.at.text);
+            if bound.ends_with('>') {
+                bound.pop();
+                bound.push_str(", ")
+            } else {
+                bound.push('<')
+            }
+            d.suggest(format!("Require {bound}{member} = {other:?}>"));
+            d.note(req.at.position, "associated type declared by this bound");
+            break;
+        }
+        Some(d)
     }
 }

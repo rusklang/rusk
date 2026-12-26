@@ -263,9 +263,12 @@ pub(super) fn lower_match_value(
     for (arm, (_, source)) in branches.arms.iter_mut().zip(&m.arms) {
         arm.body.infer_vector_type(result.clone());
         if arm.body.ty(locals) != result {
-            return Err(source
-                .position()
-                .diagnostic(context.sources, "match arms must have the same type"));
+            return Err(context.mismatch(
+                source.position(),
+                &result,
+                &arm.body.ty(locals),
+                "match arms must have the same type",
+            ));
         }
     }
     Ok(Value::Match { branches, result })

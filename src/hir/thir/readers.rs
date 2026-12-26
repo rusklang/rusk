@@ -42,6 +42,29 @@ pub(super) fn resolve(
                 .contracts
                 .require("Readable", ty, &name, context.sources)
                 .map_err(|why| format!("{why}\n{}", missing()))?;
+            let target = context
+                .signatures
+                .contracts
+                .trait_id("Readable")
+                .map(super::contracts::Target::Trait);
+            if let Some(sig) = context.signatures.bound_method(
+                super::contracts::Request {
+                    receiver: ty,
+                    name: &name,
+                    method: false,
+                    target: target.as_ref(),
+                    keywords: &[],
+                    values: &[],
+                    explicit: &[],
+                    expected: Some(ty),
+                },
+                context.sources,
+            )? {
+                return Ok(Reader::Function {
+                    id: sig.id,
+                    dimensions: 0,
+                });
+            }
             let choices = associated::choices(ty, &name, 0, &[], Lookup::Reader, context)?
                 .ok_or_else(missing)?;
             let signature = select_reader(choices, ty, &name, &[], context)?;

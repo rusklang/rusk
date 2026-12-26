@@ -217,7 +217,11 @@ pub(super) fn construct(
         return Err(error(
             context.sources,
             name,
-            format!("expected struct type '{}'", name.text),
+            if context.types.contains_key(name.text.as_str()) {
+                format!("expected struct type '{}'", name.text)
+            } else {
+                format!("unknown type '{}'", name.text)
+            },
         ));
     };
     let Type::Record {
@@ -247,7 +251,11 @@ pub(super) fn construct(
             return Err(error(
                 context.sources,
                 label,
-                format!("field '{}' expects {expected:?}", label.text),
+                format!(
+                    "field '{}' expects {expected:?}, got {:?}",
+                    label.text,
+                    value.ty(locals)
+                ),
             ));
         }
         values.push((i, value));

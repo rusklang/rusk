@@ -121,7 +121,7 @@ pub(in crate::hir::thir) fn derive(
                     statements.push(Statement::If {
                         condition: compare(field, get(0), get(1))?,
                         then_block: Vec::new(),
-                        else_block: vec![Statement::Return(Some(Value::Bool(false)))],
+                        else_block: vec![Statement::ret(Some(Value::Bool(false)))],
                     });
                 }
                 Value::Bool(true)
@@ -151,7 +151,7 @@ pub(in crate::hir::thir) fn derive(
         }
         _ => unreachable!("expected a record or Option"),
     };
-    statements.push(Statement::Return(Some(result)));
+    statements.push(Statement::ret(Some(result)));
     Ok(Function {
         track_caller: false,
         locals,

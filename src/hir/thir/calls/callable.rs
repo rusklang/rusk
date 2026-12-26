@@ -17,14 +17,16 @@ pub(super) enum Inputs<'a> {
     Lowered(Vec<Value>),
 }
 
-pub(super) enum Callee {
+pub(in crate::hir::thir) enum Callee {
+    Required,
     Family(Rc<crate::hir::types::FunctionFamily>),
     Closure(Rc<Signature>),
 }
 
 impl Callee {
-    pub(super) fn resolve(ty: &Type, context: &Lowering<'_, '_>) -> Option<Self> {
+    pub(in crate::hir::thir) fn resolve(ty: &Type, context: &Lowering<'_, '_>) -> Option<Self> {
         match ty {
+            Type::Rigid(_) if context.signatures.contracts.checking() => Some(Self::Required),
             Type::Function(family) => Some(Self::Family(family.clone())),
             _ => context.signatures.lambda(ty).map(Self::Closure),
         }
@@ -45,6 +47,15 @@ impl Callee {
             explicit,
             expected,
         } = site;
+        if let Self::Required = self {
+            let ty = receiver.ty(locals);
+            if !ty.delayed() {
+                context
+                    .signatures
+                    .contracts
+                    .require("Callable", &ty, name, context.sources)?;
+            }
+        }
         let explicit = match &self {
             Self::Family(family) if !family.arguments.is_empty() => {
                 if !explicit.is_empty() {
@@ -59,6 +70,7 @@ impl Callee {
             _ => explicit,
         };
         let hints = match (&self, &inputs) {
+            (Self::Required, _) => vec![None; arguments.len()],
             (Self::Family(_), Inputs::Lowered(_)) => Vec::new(),
             (Self::Family(family), Inputs::Source(bindings)) => {
                 argument_hints(
@@ -142,6 +154,45 @@ impl Callee {
                 })?
             }
             Self::Closure(signature) => signature.clone(),
+            Self::Required => {
+                let result = expected
+                    .clone()
+                    .unwrap_or_else(|| context.signatures.contracts.result_slot(name));
+                let op = Deferred::Invoke(Invocation {
+                    name: name.clone(),
+                    keywords: keywords.to_vec(),
+                    explicit: explicit.to_vec(),
+                    receiver: receiver.ty(locals),
+                    arguments: values
+                        .iter()
+                        .map(|v| ArgumentType::from_value(v, locals))
+                        .collect(),
+                    sites: arguments
+                        .iter()
+                        .map(|a| {
+                            (
+                                a.position(),
+                                if let ast::Expression::Name(n) = a {
+                                    Some(n.clone())
+                                } else {
+                                    None
+                                },
+                            )
+                        })
+                        .collect(),
+                    expected,
+                });
+                let function = context.signatures.defer(op);
+                return Ok(ResolvedCall::Function {
+                    call: crate::hir::Call {
+                        position: name.position,
+                        receiver: Some(Box::new(receiver)),
+                        function,
+                        arguments: values.into_iter().map(Argument::Value).collect(),
+                    },
+                    result: Some(result),
+                });
+            }
         };
         let mut call = bind_arguments(name, arguments.iter(), &signature, values, locals, context)?;
         // The closure environment is its first ABI argument. A named family has
@@ -156,4 +207,30 @@ impl Callee {
             result: signature.result.clone(),
         })
     }
+}
+
+use crate::{
+    hir::{IntegerOp, types::GenericArgument},
+    source::Position,
+};
+
+pub(in crate::hir::thir) enum Deferred {
+    Invoke(Invocation),
+    Binary {
+        name: ast::Lexeme,
+        op: IntegerOp,
+        left: Type,
+        right: Type,
+        expected: Option<Type>,
+    },
+}
+
+pub(in crate::hir::thir) struct Invocation {
+    pub(in crate::hir::thir) name: ast::Lexeme,
+    pub(in crate::hir::thir) receiver: Type,
+    pub(in crate::hir::thir) keywords: Vec<ast::Lexeme>,
+    pub(in crate::hir::thir) explicit: Vec<GenericArgument>,
+    pub(in crate::hir::thir) arguments: Vec<ArgumentType>,
+    pub(in crate::hir::thir) sites: Vec<(Position, Option<ast::Lexeme>)>,
+    pub(in crate::hir::thir) expected: Option<Type>,
 }

@@ -57,7 +57,7 @@ pub(crate) fn writes(block: &[Statement], local: LocalId) -> bool {
                 || (matches!(o.writer, Some((_, true, _)))
                     && matches!(o.value, Value::Local(id, _) if id == local))
         }),
-        Return(value) => value.as_ref().is_some_and(|v| v.may_write(local)),
+        Return(value, _) => value.as_ref().is_some_and(|v| v.may_write(local)),
         Call(call) => call.may_write(local),
         Discard(v) | Assert(v, _, _) => v.may_write(local),
         ReadScalar { destination, .. } => *destination == local,

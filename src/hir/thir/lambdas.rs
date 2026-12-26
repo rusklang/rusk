@@ -6,7 +6,7 @@ use crate::{
     syntax::ast,
 };
 pub(super) use group::Group;
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{collections::HashMap, rc::Rc};
 
 mod captures;
 pub(super) use captures::{Captures, local};
@@ -163,7 +163,6 @@ fn lower_callable(
         .collect();
     let (function_id, result, statements) = match source {
         Body::Expression(_, _, body) => {
-            let returns = Rc::new(RefCell::new(None));
             let mut value = lower_expression(
                 body,
                 &bindings,
@@ -171,29 +170,50 @@ fn lower_callable(
                 &Lowering {
                     captures: Some(&candidates.captures),
                     diverging_bindings: &Default::default(),
-                    result: super::ReturnContext::Lambda(returns.clone()),
+                    result: super::ReturnContext::Lambda,
                     loop_labels: &[],
                     ..context.clone()
                 },
             )?;
-            let result = match returns.take() {
-                Some(ty) => {
+            let paths = crate::hir::value_flow(&value);
+            let reaches_tail = paths.next;
+            let result = if let Some((first, _)) = paths.returned.first() {
+                let ty = first.ty(&locals);
+                for (v, site) in paths.returned.iter().skip(1) {
+                    if v.ty(&locals) != ty {
+                        return Err(context.mismatch(
+                            *site,
+                            &ty,
+                            &v.ty(&locals),
+                            "lambda return values must have the same type",
+                        ));
+                    }
+                }
+                if paths.next {
                     value.infer_vector_type(ty.clone());
-                    if crate::hir::value_flow(&value).next && ty != value.ty(&locals) {
-                        return Err(position.diagnostic(
-                            context.sources,
+                    if ty != value.ty(&locals) {
+                        return Err(context.mismatch(
+                            position,
+                            &ty,
+                            &value.ty(&locals),
                             "lambda return and tail must have the same type",
                         ));
                     }
-                    ty
                 }
-                None => value.ty(&locals),
+                ty
+            } else {
+                value.ty(&locals)
             };
             let result = Some(result);
             let function_id = context
                 .signatures
                 .reserve_lambda(id, formals, result.clone());
-            (function_id, result, vec![Statement::Return(Some(value))])
+            let tail = if reaches_tail {
+                Statement::ret(Some(value))
+            } else {
+                Statement::Discard(value)
+            };
+            (function_id, result, vec![tail])
         }
         Body::Function(f, reserved, _) => {
             let result = f
@@ -212,7 +232,7 @@ fn lower_callable(
             let mut statements = super::lower_block(&f.body, &mut bindings, &mut locals, &nested)?;
             if result.is_some() && crate::hir::flow(&statements).next {
                 if result == Some(Type::Unit) {
-                    statements.push(Statement::Return(Some(Value::Unit)));
+                    statements.push(Statement::ret(Some(Value::Unit)));
                 } else {
                     return Err(position.diagnostic(
                         context.sources,

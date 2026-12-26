@@ -139,7 +139,7 @@ pub(super) fn no_match(
 ) -> String {
     use super::super::generics::InferenceFailure;
     let sources = context.sources;
-    let mut diagnostic = error(sources, &call.name, message);
+    let mut diagnostic = super::super::diagnostic::Diagnostic::message(call.name.position, message);
     let mut notes = 0;
     for decl in context.signatures.named(&call.name, context.sources) {
         let function = decl.function;
@@ -163,6 +163,16 @@ pub(super) fn no_match(
                 if format!("{ty:?}") == format!("{actual:?}") {
                     continue;
                 }
+                if context.signatures.contracts.checking() {
+                    let param = &function.parameters[parameter].name;
+                    diagnostic.note(
+                        param.position,
+                        format!(
+                            "parameter '{}' of '{}' declared here",
+                            param.text, function.name.text
+                        ),
+                    );
+                }
                 (
                     call.arguments[index].position(),
                     format!(
@@ -183,20 +193,11 @@ pub(super) fn no_match(
                 )
             }
         };
-        let position = function.name.position;
-        let location = format!(
-            "{}:{}:{}",
-            sources.path(position.file).display(),
-            position.line,
-            position.column
-        );
-        diagnostic.push('\n');
-        diagnostic
-            .push_str(&where_.diagnostic(sources, format!("candidate at {location}: {reason}")));
+        diagnostic.candidate(where_, function.name.position, reason);
         notes += 1;
         if notes == 3 {
             break;
         }
     }
-    diagnostic
+    diagnostic.render(sources)
 }

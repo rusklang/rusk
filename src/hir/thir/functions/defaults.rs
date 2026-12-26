@@ -21,7 +21,8 @@ pub(super) fn bind_parameters<'ast>(
     for (slot, &parameter) in order.iter().enumerate() {
         slots[parameter] = Some(LocalId(slot));
     }
-    let eager = function.type_parameters.is_empty() && function.origin == ast::FunctionOrigin::User;
+    let eager =
+        function.origin == ast::FunctionOrigin::User || context.signatures.contracts.checking();
     for (i, param) in function.parameters.iter().enumerate() {
         super::super::check_new_binding(&param.name, bindings, sources)?;
         let mut slot = slots[i];
@@ -109,7 +110,7 @@ fn evaluator(
         locals,
         ref_parameters: vec![true; index],
         result: Some(ty.clone()),
-        statements: vec![Statement::Return(Some(value))],
+        statements: vec![Statement::ret(Some(value))],
     };
     Ok(context.signatures.register_default(key, body))
 }

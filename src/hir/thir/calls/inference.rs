@@ -112,6 +112,20 @@ pub(super) fn parameter_hints(
     context: &Lowering<'_, '_>,
     accepts: impl Fn(usize, &Option<Type>) -> bool,
 ) -> Vec<Option<Type>> {
+    if context.dispatch.contains_key(&name.position)
+        && explicit.is_empty()
+        && let Some(hints) = context.signatures.bound_hints(
+            name,
+            known,
+            keywords,
+            context.dispatch.get(&name.position),
+            expected.clone(),
+            context.sources,
+        )
+        && hints.iter().enumerate().all(|(i, h)| accepts(i, h))
+    {
+        return hints;
+    }
     let mut candidates = context
         .signatures
         .named(name, context.sources)

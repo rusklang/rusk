@@ -55,7 +55,7 @@ pub(super) fn default_body(
             },
         ));
     }
-    Ok(vec![Statement::Return(Some(Value::Record {
+    Ok(vec![Statement::ret(Some(Value::Record {
         ty: ty.clone(),
         fields,
     }))])

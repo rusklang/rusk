@@ -122,7 +122,7 @@ impl FunctionLowering<'_> {
                         self.operations.push(Operation::FlushOutput);
                     }
                 }
-                hir::Statement::Return(value) => {
+                hir::Statement::Return(value, _) => {
                     let value = value.as_ref().map(|value| self.value(value));
                     self.end_block(Terminator::Return(value));
                     return false;

@@ -1,6 +1,8 @@
 mod defaults;
 mod derived;
 mod instances;
+mod template;
+pub(super) use template::check_definitions;
 
 use instances::{Instances, NamedInstance, Pending};
 
@@ -37,11 +39,19 @@ pub(super) struct Signatures<'ast> {
     private: HashMap<SourceId, HashMap<&'ast str, Vec<usize>>>,
     declarations: Vec<Declaration<'ast>>,
     dispatch: Vec<super::contracts::DispatchPlan>,
+    templates: RefCell<HashMap<super::interner::DefId, std::rc::Rc<template::Body>>>,
     instances: RefCell<Instances>,
     pool: super::interner::Interner,
+    scopes: Option<(&'ast TypeBindings<'ast>, &'ast TypeBindings<'ast>)>,
 }
 
+pub(super) use instances::signature;
+
 impl Signatures<'_> {
+    pub(super) fn aliases(&self, user: bool) -> &TypeBindings<'_> {
+        let (local, lib) = self.scopes.unwrap();
+        if user { local } else { lib }
+    }
     pub(super) fn named(
         &self,
         name: &ast::Lexeme,
@@ -104,6 +114,23 @@ impl Signatures<'_> {
         let Some(id) = self.contracts.trait_id(provider) else {
             return Ok(None);
         };
+        if let Some(first) = arguments.first()
+            && let Some(sig) = self.bound_method(
+                super::contracts::Request {
+                    receiver: &first.ty,
+                    name,
+                    method: true,
+                    target: Some(&super::contracts::Target::Trait(id)),
+                    keywords: &[],
+                    values: arguments,
+                    explicit: &[],
+                    expected,
+                },
+                sources,
+            )?
+        {
+            return Ok(Some(sig));
+        }
         for decl in self.methods(name) {
             let method = self.method_info[&decl.index];
             if method.trait_id != Some(id) || (!include_default && method.default_body) {
@@ -181,8 +208,8 @@ pub(super) fn collect_signatures<'ast>(
     methods: &'ast [super::contracts::Method],
     functions: &'ast [ast::Function],
     records: &[super::records::RecordFields],
-    user_types: &TypeBindings<'ast>,
-    library_types: &TypeBindings<'ast>,
+    user_types: &'ast TypeBindings<'ast>,
+    library_types: &'ast TypeBindings<'ast>,
     sources: &SourceFiles,
 ) -> Result<Signatures<'ast>, String> {
     #[cfg(all(test, feature = "profile-hir"))]
@@ -193,6 +220,7 @@ pub(super) fn collect_signatures<'ast>(
         dispatch: Vec::with_capacity(count),
         method_info: HashMap::with_capacity(methods.len()),
         contracts,
+        scopes: Some((user_types, library_types)),
         ..Default::default()
     };
     for (index, function) in functions.iter().enumerate() {
@@ -251,6 +279,10 @@ pub(super) fn collect_signatures<'ast>(
     }
     let mut errors = Vec::new();
     for decl in &signatures.declarations {
+        if template::needed(decl) {
+            signatures.dispatch.push(Default::default());
+            continue;
+        }
         let method = signatures.method_info.get(&decl.index).copied();
         let aliases = if decl.function.origin.uses_user_types() {
             user_types
@@ -318,9 +350,19 @@ pub(super) fn lower_functions<'ast>(
     // Lowering a body may register new instances, including forward or mutual calls.
     while let Some(pending) = root.signatures.take_pending(lowered.len())? {
         let body = match pending {
-            Pending::Named(instance) => lower_named(instance, root, library_types)?,
+            Pending::Named(instance) => {
+                let id = instance.key.declaration;
+                if template::needed(&root.signatures.declarations[id.0]) {
+                    template::specialize(instance, root)?
+                } else {
+                    lower_named(instance, root, library_types)?
+                }
+            }
             Pending::Equality(ty, site) => super::comparison::derive(ty, site, root)?,
             Pending::Ready(body) => body,
+            Pending::Bound(_) | Pending::Deferred(_) => {
+                unreachable!("unresolved requirement in HIR")
+            }
         };
         lowered.push(body);
     }
@@ -337,6 +379,7 @@ fn lower_named<'ast>(
         key,
         order,
         trace,
+        ..
     } = instance;
     let signatures = root.signatures;
     let sources = root.sources;
@@ -383,7 +426,26 @@ fn lower_named<'ast>(
         let target = super::generics::resolve_type(&m.target, &types, sources)?;
         types.insert("Self", TypeBinding::Parameter(target));
     }
+    let default_impl = signatures
+        .method_info
+        .get(&key.declaration.0)
+        .filter(|m| m.default_body)
+        .and_then(|m| m.trait_id.zip(m.implementation))
+        .map(|id| {
+            super::contracts::Target::Implementation(
+                id,
+                std::rc::Rc::new(
+                    function
+                        .type_parameters
+                        .iter()
+                        .zip(&arguments)
+                        .map(|(p, a)| (p.name.position, a.clone()))
+                        .collect(),
+                ),
+            )
+        });
     let context = Lowering {
+        default_impl: default_impl.as_ref(),
         dispatch: &signatures.dispatch[key.declaration.0].specialize(
             &signatures.contracts,
             &signatures.declarations[key.declaration.0],
@@ -416,7 +478,7 @@ fn lower_named<'ast>(
         ast::FunctionOrigin::DerivedHash => {
             let receiver = crate::hir::Value::Local(crate::hir::LocalId(0), None);
             super::calls::derive_hash(receiver, &function.name, &mut locals, &context)
-                .map(|value| vec![crate::hir::Statement::Return(Some(value))])
+                .map(|value| vec![crate::hir::Statement::ret(Some(value))])
         }
         ast::FunctionOrigin::DerivedOrder => {
             super::comparison::derive_order(&function.name, &mut locals, &context)
@@ -428,7 +490,7 @@ fn lower_named<'ast>(
         statements.extend(body);
         if signature.result.is_some() && flow(&statements).next {
             if signature.result == Some(Type::Unit) {
-                statements.push(crate::hir::Statement::Return(Some(crate::hir::Value::Unit)));
+                statements.push(crate::hir::Statement::ret(Some(crate::hir::Value::Unit)));
                 return Ok(statements);
             }
             return Err(error(

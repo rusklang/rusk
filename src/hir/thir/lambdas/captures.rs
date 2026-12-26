@@ -2,6 +2,7 @@
 //! actual reads allocate fields. Mutually recursive function references use
 //! sibling slots so their environments never contain a cycle of copies.
 use super::*;
+use std::cell::RefCell;
 
 pub(in crate::hir::thir) struct Captures {
     first: usize,

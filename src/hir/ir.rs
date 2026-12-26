@@ -10,6 +10,7 @@ pub(crate) struct Program {
     pub(crate) functions: Vec<Function>,
 }
 
+#[derive(Clone)]
 pub(crate) struct Function {
     pub(crate) track_caller: bool,
     pub(crate) locals: Vec<Type>,
@@ -18,7 +19,7 @@ pub(crate) struct Function {
     pub(crate) statements: Vec<Statement>,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct FunctionId(pub(crate) usize);
 
 pub(crate) use super::types::Type;
@@ -26,11 +27,13 @@ pub(crate) use super::types::Type;
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct LocalId(pub(crate) usize);
 
+#[derive(Clone)]
 pub(crate) struct Match<T> {
     pub(crate) subject: Box<Value>,
     pub(crate) arms: Vec<MatchArm<T>>,
 }
 
+#[derive(Clone)]
 pub(crate) struct MatchArm<T> {
     pub(crate) pattern: Pattern,
     pub(crate) guard: Option<Value>,
@@ -53,22 +56,26 @@ pub(crate) enum Relation {
     },
 }
 
+#[derive(Clone)]
 pub(crate) struct OutputValue {
     pub(crate) value: Value,
     pub(crate) writer: Option<(FunctionId, bool, Position)>,
 }
 
+#[derive(Clone)]
 pub(crate) enum Projection {
     Index(Position, Value),
     Field { index: usize, ty: Type },
 }
 
+#[derive(Clone)]
 pub(crate) struct SequenceTarget {
     pub(crate) root: LocalId,
     pub(crate) path: Vec<Projection>,
     pub(crate) ty: Type,
 }
 
+#[derive(Clone)]
 pub(crate) enum Reader {
     Token,
     Float(FunctionId),
@@ -85,6 +92,7 @@ pub(crate) enum IndexUpdate {
     Nested(LocalId),
 }
 
+#[derive(Clone)]
 pub(crate) enum Statement {
     Uninitialized {
         local: LocalId,
@@ -111,7 +119,8 @@ pub(crate) enum Statement {
         value: Value,
     },
     Write(Vec<OutputValue>, OutputMode),
-    Return(Option<Value>),
+    // A source position marks a return that participates in lambda inference.
+    Return(Option<Value>, Option<Position>),
     Call(Call),
     Discard(Value),
     Assert(Value, Position, String),
@@ -153,6 +162,7 @@ pub(crate) enum Statement {
     },
 }
 
+#[derive(Clone)]
 pub(crate) enum ForSource {
     Range {
         start: Value,
@@ -163,6 +173,7 @@ pub(crate) enum ForSource {
     Sequence(Value),
 }
 
+#[derive(Clone)]
 pub(crate) struct Call {
     pub(crate) position: Position,
     pub(crate) receiver: Option<Box<Value>>,
@@ -170,6 +181,7 @@ pub(crate) struct Call {
     pub(crate) arguments: Vec<Argument>,
 }
 
+#[derive(Clone)]
 pub(crate) enum Argument {
     Value(Value),
     Ref(LocalId),
@@ -180,6 +192,7 @@ pub(crate) enum Argument {
     },
 }
 
+#[derive(Clone)]
 pub(crate) enum Pattern {
     Variant {
         index: usize,
@@ -195,6 +208,7 @@ pub(crate) enum Pattern {
     None,
 }
 
+#[derive(Clone)]
 pub(crate) enum Value {
     Constant(super::types::Constant),
     Unit,
@@ -602,5 +616,11 @@ impl Function {
             self.result.is_none() || !super::flow(&self.statements).next,
             "HIR invariant violated: function {index} can fall through without a result"
         );
+    }
+}
+
+impl Statement {
+    pub(super) fn ret(value: Option<Value>) -> Self {
+        Self::Return(value, None)
     }
 }

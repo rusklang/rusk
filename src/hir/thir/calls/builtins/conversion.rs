@@ -26,7 +26,7 @@ pub(super) fn lower(
                 value.infer_vector_type(Type::vector_of(Type::Char));
             }
             let source = value.ty(locals);
-            if matches!(source, Type::Record { .. } | Type::Enum(_)) {
+            if matches!(source, Type::Record { .. } | Type::Enum(_) | Type::Rigid(_)) {
                 let dest = match builtin {
                     "Int" => Type::Int,
                     "Int128" => Type::Int128,

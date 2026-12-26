@@ -87,7 +87,11 @@ pub(super) fn lower(
         let element = ty.option_element().ok_or_else(|| {
             position.diagnostic(
                 context.sources,
-                format!("expected an Option operand or a '{text}' implementation for {ty:?}"),
+                if context.signatures.contracts.checking() {
+                    format!("no matching overload of '{text}' for {ty:?}")
+                } else {
+                    format!("expected an Option operand or a '{text}' implementation for {ty:?}")
+                },
             )
         })?;
         Ok(builtin.lower(position, argument, element))

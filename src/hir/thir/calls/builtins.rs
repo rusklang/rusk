@@ -110,7 +110,15 @@ pub(super) fn resolve(
         if let Some(value) = &mut value {
             value.infer_vector_type(element.clone());
             if value.ty(locals) != element {
-                return Err(error(sources, name, format!("expected {element:?}")));
+                return Err(error(
+                    sources,
+                    name,
+                    format!(
+                        "expected {element:?}; '{}' expects {element:?}, got {:?}",
+                        name.text,
+                        value.ty(locals)
+                    ),
+                ));
             }
         }
         let position = name.position;
@@ -130,6 +138,13 @@ pub(super) fn resolve(
         };
         return Ok(ResolvedCall::BuiltinValue(result));
     }
+    if OptionOperation::named(&name.text).is_some() && (explicit.len() > 1 || values.len() != 1) {
+        return Err(error(
+            sources,
+            name,
+            format!("invalid arguments to '{}'", name.text),
+        ));
+    }
     if let Some(operation) = OptionOperation::named(&name.text)
         && values.len() == 1
         && let Some(element) = values[0].ty(locals).option_element()
@@ -138,11 +153,24 @@ pub(super) fn resolve(
             return Err(error(
                 sources,
                 name,
-                format!("expected Option<{:?}>", explicit[0]),
+                format!(
+                    "expected Option<{:?}>; '{}' expects {:?}, got {element:?}",
+                    explicit[0], name.text, explicit[0]
+                ),
             ));
         }
         let result = operation.lower(name.position, values.pop().unwrap(), element);
         return Ok(ResolvedCall::BuiltinValue(result));
+    }
+    if context.signatures.contracts.checking()
+        && OptionOperation::named(&name.text).is_some()
+        && values.len() == 1
+    {
+        return Err(error(
+            sources,
+            name,
+            format!("expected Option, got {:?}", values[0].ty(locals)),
+        ));
     }
     if !explicit.is_empty() {
         // Vector membership is a library operation with a PartialEq bound.
@@ -157,7 +185,14 @@ pub(super) fn resolve(
                 return Err(error(
                     sources,
                     name,
-                    format!("expected {vector:?} for '{}'", name.text),
+                    format!(
+                        "expected {vector:?} for '{}'; element expects {element:?}, got {:?}",
+                        name.text,
+                        first
+                            .ty(locals)
+                            .sequence_element()
+                            .unwrap_or_else(|| first.ty(locals))
+                    ),
                 ));
             }
         } else {
@@ -175,6 +210,16 @@ pub(super) fn resolve(
         Some(ty) if arguments.len() == 1 => {
             return conversion::via_into(ty, expression, values.pop().unwrap(), locals, context)
                 .map(ResolvedCall::BuiltinValue);
+        }
+        Some(Type::Rigid(_)) if arguments.is_empty() => {
+            let ty = &name.text;
+            return Err(error(
+                sources,
+                name,
+                format!(
+                    "cannot construct type parameter '{ty}' with {ty}(); use {ty}::default() with {ty}: Default"
+                ),
+            ));
         }
         Some(Type::Int) => "Int",
         Some(Type::Int128) => "Int128",
@@ -244,9 +289,17 @@ pub(super) fn resolve(
                 ));
             }
             if !matches!(sought.ty(locals), Type::Char | Type::Str) {
-                return Err(needle
-                    .position()
-                    .diagnostic(sources, "string search expects Char or Str"));
+                return Err(needle.position().diagnostic(
+                    sources,
+                    if context.signatures.contracts.checking() {
+                        format!(
+                            "string search expects Char or Str, got {:?}",
+                            sought.ty(locals)
+                        )
+                    } else {
+                        "string search expects Char or Str".into()
+                    },
+                ));
             }
             return Ok(ResolvedCall::BuiltinValue(Value::Contains {
                 sequence: Box::new(collection),
@@ -254,7 +307,12 @@ pub(super) fn resolve(
             }));
         }
         ("contains", _) => {
-            return Err(error(sources, name, "'contains' expects two arguments"));
+            let reason = if context.signatures.contracts.checking() {
+                "'contains' expects 2 positional arguments"
+            } else {
+                "'contains' expects two arguments"
+            };
+            return Err(error(sources, name, reason));
         }
         ("assert", [argument]) => {
             let value = lowered.next().expect("arity checked");
@@ -332,11 +390,23 @@ pub(super) fn resolve(
         }
         _ => {}
     }
+    if expression.method
+        && let Some(ArgumentType {
+            ty: ty @ Type::Rigid(_),
+            ..
+        }) = argument_types.first()
+    {
+        return Err(context
+            .signatures
+            .contracts
+            .unknown_member(ty, name, None, sources));
+    }
     let mut declarations = context.signatures.named(name, context.sources);
     let first = declarations
         .next()
         .ok_or_else(|| error(sources, name, format!("undefined function '{}'", name.text)))?;
-    if first.concrete() && declarations.next().is_none() {
+    if !context.signatures.contracts.checking() && first.concrete() && declarations.next().is_none()
+    {
         // Keep the positional diagnostic for existing callers. A keyword-only
         // parameter can never be supplied by an extra positional argument.
         let order = match first.argument_order(arguments.len(), &[]) {

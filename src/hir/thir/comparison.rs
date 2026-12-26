@@ -57,13 +57,6 @@ fn resolve(
     context: &Lowering<'_, '_>,
 ) -> Result<Relation, String> {
     use ComparisonOp::*;
-    if left != right {
-        return Err(error(
-            context.sources,
-            operator,
-            format!("'{}' requires operands of the same type", operator.text),
-        ));
-    }
     let (provider, method) = match op {
         Equal | NotEqual => ("PartialEq", "eq"),
         Less => ("PartialOrd", "lt"),
@@ -71,6 +64,22 @@ fn resolve(
         Greater => ("PartialOrd", "gt"),
         GreaterEqual => ("PartialOrd", "ge"),
     };
+    if left != right {
+        if let Some(rigid) = [&left, &right]
+            .into_iter()
+            .find(|ty| matches!(ty, Type::Rigid(_)))
+        {
+            context
+                .signatures
+                .contracts
+                .require(provider, rigid, operator, context.sources)?;
+        }
+        return Err(error(
+            context.sources,
+            operator,
+            format!("'{}' requires operands of the same type", operator.text),
+        ));
+    }
     let equality = matches!(op, Equal | NotEqual);
     context
         .signatures

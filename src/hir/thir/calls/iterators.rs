@@ -155,3 +155,130 @@ pub(in crate::hir::thir) fn callback_inputs(
         _ => None,
     }
 }
+
+/// Check the contract of the selected standard adapter with typed inputs.
+/// A caller's Callable parameter has no signature until specialization.
+pub(super) fn check_callback(
+    call: &ast::Call,
+    values: &[crate::hir::Value],
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) -> Result<(), String> {
+    let Some((callback, previous)) = values.split_last() else {
+        return Ok(());
+    };
+    let ty = callback.ty(locals);
+    let Some(callee) = Callee::resolve(&ty, context) else {
+        return Ok(());
+    };
+    if matches!(callee, Callee::Required) {
+        return Ok(());
+    }
+    let Some(parameters) = callback_parameters(call, previous, locals, context) else {
+        return Ok(());
+    };
+    let site = call.arguments.last().unwrap();
+    let sources = context.sources;
+    let literal = matches!(site, ast::Expression::Lambda { .. });
+    let mismatch = |expected: &Type, actual: &Type| {
+        let mut d = super::super::diagnostic::Diagnostic::mismatch(
+            site.position(),
+            format!("callback for '{}'", call.name.text),
+            expected,
+            actual,
+        );
+        if !context.signatures.contracts.checking() {
+            d.instantiated(call.name.position, &call.name.text);
+        }
+        d.render(sources)
+    };
+    let result = match callee {
+        Callee::Required => unreachable!(),
+        Callee::Closure(sig) => {
+            if parameters.len() != sig.parameters.len() {
+                return Err(site.position().diagnostic(
+                    sources,
+                    format!(
+                        "expected {} callback parameters, got {}",
+                        parameters.len(),
+                        sig.parameters.len()
+                    ),
+                ));
+            }
+            for ((ty, _), given) in sig.parameters.iter().zip(&parameters) {
+                if ty != given {
+                    return Err(if literal {
+                        mismatch(given, ty)
+                    } else {
+                        mismatch(ty, given)
+                    });
+                }
+            }
+            sig.result.clone()
+        }
+        Callee::Family(family) => {
+            let arguments: Vec<_> = parameters
+                .iter()
+                .cloned()
+                .map(ArgumentType::known)
+                .collect();
+            let name = context.signatures.family_name(family.declaration);
+            resolve_at(
+                name,
+                Some(&call.name),
+                &[],
+                &arguments,
+                &family.arguments,
+                None,
+                context,
+            )?
+            .ok_or_else(|| {
+                site.position().diagnostic(
+                    sources,
+                    format!(
+                        "no matching overload of '{}' for callback '{}'",
+                        name.text, call.name.text
+                    ),
+                )
+            })?
+            .result
+            .clone()
+        }
+    }
+    .unwrap_or(Type::Unit);
+    if result.delayed() {
+        return Ok(());
+    }
+    let provider = match call.name.text.as_str() {
+        "fold" | "scan" | "reduce" => {
+            let expected = &parameters[0];
+            if &result == expected {
+                return Ok(());
+            }
+            if call.name.text == "reduce" {
+                return Err(site.position().diagnostic(sources,format!("cannot assign {result:?} to 'accumulator' of type {expected:?}: callback expects {expected:?}, got {result:?}")));
+            }
+            return Err(mismatch(expected, &result));
+        }
+        "all"
+        | "any"
+        | "partition"
+        | "sort_by_comp"
+        | "next_permutation_by_comp"
+        | "prev_permutation_by_comp"
+        | "first_true" => {
+            return if result == Type::Bool {
+                Ok(())
+            } else {
+                Err(mismatch(&Type::Bool, &result))
+            };
+        }
+        "filter" | "min_by_comp" | "max_by_comp" | "argmin_by_comp" | "argmax_by_comp" => "Truth",
+        "sort_by_key" => "Ord",
+        _ => return Ok(()),
+    };
+    context
+        .signatures
+        .contracts
+        .require(provider, &result, &call.name, sources)
+}

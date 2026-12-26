@@ -79,7 +79,7 @@ pub(in crate::hir::thir) fn derive_order(
                 },
             },
             then_block: vec![],
-            else_block: vec![Statement::Return(Some(local(temp.0)))],
+            else_block: vec![Statement::ret(Some(local(temp.0)))],
         });
     };
     let tail = match &locals[0] {
@@ -165,6 +165,6 @@ pub(in crate::hir::thir) fn derive_order(
             ));
         }
     };
-    statements.push(Statement::Return(Some(tail)));
+    statements.push(Statement::ret(Some(tail)));
     Ok(statements)
 }
