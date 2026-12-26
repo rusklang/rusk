@@ -104,3 +104,74 @@ fn nested_update<S: Index<Int, Int> + IndexSet<Int, Int>>(ref rows: Vec<S>) {
 let grid = [[1, 2]];
 nested_update(grid);
 wt grid[0];
+
+fn replace_rows(ref rows: Vec<Vec<Int>>) -> Int {
+    wt "replace";
+    rows = [[30, 40, 80], [9]];
+    return 5;
+}
+fn last(ref rows: Vec<Vec<Int>>) -> Int {
+    replace_rows(rows);
+    return -1;
+}
+fn live_path<F: Callable>(f: F) {
+    let rows = f(2);
+    let value = (rows[key(0)][key(-1)] += replace_rows(rows));
+    wt value, rows[0], rows[1];
+    rows = f(2);
+    rows[key(0)][last(rows)] += rhs();
+    wt rows[0], rows[1];
+}
+fn custom_path<F: Callable>(f: F, t: Table) {
+    let a = f(t);
+    a[key(-4)].cells[key(-1)].count += rhs();
+    wt a.row.cells[-1].count, a.writes;
+}
+live_path((x: Int) => [[1, x], [3]]);
+custom_path((t: Table) => t, saved);
+
+fn use_key<T: Index<Int, Int> + IndexSet<Int, Int>, F: Callable>(ref xs: T, g: F) {
+    xs[g()] += rhs();
+    wt xs[g()];
+}
+let data = [10, 20];
+use_key(data, () => key(-1));
+wt data;
+
+struct Codes {
+    n: Int;
+}
+impl Index<Int, Int> for Codes {
+    fn index(self, key: Int) -> Int {
+        return self.n + key;
+    }
+}
+impl Index<Bool, Int> for Codes {
+    fn index(self, key: Bool) -> Int {
+        return self.n - Int(key);
+    }
+}
+impl IndexSet<Int, Int> for Codes {
+    fn index_set(ref self, key: Int, value: Int) {
+        self.n = value - key;
+    }
+}
+impl IndexSet<Bool, Int> for Codes {
+    fn index_set(ref self, key: Bool, value: Int) {
+        self.n = value + Int(key);
+    }
+}
+fn by_key<
+    T: Index<Int, Int> + Index<Bool, Int> + IndexSet<Int, Int> + IndexSet<Bool, Int>,
+    F: Callable
+>(ref x: T, g: F) {
+    wt x[g()];
+    x[g()] += 3;
+    wt x.index(g());
+}
+let codes = Codes {
+    n: 10
+};
+by_key(codes, () => key(2));
+by_key(codes, () => true);
+wt codes.n;

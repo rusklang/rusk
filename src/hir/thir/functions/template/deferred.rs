@@ -2,6 +2,7 @@ use super::*;
 use crate::hir::{
     IntegerOp,
     thir::{
+        arrays,
         calls::{
             self,
             callable::{Component, Deferred},
@@ -15,6 +16,11 @@ pub(super) enum Resolved {
     Function { sig: Rc<Signature>, closure: bool },
     Inline(super::operation::Inline),
     Native(IntegerOp),
+    IntegerLiteral(i128),
+    VectorHint,
+    NativeSetter,
+    Sequence(Rc<calls::SequenceSite>),
+    Field { index: usize, ty: Type },
     Update(IntegerOp),
     Writer(Option<(FunctionId, bool)>),
     Position(crate::hir::thir::indexed_update::KeyMode),
@@ -60,6 +66,13 @@ impl Resolved {
                 call.arguments
                     .insert(0, Argument::Value(*call.receiver.take().unwrap()));
             }
+        } else if let Pending::Deferred(op) = &body.functions[call.function.0]
+            && matches!(op.as_ref(), Deferred::VectorHint { .. })
+        {
+            let [Argument::Value(value)] = call.arguments.as_mut_slice() else {
+                unreachable!()
+            };
+            value.infer_vector_type(sig.parameters[0].0.clone());
         }
         call.function = sig.id;
         Ok(())
@@ -67,6 +80,18 @@ impl Resolved {
 
     pub(super) fn value(&self, call: &mut Call, result: &Type) -> Option<Value> {
         match self {
+            Self::IntegerLiteral(n) => Some(if *result == Type::Int128 {
+                Value::Int128(*n)
+            } else {
+                Value::Int(*n as i64)
+            }),
+            Self::VectorHint => {
+                let Some(Argument::Value(mut value)) = call.arguments.pop() else {
+                    unreachable!()
+                };
+                value.infer_vector_type(result.clone());
+                Some(value)
+            }
             Self::Inline(op) => Some(op.apply(call, result)),
             Self::Position(mode) => {
                 let Argument::Value(owner) = call.arguments.pop().unwrap() else {
@@ -157,6 +182,74 @@ impl Folder<'_, '_> {
                 continue;
             };
             let (name, expected, result, resolved) = match op.as_ref() {
+                Deferred::IntegerLiteral { site, hint, value } => {
+                    let mut ty = hint.clone();
+                    self.ty(&mut ty)?;
+                    if ty != Type::Int128 {
+                        ty = Type::Int;
+                        if i64::try_from(*value).is_err() {
+                            return Err(Diagnostic::message(
+                                *site,
+                                "integer literal out of range for Int",
+                            )
+                            .into());
+                        }
+                    }
+                    self.args.result(FunctionId(i), &ty);
+                    self.delayed
+                        .insert(FunctionId(i), Resolved::IntegerLiteral(*value));
+                    continue;
+                }
+                Deferred::VectorHint {
+                    hint,
+                    argument,
+                    literal,
+                } => {
+                    let mut ty = hint.clone();
+                    self.ty(&mut ty)?;
+                    let mut arg = argument.clone();
+                    self.ty(&mut arg.ty)?;
+                    let resolved = if let Some(mut literal) = literal.clone()
+                        && let Some(vector) = arrays::vector_type(&ty, self.root.sources)
+                    {
+                        if !arg.accepts(&vector) {
+                            return Err(Diagnostic::mismatch(
+                                literal.position,
+                                "array literal",
+                                &vector,
+                                &arg.ty,
+                            )
+                            .into());
+                        }
+                        if let Some(n) = &mut literal.length {
+                            self.constant(n)?;
+                        }
+                        let sig = literal.constructor(&ty, vector, self.root)?;
+                        Resolved::Function {
+                            sig,
+                            closure: false,
+                        }
+                    } else {
+                        if !arg.accepts(&ty) {
+                            ty = arg.ty;
+                        }
+                        Resolved::VectorHint
+                    };
+                    self.args.result(FunctionId(i), &ty);
+                    self.delayed.insert(FunctionId(i), resolved);
+                    continue;
+                }
+                Deferred::MutableField { site, owner } => {
+                    use crate::hir::thir::records;
+                    let mut owner = owner.clone();
+                    self.ty(&mut owner)?;
+                    let (index, ty) = records::field(&owner, site, self.root)?;
+                    records::mutable_fields(&owner, site.position, self.root.sources)?;
+                    self.args.result(FunctionId(i), &ty);
+                    self.delayed
+                        .insert(FunctionId(i), Resolved::Field { index, ty });
+                    continue;
+                }
                 Deferred::ArrayLength {
                     site,
                     expected,
@@ -182,6 +275,31 @@ impl Folder<'_, '_> {
                     self.ty(&mut ty)?;
                     let part = match (kind, &ty) {
                         (Component::Tuple(i), Type::Tuple(fields)) => fields.get(*i).cloned(),
+                        (Component::TupleHint(i), Type::Tuple(fields)) => {
+                            Some(fields.get(*i).cloned().unwrap_or(Type::Unit))
+                        }
+                        (Component::TupleHint(_), _) => Some(Type::Unit),
+                        (Component::VectorElement, _) => {
+                            let vector = arrays::vector_type(&ty, self.root.sources);
+                            Some(
+                                vector
+                                    .as_ref()
+                                    .unwrap_or(&ty)
+                                    .sequence_element()
+                                    .unwrap_or(Type::Unit),
+                            )
+                        }
+                        (Component::IndexHint { key, literal }, _) => {
+                            let mut key = key.clone();
+                            self.ty(&mut key)?;
+                            // Unit supplies no numeric width or vector layers when
+                            // several setters remain viable. Selection follows
+                            // once the actual RHS is known.
+                            Some(
+                                calls::store_hint(site, ty.clone(), key, *literal, self.root)?
+                                    .unwrap_or(Type::Unit),
+                            )
+                        }
                         (Component::Parameter(i), Type::Record { arguments, .. }) => {
                             arguments.get(*i).and_then(GenericArgument::ty).cloned()
                         }

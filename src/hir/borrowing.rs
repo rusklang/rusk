@@ -58,6 +58,15 @@ pub(crate) fn writes(block: &[Statement], local: LocalId) -> bool {
                     && matches!(o.value, Value::Local(id, _) if id == local))
         }),
         Return(value, _) => value.as_ref().is_some_and(|v| v.may_write(local)),
+        PendingIndex(update) => {
+            update.vector == local
+                || update
+                    .read
+                    .as_ref()
+                    .is_some_and(|r| r.getter.may_write(local))
+                || writes(&update.inner, local)
+                || update.setter.may_write(local)
+        }
         Call(call) => call.may_write(local),
         Discard(v) | Assert(v, _, _) => v.may_write(local),
         ReadScalar { destination, .. } => *destination == local,

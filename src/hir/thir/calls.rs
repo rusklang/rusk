@@ -27,10 +27,12 @@ use crate::{
 use std::collections::{HashMap, HashSet};
 
 use arguments::bind_call;
-pub(super) use arguments::{bind_arguments, reference, reference_argument, sequence_target};
+pub(super) use arguments::{SequenceSite, bind_arguments, reference, reference_argument};
 
 pub(super) use builtins::adapter;
-pub(super) use indexing::{bind_index_method, dispatch as index_dispatch, index_method};
+pub(super) use indexing::{
+    bind_index_method, dispatch as index_dispatch, index_method, store_hint,
+};
 use inference::{accepts_hint, parameter_hints};
 pub(super) use inference::{argument_hints, known_argument_type};
 pub(super) use operators::{
@@ -238,24 +240,50 @@ pub(super) fn lower_call(
     } else {
         overload::Lookup::Free
     };
-    if types.iter().any(|arg| arg.ty.delayed())
-        && overload::depends_on_result(
-            (name, lookup),
-            &expression.keywords,
-            &types,
-            &explicit,
-            context,
-        )
-    {
-        let request = callable::Invocation::new(
-            callable::Operation::Named(lookup),
-            name,
-            arguments,
-            &values,
-            locals,
-            expected,
-        )
-        .with_call(&expression.keywords, &explicit);
+    let operation = match inference::lookup(
+        name,
+        expression.method,
+        &expression.keywords,
+        &types,
+        &explicit,
+        expected.as_ref(),
+        context,
+    )? {
+        inference::Lookup::Selected(sig) => {
+            return bind_call(expression, &sig, values, locals, context);
+        }
+        inference::Lookup::Choices(choices) => Some(callable::Operation::Bound(choices)),
+        inference::Lookup::Open
+            if overload::depends_on_result(
+                (name, lookup),
+                &expression.keywords,
+                &types,
+                &explicit,
+                context,
+            ) =>
+        {
+            Some(
+                if expression.keywords.is_empty()
+                    && matches!(
+                        (name.text.as_str(), arguments.len()),
+                        ("push" | "push_back", 2) | ("pop" | "pop_back", 1)
+                    )
+                {
+                    callable::Operation::Sequence(
+                        lookup,
+                        std::rc::Rc::new(SequenceSite::new(&arguments[0])),
+                    )
+                } else {
+                    callable::Operation::Named(lookup)
+                },
+            )
+        }
+        _ => None,
+    };
+    if let Some(operation) = operation {
+        let request =
+            callable::Invocation::new(operation, name, arguments, &values, locals, expected)
+                .with_call(&expression.keywords, &explicit);
         return Ok(ResolvedCall::BuiltinValue(
             request.delay(None, values, context),
         ));

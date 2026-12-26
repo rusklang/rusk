@@ -27,3 +27,30 @@ key -1
 rhs
 7
 1 7
+key 0
+key -1
+replace
+7 30 7 80 9
+key 0
+replace
+rhs
+30 40 85 9
+key -4
+read -4
+key -1
+rhs
+write -4
+25 12
+key -1
+rhs
+key -1
+25
+10 25
+key 2
+12
+key 2
+key 2
+15
+12
+15
+16

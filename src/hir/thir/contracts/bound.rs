@@ -66,6 +66,7 @@ impl Request<'_> {
         arguments: Vec<GenericArgument>,
         contracts: &Contracts<'_>,
         sources: &SourceFiles,
+        delayed: bool,
     ) -> Result<(BoundCall, Signature), String> {
         let f = decl.function;
         let name = self.name;
@@ -121,9 +122,24 @@ impl Request<'_> {
                 initial[base + i] = Some(arg.clone());
             }
         }
-        if let Err(reason) =
-            decl.infer_into(self.values, &order, &mut initial, self.expected.cloned())
-        {
+        // A callback can leave just part of an argument unknown. Infer
+        // against this bound's parameters, then bind the original values
+        // to the selected signature to check every remaining equality.
+        let mut adjusted;
+        let values = if delayed {
+            adjusted = self.values.to_vec();
+            for (value, &i) in adjusted.iter_mut().zip(&order) {
+                if value.ty.contains_result()
+                    && let Some(ty) = decl.parameters[i].0.substitute(&initial)
+                {
+                    value.ty = ty;
+                }
+            }
+            adjusted.as_slice()
+        } else {
+            self.values
+        };
+        if let Err(reason) = decl.infer_into(values, &order, &mut initial, self.expected.cloned()) {
             if let InferenceFailure::Argument(i) = reason
                 && let Some(want) = decl.parameters[order[i]].0.substitute(&initial)
             {
@@ -181,20 +197,38 @@ impl Signatures<'_> {
         request: Request<'_>,
         sources: &SourceFiles,
     ) -> Result<Option<Rc<Signature>>, String> {
+        Ok(self
+            .bound_candidates(request, sources, None)?
+            .map(|(call, sig)| self.reserve_bound(call, sig)))
+    }
+
+    pub(in crate::hir::thir) fn bound_candidates(
+        &self,
+        request: Request<'_>,
+        sources: &SourceFiles,
+        mut alternatives: Option<&mut Vec<(BoundCall, Signature)>>,
+    ) -> Result<Option<(BoundCall, Signature)>, String> {
         let contracts = &self.contracts;
         if !contracts.checking() {
             return Ok(None);
         }
         let current = contracts.current.borrow();
         let receiver = Term::concrete(request.receiver);
-        let mut best: Option<(_, &Requirement)> = None;
+        // Most calls use a single bound. Only allocate a list if a callback
+        // can disambiguate between different declared requirements.
+        let mut first: Option<(_, &Requirement)> = None;
+        let mut additional: Vec<&Requirement> = Vec::new();
         let mut rejected = None;
         for req in &current.assumptions {
             if req.goal.arguments.first() != Some(&receiver)
-                || best.as_ref().is_some_and(|(_, selected)| {
-                    selected.goal.trait_id == req.goal.trait_id
-                        && selected.goal.arguments == req.goal.arguments
-                })
+                || first
+                    .iter()
+                    .map(|(_, r)| *r)
+                    .chain(additional.iter().copied())
+                    .any(|selected| {
+                        selected.goal.trait_id == req.goal.trait_id
+                            && selected.goal.arguments == req.goal.arguments
+                    })
             {
                 continue;
             }
@@ -211,14 +245,20 @@ impl Signatures<'_> {
                 .map(|(term, kind)| contracts.symbols.borrow_mut().argument(term, *kind))
                 .collect::<Option<_>>()
                 .ok_or_else(|| error(sources, request.name, "unresolved bound argument"))?;
-            let found = match request.check(decl, args, contracts, sources) {
+            let found = match request.check(decl, args, contracts, sources, alternatives.is_some())
+            {
                 Ok(call) => call,
                 Err(reason) => {
                     rejected.get_or_insert(reason);
                     continue;
                 }
             };
-            if let Some((_, other)) = best {
+            if let Some((_, other)) = first {
+                if let Some(choices) = &mut alternatives {
+                    choices.push(found);
+                    additional.push(req);
+                    continue;
+                }
                 return Err(error(
                     sources,
                     request.name,
@@ -228,10 +268,10 @@ impl Signatures<'_> {
                     ),
                 ));
             }
-            best = Some((found, req));
+            first = Some((found, req));
         }
-        if let Some(((call, sig), _)) = best {
-            return Ok(Some(self.reserve_bound(call, sig)));
+        if let Some((found, _)) = first {
+            return Ok(Some(found));
         }
         if let Some(reason) = rejected {
             return Err(reason);

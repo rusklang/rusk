@@ -3,6 +3,7 @@
 //! the source tree to make another overload or inference decision.
 mod deferred;
 mod fold;
+mod indexing;
 mod operation;
 mod types;
 
@@ -182,6 +183,7 @@ pub(super) fn specialize(
         args: contracts::Arguments::new(&decl.function.type_parameters, &args),
         functions: vec![None; body.functions.len()],
         slots: Vec::new(),
+        locals: Vec::new(),
         elided: Vec::new(),
         delayed: HashMap::new(),
         records: first,
@@ -202,6 +204,7 @@ struct Folder<'a, 'ast> {
     functions: Vec<Option<FunctionId>>,
     delayed: HashMap<FunctionId, deferred::Resolved>,
     slots: Vec<LocalId>,
+    locals: Vec<Type>,
     elided: Vec<LocalId>,
     records: usize,
 }
@@ -311,7 +314,7 @@ impl Folder<'_, '_> {
             locals[slot.0] = original[i].clone();
         }
         let mut items = self.body.statements.clone();
-        self.statements(&mut items, &mut locals)?;
+        let locals = self.statements(&mut items, locals)?;
         statements.extend(items);
         Ok(Function {
             track_caller: self
@@ -333,7 +336,7 @@ impl Folder<'_, '_> {
         if let Some(ty) = &mut body.result {
             self.ty(ty)?
         }
-        self.statements(&mut body.statements, &mut body.locals)?;
+        body.locals = self.statements(&mut body.statements, body.locals)?;
         Ok(body)
     }
 
@@ -341,6 +344,50 @@ impl Folder<'_, '_> {
         if let Some(slot) = self.slots.get(id.0) {
             *id = *slot
         }
+    }
+
+    fn bound_target(&self, call: &contracts::BoundCall) -> Result<Rc<Signature>, String> {
+        let table = self.root.signatures;
+        let sources = self.root.sources;
+        let mut args = call.arguments.clone();
+        self.arguments(&mut args)?;
+        let (implementation, mut bindings) = table.contracts.witness(call, &args, sources)?;
+        let decl = table
+            .associated(&call.member.text)
+            .map(|(d, _)| d)
+            .find(|d| {
+                let method = table.method_info[&d.index];
+                method.trait_id == Some(call.provider)
+                    && method.implementation == Some(implementation)
+            })
+            .ok_or_else(|| {
+                error(
+                    sources,
+                    &call.member,
+                    "no method for selected implementation",
+                )
+            })?;
+        let mut extra = call.extra.clone();
+        self.arguments(&mut extra)?;
+        let mut extra = extra.into_iter();
+        let types = decl
+            .function
+            .type_parameters
+            .iter()
+            .map(|p| {
+                bindings
+                    .remove(&p.name.position)
+                    .or_else(|| extra.next())
+                    .ok_or_else(|| error(sources, &call.member, "missing method type argument"))
+            })
+            .collect::<Result<_, _>>()?;
+        table.instantiate(
+            decl,
+            types,
+            call.order.clone(),
+            call.member.position,
+            sources,
+        )
     }
 
     fn target(&mut self, id: &mut FunctionId) -> Result<(), String> {
@@ -359,52 +406,7 @@ impl Folder<'_, '_> {
                     .instantiate(decl, args, call.order.clone(), call.site, sources)?
                     .id
             }
-            Pending::Bound(call) => {
-                let mut args = call.arguments.clone();
-                self.arguments(&mut args)?;
-                let (implementation, mut bindings) =
-                    table.contracts.witness(call, &args, sources)?;
-                let decl = table
-                    .associated(&call.member.text)
-                    .map(|(d, _)| d)
-                    .find(|d| {
-                        let method = table.method_info[&d.index];
-                        method.trait_id == Some(call.provider)
-                            && method.implementation == Some(implementation)
-                    })
-                    .ok_or_else(|| {
-                        error(
-                            sources,
-                            &call.member,
-                            "no method for selected implementation",
-                        )
-                    })?;
-                let mut extra = call.extra.clone();
-                self.arguments(&mut extra)?;
-                let mut extra = extra.into_iter();
-                let types = decl
-                    .function
-                    .type_parameters
-                    .iter()
-                    .map(|p| {
-                        bindings
-                            .remove(&p.name.position)
-                            .or_else(|| extra.next())
-                            .ok_or_else(|| {
-                                error(sources, &call.member, "missing method type argument")
-                            })
-                    })
-                    .collect::<Result<_, _>>()?;
-                table
-                    .instantiate(
-                        decl,
-                        types,
-                        call.order.clone(),
-                        call.member.position,
-                        sources,
-                    )?
-                    .id
-            }
+            Pending::Bound(call) => self.bound_target(call)?.id,
             Pending::Equality(ty, site) => {
                 let mut ty = ty.clone();
                 self.ty(&mut ty)?;

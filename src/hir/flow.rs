@@ -104,7 +104,7 @@ fn values<'a>(items: impl IntoIterator<Item = &'a Value>) -> Flow<'a> {
 fn projections(path: &[Projection]) -> Flow<'_> {
     values(path.iter().filter_map(|part| match part {
         Projection::Index(_, index) => Some(index),
-        Projection::Field { .. } => None,
+        Projection::Field { .. } | Projection::PendingField(_) => None,
     }))
 }
 
@@ -307,6 +307,14 @@ pub(crate) fn statement_flow(statement: &Statement) -> Flow<'_> {
         }
         Statement::Push { vector, value, .. } => {
             projections(&vector.path).then(|| value_flow(value))
+        }
+        Statement::PendingIndex(update) => {
+            let read = update
+                .read
+                .as_ref()
+                .map_or_else(Flow::next, |r| call_flow(&r.getter));
+            read.then(|| flow(&update.inner))
+                .then(|| call_flow(&update.setter))
         }
         Statement::Call(call) => call_flow(call),
         Statement::Write(items, _) => values(items.iter().map(|o| &o.value)),

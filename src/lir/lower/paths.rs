@@ -239,6 +239,7 @@ impl FunctionLowering<'_> {
                         PathStep::Index(self.checked_index(&path, raw, *position))
                     }
                 }
+                hir::Projection::PendingField(_) => unreachable!("unresolved field in HIR"),
                 hir::Projection::Field { index, ty } => PathStep::Field {
                     index: *index,
                     ty: self.storage.ty(ty),

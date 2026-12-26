@@ -10,6 +10,13 @@ pub(in crate::hir::thir) struct ArgumentType {
 }
 
 impl ArgumentType {
+    pub(in crate::hir::thir) fn accepts(&self, expected: &Type) -> bool {
+        self.ty == *expected
+            || self
+                .inferable_depth
+                .is_some_and(|depth| expected.vector_depth() >= depth)
+    }
+
     pub(in crate::hir::thir) fn known(ty: Type) -> Self {
         Self {
             ty,
@@ -141,11 +148,7 @@ impl Declaration<'_> {
         for (index, (&i, value)) in order.iter().zip(values).enumerate() {
             let pattern = &self.parameters[i].0;
             let ty = pattern.substitute(types).ok_or(InferenceFailure::Unbound)?;
-            if ty != value.ty
-                && !value
-                    .inferable_depth
-                    .is_some_and(|min| ty.vector_depth() >= min)
-            {
+            if !value.accepts(&ty) {
                 return Err(InferenceFailure::Argument(index));
             }
         }

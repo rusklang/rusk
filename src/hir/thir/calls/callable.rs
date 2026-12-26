@@ -214,12 +214,31 @@ use crate::{
 
 pub(in crate::hir::thir) enum Component {
     Tuple(usize),
+    // The expected type of an element in a literal or indexed write.
+    // This is a hint only. The enclosing operation checks the final types.
+    VectorElement,
+    TupleHint(usize),
+    IndexHint { key: Type, literal: Option<usize> },
     Element,
     Parameter(usize),
     Item(&'static str),
 }
 
 pub(in crate::hir::thir) enum Deferred {
+    IntegerLiteral {
+        site: Position,
+        hint: Type,
+        value: i128,
+    },
+    VectorHint {
+        hint: Type,
+        argument: ArgumentType,
+        literal: Option<super::super::arrays::Literal>,
+    },
+    MutableField {
+        site: ast::Lexeme,
+        owner: Type,
+    },
     ArrayLength {
         site: Position,
         expected: crate::hir::types::Constant,
@@ -273,9 +292,10 @@ pub(in crate::hir::thir) enum Deferred {
 pub(in crate::hir::thir) enum Operation {
     Callback(Type),
     Map(Type),
-    IndexMethod,
     Update(IntegerOp),
     Named(super::overload::Lookup),
+    Bound(Vec<(super::super::contracts::BoundCall, Signature)>),
+    Sequence(super::overload::Lookup, Rc<super::SequenceSite>),
     Index(Option<ast::Lexeme>),
     Field,
     Unary,

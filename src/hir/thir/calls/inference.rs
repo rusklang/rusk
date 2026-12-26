@@ -57,7 +57,21 @@ pub(in crate::hir::thir) fn argument_hints(
             |i, hint| accepts_hint(&arguments[i], hint, bindings),
         )
     };
-    let hints = contextual_hints(arguments.iter(), &known, infer);
+    let mut hints = contextual_hints(arguments.iter(), &known, infer);
+    // Native fallbacks have additional inputs outside the overload set.
+    // Do not force an unknown callback result to be BigInt for Int(f())
+    // or Deque<T> for a[i].push_back(x).
+    if matches!(known.first(), Some(None))
+        && keywords.is_empty()
+        && context.signatures.contracts.checking()
+        && (builtins::is_sequence_builtin(&name.text)
+            || matches!(
+                name.text.as_str(),
+                "Int" | "Int128" | "Char" | "Float" | "Str" | "Bool"
+            ))
+    {
+        hints[0] = None;
+    }
     (known, hints)
 }
 
@@ -157,4 +171,63 @@ pub(super) fn parameter_hints(
         }
     }
     hints
+}
+
+// A callback can determine an operand, but it cannot add methods to a
+// type parameter. Retain only choices available under the declared bounds.
+pub(super) enum Lookup {
+    Ready,
+    Selected(std::rc::Rc<Signature>),
+    Choices(Vec<(super::super::contracts::BoundCall, Signature)>),
+    Open,
+}
+
+pub(super) fn lookup(
+    name: &ast::Lexeme,
+    method: bool,
+    keywords: &[ast::Lexeme],
+    types: &[ArgumentType],
+    explicit: &[GenericArgument],
+    expected: Option<&Type>,
+    context: &Lowering<'_, '_>,
+) -> Result<Lookup, String> {
+    if let Some(receiver) = types.first()
+        && matches!(receiver.ty, Type::Rigid(_))
+        && !receiver.ty.delayed()
+        && (method || builtins::is_sequence_builtin(&name.text))
+    {
+        if !method || !types.iter().skip(1).any(|arg| arg.ty.contains_result()) {
+            return Ok(Lookup::Ready);
+        }
+        let request = super::super::contracts::Request {
+            receiver: &receiver.ty,
+            name,
+            method,
+            target: context.dispatch.get(&name.position),
+            keywords,
+            values: types,
+            explicit,
+            expected,
+        };
+        let mut choices = Vec::new();
+        let Some((call, sig)) =
+            context
+                .signatures
+                .bound_candidates(request, context.sources, Some(&mut choices))?
+        else {
+            return Ok(Lookup::Ready);
+        };
+        if choices.is_empty() {
+            return Ok(Lookup::Selected(
+                context.signatures.reserve_bound(call, sig),
+            ));
+        }
+        choices.push((call, sig));
+        return Ok(Lookup::Choices(choices));
+    }
+    Ok(if types.iter().any(|arg| arg.ty.delayed()) {
+        Lookup::Open
+    } else {
+        Lookup::Ready
+    })
 }

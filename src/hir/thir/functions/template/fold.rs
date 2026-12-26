@@ -8,21 +8,34 @@ impl Folder<'_, '_> {
     pub(super) fn statements(
         &mut self,
         statements: &mut [Statement],
-        locals: &mut [Type],
-    ) -> Result<(), String> {
+        locals: Vec<Type>,
+    ) -> Result<Vec<Type>, String> {
+        self.locals = locals;
         self.block(statements)?;
         // Keep slot numbers stable without retaining storage or record
         // layout dependencies for a cursor replaced by direct traversal.
         for slot in self.elided.drain(..) {
-            locals[slot.0] = Type::Unit;
+            self.locals[slot.0] = Type::Unit;
         }
-        Ok(())
+        Ok(std::mem::take(&mut self.locals))
     }
 
-    fn block(&mut self, statements: &mut [Statement]) -> Result<(), String> {
+    pub(super) fn block(&mut self, statements: &mut [Statement]) -> Result<(), String> {
         use Statement::*;
         for statement in statements {
+            if matches!(statement, PendingIndex(_)) {
+                let PendingIndex(update) = std::mem::replace(statement, Discard(Value::Unit))
+                else {
+                    unreachable!()
+                };
+                *statement = self.indexed_write(*update)?;
+                // Trait calls were folded before expanding the write.
+                if !matches!(statement, SetIndex { .. }) {
+                    continue;
+                }
+            }
             match statement {
+                PendingIndex(_) => unreachable!(),
                 Uninitialized { local, .. } => self.local(local),
                 Match(m) => self.arms(m, |this, items| this.block(items))?,
                 Assign { destination, value }
@@ -49,6 +62,7 @@ impl Folder<'_, '_> {
                         self.local(slot);
                     }
                     self.value(value)?;
+                    Self::join_native_path(statement);
                 }
                 Write(values, _) => {
                     for out in values {
@@ -197,12 +211,21 @@ impl Folder<'_, '_> {
             match p {
                 Projection::Index(_, expr) => self.value(expr)?,
                 Projection::Field { ty, .. } => self.ty(ty)?,
+                Projection::PendingField(id) => {
+                    let deferred::Resolved::Field { index, ty } = &self.delayed[id] else {
+                        unreachable!()
+                    };
+                    *p = Projection::Field {
+                        index: *index,
+                        ty: ty.clone(),
+                    };
+                }
             }
         }
         Ok(())
     }
 
-    fn call(&mut self, c: &mut Call) -> Result<(), String> {
+    pub(super) fn call(&mut self, c: &mut Call) -> Result<(), String> {
         if let Some(receiver) = &mut c.receiver {
             self.value(receiver)?;
         }
@@ -400,7 +423,25 @@ impl Folder<'_, '_> {
                 let id = call.function;
                 self.call(call)?;
                 self.ty(result)?;
-                if let Some(resolved) = self.delayed.get(&id)
+                if let Some(deferred::Resolved::Sequence(site)) = self.delayed.get(&id) {
+                    let mut args = std::mem::take(&mut call.arguments).into_iter();
+                    let Some(Argument::Value(target)) = args.next() else {
+                        unreachable!()
+                    };
+                    let position = call.position;
+                    let vector =
+                        site.target(target, &self.locals, self.root.sources, args.len() == 1)?;
+                    *v = if let Some(Argument::Value(mut value)) = args.next() {
+                        value.infer_vector_type(vector.ty.sequence_element().unwrap());
+                        Value::after(Statement::Push {
+                            vector,
+                            value,
+                            position,
+                        })
+                    } else {
+                        Value::Pop { vector, position }
+                    };
+                } else if let Some(resolved) = self.delayed.get(&id)
                     && let Some(special) = resolved.value(call, result)
                 {
                     *v = special;

@@ -100,6 +100,15 @@ pub(super) fn resolve(
         let mut value = values.pop();
         let element = element_hint
             .or_else(|| value.as_ref().map(|v| v.ty(locals)))
+            .or_else(|| {
+                if matches!(name.text.as_str(), "None" | "Option")
+                    && let Some(ty) = expected.as_ref().filter(|ty| ty.delayed())
+                {
+                    Some(context.component(name, ty, callable::Component::Element))
+                } else {
+                    None
+                }
+            })
             .ok_or_else(|| {
                 error(
                     sources,
@@ -342,7 +351,8 @@ pub(super) fn resolve(
                 .map(ResolvedCall::BuiltinValue);
         }
         ("push" | "push_back", [target, value]) => {
-            let vector = sequence_target(target, lowered.next().unwrap(), locals, context, true)?;
+            let vector =
+                SequenceSite::new(target).target(lowered.next().unwrap(), locals, sources, true)?;
             let ty = vector
                 .ty
                 .sequence_element()
@@ -366,7 +376,12 @@ pub(super) fn resolve(
             )));
         }
         ("pop" | "pop_back", [target]) => {
-            let vector = sequence_target(target, lowered.next().unwrap(), locals, context, false)?;
+            let vector = SequenceSite::new(target).target(
+                lowered.next().unwrap(),
+                locals,
+                sources,
+                false,
+            )?;
             return Ok(ResolvedCall::BuiltinValue(Value::Pop {
                 vector,
                 position: name.position,

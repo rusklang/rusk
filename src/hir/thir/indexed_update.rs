@@ -1,6 +1,6 @@
-use super::{Lowering, calls, generics::ArgumentType, lower_expression};
+use super::{Lowering, calls, generics::ArgumentType, lower_expected};
 use crate::{
-    hir::{Argument, Call, IntegerOp, LocalId, Statement, Type, Value},
+    hir::{Argument, Call, IndexRead, IndexedWrite, IntegerOp, LocalId, Statement, Type, Value},
     source::Position,
     syntax::ast,
 };
@@ -20,8 +20,7 @@ impl IndexedPlace<'_> {
         bindings: &HashMap<&str, LocalId>,
         locals: &mut Vec<Type>,
         context: &Lowering<'_, '_>,
-        statements: &mut Vec<Statement>,
-    ) -> Result<(LocalId, LocalId), String> {
+    ) -> Result<IndexRead, String> {
         let Self {
             ref site,
             args,
@@ -32,7 +31,7 @@ impl IndexedPlace<'_> {
             text: "index".into(),
             position: site.position,
         };
-        let (mut getter, result) = calls::index_method(
+        let (getter, result) = calls::index_method(
             name,
             [args[0], args[1]],
             Value::Local(receiver, None),
@@ -44,26 +43,19 @@ impl IndexedPlace<'_> {
         let result = result
             .ok_or_else(|| position.diagnostic(context.sources, "'index' must return a value"))?;
 
-        freeze_position(receiver, &mut getter.arguments[1], site, locals, context)?;
-        let Argument::Value(value) = &mut getter.arguments[1] else {
+        let Argument::Value(value) = &getter.arguments[1] else {
             return Err(position.diagnostic(context.sources, "index keys must be passed by value"));
         };
         let key = LocalId(locals.len());
         locals.push(value.ty(locals));
-        statements.push(Statement::Assign {
-            destination: key,
-            value: std::mem::replace(value, Value::Local(key, None)),
-        });
         let old = LocalId(locals.len());
         locals.push(result.clone());
-        statements.push(Statement::Assign {
-            destination: old,
-            value: Value::Call {
-                call: getter,
-                result,
-            },
-        });
-        Ok((key, old))
+        Ok(IndexRead {
+            getter,
+            key,
+            old,
+            result,
+        })
     }
 
     pub(super) fn compound(
@@ -72,13 +64,14 @@ impl IndexedPlace<'_> {
         bindings: &HashMap<&str, LocalId>,
         locals: &mut Vec<Type>,
         context: &Lowering<'_, '_>,
-        statements: &mut Vec<Statement>,
-    ) -> Result<Call, String> {
+    ) -> Result<(IndexRead, Call), String> {
         let args = self.args;
-        let mut rhs = lower_expression(args[2], bindings, locals, context)?;
-        let (key, old) = self.read(bindings, locals, context, statements)?;
+        let read = self.read(bindings, locals, context)?;
+        let IndexRead { key, old, .. } = read;
         let result = locals[old.0].clone();
-        rhs.infer_vector_type(result.clone());
+        let hint = super::assignment::compound_hint(&result, op, args[2]);
+        let mut rhs = lower_expected(args[2], bindings, locals, context, hint)?;
+        super::expressions::infer_vector(&mut rhs, &result, args[2].position(), locals, context);
         let updated = if calls::builtin_update(op, &result, &rhs, locals, context) {
             Value::Binary {
                 op,
@@ -96,7 +89,7 @@ impl IndexedPlace<'_> {
                 context,
             )?
         };
-        self.setter(key, updated, locals, context)
+        Ok((read, self.setter(key, updated, locals, context)?))
     }
 
     pub(super) fn setter(
@@ -138,6 +131,50 @@ impl IndexedPlace<'_> {
             }
         })?;
         Ok(setter)
+    }
+}
+
+impl IndexedWrite {
+    pub(in crate::hir::thir) fn emit(
+        mut self,
+        locals: &[Type],
+        context: &Lowering<'_, '_>,
+        statements: &mut Vec<Statement>,
+    ) -> Result<(), String> {
+        let site = ast::Lexeme {
+            text: "index_set".into(),
+            position: self.setter.position,
+        };
+        let call = self
+            .read
+            .as_mut()
+            .map_or(&mut self.setter, |read| &mut read.getter);
+        freeze_position(self.vector, &mut call.arguments[1], &site, locals, context)?;
+        if let Some(IndexRead {
+            mut getter,
+            key,
+            old,
+            result,
+        }) = self.read
+        {
+            let Argument::Value(value) = &mut getter.arguments[1] else {
+                unreachable!()
+            };
+            statements.push(Statement::Assign {
+                destination: key,
+                value: std::mem::replace(value, Value::Local(key, None)),
+            });
+            statements.push(Statement::Assign {
+                destination: old,
+                value: Value::Call {
+                    call: getter,
+                    result,
+                },
+            });
+        }
+        statements.extend(self.inner);
+        statements.push(Statement::Call(self.setter));
+        Ok(())
     }
 }
 

@@ -3,7 +3,7 @@ use super::{
     tuple_index,
 };
 use crate::{
-    hir::{Argument, LocalId, Statement, Type, Value},
+    hir::{Argument, IndexedWrite, LocalId, Statement, Type, Value},
     syntax::ast,
 };
 use std::collections::HashMap;
@@ -32,9 +32,15 @@ pub(super) fn lower(
             bindings,
             locals,
             context,
-            rhs_hint(&expected, *compound),
+            rhs_hint(&expected, *compound, value),
         )?;
-        value.infer_vector_type(expected.clone());
+        super::expressions::infer_vector(
+            &mut value,
+            &expected,
+            rhs_expression.position(),
+            locals,
+            context,
+        );
         let actual = value.ty(locals);
         let store = if let Some((op, position)) = compound {
             let op = lower_integer_op(*op);
@@ -134,29 +140,30 @@ impl Place<'_> {
                 args: arguments,
                 receiver: vector,
             };
-            if !rest.is_empty() {
-                let (saved, child) = place.read(bindings, locals, context, statements)?;
-                let setter = place.setter(saved, Value::Local(child, None), locals, context)?;
-                let result = Self {
+            let mut inner = Vec::new();
+            let mut nested = Value::Unit;
+            let (read, mut call) = if !rest.is_empty() {
+                let read = place.read(bindings, locals, context)?;
+                let child = read.old;
+                let setter = place.setter(read.key, Value::Local(child, None), locals, context)?;
+                nested = Self {
                     vector: child,
                     indices: rest,
                     ..self
                 }
-                .lower(bindings, locals, context, statements)?;
-                statements.push(Statement::Call(setter));
-                return Ok(result);
-            }
-            let mut call = if let Some((op, position)) = compound {
-                place.compound(
+                .lower(bindings, locals, context, &mut inner)?;
+                (Some(read), setter)
+            } else if let Some((op, position)) = compound {
+                let (read, setter) = place.compound(
                     (lower_integer_op(*op), *position),
                     bindings,
                     locals,
                     context,
-                    statements,
-                )?
+                )?;
+                (Some(read), setter)
             } else {
-                let mut setter = calls::index_method(
-                    place.site.clone(),
+                let setter = calls::index_method(
+                    place.site,
                     arguments,
                     Value::Local(vector, None),
                     bindings,
@@ -165,16 +172,11 @@ impl Place<'_> {
                     None,
                 )?
                 .0;
-                indexed_update::freeze_position(
-                    vector,
-                    &mut setter.arguments[1],
-                    &place.site,
-                    locals,
-                    context,
-                )?;
-                setter
+                (None, setter)
             };
-            let result = if capture {
+            let result = if !rest.is_empty() {
+                nested
+            } else if capture {
                 // The assigned value is the final argument. Save it at its normal
                 // evaluation point so a key expression can still change the RHS.
                 match call.arguments.last_mut().unwrap() {
@@ -197,7 +199,17 @@ impl Place<'_> {
             } else {
                 Value::Unit
             };
-            statements.push(Statement::Call(call));
+            let update = IndexedWrite {
+                vector,
+                read,
+                inner,
+                setter: call,
+            };
+            if element.delayed() {
+                statements.push(Statement::PendingIndex(Box::new(update)));
+            } else {
+                update.emit(locals, context, statements)?;
+            }
             return Ok(result);
         }
         let mut path = Vec::new();
@@ -206,6 +218,18 @@ impl Place<'_> {
                 let ast::Projection::Field(field) = projection else {
                     unreachable!()
                 };
+                if element.delayed() {
+                    let pending =
+                        context
+                            .signatures
+                            .defer(calls::callable::Deferred::MutableField {
+                                site: field.clone(),
+                                owner: element,
+                            });
+                    element = context.signatures.contracts.result_slot(pending, field);
+                    path.push(crate::hir::Projection::PendingField(pending));
+                    continue;
+                }
                 let (index, ty) = records::field(&element, field, context)?;
                 records::mutable_fields(&element, field.position, sources)?;
                 element = ty.clone();
@@ -264,9 +288,9 @@ impl Place<'_> {
             bindings,
             locals,
             context,
-            rhs_hint(&element, *compound),
+            rhs_hint(&element, *compound, value),
         )?;
-        value.infer_vector_type(element.clone());
+        super::expressions::infer_vector(&mut value, &element, position_of_value, locals, context);
         let actual = value.ty(locals);
         let update = if let Some((op, position)) = compound {
             let op = lower_integer_op(*op);
@@ -315,10 +339,25 @@ impl Place<'_> {
 fn rhs_hint(
     target: &Type,
     compound: Option<(ast::IntegerOp, crate::source::Position)>,
+    value: &ast::Expression,
 ) -> Option<Type> {
-    use ast::IntegerOp::{Power, ShiftLeft, ShiftRight};
-    (compound.is_none()
-        || (*target == Type::Int128
-            && !matches!(compound, Some((Power | ShiftLeft | ShiftRight, _)))))
+    match compound {
+        Some((op, _)) => compound_hint(target, lower_integer_op(op), value),
+        None => Some(target.clone()),
+    }
+}
+
+pub(super) fn compound_hint(
+    target: &Type,
+    op: crate::hir::IntegerOp,
+    value: &ast::Expression,
+) -> Option<Type> {
+    use crate::hir::IntegerOp::{Power, ShiftLeft, ShiftRight};
+    // A compound operator may accept a different type on the right.
+    // Only a numeric literal should inherit the eventual integer width.
+    let literal = matches!(value, ast::Expression::Number(_))
+        || matches!(value, ast::Expression::Negate {operand, ..} if matches!(operand.as_ref(), ast::Expression::Number(_)));
+    ((*target == Type::Int128 || target.delayed() && literal)
+        && !matches!(op, Power | ShiftLeft | ShiftRight))
     .then(|| target.clone())
 }

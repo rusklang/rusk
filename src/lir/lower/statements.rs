@@ -4,6 +4,7 @@ impl FunctionLowering<'_> {
     pub(super) fn statements(&mut self, statements: &[hir::Statement]) -> bool {
         for statement in statements {
             match statement {
+                hir::Statement::PendingIndex(_) => unreachable!("unresolved index in HIR"),
                 hir::Statement::Uninitialized {
                     local,
                     name,

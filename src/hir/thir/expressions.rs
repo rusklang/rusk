@@ -23,8 +23,9 @@ fn numeric_literal(
     token: &ast::Lexeme,
     minus: Option<&ast::Lexeme>,
     expected: Option<&Type>,
-    sources: &SourceFiles,
+    context: &Lowering<'_, '_>,
 ) -> Result<Value, String> {
+    let sources = context.sources;
     let suffix = token.text.strip_suffix("i128");
     let digits = suffix.unwrap_or(&token.text);
     let sign = if minus.is_some() { "-" } else { "" };
@@ -48,6 +49,30 @@ fn numeric_literal(
                 )
             });
     }
+    if suffix.is_none()
+        && let Some(hint) = expected.filter(|ty| ty.delayed())
+    {
+        let token = minus.unwrap_or(token);
+        let value = text
+            .parse()
+            .map_err(|_| error(sources, token, "Int128 literal out of range"))?;
+        let function = context
+            .signatures
+            .defer(calls::callable::Deferred::IntegerLiteral {
+                site: token.position,
+                hint: hint.clone(),
+                value,
+            });
+        return Ok(Value::Call {
+            call: crate::hir::Call {
+                position: token.position,
+                receiver: None,
+                function,
+                arguments: vec![],
+            },
+            result: context.signatures.contracts.result_slot(function, token),
+        });
+    }
     if suffix.is_some() || expected == Some(&Type::Int128) {
         text.parse().map(Value::Int128).map_err(|_| {
             error(
@@ -65,6 +90,55 @@ fn numeric_literal(
             )
         })
     }
+}
+
+// [] has a default element type, but a callback can supply a more
+// specific one. Keep the literal and all its effects in evaluation order.
+pub(super) fn infer_vector(
+    value: &mut Value,
+    hint: &Type,
+    position: crate::source::Position,
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) {
+    if !hint.delayed() || !value.needs_vector_type() {
+        value.infer_vector_type(hint.clone());
+        return;
+    }
+    defer_vector(value, hint, position, None, locals, context);
+}
+
+fn defer_vector(
+    value: &mut Value,
+    hint: &Type,
+    position: crate::source::Position,
+    literal: Option<arrays::Literal>,
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) {
+    let function = context
+        .signatures
+        .defer(calls::callable::Deferred::VectorHint {
+            hint: hint.clone(),
+            argument: generics::ArgumentType::from_value(value, locals),
+            literal,
+        });
+    let name = ast::Lexeme {
+        text: "[]".into(),
+        position,
+    };
+    *value = Value::Call {
+        call: crate::hir::Call {
+            position,
+            receiver: None,
+            function,
+            arguments: vec![crate::hir::Argument::Value(std::mem::replace(
+                value,
+                Value::Unit,
+            ))],
+        },
+        result: context.signatures.contracts.result_slot(function, &name),
+    };
 }
 
 pub(super) fn tuple_index<T: Clone>(
@@ -94,6 +168,12 @@ pub(super) fn lower_expression(
     lower_expected(expression, bindings, locals, context, None)
 }
 
+fn vector_element_hint(expected: Option<&Type>) -> Option<Type> {
+    expected
+        .filter(|t| t.is_vector())
+        .and_then(Type::sequence_element)
+}
+
 pub(super) fn lower_expected(
     expression: &ast::Expression,
     bindings: &HashMap<&str, LocalId>,
@@ -106,9 +186,28 @@ pub(super) fn lower_expected(
         expression,
         ast::Expression::Vector { .. } | ast::Expression::RepeatVector { .. }
     ) && let Some(ty) = expected.as_ref()
-        && let Some(value) = arrays::literal(expression, bindings, locals, context, ty)?
     {
-        return Ok(value);
+        if ty.delayed() {
+            let position = expression.position();
+            let site = ast::Lexeme {
+                text: "[]".into(),
+                position,
+            };
+            let element = context.component(&site, ty, calls::callable::Component::VectorElement);
+            let mut value = lower_expected(
+                expression,
+                bindings,
+                locals,
+                context,
+                Some(Type::vector_of(element)),
+            )?;
+            let literal = arrays::Literal::new(position, &value);
+            defer_vector(&mut value, ty, position, Some(literal), locals, context);
+            return Ok(value);
+        }
+        if let Some(value) = arrays::literal(expression, bindings, locals, context, ty)? {
+            return Ok(value);
+        }
     }
     match expression {
         ast::Expression::Assignment { target, .. } => {
@@ -165,17 +264,23 @@ pub(super) fn lower_expected(
             )
         }
         ast::Expression::Tuple { elements, .. } => {
-            let expected_fields = match &expected {
-                Some(Type::Tuple(items)) => Some(items),
-                _ => None,
-            };
             let mut fields = Vec::new();
             let mut types = Vec::new();
             for (i, expr) in elements.iter().enumerate() {
-                let hint = expected_fields.and_then(|items| items.get(i)).cloned();
+                let hint = match &expected {
+                    Some(Type::Tuple(items)) => items.get(i).cloned(),
+                    Some(ty) if ty.delayed() => {
+                        let site = ast::Lexeme {
+                            text: "tuple".into(),
+                            position: expr.position(),
+                        };
+                        Some(context.component(&site, ty, calls::callable::Component::TupleHint(i)))
+                    }
+                    _ => None,
+                };
                 let mut value = lower_expected(expr, bindings, locals, context, hint.clone())?;
                 if let Some(hint) = hint {
-                    value.infer_vector_type(hint);
+                    infer_vector(&mut value, &hint, expr.position(), locals, context);
                 }
                 types.push(value.ty(locals));
                 fields.push((i, value));
@@ -247,7 +352,7 @@ pub(super) fn lower_expected(
             }
             enums::construct(owner, variant, payload, expected, locals, bindings, context)
         }
-        ast::Expression::Number(token) => numeric_literal(token, None, expected.as_ref(), sources),
+        ast::Expression::Number(token) => numeric_literal(token, None, expected.as_ref(), context),
         ast::Expression::Char(token) => decode_char(&token.text)
             .map(Value::Char)
             .map_err(|message| error(sources, token, message)),
@@ -262,7 +367,13 @@ pub(super) fn lower_expected(
         ast::Expression::Bool { value, .. } => Ok(Value::Bool(*value)),
         ast::Expression::Name(name) if name.text == "None" && !bindings.contains_key("None") => {
             let element = expected
-                .and_then(|ty| ty.option_element())
+                .and_then(|ty| {
+                    if ty.delayed() {
+                        Some(context.component(name, &ty, calls::callable::Component::Element))
+                    } else {
+                        ty.option_element()
+                    }
+                })
                 .ok_or_else(|| error(sources, name, "cannot infer the element type of None"))?;
             Ok(Value::Optional {
                 element,
@@ -327,16 +438,14 @@ pub(super) fn lower_expected(
         }
         ast::Expression::Vector { position, elements } => {
             let mut values = Vec::with_capacity(elements.len());
+            let hint = vector_element_hint(expected.as_ref());
             for element in elements {
                 values.push(lower_expected(
                     element,
                     bindings,
                     locals,
                     context,
-                    expected
-                        .clone()
-                        .filter(|t| t.is_vector())
-                        .and_then(|ty| ty.sequence_element()),
+                    hint.clone(),
                 )?);
             }
             let element_type = values
@@ -345,7 +454,7 @@ pub(super) fn lower_expected(
                 .or_else(|| values.iter().max_by_key(|v| v.ty(locals).vector_depth()))
                 .map_or(Type::Int, |v| v.ty(locals));
             for (value, element) in values.iter_mut().zip(elements) {
-                value.infer_vector_type(element_type.clone());
+                infer_vector(value, &element_type, element.position(), locals, context);
                 if !context.compatible(element.position(), &element_type, &value.ty(locals)) {
                     return Err(context.mismatch(
                         element.position(),
@@ -373,9 +482,7 @@ pub(super) fn lower_expected(
                 bindings,
                 locals,
                 context,
-                expected
-                    .filter(|t| t.is_vector())
-                    .and_then(|ty| ty.sequence_element()),
+                vector_element_hint(expected.as_ref()),
             )?;
             let ty = Type::vector_of(value.ty(locals));
             Ok(Value::RepeatVector {
@@ -472,8 +579,20 @@ pub(super) fn lower_expected(
                 consequent = truth(consequent, locals, then_value, context)?;
                 alternative = truth(alternative, locals, else_value, context)?;
             } else {
-                consequent.infer_vector_type(alternative.ty(locals));
-                alternative.infer_vector_type(consequent.ty(locals));
+                infer_vector(
+                    &mut consequent,
+                    &alternative.ty(locals),
+                    then_value.position(),
+                    locals,
+                    context,
+                );
+                infer_vector(
+                    &mut alternative,
+                    &consequent.ty(locals),
+                    else_value.position(),
+                    locals,
+                    context,
+                );
             }
             let result = consequent.ty(locals);
             let other_type = alternative.ty(locals);
@@ -519,7 +638,7 @@ pub(super) fn lower_expected(
             let negative = matches!(expression, ast::Expression::Negate { .. });
             if negative && let ast::Expression::Number(token) = operand.as_ref() {
                 // Parse the sign together with the digits so Int::MIN is representable.
-                return numeric_literal(token, Some(operator), expected.as_ref(), sources);
+                return numeric_literal(token, Some(operator), expected.as_ref(), context);
             }
             let value = if negative {
                 lower_expression(operand, bindings, locals, context)?
@@ -569,8 +688,20 @@ pub(super) fn lower_expected(
             let mut right = lower_expression(right_expr, bindings, locals, context)?;
             let op = lower_integer_op(*op);
             if matches!(op, IntegerOp::Add | IntegerOp::Minimum | IntegerOp::Maximum) {
-                left.infer_vector_type(right.ty(locals));
-                right.infer_vector_type(left.ty(locals));
+                infer_vector(
+                    &mut left,
+                    &right.ty(locals),
+                    left_expr.position(),
+                    locals,
+                    context,
+                );
+                infer_vector(
+                    &mut right,
+                    &left.ty(locals),
+                    right_expr.position(),
+                    locals,
+                    context,
+                );
             }
             if left.ty(locals).delayed() || right.ty(locals).delayed() {
                 calls::check_operands(

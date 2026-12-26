@@ -121,3 +121,106 @@ fn bounds<F: Callable>(f: F) {
 }
 nested((x: Int) => [x, 3]);
 bounds((x: Int) => x);
+
+fn position() -> Int {
+    wt "key";
+    return 0;
+}
+fn edit<F: Callable>(f: F) {
+    let rows = f(2);
+    let original = rows;
+    let changed = (rows[position()][0].value += 4);
+    rows[0][1].push_back(changed);
+    wt rows[position()][1].pop_back(), rows[0][0].value, original[0][0].value;
+    let pair = rows[0];
+    pair[0] = Data {
+        value: 10
+    };
+    wt (pair[0].value = 7), pair[0].value, rows[0][0].value;
+    pair[1] = [];
+    pair[1].push_back(8);
+    wt pair[1];
+}
+
+fn widths<F: Callable>(f: F) {
+    let n = f(2);
+    n += -1;
+    n <<= 2;
+    wt n, Int(f(3)), Int128(Int(f(3)) + 1);
+    n = 9223372036854775809;
+    wt n;
+}
+fn defaults<F: Callable, G: Callable>(f: F, g: G) {
+    let xs = f(1);
+    xs += [];
+    wt xs + [], [] + xs;
+    xs = [];
+    xs.push_back(false);
+    let value = g(1);
+    value = None;
+    wt xs, value.is_none();
+}
+edit(
+    (x: Int) => [
+        (
+            Data {
+                value: x
+            },
+            [x]
+        )
+    ]
+);
+widths((x: Int) => Int128(x));
+defaults((x: Int) => [x > 0], (x: Int) => Some(x));
+
+fn assignment_results<F: Callable>(f: F) {
+    let p = f(3);
+    let saved = (p[0] = []);
+    saved.push_back(false);
+    p[0].push_back(true);
+    p[1] += 9223372036854775809;
+    wt saved, p[0], p[1];
+
+    let rows = [[], f(4)[0]];
+    let detached = (rows[1] = []);
+    detached.push_back(true);
+    wt rows[0].len(), rows[1].len(), detached;
+}
+
+assignment_results((x: Int) => ([false], Int128(x)));
+
+fn store_literals<F: Callable, G: Callable>(f: F, g: G) {
+    let xs = f(2);
+    xs[0] = 9223372036854775809;
+    xs[0] += 1;
+    let ys = g(3);
+    let detached = (ys[0] = []);
+    detached.push_back(false);
+    wt xs[0], ys[0].len(), detached;
+}
+store_literals((x: Int) => Array([Int128(x)]), (x: Int) => Array([[true]]));
+
+fn contextual<F: Callable, G: Callable>(f: F, g: G) {
+    let t = f(2);
+    let value = (t[0] = (9223372036854775809, []));
+    t[0][1].push_back(true);
+    t[1] = if true {
+        None
+    } else {
+        Some(1)
+    };
+    t[2] = {
+        wt "width";
+        -9223372036854775809
+    };
+    wt value[0], value[1].len(), t[0][1], t[1].is_none(), t[2];
+    let grid = g(3);
+    grid = [[1; 2], [4, 5]];
+    let row = (grid[1] = [9, 10]);
+    grid[1][0] += 1i128;
+    wt grid[0].to_vec(), grid[1].to_vec(), row.to_vec();
+}
+contextual(
+    (x: Int) => ((Int128(x), [true]), Some(x), Int128(x)),
+    (x: Int) => Array([StaticArray::<Int128, 2>(Int128(x))])
+);

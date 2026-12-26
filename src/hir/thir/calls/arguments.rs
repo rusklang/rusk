@@ -160,76 +160,91 @@ pub(in crate::hir::thir) fn reference(
     Ok(*local)
 }
 
-pub(in crate::hir::thir) fn sequence_target(
-    target: &ast::Expression,
-    mut value: Value,
-    locals: &[Type],
-    context: &Lowering<'_, '_>,
-    allow_string: bool,
-) -> Result<crate::hir::SequenceTarget, String> {
-    let message = if allow_string {
-        "expected a vector or Str variable"
-    } else {
-        "expected a vector variable"
-    };
-    let invalid = || target.position().diagnostic(context.sources, message);
-    let ty = value.ty(locals);
-    if !(matches!(ty, Type::Vector(_)) || allow_string && ty == Type::Str) {
-        return Err(invalid());
+// The base name and projection positions distinguish writable paths from
+// temporaries. In a template an index can turn into either a tuple field
+// or a vector index, so validate the path against the final typed operands.
+pub(in crate::hir::thir) struct SequenceSite {
+    name: Option<ast::Lexeme>,
+    steps: Vec<crate::source::Position>,
+    position: crate::source::Position,
+}
+
+impl SequenceSite {
+    pub(in crate::hir::thir) fn new(mut target: &ast::Expression) -> Self {
+        let position = target.position();
+        let mut steps = Vec::new();
+        let name = loop {
+            let parent = match target {
+                ast::Expression::Name(name) => break Some(name.clone()),
+                ast::Expression::Field { receiver, .. } => receiver,
+                ast::Expression::Index { vector, .. } => vector,
+                _ => break None,
+            };
+            steps.push(target.position());
+            target = parent;
+        };
+        Self {
+            name,
+            steps,
+            position,
+        }
     }
-    let mut path = Vec::new();
-    let mut syntax = target;
-    let root = loop {
-        match (syntax, value) {
-            // A captured name is a field of the callable environment. Walk
-            // nested projections back to that name before reporting the write.
-            (ast::Expression::Name(name), Value::Field { receiver, .. })
-                if context.captures.is_some()
-                    && matches!(*receiver, Value::Local(LocalId(0), _)) =>
-            {
-                return Err(error(
-                    context.sources,
-                    name,
-                    format!("captured variable '{}' is read-only", name.text),
-                ));
-            }
-            (ast::Expression::Name(_), Value::Local(id, _)) => break id,
-            (
-                ast::Expression::Field {
-                    receiver: parent, ..
-                }
-                | ast::Expression::Index { vector: parent, .. },
+
+    pub(in crate::hir::thir) fn target(
+        &self,
+        mut value: Value,
+        locals: &[Type],
+        sources: &SourceFiles,
+        allow_string: bool,
+    ) -> Result<crate::hir::SequenceTarget, String> {
+        let message = if allow_string {
+            "expected a vector or Str variable"
+        } else {
+            "expected a vector variable"
+        };
+        let invalid = || self.position.diagnostic(sources, message);
+        let name = self.name.as_ref().ok_or_else(invalid)?;
+        let ty = value.ty(locals);
+        if !(matches!(ty, Type::Vector(_)) || allow_string && ty == Type::Str) {
+            return Err(invalid());
+        }
+        let mut path = Vec::with_capacity(self.steps.len());
+        for &at in &self.steps {
+            value = match value {
                 Value::Field {
                     receiver,
                     index,
                     ty,
-                },
-            ) => {
-                super::super::records::mutable_fields(
-                    &receiver.ty(locals),
-                    syntax.position(),
-                    context.sources,
-                )?;
-                path.push(crate::hir::Projection::Field { index, ty });
-                syntax = parent;
-                value = *receiver;
-            }
-            (
-                ast::Expression::Index { vector: parent, .. },
+                } => {
+                    super::super::records::mutable_fields(&receiver.ty(locals), at, sources)?;
+                    path.push(crate::hir::Projection::Field { index, ty });
+                    *receiver
+                }
                 Value::Index {
                     vector,
                     index,
                     position,
                     ..
-                },
-            ) => {
-                path.push(crate::hir::Projection::Index(position, *index));
-                syntax = parent;
-                value = *vector;
+                } => {
+                    path.push(crate::hir::Projection::Index(position, *index));
+                    *vector
+                }
+                _ => return Err(invalid()),
+            };
+        }
+        let root = match value {
+            Value::Local(id, _) => id,
+            // A captured name is a field of the callable environment.
+            Value::Field { receiver, .. } if matches!(*receiver, Value::Local(LocalId(0), _)) => {
+                return Err(error(
+                    sources,
+                    name,
+                    format!("captured variable '{}' is read-only", name.text),
+                ));
             }
             _ => return Err(invalid()),
-        }
-    };
-    path.reverse();
-    Ok(crate::hir::SequenceTarget { root, path, ty })
+        };
+        path.reverse();
+        Ok(crate::hir::SequenceTarget { root, path, ty })
+    }
 }

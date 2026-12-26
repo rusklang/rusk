@@ -105,9 +105,40 @@ impl Folder<'_, '_> {
                     .ok_or_else(|| error(sources, name, format!("missing {provider}::{method}")))?;
                 (sig, false)
             }
-            Operation::Index(_) | Operation::IndexMethod => {
+            Operation::Bound(choices) => {
+                let mut selected = None;
+                'candidate: for (binding, sig) in choices {
+                    for (actual, (parameter, _)) in args.iter().zip(&sig.parameters) {
+                        let mut ty = parameter.clone();
+                        self.ty(&mut ty)?;
+                        if !actual.accepts(&ty) {
+                            continue 'candidate;
+                        }
+                    }
+                    if selected.replace(binding).is_some() {
+                        return Err(error(
+                            sources,
+                            name,
+                            format!("ambiguous method '{}' under declared bounds", name.text),
+                        )
+                        .into());
+                    }
+                }
+                let binding = selected.ok_or_else(|| {
+                    error(
+                        sources,
+                        name,
+                        format!(
+                            "no declared bound of '{}' matches the callback result",
+                            name.text
+                        ),
+                    )
+                })?;
+                (self.bound_target(binding)?, false)
+            }
+            Operation::Index(literal) => {
                 let owner = &args[0].ty;
-                if let Operation::Index(literal) = &inv.op
+                if inv.arguments[0].ty.delayed()
                     && let Type::Tuple(items) = owner
                 {
                     let token = literal.as_ref().ok_or_else(|| {
@@ -121,12 +152,36 @@ impl Folder<'_, '_> {
                         &ast::Expression::Number(token.clone()),
                         sources,
                     )?;
+                    if let Some(rhs) = args.get(2) {
+                        if !rhs.accepts(&ty) {
+                            return Err(Diagnostic::mismatch(
+                                inv.sites[2].0,
+                                "tuple assignment",
+                                &ty,
+                                &rhs.ty,
+                            )
+                            .into());
+                        }
+                        return Ok((Type::Unit, Resolved::Field { index, ty }));
+                    }
                     return Ok((ty, Resolved::Inline(Inline::Field(index))));
                 }
-                if matches!(inv.op, Operation::Index(_))
+                if inv.arguments[0].ty.delayed()
                     && let Some(element) = owner.sequence_element()
                     && args[1].ty == Type::Int
                 {
+                    if let Some(rhs) = args.get(2) {
+                        if !rhs.accepts(&element) {
+                            return Err(Diagnostic::mismatch(
+                                inv.sites[2].0,
+                                "indexed assignment",
+                                &element,
+                                &rhs.ty,
+                            )
+                            .into());
+                        }
+                        return Ok((Type::Unit, Resolved::NativeSetter));
+                    }
                     return Ok((element, Resolved::Inline(Inline::Index)));
                 }
                 let dispatch = calls::index_dispatch(name, self.root)?;
@@ -148,14 +203,19 @@ impl Folder<'_, '_> {
                         sources,
                         name,
                         format!(
-                            "indexing requires Index or IndexMut for {owner:?} with key {:?}",
+                            "{} for {owner:?} with key {:?}",
+                            if args.len() == 3 {
+                                "indexed assignment requires IndexSet"
+                            } else {
+                                "indexing requires Index or IndexMut"
+                            },
                             args[1].ty
                         ),
                     )
                 })?;
                 (sig, false)
             }
-            Operation::Named(lookup) => {
+            Operation::Named(lookup) | Operation::Sequence(lookup, _) => {
                 let resolution = overload::resolve_call(
                     (name, *lookup),
                     Some(name),
@@ -169,6 +229,28 @@ impl Folder<'_, '_> {
                     overload::Resolution::Function(sig, _) => (sig, false),
                     overload::Resolution::NativeLength => {
                         return Ok((Type::Int, Resolved::Inline(Inline::Length)));
+                    }
+                    overload::Resolution::Fallback
+                        if let Operation::Sequence(_, site) = &inv.op
+                            && let Some(element) = args[0].ty.sequence_element()
+                            && (explicit.is_empty()
+                                || matches!(explicit.as_slice(), [GenericArgument::Type(t)] if args[0].ty.is_vector() && *t == element)) =>
+                    {
+                        let result = if let Some(rhs) = args.get(1) {
+                            if !rhs.accepts(&element) {
+                                return Err(Diagnostic::mismatch(
+                                    inv.sites[1].0,
+                                    &name.text,
+                                    &element,
+                                    &rhs.ty,
+                                )
+                                .into());
+                            }
+                            Type::Unit
+                        } else {
+                            element
+                        };
+                        return Ok((result, Resolved::Sequence(site.clone())));
                     }
                     overload::Resolution::Fallback => (
                         calls::adapter(inv, *lookup, &args, &explicit, expected, self.root)?,
@@ -203,11 +285,7 @@ impl Folder<'_, '_> {
             .into());
         }
         for (i, (arg, (expected, _))) in args.iter().zip(&sig.parameters).enumerate() {
-            if arg.ty != *expected
-                && !arg
-                    .inferable_depth
-                    .is_some_and(|min| expected.vector_depth() >= min)
-            {
+            if !arg.accepts(expected) {
                 return Err(Diagnostic::mismatch(
                     inv.sites[i].0,
                     format!("argument {} of '{}'", i + 1, name.text),

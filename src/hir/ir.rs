@@ -75,6 +75,7 @@ pub(crate) struct OutputValue {
 #[derive(Clone)]
 pub(crate) enum Projection {
     Index(Position, Value),
+    PendingField(FunctionId),
     Field { index: usize, ty: Type },
 }
 
@@ -102,8 +103,28 @@ pub(crate) enum IndexUpdate {
     Nested(LocalId),
 }
 
+// Keep a delayed index operation together until its receiver is known.
+// A native path must use the current root, whereas an Index/IndexSet
+// implementation can have observable read and write effects.
+#[derive(Clone)]
+pub(crate) struct IndexRead {
+    pub(super) getter: Call,
+    pub(super) key: LocalId,
+    pub(super) old: LocalId,
+    pub(super) result: Type,
+}
+
+#[derive(Clone)]
+pub(crate) struct IndexedWrite {
+    pub(super) vector: LocalId,
+    pub(super) read: Option<IndexRead>,
+    pub(super) inner: Vec<Statement>,
+    pub(super) setter: Call,
+}
+
 #[derive(Clone)]
 pub(crate) enum Statement {
+    PendingIndex(Box<IndexedWrite>),
     Uninitialized {
         local: LocalId,
         name: String,

@@ -409,7 +409,7 @@ fn only_callback_dependent_checks_wait_for_specialization() {
         (
             "let a=f(1);a[0]=2;return 0;",
             "test((n:Int)=>n);",
-            "indexing requires",
+            "indexed assignment requires IndexSet for Int with key Int",
         ),
     ] {
         let src = format!("fn test<F: Callable>(f:F)->Int{{\n{body}\n}}");

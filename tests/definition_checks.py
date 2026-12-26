@@ -108,6 +108,22 @@ def deferred():
         ("output", "let n:Int=@f(1);", "(a:Int)=>a", "(a:Int)=>true", "expected Int, got Bool"),
         ("ref", "wt f(@1);", "(a:Int)=>a", "(ref a:Int)=>a", "argument 1 of 'f' must be a variable for a 'ref' parameter"),
         ("index", "let a=f(1);wt a@[0];", "(a:Int)=>[a]", "(a:Int)=>a", "Index"),
+        ("field", "let a=f(1);a.@n+=1;", "(a:Int)=>P{n:a}", "(a:Int)=>a",
+         "has no field 'n'"),
+        ("tuple assignment", "let a=f(1);a[0]=@false;", "(a:Int)=>(true,a)", "(a:Int)=>(a,true)",
+         "tuple assignment expects Int, got Bool"),
+        ("tuple arity", "let a=f(1);a[@2]=1;", "(a:Int)=>(a,a,a)", "(a:Int)=>(a,a)",
+         "tuple index out of range"),
+        ("width", "let a=f(1);a+=@9223372036854775809;", "(a:Int)=>Int128(a)", "(a:Int)=>a",
+         "integer literal out of range for Int"),
+        ("empty vector depth", "let a=f(1);@a=[[]];", "(a:Int)=>[[true]]", "(a:Int)=>[true]",
+         "expected Vec<Bool>, got Vec<Vec<Int>>"),
+        ("literal length", "let a=f(1);a=@[1;2];", "(a:Int)=>StaticArray::<Int,2>(a)",
+         "(a:Int)=>StaticArray::<Int,3>(a)", "expected 3 array elements, got 2"),
+        ("array element", "let a=f(1);a[0]=@[true];", "(a:Int)=>[Array([true])]",
+         "(a:Int)=>[Array([a])]", "array literal expects Vec<Int>, got Vec<Bool>"),
+        ("push element", "let a=f(1);a[0].push_back(@false);", "(a:Int)=>[[true]]", "(a:Int)=>[[a]]",
+         "push_back expects Int, got Bool"),
         ("any", "wt [1].@any(f);", "(a:Int)=>true", "(a:Int)=>a", "expected Bool, got Int"),
         ("fold", "wt [1].@fold(0,f);", "(a:Int,b:Int)=>a+b", "(a:Int,b:Int)=>true",
          "expected Int, got Bool"),
@@ -117,6 +133,43 @@ def deferred():
         yield marked(name, "valid callback", src + f"invoke({good});")
         yield marked(name, "invalid callback", src + f"invoke({bad});",
                      reason, "main.rusk:7:1: while instantiating 'invoke'")
+
+
+def delayed_bounds():
+    # Only the operand comes from a callback. A concrete call must never
+    # supply a bound missing from the declaration of the receiver.
+    for name, body, required, reason, value in [
+        ("value", "x@[0]=g();", "IndexSet<Int,Int>", "T: IndexSet<", "[0]"),
+        ("key", "x@[g()]=1;", "IndexSet<Int,Int>", "T: IndexSet<", "[0]"),
+        ("read", "let a=x@[g()];", "Index<Int,Int>", "T: Index<", "[0]"),
+        ("method", "x.@index(g());", "Index<Int,Int>", "require T: Index", "[0]"),
+        ("add", "x.@add(g());", "Add<Int,Output=Int>", "require T: Add", "1"),
+        ("update", "x@[g()]+=1;", "Index<Int,Int>+IndexSet<Int,Int>", "T: Index<", "[0]"),
+    ]:
+        def source(bound):
+            return f"fn run<T{bound},F:Callable>(x:T,g:F){{\n{body}\n}}\n"
+
+        for bound in ["", ":" + required]:
+            for use, call in [("unused", ""), ("called", f"run({value},()=>0);")]:
+                yield marked(name, use + bound, source(bound) + call, None if bound else reason)
+        src = source(":" + required).replace("@", "").replace("g()", "@g()")
+        yield marked(name, "wrong operand", src + f"run({value},()=>true);",
+                     "expected Int, got Bool", "main.rusk:7:1: while instantiating 'run'")
+
+    # P also implements Index<Str,Int>. The definition of read_key does
+    # not allow that implementation, even once the caller supplies P.
+    src = """impl Index<Int,Int> for P{fn index(self,key:Int)->Int{return self.n;}}
+impl Index<Bool,Int> for P{fn index(self,key:Bool)->Int{return self.n;}}
+impl Index<Str,Int> for P{fn index(self,key:Str)->Int{return self.n;}}
+fn read_key<T:Index<Int,Int>+Index<Bool,Int>,F:Callable>(x:T,g:F){
+wt x@[g()];
+}
+"""
+    for key in ["1", "true", '"s"']:
+        call = f"read_key(P{{n:0}},()=>{key});"
+        yield marked("overloaded index", key, src + call,
+                     "no declared bound of 'index'" if key == '"s"' else None,
+                     "main.rusk:10:1: while instantiating 'read_key'")
 
 
 def transpile(binary, target, source):
@@ -142,7 +195,7 @@ def check(case):
 
 
 if __name__ == "__main__":
-    inputs = [*cases(), *propagation(), *deferred()]
+    inputs = [*cases(), *propagation(), *deferred(), *delayed_bounds()]
     matrix = [(target, item) for item in inputs for target in ("llvm-ir", "cpp")]
     with ThreadPoolExecutor(max_workers=4) as pool:
         failures = list(filter(None, pool.map(check, matrix)))

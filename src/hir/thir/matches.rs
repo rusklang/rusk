@@ -295,7 +295,13 @@ pub(super) fn lower_match_value(
         .expect("exhaustive match has an arm")
         .ty(locals);
     for (arm, (_, source)) in branches.arms.iter_mut().zip(&m.arms) {
-        arm.body.infer_vector_type(result.clone());
+        super::expressions::infer_vector(
+            &mut arm.body,
+            &result,
+            source.position(),
+            locals,
+            context,
+        );
         if !context.compatible(source.position(), &result, &arm.body.ty(locals)) {
             return Err(context.mismatch(
                 source.position(),
