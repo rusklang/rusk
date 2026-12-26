@@ -89,6 +89,9 @@ impl Folder<'_, '_> {
                 (sig, false)
             }
             Operation::Update(op) => {
+                if op.updates(&args[0].ty, args[1].ty.clone(), self.root.ordering) {
+                    return Ok((Type::Unit, Resolved::Update(*op)));
+                }
                 let (provider, method) =
                     calls::binary_method(*op, true, name, &args[0].ty, &args[1].ty, self.root)?;
                 let member = ast::Lexeme {

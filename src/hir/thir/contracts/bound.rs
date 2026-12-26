@@ -9,8 +9,14 @@ use super::*;
 use crate::hir::{Type, types::GenericArgument};
 use std::rc::Rc;
 
+#[derive(Clone, Copy)]
+pub(in crate::hir::thir) enum Operator {
+    Binary(crate::hir::IntegerOp),
+    Update(crate::hir::IntegerOp),
+}
+
 pub(in crate::hir::thir) struct BoundCall {
-    pub(in crate::hir::thir) binary: Option<crate::hir::IntegerOp>,
+    pub(in crate::hir::thir) operator: Option<Operator>,
     pub(in crate::hir::thir) provider: Position,
     pub(in crate::hir::thir) member: Lexeme,
     pub(in crate::hir::thir) arguments: Vec<GenericArgument>,
@@ -157,7 +163,7 @@ impl Request<'_> {
         let extra = initial[base..].iter().flatten().cloned().collect();
         Ok((
             BoundCall {
-                binary: None,
+                operator: None,
                 provider: decl.function.type_parameters[0].name.position,
                 member: name.clone(),
                 arguments,

@@ -261,16 +261,13 @@ impl Signatures<'_> {
         id
     }
 
-    pub(in crate::hir::thir) fn mark_binary(
+    pub(in crate::hir::thir) fn mark_operator(
         &self,
-        value: &crate::hir::Value,
-        op: crate::hir::IntegerOp,
+        function: FunctionId,
+        operator: super::super::contracts::Operator,
     ) {
-        if let crate::hir::Value::Call { call, .. } = value
-            && let Some(Pending::Bound(binding)) =
-                &mut self.instances.borrow_mut().queue[call.function.0]
-        {
-            binding.binary = Some(op);
+        if let Some(Pending::Bound(binding)) = &mut self.instances.borrow_mut().queue[function.0] {
+            binding.operator = Some(operator);
         }
     }
 

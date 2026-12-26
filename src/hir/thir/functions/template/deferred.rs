@@ -15,6 +15,7 @@ pub(super) enum Resolved {
     Function { sig: Rc<Signature>, closure: bool },
     Inline(super::operation::Inline),
     Native(IntegerOp),
+    Update(IntegerOp),
     Writer(Option<(FunctionId, bool)>),
     Position(crate::hir::thir::indexed_update::KeyMode),
     Comparison(crate::hir::Relation),
@@ -127,19 +128,28 @@ impl Folder<'_, '_> {
                     Some(table.reserve_lambda(self.record(record), parameters, result));
             }
 
-            // A builtin implementation of the selected binary operator uses
-            // exactly the same native instruction as in a non-generic body.
+            // Native updates must read the old value before evaluating a
+            // possibly mutating RHS. A call through ref self would read it later.
             if let Pending::Bound(call) = pending
-                && let Some(op) = call.binary
+                && let Some(operator) = call.operator
             {
+                use contracts::Operator;
                 let mut args = call.arguments.clone();
                 self.arguments(&mut args)?;
-                if let [GenericArgument::Type(a), GenericArgument::Type(b)] = args.as_slice()
-                    && op
-                        .result(a.clone(), b.clone(), self.root.ordering)
-                        .is_some()
-                {
-                    self.delayed.insert(FunctionId(i), Resolved::Native(op));
+                if let [GenericArgument::Type(a), GenericArgument::Type(b)] = args.as_slice() {
+                    let ordering = self.root.ordering;
+                    let native = match operator {
+                        Operator::Binary(op)
+                            if op.result(a.clone(), b.clone(), ordering).is_some() =>
+                        {
+                            Resolved::Native(op)
+                        }
+                        Operator::Update(op) if op.updates(a, b.clone(), ordering) => {
+                            Resolved::Update(op)
+                        }
+                        _ => continue,
+                    };
+                    self.delayed.insert(FunctionId(i), native);
                 }
                 continue;
             }

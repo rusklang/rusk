@@ -411,6 +411,10 @@ impl IntegerOp {
         }
     }
 
+    pub(super) fn updates(self, target: &Type, rhs: Type, ordering: &Type) -> bool {
+        self.result(target.clone(), rhs, ordering).as_ref() == Some(target)
+    }
+
     pub(super) fn result(self, left: Type, right: Type, ordering: &Type) -> Option<Type> {
         match (self, left, right) {
             (Self::Minimum | Self::Maximum, a, b) if a == b && a.supports_order(ordering) => {

@@ -104,9 +104,7 @@ pub(in crate::hir::thir) fn builtin_update(
     locals: &[Type],
     context: &Lowering<'_, '_>,
 ) -> bool {
-    op.result(target.clone(), source.ty(locals), context.ordering)
-        .as_ref()
-        == Some(target)
+    op.updates(target, source.ty(locals), context.ordering)
 }
 
 pub(in crate::hir::thir) fn compound_hook(
@@ -165,6 +163,9 @@ pub(in crate::hir::thir) fn compound_hook(
         locals,
         context,
     )?;
+    context
+        .signatures
+        .mark_operator(call.function, super::super::contracts::Operator::Update(op));
     Ok(Value::Block {
         statements: vec![super::super::Statement::Call(call)],
         tail: Box::new(Value::Local(left, None)),

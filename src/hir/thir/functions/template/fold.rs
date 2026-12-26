@@ -49,7 +49,28 @@ impl Folder<'_, '_> {
                     }
                 }
                 Return(Some(v), _) | Discard(v) | Assert(v, ..) => self.value(v)?,
-                Call(call) => self.call(call)?,
+                Call(call) => {
+                    let target = call.function;
+                    self.call(call)?;
+                    if let Some(deferred::Resolved::Update(op)) = self.delayed.get(&target) {
+                        let Some(Argument::Value(value)) = call.arguments.pop() else {
+                            unreachable!()
+                        };
+                        let Some(
+                            Argument::Ref(destination)
+                            | Argument::Value(Value::Local(destination, _)),
+                        ) = call.arguments.pop()
+                        else {
+                            unreachable!()
+                        };
+                        *statement = Update {
+                            destination,
+                            op: *op,
+                            position: call.position,
+                            value,
+                        };
+                    }
+                }
                 Push { vector, value, .. } => {
                     self.sequence(vector)?;
                     self.value(value)?;

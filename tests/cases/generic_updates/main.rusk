@@ -1,0 +1,53 @@
+fn replace<T>(ref x: T, y: T) -> T {
+    wt "rhs";
+    x = y;
+    return y;
+}
+
+fn plain(x: Int, y: Int) -> Int {
+    return (x += replace(x, y));
+}
+fn generic<T: AddAssign<T>>(x: T, y: T) -> T {
+    return (x += replace(x, y));
+}
+fn delayed<F: Callable>(f: F) -> Int {
+    let x = f(2);
+    return (x += replace(x, 5));
+}
+fn method<T: AddAssign<T>>(x: T, y: T) -> T {
+    x.add_assign(replace(x, y));
+    return x;
+}
+fn indexed<T: AddAssign<T>>(xs: Vec<T>, y: T) -> T {
+    return (xs[-1] += y);
+}
+struct Item {
+    n: Int;
+}
+impl AddAssign<Item> for Item {
+    fn add_assign(ref self, rhs: Item) -> Unit {
+        self.n = 2 * self.n + rhs.n;
+    }
+}
+
+in kind: Int;
+if kind == 0 {
+    wt plain(2, 5);
+    wt generic(2, 5);
+    wt generic(2i128, 5i128);
+    wt generic([2], [5]);
+    wt generic("x", "y");
+    wt delayed((x: Int) => x);
+    wt method(2, 5);
+    wt generic(
+        Item {
+            n: 2
+        },
+        Item {
+            n: 5
+        }
+    ).n;
+    wt indexed([1, 2], 5);
+} else {
+    wt generic(9223372036854775807, 1);
+}

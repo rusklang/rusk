@@ -623,7 +623,11 @@ pub(super) fn lower_expected(
                     locals,
                     context,
                 )?;
-                context.signatures.mark_binary(&value, op);
+                if let Value::Call { call, .. } = &value {
+                    context
+                        .signatures
+                        .mark_operator(call.function, contracts::Operator::Binary(op));
+                }
                 return Ok(value);
             };
             Ok(Value::Binary {
