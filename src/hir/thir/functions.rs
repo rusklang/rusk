@@ -35,22 +35,21 @@ pub(super) struct Signatures<'ast> {
     associated: HashMap<&'ast str, Vec<(usize, super::generics::Pattern)>>,
     methods: HashMap<&'ast str, Vec<usize>>,
     method_info: HashMap<usize, &'ast super::contracts::Method>,
-    trait_defaults: HashMap<crate::source::Position, usize>,
+    trait_members: HashMap<crate::source::Position, usize>,
     by_name: HashMap<&'ast str, Vec<usize>>,
     private: HashMap<SourceId, HashMap<&'ast str, Vec<usize>>>,
     declarations: Vec<Declaration<'ast>>,
     templates: RefCell<HashMap<super::interner::DefId, std::rc::Rc<template::Body>>>,
     instances: RefCell<Instances>,
     pool: super::interner::Interner,
-    scopes: Option<(&'ast TypeBindings<'ast>, &'ast TypeBindings<'ast>)>,
+    library: Option<&'ast TypeBindings<'ast>>,
 }
 
 pub(super) use instances::signature;
 
 impl Signatures<'_> {
-    pub(super) fn aliases(&self, user: bool) -> &TypeBindings<'_> {
-        let (local, lib) = self.scopes.unwrap();
-        if user { local } else { lib }
+    pub(super) fn trait_member(&self, name: &ast::Lexeme) -> &Declaration<'_> {
+        &self.declarations[self.trait_members[&name.position]]
     }
     pub(super) fn named(
         &self,
@@ -219,7 +218,7 @@ pub(super) fn collect_signatures<'ast>(
         declarations: Vec::with_capacity(count),
         method_info: HashMap::with_capacity(methods.len()),
         contracts,
-        scopes: Some((user_types, library_types)),
+        library: Some(library_types),
         ..Default::default()
     };
     for (index, function) in functions.iter().enumerate() {
@@ -253,8 +252,8 @@ pub(super) fn collect_signatures<'ast>(
         } else {
             library_types
         };
-        if method.default_body && method.implementation.is_none() {
-            signatures.trait_defaults.insert(f.name.position, index);
+        if method.trait_declaration() {
+            signatures.trait_members.insert(f.name.position, index);
             signatures.method_info.insert(index, method);
             signatures.declarations.push(Declaration::parse(
                 f,
@@ -413,10 +412,9 @@ fn lower_named<'ast>(
     }
     #[cfg(all(test, feature = "profile-hir"))]
     drop(_timer);
-    let default_impl = signatures
-        .method_info
-        .get(&key.declaration.0)
-        .filter(|m| m.default_body)
+    let method = signatures.method_info.get(&key.declaration.0);
+    let default_impl = method
+        .filter(|m| m.trait_declaration())
         .and_then(|m| m.trait_id)
         .map(super::contracts::Target::Trait);
     let context = Lowering {
@@ -458,7 +456,10 @@ fn lower_named<'ast>(
     .and_then(|body| {
         let mut statements = initializers;
         statements.extend(body);
-        if signature.result.is_some() && flow(&statements).next {
+        if !method.is_some_and(|m| m.prototype())
+            && signature.result.is_some()
+            && flow(&statements).next
+        {
             if signature.result == Some(Type::Unit) {
                 statements.push(crate::hir::Statement::ret(Some(crate::hir::Value::Unit)));
                 return Ok(statements);

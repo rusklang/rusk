@@ -21,19 +21,22 @@ struct Storage {
 }
 
 #[derive(Default)]
-pub(super) struct Interner(RefCell<Storage>);
+pub(super) struct Interner {
+    storage: RefCell<Storage>,
+    empty: Rc<[TypeId]>,
+}
 
 impl Interner {
     #[cfg(test)]
     pub(super) fn intern(&self, arg: &GenericArgument) -> TypeId {
-        let mut storage = self.0.borrow_mut();
+        let mut storage = self.storage.borrow_mut();
         storage.intern(arg)
     }
 
     pub(super) fn arguments(&self, ids: &[TypeId]) -> Vec<GenericArgument> {
         #[cfg(all(test, feature = "profile-hir"))]
         let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Intern);
-        let storage = self.0.borrow();
+        let storage = self.storage.borrow();
         ids.iter()
             .map(|i| storage.entries[i.0 as usize].clone())
             .collect()
@@ -42,7 +45,10 @@ impl Interner {
     pub(super) fn ids(&self, arguments: &[GenericArgument]) -> Rc<[TypeId]> {
         #[cfg(all(test, feature = "profile-hir"))]
         let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Intern);
-        let mut storage = self.0.borrow_mut();
+        if arguments.is_empty() {
+            return self.empty.clone();
+        }
+        let mut storage = self.storage.borrow_mut();
         arguments.iter().map(|arg| storage.intern(arg)).collect()
     }
 }

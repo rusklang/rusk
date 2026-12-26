@@ -41,11 +41,11 @@ pub(in crate::hir::thir) fn check_definitions(
     let mut errors = Vec::new();
     for decl in &root.signatures.declarations {
         if needed(decl)
-            && !root
+            && root
                 .signatures
                 .method_info
                 .get(&decl.index)
-                .is_some_and(|m| m.default_body && m.implementation.is_some())
+                .is_none_or(|m| m.needs_check())
             && (check_library
                 || decl.function.origin.uses_user_types()
                 || !root.sources.is_library(decl.function.name.position.file))
@@ -96,7 +96,7 @@ fn check(decl: &Declaration<'_>, root: &Lowering<'_, '_>) -> Result<Rc<Body>, St
                 trace: None,
             },
             root,
-            table.aliases(false),
+            table.library.unwrap(),
         )
     });
     table.contracts.leave();
@@ -144,7 +144,7 @@ pub(super) fn specialize(
         args = table
             .contracts
             .default_arguments(method, &args, root.sources)?;
-        decl = &table.declarations[table.trait_defaults[&method.function.name.position]];
+        decl = table.trait_member(&method.function.name);
     }
     let body = check(decl, root)?;
     let first = root.records.borrow().len();

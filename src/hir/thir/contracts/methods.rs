@@ -12,14 +12,31 @@ pub(in crate::hir::thir) struct Method {
     pub(in crate::hir::thir) target: TypeName,
 }
 
+impl Method {
+    pub(in crate::hir::thir) fn trait_declaration(&self) -> bool {
+        self.trait_id.is_some() && self.implementation.is_none()
+    }
+
+    pub(in crate::hir::thir) fn prototype(&self) -> bool {
+        self.trait_declaration() && !self.default_body
+    }
+
+    pub(in crate::hir::thir) fn needs_check(&self) -> bool {
+        if self.prototype() {
+            return self.function.parameters.iter().any(|p| p.default.is_some());
+        }
+        !self.default_body || self.trait_declaration()
+    }
+}
+
 pub(in crate::hir::thir) fn methods(
     program: &ast::Program,
     contracts: &Contracts<'_>,
     sources: &SourceFiles,
 ) -> Result<Vec<Method>, String> {
     let mut methods = Vec::new();
-    // Index the declaration body once even if no implementation ever
-    // inherits it. Its Self parameter has exactly the declaring bounds.
+    // Index each trait signature even without an implementation. Hints and
+    // calls through a bound share it. Self has only the declaring bounds.
     for def in &program.contracts {
         let ContractHead::Trait { name, .. } = &def.head else {
             continue;
@@ -27,7 +44,7 @@ pub(in crate::hir::thir) fn methods(
         for item in &def.items {
             if let AssociatedItem::Function {
                 declaration,
-                has_body: true,
+                has_body,
             } = item
             {
                 let f = signature(def, declaration);
@@ -40,7 +57,7 @@ pub(in crate::hir::thir) fn methods(
                     impl_parameters: 0,
                     trait_id: Some(name.position),
                     implementation: None,
-                    default_body: true,
+                    default_body: *has_body,
                 });
             }
         }

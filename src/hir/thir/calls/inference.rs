@@ -120,7 +120,6 @@ pub(super) fn parameter_hints(
             keywords,
             context.dispatch.get(&name.position),
             expected.clone(),
-            context.sources,
         )
         && hints.iter().enumerate().all(|(i, h)| accepts(i, h))
     {

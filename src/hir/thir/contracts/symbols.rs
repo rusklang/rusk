@@ -69,7 +69,8 @@ impl Symbols {
         term: &Term,
         kind: Option<ConstantKind>,
     ) -> Option<GenericArgument> {
-        self.convert(term, kind, 0)
+        let mut remaining = 16_384;
+        self.convert(term, kind, 0, &mut remaining)
     }
 
     fn convert(
@@ -77,22 +78,24 @@ impl Symbols {
         term: &Term,
         kind: Option<ConstantKind>,
         depth: usize,
+        remaining: &mut usize,
     ) -> Option<GenericArgument> {
-        if depth > 128 {
+        if depth > 128 || *remaining == 0 {
             return None;
         }
+        *remaining -= 1;
         let arg = match term {
             Term::Variable(p) => self.params.get(&ParamId(*p))?.clone(),
             Term::Lambda(_) => return None,
             Term::Result(id) => self.results.get(id)?.clone(),
             Term::Composite(Constructor::Associated(_, member), args) => {
                 if let Some(known) = self.equalities.get(term).cloned() {
-                    return self.convert(&known, kind, depth + 1);
+                    return self.convert(&known, kind, depth + 1, remaining);
                 }
                 if let Some(known) = self.associated.get(term) {
                     return Some(known.clone());
                 }
-                let owner = self.convert(args.first()?, None, depth + 1)?;
+                let owner = self.convert(args.first()?, None, depth + 1, remaining)?;
                 let projected = symbol(term.clone(), format!("{owner:?}::{member}"), kind);
                 self.associated.insert(term.clone(), projected.clone());
                 projected
@@ -101,7 +104,7 @@ impl Symbols {
                 let arguments = args
                     .iter()
                     .zip(&definition.parameter_kinds)
-                    .map(|(arg, k)| self.convert(arg, *k, depth + 1))
+                    .map(|(arg, k)| self.convert(arg, *k, depth + 1, remaining))
                     .collect::<Option<_>>()?;
                 GenericArgument::Type(Type::Record {
                     definition: definition.clone(),
@@ -109,9 +112,11 @@ impl Symbols {
                 })
             }
             Term::Composite(op, args) => {
-                let mut fields = args
-                    .iter()
-                    .map(|field| self.convert(field, None, depth + 1)?.ty().cloned());
+                let mut fields = args.iter().map(|field| {
+                    self.convert(field, None, depth + 1, remaining)?
+                        .ty()
+                        .cloned()
+                });
                 GenericArgument::Type(match op {
                     Constructor::Vector => Type::vector_of(fields.next()??),
                     Constructor::Option => Type::option_of(fields.next()??),

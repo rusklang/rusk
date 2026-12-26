@@ -180,9 +180,7 @@ impl Signatures<'_> {
             let Some(f) = request.member(def) else {
                 continue;
             };
-            let function = methods::signature(def, f);
-            let aliases = self.aliases(f.origin.uses_user_types());
-            let decl = Declaration::parse(&function, 0, aliases, contracts, sources)?;
+            let decl = self.trait_member(&f.name);
             let args = req
                 .goal
                 .arguments
@@ -191,7 +189,7 @@ impl Signatures<'_> {
                 .map(|(term, kind)| contracts.symbols.borrow_mut().argument(term, *kind))
                 .collect::<Option<_>>()
                 .ok_or_else(|| error(sources, request.name, "unresolved bound argument"))?;
-            let found = match request.check(&decl, args, contracts, sources) {
+            let found = match request.check(decl, args, contracts, sources) {
                 Ok(call) => call,
                 Err(reason) => {
                     rejected.get_or_insert(reason);
@@ -216,7 +214,7 @@ impl Signatures<'_> {
                 .map(Some)
                 .collect();
             let sig = super::super::functions::signature(
-                &decl,
+                decl,
                 &bindings,
                 &found.order,
                 request.name.position,
@@ -325,7 +323,6 @@ impl Signatures<'_> {
         keywords: &[Lexeme],
         target: Option<&Target>,
         expected: Option<Type>,
-        sources: &SourceFiles,
     ) -> Option<Vec<Option<Type>>> {
         let ty = known.first()?.as_ref()?;
         if !self.contracts.checking() {
@@ -349,15 +346,7 @@ impl Signatures<'_> {
             }
             let def = self.contracts.traits[req.at.text.as_str()];
             let f = request.member(def)?;
-            let function = methods::signature(def, f);
-            let decl = Declaration::parse(
-                &function,
-                0,
-                self.aliases(f.origin.uses_user_types()),
-                &self.contracts,
-                sources,
-            )
-            .ok()?;
+            let decl = self.trait_member(&f.name);
             let mut initial: Vec<_> = req
                 .goal
                 .arguments

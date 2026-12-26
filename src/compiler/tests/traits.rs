@@ -1601,3 +1601,45 @@ fn user_methods_are_not_checked_as_library_adapters() {
         transpile(src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
     }
 }
+
+#[test]
+fn trait_signatures_and_named_defaults_are_checked_without_an_impl() {
+    let path = Path::new("prototype.rusk");
+    for (src, reason) in [
+        (
+            "trait X{fn run(self,n:Missing)->Bool;}",
+            "unknown type 'Missing'",
+        ),
+        (
+            "trait X<T>{fn run(self,n:T)->Unknown;}",
+            "unknown type 'Unknown'",
+        ),
+        (
+            "trait X{fn run(self,n:Int,n:Int);}",
+            "duplicate variable 'n'",
+        ),
+        (
+            "trait X{fn run(self,*,n:Int=false);}",
+            "expects Int, got Bool",
+        ),
+        ("trait X<T>{fn run(self,*,n:T=1);}", "expects T, got Int"),
+        (
+            "trait X{fn run(self,n:Self::Missing);}",
+            "no bound declares associated type",
+        ),
+        ("trait X<T>{fn run(self,n:T,*,p:T=n+n);}", "T: Add<T>"),
+    ] {
+        let message = transpile(src, path).unwrap_err();
+        assert!(
+            message.starts_with("prototype.rusk:1:") && message.contains(reason),
+            "{src}: {message}"
+        );
+    }
+    for src in [
+        "trait X<T>{fn run(self,n:T,*,p:T=n)->T;}",
+        "trait X<T:Add<T,Output=T>>{fn run(self,n:T,*,p:T=n+n)->T;}",
+        "trait X{type Item;fn get(self)->Self::Item;fn f(self,*,x:Self::Item=self.get());}",
+    ] {
+        transpile(src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+}
