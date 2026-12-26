@@ -82,13 +82,32 @@ pub(super) fn callback_parameters(
     if previous.len() + 1 != call.arguments.len() {
         return None;
     }
+    let input = inferred_shape(call, previous, locals, context)?;
+    parameters(input, call, previous, locals, context)
+}
+
+fn inferred_shape(
+    call: &ast::Call,
+    previous: &[crate::hir::Value],
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) -> Option<CallbackInputs> {
     callback_inputs(call, context.signatures, context.sources, |decl| {
         decl.accepts_lambda(
             previous.first().map(|v| v.ty(locals)).as_ref(),
             call.name.position,
         )
-    })?
-    .bind(
+    })
+}
+
+fn parameters(
+    input: CallbackInputs,
+    call: &ast::Call,
+    previous: &[crate::hir::Value],
+    locals: &[Type],
+    context: &Lowering<'_, '_>,
+) -> Option<Vec<Type>> {
+    input.bind(
         |provider| {
             let owner = previous.first()?.ty(locals);
             if owner.delayed() {
@@ -145,13 +164,20 @@ pub(in crate::hir::thir) fn callback_inputs(
     sources: &crate::source::SourceFiles,
     accepts: impl Fn(&Declaration<'_>) -> bool,
 ) -> Option<CallbackInputs> {
-    let candidates = signatures.named(&call.name, sources).filter(|decl| {
-        (call.type_arguments.is_empty()
-            || call.type_arguments.len() == decl.function.type_parameters.len())
-            && decl
-                .argument_order(call.arguments.len(), &call.keywords)
-                .is_ok()
-    });
+    let methods = call
+        .method
+        .then(|| signatures.methods(&call.name))
+        .into_iter()
+        .flatten();
+    let candidates = methods
+        .chain(signatures.named(&call.name, sources))
+        .filter(|decl| {
+            (call.type_arguments.is_empty()
+                || call.type_arguments.len() == decl.function.type_parameters.len())
+                && decl
+                    .argument_order(call.arguments.len(), &call.keywords)
+                    .is_ok()
+        });
     let mut standard = false;
     for decl in candidates {
         if decl.function.origin != ast::FunctionOrigin::Library {
@@ -165,7 +191,11 @@ pub(in crate::hir::thir) fn callback_inputs(
     if !standard {
         return None;
     }
-    match (call.name.text.as_str(), call.arguments.len()) {
+    shape(&call.name.text, call.arguments.len())
+}
+
+pub(super) fn shape(name: &str, count: usize) -> Option<CallbackInputs> {
+    match (name, count) {
         ("map" | "filter" | "all" | "any", 2) => Some(CallbackInputs::Item),
         ("sort_by_key" | "partition", 2) => Some(CallbackInputs::SequenceItem),
         ("sort_by_comp" | "next_permutation_by_comp" | "prev_permutation_by_comp", 2) => {
@@ -183,6 +213,7 @@ pub(in crate::hir::thir) fn callback_inputs(
 /// Check the contract of the selected standard adapter with typed inputs.
 /// A caller's Callable parameter has no signature until specialization.
 pub(super) fn check_callback(
+    selected: Option<CallbackInputs>,
     call: &ast::Call,
     values: &[crate::hir::Value],
     locals: &[Type],
@@ -201,7 +232,10 @@ pub(super) fn check_callback(
     if matches!(callee, Callee::Required) {
         return Ok(());
     }
-    let Some(parameters) = callback_parameters(call, previous, locals, context) else {
+    let Some(shape) = selected.or_else(|| inferred_shape(call, previous, locals, context)) else {
+        return Ok(());
+    };
+    let Some(parameters) = parameters(shape, call, previous, locals, context) else {
         return Ok(());
     };
     let site = call.arguments.last().unwrap();

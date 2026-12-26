@@ -211,7 +211,6 @@ pub(super) fn lower_call(
         }
         values.push(value);
     }
-    iterators::check_callback(expression, &values, locals, context)?;
     if context.standard_library && name.text == "__require__" {
         let [condition, Value::Str { bytes, .. }] = &values[..] else {
             return Err(error(
@@ -270,7 +269,10 @@ pub(super) fn lower_call(
         expected.clone(),
         context,
     )? {
-        overload::Resolution::Function(signature) => {
+        overload::Resolution::Function(signature, adapter) => {
+            if adapter.is_some() {
+                iterators::check_callback(adapter, expression, &values, locals, context)?;
+            }
             return bind_call(expression, &signature, values, locals, context);
         }
         overload::Resolution::NativeLength => {
@@ -278,7 +280,13 @@ pub(super) fn lower_call(
                 values.remove(0),
             ))));
         }
-        overload::Resolution::Fallback => {}
+        overload::Resolution::Fallback => {
+            // A mismatched map callback may prevent inference of the output
+            // type itself. Preserve the argument diagnostic in that case.
+            if name.text == "map" {
+                iterators::check_callback(None, expression, &values, locals, context)?;
+            }
+        }
     }
 
     // A same-named method on another type must not hide a local callback.

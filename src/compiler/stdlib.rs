@@ -288,3 +288,73 @@ fn visibility_rules_name_real_declarations_once() {
         }
     }
 }
+
+#[test]
+fn positional_hooks_match_the_standard_integer_index_setters() {
+    use crate::hooks::{self, RecordHook};
+    let mut sources = SourceFiles::default();
+    let mut positional = HashSet::new();
+    let mut setters = HashSet::new();
+    let mut lengths = HashSet::new();
+    for module in MODULES {
+        let unit = parse_library_file(&mut sources, module.path, module.source).unwrap();
+        for item in unit.items {
+            match item {
+                ast::Item::Statement(ast::Statement::TypeDeclaration(ty))
+                    if matches!(
+                        hooks::record(&ty.name.text, ty.name.position, &sources),
+                        Some(RecordHook::Array | RecordHook::StaticArray | RecordHook::Positional)
+                    ) =>
+                {
+                    positional.insert(ty.name.text);
+                }
+                ast::Item::Contract(c) => {
+                    let ast::ContractHead::Impl {
+                        implemented: Some(tr),
+                        target,
+                    } = c.head
+                    else {
+                        continue;
+                    };
+                    match tr.name.text.as_str() {
+                        "IndexSet"
+                            if tr.arguments[0].name.text == "Int"
+                                && !matches!(target.name.text.as_str(), "Vec" | "Str") =>
+                        {
+                            setters.insert(target.name.text);
+                        }
+                        "HasLen" => {
+                            lengths.insert(target.name.text);
+                        }
+                        _ => {}
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    assert_eq!(positional, setters);
+    assert!(positional.is_subset(&lengths));
+    let file = sources.add("user.rusk".into(), Some(String::new()));
+    let at = crate::source::Position {
+        file,
+        line: 1,
+        column: 1,
+    };
+    for name in
+        positional
+            .iter()
+            .map(String::as_str)
+            .chain(["Range", "RangeInclusive", "RangeFrom"])
+    {
+        assert!(hooks::record(name, at, &sources).is_none());
+    }
+    sources.mark_included_module(file);
+    assert_eq!(
+        hooks::record("Array", at, &sources),
+        Some(RecordHook::Array)
+    );
+    for name in ["Dict", "OrderedDict", "PersistentArray", "ReadonlySlice"] {
+        assert!(hooks::record(name, at, &sources).is_none());
+    }
+}

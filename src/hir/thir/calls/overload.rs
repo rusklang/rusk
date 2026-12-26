@@ -92,7 +92,7 @@ pub(in crate::hir::thir) enum Lookup {
 }
 
 pub(in crate::hir::thir) enum Resolution {
-    Function(std::rc::Rc<Signature>),
+    Function(std::rc::Rc<Signature>, Option<iterators::CallbackInputs>),
     NativeLength,
     Fallback,
 }
@@ -100,7 +100,7 @@ pub(in crate::hir::thir) enum Resolution {
 impl Resolution {
     pub(in crate::hir::thir) fn signature(self) -> Option<std::rc::Rc<Signature>> {
         match self {
-            Self::Function(signature) => Some(signature),
+            Self::Function(signature, _) => Some(signature),
             Self::NativeLength | Self::Fallback => None,
         }
     }
@@ -133,7 +133,7 @@ pub(in crate::hir::thir) fn resolve_call(
             context.sources,
         )?
     {
-        return Ok(Resolution::Function(sig));
+        return Ok(Resolution::Function(sig, None));
     }
     let mut matches = candidates(
         (name, lookup),
@@ -184,10 +184,15 @@ pub(in crate::hir::thir) fn resolve_call(
     {
         return Ok(Resolution::NativeLength);
     }
+    let adapter = if decl.function.origin == ast::FunctionOrigin::Library {
+        iterators::shape(&decl.function.name.text, values.len())
+    } else {
+        None
+    };
     context
         .signatures
         .instantiate(decl, types, order, site.position, context.sources)
-        .map(Resolution::Function)
+        .map(|sig| Resolution::Function(sig, adapter))
 }
 
 /// A delayed value cannot hide a missing name, an impossible call shape

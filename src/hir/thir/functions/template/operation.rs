@@ -163,7 +163,7 @@ impl Folder<'_, '_> {
                     self.root,
                 )?;
                 match resolution {
-                    overload::Resolution::Function(sig) => (sig, false),
+                    overload::Resolution::Function(sig, _) => (sig, false),
                     overload::Resolution::NativeLength => {
                         return Ok((Type::Int, Resolved::Inline(Inline::Length)));
                     }

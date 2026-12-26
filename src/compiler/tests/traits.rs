@@ -1587,3 +1587,17 @@ fn check_trait_defaults_once_even_without_a_concrete_use() {
         transpile(src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
     }
 }
+
+#[test]
+fn user_methods_are_not_checked_as_library_adapters() {
+    let path = Path::new("adapter_name.rusk");
+    for src in [
+        "impl Vec<Int>{fn map<F:Callable>(self,f:F)->Int{return f(1,2);}} wt [2].map((x:Int,y:Int)=>x+y);",
+        "impl Vec<Int>{fn filter<F:Callable>(self,f:F)->Int{return f(1,2);}} wt [2].filter((x:Int,y:Int)=>x+y);",
+        "trait Do{fn fold<F:Callable>(self,x:Int,f:F)->Int;}impl Do for Vec<Int>{fn fold<F:Callable>(self,x:Int,f:F)->Int{return f(x);}}wt [2].fold(4,(x:Int)=>x);",
+        "fn filter<F:Callable>(xs:Vec<Int>,f:F)->Int{return f(1,2);}wt [2].filter((x:Int,y:Int)=>x+y);",
+        "let a=[2,1];sort_by_comp(a,(x:Int,y:Int)=>Int(x<y));",
+    ] {
+        transpile(src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+}
