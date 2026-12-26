@@ -4,7 +4,7 @@ use super::*;
 fn optimizes_checked_constants_without_erasing_failures() {
     let optimized = |source| {
         let unit = load(source, Path::new("opt.rusk")).unwrap();
-        unit.optimized_lir().unwrap()
+        unit.lower().unwrap().lir
     };
     let ok = optimized("let x = 4 + 5 * 2; wt x;");
     assert!(ok.entry.blocks.iter().flat_map(|b| &b.operations).any(|op|
@@ -100,7 +100,7 @@ fn omits_unused_functions_and_records_after_type_checking() {
             fn unused_suffixes() -> Vec<Int> { return suffix_array("abc"); }
             wt 42;
         "#;
-    let program = load(source, path).unwrap();
+    let program = load(source, path).unwrap().lower().unwrap();
     let llvm = program.transpile(TranspileTarget::LlvmIr, false).unwrap();
     assert_eq!(
         llvm_body(&llvm),
@@ -113,8 +113,8 @@ fn omits_unused_functions_and_records_after_type_checking() {
         assert!(!body.contains("fn0("));
         assert!(!body.contains("goto ") && !body.contains("bb0:"));
     }
-    let invalid = load("fn idle()->Int{return \"wrong\";} wt 42;", path).unwrap();
     for target in [TranspileTarget::Cpp, TranspileTarget::LlvmIr] {
+        let invalid = load("fn idle()->Int{return \"wrong\";} wt 42;", path).unwrap();
         let error = invalid.transpile(target, false).unwrap_err();
         assert!(error.contains("return expects Int, got Str"), "{error}");
     }
@@ -139,8 +139,8 @@ fn removes_dead_recursive_cycles_but_keeps_recursive_callbacks() {
             fn helper(n: Int) -> Int { return dead(n); }
         "#
     );
-    let live = load(source, path).unwrap();
-    let with_dead = load(&extended, path).unwrap();
+    let live = load(source, path).unwrap().lower().unwrap();
+    let with_dead = load(&extended, path).unwrap().lower().unwrap();
     let llvm = live.transpile(TranspileTarget::LlvmIr, false).unwrap();
     assert_eq!(
         llvm_body(&llvm),
@@ -194,8 +194,7 @@ fn resolves_bundled_declarations_without_emitting_unused_functions() {
 fn cpp_distinguishes_borrowed_values_and_mutable_references() {
     let source = "fn size(s: Str) -> Int { return s.len(); } fn replace(ref s: Str) { s = \"x\"; } let s = \"abc\"; wt size(s); replace(s); wt s;";
     let unit = load(source, Path::new("borrow.rusk")).unwrap();
-    let lir = unit.optimized_lir().unwrap();
-    let cpp = crate::codegen::cpp::generate(&lir, &unit.0.sources, false);
+    let cpp = unit.transpile(TranspileTarget::Cpp, false).unwrap();
     assert!(cpp.contains("(str const& v0"));
     assert!(cpp.contains("(str& v0"));
 }

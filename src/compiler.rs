@@ -22,6 +22,11 @@ pub(crate) enum TranspileTarget {
 
 pub(crate) struct Compilation(source_loader::Loaded);
 
+struct Lowered {
+    lir: lir::Program,
+    sources: crate::source::SourceFiles,
+}
+
 pub(crate) fn load(source: &str, path: &Path) -> Result<Compilation, String> {
     source_loader::load(source, path).map(Compilation)
 }
@@ -39,24 +44,34 @@ impl Compilation {
         Ok(hir)
     }
 
-    fn optimized_lir(&self) -> Result<lir::Program, String> {
+    fn lower(self) -> Result<Lowered, String> {
         let hir = self.checked_hir()?;
-        let mut lir = lir::lower(&hir, &self.0.sources)?;
+        // The IR owns its types and locations. Keep source metadata for
+        // diagnostics and emission, but release each tree before the next pass.
+        let sources = self.0.sources;
+        drop(self.0.ast);
+        let mut lir = lir::lower(&hir, &sources)?;
+        drop(hir);
         lir.validate_control_flow();
         lir.optimize();
         lir.validate_control_flow();
-        Ok(lir)
+        Ok(Lowered { lir, sources })
     }
 
     pub(crate) fn transpile(
-        &self,
+        self,
         target: TranspileTarget,
         compact: bool,
     ) -> Result<String, String> {
-        let lir = self.optimized_lir()?;
+        self.lower()?.transpile(target, compact)
+    }
+}
+
+impl Lowered {
+    fn transpile(&self, target: TranspileTarget, compact: bool) -> Result<String, String> {
         Ok(match target {
-            TranspileTarget::LlvmIr => llvm::generate(&lir, &self.0.sources, compact)?,
-            TranspileTarget::Cpp => cpp::generate(&lir, &self.0.sources, compact),
+            TranspileTarget::LlvmIr => llvm::generate(&self.lir, &self.sources, compact)?,
+            TranspileTarget::Cpp => cpp::generate(&self.lir, &self.sources, compact),
         })
     }
 }
