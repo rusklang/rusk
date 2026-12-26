@@ -72,7 +72,7 @@ NATIVE = {
     "types": "derive_default trait_default trait_copy trait_assign trait_conversion trait_conversion_table array_literals array_length_error slice_copy slice_bounds inclusive_range",
     "compiler": "optional_shared_record inline_record_vectors", "collections": "range_queries dynamic_sequence dynamic_sequence_errors persistent_dynamic lazy_foldable sparse_foldable foldable_array array_reassignment monoid_laws sequence_traits sequence_algorithms sequence_cursors sparse_array sparse_array_errors persistent_array persistent_array_errors persistent_array_versions iterator_reduce iterator_dispatch modint_product_boundary collection_sizes readonly_subslice",
     "algorithms": "binary_search coin_change gcd longest_common_subsequence floor_sum bit_operations two_sat",
-    "semantics": "borrowed_arguments deferred_initialization library_function_shadow library_type_shadow nested_order nested_updates sequence_iteration_copy index_timing index_observers",
+    "semantics": "borrowed_arguments deferred_initialization library_function_shadow library_type_shadow nested_order nested_updates sequence_iteration_copy index_timing index_observers conditional_index_result specialized_places",
     "traits": "trait_named trait_inherited_item trait_methods trait_result_inference derive_order trait_hash default_templates",
     "functions": "trait_inherited_item trait_methods trait_result_inference lambda_inference call_statements read_into_ref callback_results match_reachable",
     "errors": "caller_locations failure_cleanup ref_index_error value_array_error",
