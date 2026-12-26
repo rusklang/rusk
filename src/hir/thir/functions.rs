@@ -35,6 +35,7 @@ pub(super) struct Signatures<'ast> {
     associated: HashMap<&'ast str, Vec<(usize, super::generics::Pattern)>>,
     methods: HashMap<&'ast str, Vec<usize>>,
     method_info: HashMap<usize, &'ast super::contracts::Method>,
+    trait_defaults: HashMap<crate::source::Position, usize>,
     by_name: HashMap<&'ast str, Vec<usize>>,
     private: HashMap<SourceId, HashMap<&'ast str, Vec<usize>>>,
     declarations: Vec<Declaration<'ast>>,
@@ -176,10 +177,6 @@ impl Signatures<'_> {
                 .method_info
                 .get(&index)
                 .is_some_and(|m| m.trait_id == Some(*id)),
-            Some(super::contracts::Target::Implementation(id, _)) => self
-                .method_info
-                .get(&index)
-                .is_some_and(|m| m.trait_id.zip(m.implementation) == Some(*id)),
             None => true,
         }
     }
@@ -250,6 +247,18 @@ pub(super) fn collect_signatures<'ast>(
         } else {
             library_types
         };
+        if method.default_body && method.implementation.is_none() {
+            signatures.trait_defaults.insert(f.name.position, index);
+            signatures.method_info.insert(index, method);
+            signatures.declarations.push(Declaration::parse(
+                f,
+                index,
+                aliases,
+                &signatures.contracts,
+                sources,
+            )?);
+            continue;
+        }
         if f.parameters.first().is_some_and(|p| p.name.text == "self") {
             signatures
                 .methods
@@ -320,7 +329,13 @@ pub(super) fn lower_functions<'ast>(
         let body = match pending {
             Pending::Named(instance) => {
                 let id = instance.key.declaration;
-                if template::needed(&root.signatures.declarations[id.0]) {
+                if template::needed(&root.signatures.declarations[id.0])
+                    || root
+                        .signatures
+                        .method_info
+                        .get(&id.0)
+                        .is_some_and(|m| m.default_body)
+                {
                     template::specialize(instance, root)?
                 } else {
                     lower_named(instance, root, library_types)?
@@ -398,20 +413,8 @@ fn lower_named<'ast>(
         .method_info
         .get(&key.declaration.0)
         .filter(|m| m.default_body)
-        .and_then(|m| m.trait_id.zip(m.implementation))
-        .map(|id| {
-            super::contracts::Target::Implementation(
-                id,
-                std::rc::Rc::new(
-                    function
-                        .type_parameters
-                        .iter()
-                        .zip(&arguments)
-                        .map(|(p, a)| (p.name.position, a.clone()))
-                        .collect(),
-                ),
-            )
-        });
+        .and_then(|m| m.trait_id)
+        .map(super::contracts::Target::Trait);
     let context = Lowering {
         default_impl: default_impl.as_ref(),
         dispatch: &Default::default(),

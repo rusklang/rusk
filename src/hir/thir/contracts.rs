@@ -4,7 +4,6 @@ mod bound;
 pub(super) use bound::{BoundCall, Request};
 mod symbols;
 use crate::hir::types::GenericArgument;
-use std::rc::Rc;
 pub(super) use symbols::Substitution as Arguments;
 pub(in crate::hir) use symbols::Symbol;
 
@@ -14,7 +13,6 @@ pub(in crate::hir) use symbols::Symbol;
 pub(super) enum Target {
     Trait(Position),
     Either(Position, Position),
-    Implementation((Position, Position), Rc<HashMap<Position, GenericArgument>>),
 }
 pub(super) type Dispatch = HashMap<Position, Target>;
 mod constants;

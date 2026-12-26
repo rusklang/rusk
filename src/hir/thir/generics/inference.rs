@@ -48,25 +48,6 @@ impl Declaration<'_> {
         }
     }
 
-    pub(in crate::hir::thir) fn call_bindings(
-        &self,
-        explicit: &[GenericArgument],
-        target: Option<&super::super::contracts::Target>,
-    ) -> Option<Vec<Option<GenericArgument>>> {
-        let mut types = self.initial_types(explicit)?;
-        if let Some(super::super::contracts::Target::Implementation(_, bindings)) = target {
-            for (p, slot) in self.function.type_parameters.iter().zip(&mut types) {
-                if let Some(arg) = bindings.get(&p.name.position) {
-                    if slot.as_ref().is_some_and(|old| old != arg) {
-                        return None;
-                    }
-                    *slot = Some(arg.clone());
-                }
-            }
-        }
-        Some(types)
-    }
-
     pub(in crate::hir::thir) fn argument_hints(
         &self,
         known: &[Option<Type>],

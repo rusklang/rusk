@@ -35,7 +35,6 @@ impl Request<'_> {
             None => true,
             Some(Target::Trait(id)) => *id == provider,
             Some(Target::Either(a, b)) => *a == provider || *b == provider,
-            _ => false,
         }
     }
 

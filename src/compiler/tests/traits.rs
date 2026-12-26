@@ -1549,3 +1549,41 @@ fn unrelated_overloads_do_not_hide_standard_lambda_obligations() {
         transpile(&format!("{overload} wt [1].map(y=>y+y).collect();"), path).unwrap();
     }
 }
+
+#[test]
+fn check_trait_defaults_once_even_without_a_concrete_use() {
+    let path = Path::new("default_body.rusk");
+    for (src, reason) in [
+        (
+            "trait A {fn f(self)->Int{return false;}}",
+            "expects Int, got Bool",
+        ),
+        ("trait A {fn f(self){wt self;}}", "Self: Writable"),
+        (
+            "trait A {type X;fn f(self,x:Self::X){wt x;}}",
+            "Self::X: Writable",
+        ),
+        (
+            "trait A {fn f(self){wt self;}} impl A for Int{fn f(self){wt 1;}}",
+            "Self: Writable",
+        ),
+        (
+            "trait A {fn f(self){if false {wt missing;}}}",
+            "undefined variable",
+        ),
+    ] {
+        let msg = transpile(src, path).unwrap_err();
+        assert!(
+            msg.starts_with("default_body.rusk:1:") && msg.contains(reason),
+            "{src}: {msg}"
+        );
+    }
+    for src in [
+        "trait A:Writable{fn f(self){wt self;}}",
+        "trait A {type X:Writable;fn f(self,x:Self::X){wt x;}}",
+        "trait A {fn f()->Int;fn g(self)->Int{return Self::f();}}",
+        "trait A {fn get(self)->Int;} trait B:A {fn f(self)->Int{return self.get();}}",
+    ] {
+        transpile(src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+}

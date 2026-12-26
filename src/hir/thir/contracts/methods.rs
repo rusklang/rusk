@@ -5,6 +5,7 @@ use ast::{AssociatedItem, Function};
 
 pub(in crate::hir::thir) struct Method {
     pub(in crate::hir::thir) function: Function,
+    impl_parameters: usize,
     pub(in crate::hir::thir) trait_id: Option<Position>,
     pub(in crate::hir::thir) implementation: Option<Position>,
     pub(in crate::hir::thir) default_body: bool,
@@ -17,6 +18,33 @@ pub(in crate::hir::thir) fn methods(
     sources: &SourceFiles,
 ) -> Result<Vec<Method>, String> {
     let mut methods = Vec::new();
+    // Index the declaration body once even if no implementation ever
+    // inherits it. Its Self parameter has exactly the declaring bounds.
+    for def in &program.contracts {
+        let ContractHead::Trait { name, .. } = &def.head else {
+            continue;
+        };
+        for item in &def.items {
+            if let AssociatedItem::Function {
+                declaration,
+                has_body: true,
+            } = item
+            {
+                let f = signature(def, declaration);
+                methods.push(Method {
+                    target: TypeName {
+                        name: f.type_parameters[0].name.clone(),
+                        arguments: vec![],
+                    },
+                    function: f,
+                    impl_parameters: 0,
+                    trait_id: Some(name.position),
+                    implementation: None,
+                    default_body: true,
+                });
+            }
+        }
+    }
     for imp in &program.contracts {
         let ContractHead::Impl {
             target,
@@ -65,6 +93,7 @@ pub(in crate::hir::thir) fn methods(
             f.predicates.extend(imp.predicates.iter().cloned());
             methods.push(Method {
                 function: f,
+                impl_parameters: imp.parameters.len(),
                 trait_id: definition.map(|d| trait_name(d).position),
                 implementation: implemented.as_ref().map(|tr| tr.name.position),
                 default_body: default,
@@ -135,5 +164,40 @@ pub(super) fn signature(def: &Contract, f: &ast::Function) -> ast::Function {
         parameters: f.parameters.clone(),
         result: f.result.clone(),
         body: f.body.clone(),
+    }
+}
+
+impl Contracts<'_> {
+    /// Convert the selected impl's parameters into the default declaration's
+    /// [Self, trait arguments..., method arguments...] substitution.
+    pub(in crate::hir::thir) fn default_arguments(
+        &self,
+        method: &Method,
+        args: &[GenericArgument],
+        sources: &SourceFiles,
+    ) -> Result<Vec<GenericArgument>, String> {
+        let trait_id = method.trait_id.expect("trait default");
+        let rule = &self.implementations[&trait_id]
+            .iter()
+            .find(|imp| Some(imp.name.position) == method.implementation)
+            .expect("implementation of default")
+            .rule;
+        let bindings = method
+            .function
+            .type_parameters
+            .iter()
+            .zip(args)
+            .map(|(p, t)| (p.name.position, Term::argument(t)))
+            .collect();
+        let mut result = Vec::with_capacity(rule.head.len() + args.len() - method.impl_parameters);
+        for arg in &rule.head {
+            let mut term = arg.substitute(&bindings);
+            self.normalize_term(&mut term, &[], sources)?;
+            result.push(term.as_argument().ok_or_else(|| {
+                error(sources, &method.function.name, "unresolved trait argument")
+            })?);
+        }
+        result.extend_from_slice(&args[method.impl_parameters..]);
+        Ok(result)
     }
 }

@@ -195,8 +195,7 @@ pub(in crate::hir::thir) fn choices<'a>(
         if !accepts {
             continue;
         }
-        let Some(mut initial) = decl.call_bindings(&[], context.dispatch.get(&name.position))
-        else {
+        let Some(mut initial) = decl.initial_types(&[]) else {
             continue;
         };
         if !receiver.matches_owner(ty, &mut initial) {

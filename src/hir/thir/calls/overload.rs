@@ -239,9 +239,7 @@ pub(super) fn depends_on_result(
             let Ok(order) = decl.argument_order(values.len(), keywords) else {
                 return false;
             };
-            let Some(mut bindings) =
-                decl.call_bindings(explicit, context.dispatch.get(&name.position))
-            else {
+            let Some(mut bindings) = decl.initial_types(explicit) else {
                 return false;
             };
             values.iter().zip(order).all(|(arg, i)| {
@@ -283,9 +281,7 @@ fn candidates<'a>(
         }
         match decl.argument_order(values.len(), keywords) {
             Ok(order) => {
-                let Some(mut initial) =
-                    decl.call_bindings(explicit, context.dispatch.get(&name.position))
-                else {
+                let Some(mut initial) = decl.initial_types(explicit) else {
                     continue;
                 };
                 context.signatures.contracts.infer_literal_arguments(

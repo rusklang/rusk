@@ -40,6 +40,11 @@ pub(in crate::hir::thir) fn check_definitions(
     let mut errors = Vec::new();
     for decl in &root.signatures.declarations {
         if needed(decl)
+            && !root
+                .signatures
+                .method_info
+                .get(&decl.index)
+                .is_some_and(|m| m.default_body && m.implementation.is_some())
             && (check_library
                 || decl.function.origin.uses_user_types()
                 || !root.sources.is_library(decl.function.name.position.file))
@@ -125,9 +130,16 @@ pub(super) fn specialize(
     root: &Lowering<'_, '_>,
 ) -> Result<Function, String> {
     let table = root.signatures;
-    let decl = &table.declarations[instance.key.declaration.0];
+    let id = instance.key.declaration.0;
+    let mut decl = &table.declarations[id];
+    let mut args = table.pool.arguments(&instance.key.types);
+    if let Some(method) = table.method_info.get(&id).filter(|m| m.default_body) {
+        args = table
+            .contracts
+            .default_arguments(method, &args, root.sources)?;
+        decl = &table.declarations[table.trait_defaults[&method.function.name.position]];
+    }
     let body = check(decl, root)?;
-    let args = table.pool.arguments(&instance.key.types);
     let first = root.records.borrow().len();
     let mut folder = Folder {
         root,

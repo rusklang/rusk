@@ -144,7 +144,7 @@ pub(super) fn parameter_hints(
             d.argument_hints(
                 known,
                 keywords,
-                d.call_bindings(explicit, context.dispatch.get(&name.position))?,
+                d.initial_types(explicit)?,
                 expected.clone(),
             )
         })

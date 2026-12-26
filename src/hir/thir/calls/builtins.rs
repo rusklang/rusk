@@ -505,7 +505,7 @@ pub(in crate::hir::thir) fn adapter(
         .map(|i| writes(&statements, LocalId(i)))
         .collect();
     Ok(context.signatures.adapter(Function {
-        track_caller: false,
+        track_caller: context.sources.is_library(invocation.name.position.file),
         locals,
         ref_parameters,
         result,

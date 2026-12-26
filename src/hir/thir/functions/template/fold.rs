@@ -173,16 +173,20 @@ impl Folder<'_, '_> {
                 *r = *relation;
                 return Ok(());
             }
-            // Standard scalar PartialOrd implementations themselves delegate
-            // to compare_values<T>. Its operators are native after substitution.
+            // Select the concrete comparison once the receiver is known.
+            // This includes the native scalar operators and structural
+            // PartialEq default, which must not call themselves recursively.
             if let Pending::Bound(binding) = &self.body.functions[function.0]
                 && let Some(GenericArgument::Type(mut ty)) = binding.arguments.first().cloned()
             {
                 self.ty(&mut ty)?;
-                if !ty.is_vector() && ty.supports_order(self.root.ordering) {
-                    *r = Relation::Native(*op);
-                    return Ok(());
-                }
+                *r = crate::hir::thir::comparison::resolve(
+                    *op,
+                    &binding.member,
+                    [ty.clone(), ty],
+                    self.root,
+                )?;
+                return Ok(());
             }
             self.target(function)?;
         }
