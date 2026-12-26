@@ -60,7 +60,7 @@ impl Request<'_> {
         arguments: Vec<GenericArgument>,
         contracts: &Contracts<'_>,
         sources: &SourceFiles,
-    ) -> Result<BoundCall, String> {
+    ) -> Result<(BoundCall, Signature), String> {
         let f = decl.function;
         let name = self.name;
         let order = decl
@@ -136,22 +136,36 @@ impl Request<'_> {
                 format!("cannot infer type arguments of '{}'", name.text),
             ));
         }
-        let Some(types) = contracts.complete_arguments(decl, initial, sources) else {
-            return Err(error(
-                sources,
-                name,
-                format!("cannot infer type arguments of '{}'", name.text),
-            ));
-        };
-        contracts.check_call(decl, &types, name.position, sources)?;
-        Ok(BoundCall {
-            binary: None,
-            provider: decl.function.type_parameters[0].name.position,
-            member: name.clone(),
-            arguments,
-            extra: types[base..].to_vec(),
-            order,
-        })
+        if initial.iter().any(Option::is_none) {
+            initial = contracts.infer_partial(decl, initial, sources);
+            if initial.iter().any(Option::is_none) {
+                return Err(error(
+                    sources,
+                    name,
+                    format!("cannot infer type arguments of '{}'", name.text),
+                ));
+            }
+        }
+        // The synthetic Self: Trait requirement is exactly the bound that
+        // selected this method. Additional requirements still need proof.
+        if decl.requirements.len() > 1 {
+            let types = initial.iter().flatten().cloned().collect::<Vec<_>>();
+            contracts.check_call(decl, &types, name.position, sources)?;
+        }
+        let sig =
+            super::super::functions::signature(decl, &initial, &order, name.position, sources)?;
+        let extra = initial[base..].iter().flatten().cloned().collect();
+        Ok((
+            BoundCall {
+                binary: None,
+                provider: decl.function.type_parameters[0].name.position,
+                member: name.clone(),
+                arguments,
+                extra,
+                order,
+            },
+            sig,
+        ))
     }
 }
 
@@ -167,12 +181,14 @@ impl Signatures<'_> {
         }
         let current = contracts.current.borrow();
         let receiver = Term::concrete(request.receiver);
-        let mut seen = std::collections::HashSet::new();
-        let mut best = None;
+        let mut best: Option<(_, &Requirement)> = None;
         let mut rejected = None;
         for req in &current.assumptions {
             if req.goal.arguments.first() != Some(&receiver)
-                || !seen.insert((req.goal.trait_id, &req.goal.arguments))
+                || best.as_ref().is_some_and(|(_, selected)| {
+                    selected.goal.trait_id == req.goal.trait_id
+                        && selected.goal.arguments == req.goal.arguments
+                })
             {
                 continue;
             }
@@ -202,25 +218,11 @@ impl Signatures<'_> {
                     request.name,
                     format!(
                         "ambiguous method '{}' on '{:?}': '{}' and '{}'",
-                        request.name.text, request.receiver, other, req.at.text
+                        request.name.text, request.receiver, other.at.text, req.at.text
                     ),
                 ));
             }
-            let bindings: Vec<_> = found
-                .arguments
-                .iter()
-                .chain(&found.extra)
-                .cloned()
-                .map(Some)
-                .collect();
-            let sig = super::super::functions::signature(
-                decl,
-                &bindings,
-                &found.order,
-                request.name.position,
-                sources,
-            )?;
-            best = Some(((found, sig), &req.at.text));
+            best = Some((found, req));
         }
         if let Some(((call, sig), _)) = best {
             return Ok(Some(self.reserve_bound(call, sig)));

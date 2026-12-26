@@ -86,28 +86,37 @@ impl Projection {
             .zip(args)
             .filter_map(|(id, arg)| Some((*id, Term::argument(arg.as_ref()?))))
             .collect();
-        if let Some(term) = self.project(&values) {
-            return term
-                .as_argument()
-                .or_else(|| self.symbols.borrow_mut().argument(&term, self.constant));
+        let operands: Vec<_> = self
+            .arguments
+            .iter()
+            .map(|arg| arg.substitute(&values))
+            .collect();
+        // A declared equality in the current definition takes precedence
+        // over matching a blanket impl. Substitute each operand only once.
+        let symbolic = Term::Composite(
+            Constructor::Associated(self.trait_id, self.member.clone()),
+            operands,
+        );
+        if self.symbols.borrow().has_equality(&symbolic) {
+            return self.symbols.borrow_mut().argument(&symbolic, self.constant);
         }
-        let symbolic = self.symbolic().substitute(&values);
+        let Term::Composite(_, operands) = &symbolic else {
+            unreachable!()
+        };
+        for rule in &self.candidates {
+            if let Some(bindings) = rule.matches(operands)
+                && let Some(value) = rule.associated.get(&self.member)
+            {
+                let term = value.substitute(&bindings);
+                return term
+                    .as_argument()
+                    .or_else(|| self.symbols.borrow_mut().argument(&term, self.constant));
+            }
+        }
         if symbolic.bound_by(&HashMap::new()) {
             return None;
         }
         self.symbols.borrow_mut().argument(&symbolic, self.constant)
-    }
-
-    pub(super) fn project(&self, values: &HashMap<Position, Term>) -> Option<Term> {
-        let args: Vec<_> = self
-            .arguments
-            .iter()
-            .map(|arg| arg.substitute(values))
-            .collect();
-        self.candidates.iter().find_map(|rule| {
-            let bindings = rule.matches(&args)?;
-            Some(rule.associated.get(&self.member)?.substitute(&bindings))
-        })
     }
 }
 

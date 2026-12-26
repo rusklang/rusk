@@ -228,10 +228,10 @@ impl<'a> Contracts<'a> {
                 // instantiate checks the requirement again after substitution.
                 continue;
             }
-            self.prove(goal.clone(), &mut Vec::new(), &current.assumptions, sources)
+            self.prove(goal, &mut Vec::new(), &current.assumptions, sources)
                 .map_err(|reason| {
                     if let Some(owner) = &current.name {
-                        let need = self.describe(&goal, &req.at.text);
+                        let need = self.describe(&req.apply(&bindings), &req.at.text);
                         return format!("{}\n{}\n{reason}",
                             site.diagnostic(sources,format!("cannot prove trait requirement '{need}' for '{}' in generic function '{}'", f.name.text,owner.text)),
                             error(sources,&req.at,"required here"));

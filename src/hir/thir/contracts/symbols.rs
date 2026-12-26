@@ -64,6 +64,10 @@ impl Symbols {
         }
     }
 
+    pub(super) fn has_equality(&self, key: &Term) -> bool {
+        self.equalities.contains_key(key)
+    }
+
     pub(super) fn argument(
         &mut self,
         term: &Term,

@@ -63,6 +63,63 @@ def cases():
             yield number, "ordinary", "fn f(x:Int,flag:Bool){\n" + body.replace("T::", "Int::") + "\n}", diagnostic
 
 
+
+# @ marks the primary token. The audit matrix above is also run on the
+# published compiler, so keep these extra coverage cases separate.
+def marked(name, use, source, reason=None, note=None):
+    if not reason:
+        return name, use, source.replace("@", ""), None
+    before, after = source.split("@")
+    lines = (PRELUDE + before).split("\n")
+    prefix = f"main.rusk:{len(lines)}:{len(lines[-1])+1}: "
+    return name, use, before + after, (prefix, reason, note)
+
+
+def propagation():
+    paths = [
+        ("alias", "type A=B;type B=T;let a:A=x;wt @a;", "Writable", "Writable"),
+        ("field", "struct S{a:A;}type A=T;let r=S{a:x};wt r.@a;", "Writable", "Writable"),
+        ("capture", "let g=()=>{return x;};wt @g();", "Writable", "Writable"),
+        ("local", "fn g(y:T)->T{return y;}wt @g(x);", "Writable", "Writable"),
+        ("tuple", "let (y,z)=(x,true);let a=y@+y;", "Add<T>", "Add<T>"),
+        ("vector", "let a=[x];let y=a[0];let z=y@+x;", "Add<T>", "Add<T>"),
+        ("match", "match Choice::Value(x){Choice::Value(y)=>{let a=y@+x;}}",
+         "Add<T>", "Add<T>"),
+        ("chain", "let n=[x].map(y=>y).filter(y=>true).fold(x,(a,b)=>a@+b);",
+         "Add<T, Output=T>", "Add<T>"),
+        ("dead", "if false {wt @x;}", "Writable", "Writable"),
+        ("guard", "match true{_ if false=>{wt @x;},_=>{}}", "Writable", "Writable"),
+        ("loop", "outer: loop{loop{break outer;}wt @x;}", "Writable", "Writable"),
+    ]
+    for name, body, required, reason in paths:
+        ordinary = "fn f(x:Int){type T=Int;\n" + body + "\n}f(3);"
+        yield marked(name, "ordinary", ordinary)
+        for use, call in [("unused", ""), ("int", "f(3);")]:
+            for bound in ["", ":PartialEq", ":" + required]:
+                src = f"fn f<T{bound}>(x:T){{\n{body}\n}}{call}"
+                yield marked(name, use + bound, src, None if bound == ":" + required else reason)
+
+
+def deferred():
+    # Each body is valid on its own. The arity, input, output or ref
+    # restriction is only observable once f is known.
+    for name, body, good, bad, reason in [
+        ("arity", "wt @f(1);", "(a:Int)=>a", "()=>1", "lambda expects"),
+        ("input", "wt f(@1);", "(a:Int)=>a", "(a:Bool)=>a", "expects Bool, got Int"),
+        ("output", "let n:Int=@f(1);", "(a:Int)=>a", "(a:Int)=>true", "expected Int, got Bool"),
+        ("ref", "wt f(@1);", "(a:Int)=>a", "(ref a:Int)=>a", "argument 1 of 'f' must be a variable for a 'ref' parameter"),
+        ("index", "let a=f(1);wt a@[0];", "(a:Int)=>[a]", "(a:Int)=>a", "Index"),
+        ("any", "wt [1].@any(f);", "(a:Int)=>true", "(a:Int)=>a", "expected Bool, got Int"),
+        ("fold", "wt [1].@fold(0,f);", "(a:Int,b:Int)=>a+b", "(a:Int,b:Int)=>true",
+         "expected Int, got Bool"),
+    ]:
+        src = "fn invoke<F:Callable>(f:F){\n" + body + "\n}\n"
+        yield marked(name, "unused callback", src)
+        yield marked(name, "valid callback", src + f"invoke({good});")
+        yield marked(name, "invalid callback", src + f"invoke({bad});",
+                     reason, "main.rusk:7:1: while instantiating 'invoke'")
+
+
 def transpile(binary, target, source):
     with TemporaryDirectory() as folder:
         path = Path(folder) / "definition check.rusk"
@@ -77,6 +134,10 @@ def check(case):
     code, error = transpile(sys.argv[1], target, source)
     if diagnostic is None:
         ok = code == 0 and not error
+    elif isinstance(diagnostic, tuple):
+        prefix, reason, note = diagnostic
+        ok = (code == 1 and error.startswith(prefix) and reason in error.splitlines()[0]
+              and (note is None or note in error.splitlines()[1:]))
     else:
         ok = code == 1 and re.match(r"main\.rusk:5:[1-9]\d*:", error) and diagnostic in error.splitlines()[0]
     if not ok:
@@ -84,7 +145,8 @@ def check(case):
 
 
 if __name__ == "__main__":
-    matrix = [(target, item) for item in cases() for target in ("llvm-ir", "cpp")]
+    inputs = [*cases(), *propagation(), *deferred()]
+    matrix = [(target, item) for item in inputs for target in ("llvm-ir", "cpp")]
     with ThreadPoolExecutor(max_workers=4) as pool:
         failures = list(filter(None, pool.map(check, matrix)))
     print(f"{len(matrix)} definition checks, {len(failures)} failures")
