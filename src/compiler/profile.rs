@@ -15,9 +15,29 @@ pub(crate) enum Phase {
     Infer,
     Instantiate,
     Bodies,
+    Definition,
+    Specialize,
+    Intern,
+    Lookup,
+    Scope,
 }
 
-const N: usize = 7;
+const N: usize = Phase::Scope as usize + 1;
+
+#[derive(Clone, Copy)]
+pub(crate) enum Metric {
+    InstanceHit,
+    ProofHit,
+    TypeHit,
+    TypeMiss,
+    TemplateHit,
+    BindingsCopied,
+}
+const METRICS: usize = Metric::BindingsCopied as usize + 1;
+
+pub(crate) fn count_event(metric: Metric, n: usize) {
+    EVENTS.with(|events| events[metric as usize].update(|v| v + n));
+}
 #[derive(Clone, Copy, Default, serde::Serialize)]
 struct Sample {
     calls: usize,
@@ -27,6 +47,8 @@ struct Sample {
 }
 
 thread_local! {
+    static EVENTS: [Cell<usize>; METRICS] = const { [const { Cell::new(0) }; METRICS] };
+    pub(super) static LIBRARY_NS: Cell<u64> = const { Cell::new(0) };
     static ACTIVE: Cell<Option<Phase>> = const { Cell::new(None) };
     static CLOCK: Cell<Option<Instant>> = const { Cell::new(None) };
     static STATS: [Cell<Sample>; N] = const {
@@ -111,7 +133,12 @@ fn measure() {
     use std::path::Path;
     let path = std::env::var("RUSK_PROFILE_INPUT").unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
+    // Include worker time in the wall clock. The allocation hook only
+    // measures the single-threaded semantic pass below.
+    let start = Instant::now();
     let unit = crate::compiler::load(&text, Path::new(&path)).unwrap();
+    let load_ns = start.elapsed().as_nanos();
+    EVENTS.with(|e| e.iter().for_each(|slot| slot.set(0)));
     STATS.with(|s| s.iter().for_each(|slot| slot.set(Sample::default())));
     let guard = enter(Phase::Other);
     let program = unit.checked_hir().unwrap();
@@ -124,8 +151,26 @@ fn measure() {
         infer,
         instantiate,
         bodies,
+        definition,
+        specialize,
+        intern,
+        lookup,
+        scope,
     ] = STATS.with(|s| s.each_ref().map(Cell::get));
+    let [
+        instances,
+        proofs,
+        shared_types,
+        new_types,
+        templates,
+        copied,
+    ] = EVENTS.with(|events| events.each_ref().map(Cell::get));
     let report = serde_json::json!({
+        "load_ns": load_ns, "library_ns": LIBRARY_NS.get(),
+        "instance_hits":instances,"proof_hits":proofs, "type_hits": shared_types,
+        "new_types": new_types, "template_hits":templates, "bindings_copied":copied,
+        "definition":definition, "specialize":specialize, "intern":intern,
+        "lookup":lookup, "scope":scope,
         "functions": program.functions.len(), "other":other, "contracts":contracts,
         "signatures":signatures, "prove":prove, "infer":infer, "instantiate":instantiate, "bodies":bodies,
     });

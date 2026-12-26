@@ -146,6 +146,8 @@ pub(super) fn append(
     explicit: &HashSet<&'static str>,
     mut tuple_arities: std::collections::BTreeSet<usize>,
 ) -> Result<(), String> {
+    #[cfg(all(test, feature = "profile-hir"))]
+    let start = std::time::Instant::now();
     for (module, result) in parse_bundled(sources, explicit) {
         let unit = result?;
         tuple_arities.extend(unit.tuple_arities);
@@ -174,6 +176,8 @@ pub(super) fn append(
             }
         }
     }
+    #[cfg(all(test, feature = "profile-hir"))]
+    super::profile::LIBRARY_NS.set(start.elapsed().as_nanos() as u64);
     Ok(())
 }
 

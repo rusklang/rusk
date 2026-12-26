@@ -68,8 +68,12 @@ fn check(decl: &Declaration<'_>, root: &Lowering<'_, '_>) -> Result<Rc<Body>, St
     let table = root.signatures;
     let id = DefId(decl.index);
     if let Some(ready) = table.templates.borrow().get(&id) {
+        #[cfg(all(test, feature = "profile-hir"))]
+        crate::compiler::profile::count_event(crate::compiler::profile::Metric::TemplateHit, 1);
         return Ok(ready.clone());
     }
+    #[cfg(all(test, feature = "profile-hir"))]
+    let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Definition);
     let args = table.contracts.enter(decl);
     let key = InstanceKey {
         declaration: id,
@@ -131,6 +135,8 @@ pub(super) fn specialize(
     root: &Lowering<'_, '_>,
 ) -> Result<Function, String> {
     let table = root.signatures;
+    #[cfg(all(test, feature = "profile-hir"))]
+    let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Specialize);
     let id = instance.key.declaration.0;
     let mut decl = &table.declarations[id];
     let mut args = table.pool.arguments(&instance.key.types);

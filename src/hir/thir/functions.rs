@@ -57,6 +57,8 @@ impl Signatures<'_> {
         name: &ast::Lexeme,
         sources: &SourceFiles,
     ) -> impl Iterator<Item = &Declaration<'_>> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Lookup);
         // Standard-library calls only see their own free functions. User
         // implementations still participate through method and trait lookup.
         let standard = sources.is_standard_definition(name.position.file);
@@ -74,6 +76,8 @@ impl Signatures<'_> {
         &self,
         name: &str,
     ) -> impl Iterator<Item = (&Declaration<'_>, &super::generics::Pattern)> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Lookup);
         self.associated
             .get(name)
             .into_iter()
@@ -82,6 +86,8 @@ impl Signatures<'_> {
     }
 
     pub(super) fn methods(&self, name: &ast::Lexeme) -> impl Iterator<Item = &Declaration<'_>> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Lookup);
         self.methods
             .get(name.text.as_str())
             .into_iter()
@@ -369,12 +375,19 @@ fn lower_named<'ast>(
     let arguments = signatures.pool.arguments(&key.types);
     let function = signatures.declarations[key.declaration.0].function;
     check_local_names(function, sources)?;
-    let mut types = if function.origin.uses_user_types() {
+    #[cfg(all(test, feature = "profile-hir"))]
+    let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Scope);
+    let types = if function.origin.uses_user_types() {
         root.types
     } else {
         library_types
-    }
-    .clone();
+    };
+    #[cfg(all(test, feature = "profile-hir"))]
+    crate::compiler::profile::count_event(
+        crate::compiler::profile::Metric::BindingsCopied,
+        types.len(),
+    );
+    let mut types = types.clone();
     types.extend(
         function
             .type_parameters
@@ -409,6 +422,8 @@ fn lower_named<'ast>(
         let target = super::generics::resolve_type(&m.target, &types, sources)?;
         types.insert("Self", TypeBinding::Parameter(target));
     }
+    #[cfg(all(test, feature = "profile-hir"))]
+    drop(_timer);
     let default_impl = signatures
         .method_info
         .get(&key.declaration.0)

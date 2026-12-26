@@ -31,6 +31,8 @@ impl Interner {
     }
 
     pub(super) fn arguments(&self, ids: &[TypeId]) -> Vec<GenericArgument> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Intern);
         let storage = self.0.borrow();
         ids.iter()
             .map(|i| storage.entries[i.0 as usize].clone())
@@ -38,6 +40,8 @@ impl Interner {
     }
 
     pub(super) fn ids(&self, arguments: &[GenericArgument]) -> Rc<[TypeId]> {
+        #[cfg(all(test, feature = "profile-hir"))]
+        let _timer = crate::compiler::profile::enter(crate::compiler::profile::Phase::Intern);
         let mut storage = self.0.borrow_mut();
         arguments.iter().map(|arg| storage.intern(arg)).collect()
     }
@@ -51,8 +55,12 @@ impl Storage {
 
     fn intern(&mut self, arg: &GenericArgument) -> TypeId {
         if let Some(id) = self.ids.get(arg) {
+            #[cfg(all(test, feature = "profile-hir"))]
+            crate::compiler::profile::count_event(crate::compiler::profile::Metric::TypeHit, 1);
             return *id;
         }
+        #[cfg(all(test, feature = "profile-hir"))]
+        crate::compiler::profile::count_event(crate::compiler::profile::Metric::TypeMiss, 1);
         let canonical = match arg {
             GenericArgument::Type(ty) => GenericArgument::Type(match ty {
                 Type::Vector(t) => Type::vector_of(self.canonical(t)),

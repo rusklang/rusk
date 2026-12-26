@@ -151,6 +151,8 @@ impl Signatures<'_> {
             types: self.pool.ids(&types),
         };
         if let Some(signature) = instances.ids.get(&key).and_then(|abi| abi.get(&order)) {
+            #[cfg(all(test, feature = "profile-hir"))]
+            crate::compiler::profile::count_event(crate::compiler::profile::Metric::InstanceHit, 1);
             return Ok(Rc::clone(signature));
         }
         self.contracts.check_call(decl, &types, site, sources)?;

@@ -266,7 +266,13 @@ impl<'a> Contracts<'a> {
             return Ok(());
         }
         self.normalize(&mut goal, assumptions, sources)?;
-        if goal.known(assumptions) || self.proven.0.borrow().contains(&goal) {
+        if goal.known(assumptions) {
+            return Ok(());
+        }
+        if self.proven.0.borrow().contains(&goal) {
+            #[cfg(all(test, feature = "profile-hir"))]
+            crate::compiler::profile::count_event(crate::compiler::profile::Metric::ProofHit, 1);
+
             return Ok(());
         }
         // Function families and closure environments have compiler-generated
