@@ -600,3 +600,26 @@ fn membership_never_falls_back_to_structural_equality() {
         "{error}"
     );
 }
+
+#[test]
+fn fixed_array_literal_lengths_are_checked_after_constant_substitution() {
+    let path = Path::new("length.rusk");
+    for (ty, literal) in [("N", "[x,x]"), ("2", "[x;N]"), ("N", "[x;N]")] {
+        let src = format!("fn make<T,N:Int>(x:T)->StaticArray<T,{ty}>{{return {literal};}}");
+        for call in ["", "wt make::<Int,2>(3)[0];", "wt make::<Bool,2>(true)[0];"] {
+            transpile(&format!("{src}{call}"), path).unwrap_or_else(|e| panic!("{src}{call}: {e}"));
+        }
+        let result = transpile(&format!("{src}\nwt make::<Int,3>(1)[0];"), path);
+        if ty == "N" && literal == "[x;N]" {
+            result.unwrap();
+        } else {
+            let msg = result.unwrap_err();
+            assert!(
+                msg.starts_with("length.rusk:1:")
+                    && msg.contains("array elements, got")
+                    && msg.contains("length.rusk:2:"),
+                "{msg}"
+            );
+        }
+    }
+}

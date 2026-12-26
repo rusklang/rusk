@@ -16388,7 +16388,7 @@
         "tests/verify.py",
         "tests/cases/or_patterns/main.rusk",
         "tests/cases/option_guards/main.rusk",
-        "src/hir/lower/matches/tests.rs",
+        "src/hir/thir/matches/tests.rs",
         "src/compiler.rs"
       ]
     },
@@ -25247,7 +25247,7 @@
       "status": "migration",
       "note": "A(Bool) と B の直積 9 値を独立した真理値表で表現。8 パターンの全 256 部分集合でガードあり・なしの到達性と網羅性を検査。",
       "tests": [
-        "src/hir/lower/matches/tests.rs",
+        "src/hir/thir/matches/tests.rs",
         "tests/legacy_package.py"
       ],
       "pinned_cases": [

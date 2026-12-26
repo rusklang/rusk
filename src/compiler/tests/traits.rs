@@ -1549,3 +1549,178 @@ fn unrelated_overloads_do_not_hide_standard_lambda_obligations() {
         transpile(&format!("{overload} wt [1].map(y=>y+y).collect();"), path).unwrap();
     }
 }
+
+#[test]
+fn check_trait_defaults_once_even_without_a_concrete_use() {
+    let path = Path::new("default_body.rusk");
+    for (src, reason) in [
+        (
+            "trait A {fn f(self)->Int{return false;}}",
+            "expects Int, got Bool",
+        ),
+        ("trait A {fn f(self){wt self;}}", "Self: Writable"),
+        (
+            "trait A {type X;fn f(self,x:Self::X){wt x;}}",
+            "Self::X: Writable",
+        ),
+        (
+            "trait A {fn f(self){wt self;}} impl A for Int{fn f(self){wt 1;}}",
+            "Self: Writable",
+        ),
+        (
+            "trait A {fn f(self){if false {wt missing;}}}",
+            "undefined variable",
+        ),
+    ] {
+        let msg = transpile(src, path).unwrap_err();
+        assert!(
+            msg.starts_with("default_body.rusk:1:") && msg.contains(reason),
+            "{src}: {msg}"
+        );
+    }
+    for src in [
+        "trait A:Writable{fn f(self){wt self;}}",
+        "trait A {type X:Writable;fn f(self,x:Self::X){wt x;}}",
+        "trait A {fn f()->Int;fn g(self)->Int{return Self::f();}}",
+        "trait A {fn get(self)->Int;} trait B:A {fn f(self)->Int{return self.get();}}",
+    ] {
+        transpile(src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+}
+
+#[test]
+fn user_methods_are_not_checked_as_library_adapters() {
+    let path = Path::new("adapter_name.rusk");
+    for src in [
+        "impl Vec<Int>{fn map<F:Callable>(self,f:F)->Int{return f(1,2);}} wt [2].map((x:Int,y:Int)=>x+y);",
+        "impl Vec<Int>{fn filter<F:Callable>(self,f:F)->Int{return f(1,2);}} wt [2].filter((x:Int,y:Int)=>x+y);",
+        "trait Do{fn fold<F:Callable>(self,x:Int,f:F)->Int;}impl Do for Vec<Int>{fn fold<F:Callable>(self,x:Int,f:F)->Int{return f(x);}}wt [2].fold(4,(x:Int)=>x);",
+        "fn filter<F:Callable>(xs:Vec<Int>,f:F)->Int{return f(1,2);}wt [2].filter((x:Int,y:Int)=>x+y);",
+        "let a=[2,1];sort_by_comp(a,(x:Int,y:Int)=>Int(x<y));",
+    ] {
+        transpile(src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+}
+
+#[test]
+fn trait_signatures_and_named_defaults_are_checked_without_an_impl() {
+    let path = Path::new("prototype.rusk");
+    for (src, reason) in [
+        (
+            "trait X{fn run(self,n:Missing)->Bool;}",
+            "unknown type 'Missing'",
+        ),
+        (
+            "trait X<T>{fn run(self,n:T)->Unknown;}",
+            "unknown type 'Unknown'",
+        ),
+        (
+            "trait X{fn run(self,n:Int,n:Int);}",
+            "duplicate variable 'n'",
+        ),
+        (
+            "trait X{fn run(self,*,n:Int=false);}",
+            "expects Int, got Bool",
+        ),
+        ("trait X<T>{fn run(self,*,n:T=1);}", "expects T, got Int"),
+        (
+            "trait X{fn run(self,n:Self::Missing);}",
+            "no bound declares associated type",
+        ),
+        ("trait X<T>{fn run(self,n:T,*,p:T=n+n);}", "T: Add<T>"),
+    ] {
+        let message = transpile(src, path).unwrap_err();
+        assert!(
+            message.starts_with("prototype.rusk:1:") && message.contains(reason),
+            "{src}: {message}"
+        );
+    }
+    for src in [
+        "trait X<T>{fn run(self,n:T,*,p:T=n)->T;}",
+        "trait X<T:Add<T,Output=T>>{fn run(self,n:T,*,p:T=n+n)->T;}",
+        "trait X{type Item;fn get(self)->Self::Item;fn f(self,*,x:Self::Item=self.get());}",
+    ] {
+        transpile(src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+}
+
+#[test]
+fn inherited_equalities_and_trait_predicates_apply_without_an_invocation() {
+    let path = Path::new("trait_predicates.rusk");
+    let base =
+        "trait Source{type Item;} trait Left:Source<Item=Int>{} trait Right:Source<Item=Bool>{}\n";
+    for src in [
+        "trait Both:Left+Source<Item=Int>{}",
+        "fn f<T:Left>(x:T::Item)->Int where T:Source<Item=Int>{return x;}",
+        "trait Mid:Source{} trait End:Mid<Item=Int>{} impl Source for Int{type Item=Int;}impl Mid for Int{}impl End for Int{}",
+        "trait Data<X:Writable>{fn get(self)->X;}fn f<T:Data<U>,U>(x:T){wt x.get();}",
+        "trait Data<X> where X:Writable {fn show(self,y:X){wt y;}}",
+        "trait Data where Self:Writable {fn show(self){wt self;}}",
+        "trait Data:Source where Self::Item:Writable{fn get(self)->Self::Item;fn show(self){wt self.get();}}",
+        "fn f<T>(x:T)where Bool:Source{} impl Source for Bool{type Item=Int;}",
+        "trait Data{type Item:Writable;}fn f<T:Data<Item=U>,U>(x:T::Item){wt x;}",
+        "fn f<T:Source<Item=U>,U>(x:U)where T::Item:Writable{wt x;}",
+        "trait Data{type Next:Data;}fn f<T:Data<Next=T>>(){}",
+    ] {
+        transpile(&format!("{base}{src}"), path).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+    for (src, reason) in [
+        (
+            "trait Data<X:Writable>{}struct P{}trait No:Data<P>{}",
+            "unsatisfied concrete requirement 'Writable'",
+        ),
+        (
+            "trait Data{type Item:Writable;}struct P{}fn f<T:Data<Item=P>>(){}",
+            "unsatisfied concrete requirement 'Writable'",
+        ),
+        ("trait Data<Self>{}", "duplicate type parameter 'Self'"),
+        (
+            "trait X<T> where Self:X<Vec<T>>{}",
+            "expansion limit exceeded",
+        ),
+        (
+            "impl<T> Vec<T> where Int:Source{}",
+            "unsatisfied concrete requirement 'Source'",
+        ),
+        (
+            "trait Both:Left+Right{}",
+            "conflicting bindings for associated type 'Item'",
+        ),
+        (
+            "fn f<T:Source<Item=Int>>()where T:Source<Item=Bool>{}",
+            "previous binding here",
+        ),
+        ("fn f<T:Left+Right>(){}", "conflicting bindings"),
+        ("trait Bad:Source<Item=Missing>{}", "unknown type 'Missing'"),
+        (
+            "trait Bad{type X:Source<Missing=Bool>;}",
+            "unknown associated type 'Missing'",
+        ),
+        (
+            "trait Bad where Int:Source{}",
+            "unsatisfied concrete requirement 'Source'",
+        ),
+        (
+            "trait Data<X:Writable>{}struct R{}fn f<T:Data<R>>(){}",
+            "unsatisfied concrete requirement 'Writable'",
+        ),
+        (
+            "trait Bad{fn f(self)where Int:Source;}",
+            "unsatisfied concrete requirement 'Source'",
+        ),
+        (
+            "fn f<T>()where Int:Source{}",
+            "unsatisfied concrete requirement 'Source'",
+        ),
+        (
+            "trait Mid:Source{} trait End:Mid<Item=Int>{} impl Source for Int{type Item=Bool;}impl Mid for Int{}impl End for Int{}",
+            "associated type 'Item' does not match",
+        ),
+    ] {
+        let msg = transpile(&format!("{base}{src}"), path).unwrap_err();
+        assert!(
+            msg.starts_with("trait_predicates.rusk:") && msg.contains(reason),
+            "{src}: {msg}"
+        );
+    }
+}

@@ -1,11 +1,11 @@
-"""Reproduce the Rusk 0.3.0 release checks on Linux."""
+"""Reproduce the Rusk 0.3.1 release checks on Linux."""
 import argparse
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from partitions import shard_value
 from checks.common import ROOT
-from checks.generated import verify_compact, validate_programs
+from checks.generated import verify_compact, verify_matrix, validate_programs
 from checks.legacy_ports import compare_ports
 from checks.legacy_examples import regression_groups
 from checks.legacy import compare_regressions
@@ -48,12 +48,15 @@ def main():
     compact = modes.add_parser("compact", help="verify compact LLVM IR or C++20 metadata, size and execution")
     compact.add_argument("--backend", choices=("llvm", "cpp"), default="cpp")
     compact.add_argument("--group", action="append", help="run a single program group (repeatable)")
-    for mode in (compare, sanitizers, compact):
+    matrix = modes.add_parser("matrix", help="run LLVM and C++20, normal and compact, at -O0 and -O2")
+    matrix.add_argument("--group", action="append", help="run a single program group (repeatable)")
+    matrix.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
+    for mode in (compare, sanitizers, compact, matrix):
         mode.add_argument("--shard", type=shard_value, metavar="I/N",
                           help="run partition I of N (1-based, after group filtering)")
     bench = modes.add_parser("benchmark", help="measure executable time and peak RSS on large inputs")
     versions = bench.add_mutually_exclusive_group()
-    versions.add_argument("--published", action="store_true", help="use the pinned 0.2.4 compiler and sources")
+    versions.add_argument("--published", action="store_true", help="use the pinned 0.3.0 compiler and sources")
     versions.add_argument("--baseline", type=Path, help="also run a compatible Rusk executable at -O2 on identical sources")
     bench.add_argument("--reference", type=Path, help="also measure original 0.1.1 solutions")
     args = parser.parse_args()
@@ -96,6 +99,10 @@ def main():
             compare_postfix_diagnostics(rusk, work, reference)
             compare_ordering_diagnostics(rusk, work, reference)
             compare_shared_integer_sources(rusk, work, reference)
+        elif args.mode == "matrix":
+            if args.jobs < 1:
+                parser.error("jobs must be positive")
+            verify_matrix(rusk, work, args.group, args.shard, args.jobs)
         elif args.mode == "compact":
             verify_compact(rusk, work, args.group, args.shard, args.backend)
         elif args.mode == "sanitizers":

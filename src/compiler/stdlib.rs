@@ -104,35 +104,39 @@ type ParsedModule = (&'static Module, Result<ast::File, String>);
 fn parse_bundled(sources: &mut SourceFiles, explicit: &HashSet<&'static str>) -> Vec<ParsedModule> {
     // Assign IDs before parsing and restore declaration order afterwards.
     // Scheduling must not affect diagnostic order or overload resolution.
-    let modules: Vec<_> = MODULES
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let mut modules: Vec<_> = MODULES
         .iter()
         .filter(|m| !explicit.contains(m.path))
-        .map(|m| (m, sources.add(m.path.into(), None)))
+        .enumerate()
+        .map(|(i, m)| (i, m, sources.add(m.path.into(), None)))
         .collect();
+    // Start the largest modules first. Workers claim disjoint indices and
+    // return owned ASTs. The calling thread also drains the queue if spawning
+    // a worker fails.
+    modules.sort_unstable_by_key(|(_, m, _)| std::cmp::Reverse(m.source.len()));
     let workers = std::thread::available_parallelism()
         .map_or(1, usize::from)
-        .min(4);
-    let parse = |worker| {
-        modules
-            .iter()
-            .enumerate()
-            .skip(worker)
-            .step_by(workers)
-            .map(|(i, &(m, id))| (i, (m, syntax::parse_file(m.source, id, sources))))
-            .collect::<Vec<_>>()
+        .min(modules.len())
+        .min(6);
+    let next = AtomicUsize::new(0);
+    let parse = || {
+        let mut units = Vec::new();
+        while let Some(&(i, m, id)) = modules.get(next.fetch_add(1, Ordering::Relaxed)) {
+            units.push((i, (m, syntax::parse_file(m.source, id, sources))));
+        }
+        units
     };
     let mut units = std::thread::scope(|scope| {
         let tasks: Vec<_> = (1..workers)
-            .map(|worker| std::thread::Builder::new().spawn_scoped(scope, move || parse(worker)))
+            .filter_map(|_| std::thread::Builder::new().spawn_scoped(scope, parse).ok())
             .collect();
-        let mut units = parse(0);
-        for (worker, task) in tasks.into_iter().enumerate() {
-            units.extend(match task {
-                Ok(handle) => handle
-                    .join()
+        let mut units = parse();
+        for task in tasks {
+            units.extend(
+                task.join()
                     .unwrap_or_else(|err| std::panic::resume_unwind(err)),
-                Err(_) => parse(worker + 1),
-            });
+            );
         }
         units
     });
@@ -146,6 +150,8 @@ pub(super) fn append(
     explicit: &HashSet<&'static str>,
     mut tuple_arities: std::collections::BTreeSet<usize>,
 ) -> Result<(), String> {
+    #[cfg(all(test, feature = "profile-hir"))]
+    let start = std::time::Instant::now();
     for (module, result) in parse_bundled(sources, explicit) {
         let unit = result?;
         tuple_arities.extend(unit.tuple_arities);
@@ -174,6 +180,8 @@ pub(super) fn append(
             }
         }
     }
+    #[cfg(all(test, feature = "profile-hir"))]
+    super::profile::LIBRARY_NS.set(start.elapsed().as_nanos() as u64);
     Ok(())
 }
 
@@ -286,5 +294,75 @@ fn visibility_rules_name_real_declarations_once() {
                 module.path
             );
         }
+    }
+}
+
+#[test]
+fn positional_hooks_match_the_standard_integer_index_setters() {
+    use crate::hooks::{self, RecordHook};
+    let mut sources = SourceFiles::default();
+    let mut positional = HashSet::new();
+    let mut setters = HashSet::new();
+    let mut lengths = HashSet::new();
+    for module in MODULES {
+        let unit = parse_library_file(&mut sources, module.path, module.source).unwrap();
+        for item in unit.items {
+            match item {
+                ast::Item::Statement(ast::Statement::TypeDeclaration(ty))
+                    if matches!(
+                        hooks::record(&ty.name.text, ty.name.position, &sources),
+                        Some(RecordHook::Array | RecordHook::StaticArray | RecordHook::Positional)
+                    ) =>
+                {
+                    positional.insert(ty.name.text);
+                }
+                ast::Item::Contract(c) => {
+                    let ast::ContractHead::Impl {
+                        implemented: Some(tr),
+                        target,
+                    } = c.head
+                    else {
+                        continue;
+                    };
+                    match tr.name.text.as_str() {
+                        "IndexSet"
+                            if tr.arguments[0].name.text == "Int"
+                                && !matches!(target.name.text.as_str(), "Vec" | "Str") =>
+                        {
+                            setters.insert(target.name.text);
+                        }
+                        "HasLen" => {
+                            lengths.insert(target.name.text);
+                        }
+                        _ => {}
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    assert_eq!(positional, setters);
+    assert!(positional.is_subset(&lengths));
+    let file = sources.add("user.rusk".into(), Some(String::new()));
+    let at = crate::source::Position {
+        file,
+        line: 1,
+        column: 1,
+    };
+    for name in
+        positional
+            .iter()
+            .map(String::as_str)
+            .chain(["Range", "RangeInclusive", "RangeFrom"])
+    {
+        assert!(hooks::record(name, at, &sources).is_none());
+    }
+    sources.mark_included_module(file);
+    assert_eq!(
+        hooks::record("Array", at, &sources),
+        Some(RecordHook::Array)
+    );
+    for name in ["Dict", "OrderedDict", "PersistentArray", "ReadonlySlice"] {
+        assert!(hooks::record(name, at, &sources).is_none());
     }
 }

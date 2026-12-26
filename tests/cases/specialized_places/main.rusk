@@ -1,0 +1,65 @@
+fn replace<S>(ref rows: S, next: S) -> Int {
+    rows = next;
+    return 5;
+}
+fn outer<S: Index<Int, Vec<Int>> + IndexSet<Int, Vec<Int>>>(ref rows: S, next: S) -> Int {
+    return (rows[0][-1] += replace(rows, next));
+}
+fn inner<S: Index<Int, Int> + IndexSet<Int, Int>>(ref rows: Vec<S>, next: Vec<S>) -> Int {
+    return (rows[0][-1] += replace(rows, next));
+}
+let original = [[10, 20]];
+let next = [[30, 40, 80]];
+let a = original;
+wt outer(a, next), a[0];
+a = original;
+wt inner(a, next), a[0];
+wt original[0], next[0];
+
+// An actual trait setter still writes the updated intermediate value back.
+let b = [Array(original[0])];
+wt inner(b, [Array(next[0])]), b[0].to_vec();
+
+fn raise<T: PartialOrd>(ref x: T, after: T, rhs: T) -> T {
+    return (
+        x >?= {
+            x = after;
+            rhs
+        }
+    );
+}
+fn lower<T: PartialOrd>(ref x: Vec<T>, after: Vec<T>, rhs: T) -> T {
+    return (
+        x[-1] <?= {
+            x = after;
+            rhs
+        }
+    );
+}
+fn bounded<S: Index<Int, Int> + IndexSet<Int, Int>>(ref a: S, next: S) -> Int {
+    return (a[-1] >?= replace(a, next));
+}
+fn callback<F: Callable>(f: F) {
+    let a = f(8);
+    let value = (a[-1] >?= replace(a, f(40)));
+    wt value, a;
+}
+let n = 8;
+wt raise(n, 2, 7), n;
+let v = [1, 8];
+wt lower(v, [1, 40, 80], 9), v;
+v = [1, 8];
+wt bounded(v, [1, 40, 80]), v;
+callback((i: Int) => [1, i]);
+
+fn delayed_key<F: Callable>(get_key: F) {
+    let i = get_key();
+    let a = Array([10, 20]);
+    let next = Array([30, 40, 80]);
+    let added = (a[i] += replace(a, next));
+    wt added, a.to_vec();
+    a = Array([10, 20]);
+    let stored = (a[i] = replace(a, next));
+    wt stored, a.to_vec();
+}
+delayed_key(() => -1);

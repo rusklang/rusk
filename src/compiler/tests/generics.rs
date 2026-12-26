@@ -343,3 +343,156 @@ fn unresolved_parameters_and_concrete_arguments_are_explained_at_the_call() {
         assert!(line.ends_with(&format!("parameter 'x' expects {ty}, got Bool")));
     }
 }
+
+#[test]
+fn all_bundled_generic_bodies_are_well_typed() {
+    let compilation = load("wt (1, 2, 3);", Path::new("standard.rusk")).unwrap();
+    if let Err(e) = hir::analyze(&compilation.0.ast, &compilation.0.sources, true) {
+        panic!("{e}");
+    }
+}
+
+#[test]
+fn callback_empty_literals_need_a_deep_enough_vector_parameter() {
+    let path = Path::new("empty_argument.rusk");
+    for (literal, param, valid) in [
+        ("[]", "Int", false),
+        ("[]", "Vec<Bool>", true),
+        ("[[]]", "Vec<Int>", false),
+        ("[[]]", "Vec<Vec<Bool>>", true),
+    ] {
+        let src = format!("fn run<F:Callable>(f:F){{let y=f({literal});}}run((a:{param})=>1);");
+        let result = transpile(&src, path);
+        if valid {
+            result.unwrap_or_else(|e| panic!("{src}: {e}"));
+        } else {
+            assert!(result.unwrap_err().contains("argument 1 of 'f' expects"));
+        }
+    }
+}
+
+#[test]
+fn only_callback_dependent_checks_wait_for_specialization() {
+    let path = Path::new("deferred.rusk");
+    for (body, call, reason) in [
+        (
+            "let a=f(1);return a;",
+            "test((n:Int)=>false);",
+            "expected Int, got Bool",
+        ),
+        ("return f(1)[0];", "test((n:Int)=>n);", "indexing requires"),
+        (
+            "let (a,b)=f(1);return a;",
+            "test((n:Int)=>n);",
+            "incompatible type for 'pattern'",
+        ),
+        (
+            "let xs=[1,2].map(f);return 0;",
+            "fn say(x:Int){wt x;}test(say);",
+            "callback must return a value",
+        ),
+        (
+            "return f(1);",
+            "test((a:Int,b:Int)=>a);",
+            "lambda expects 2 arguments",
+        ),
+        (
+            "return f(1);",
+            "fn step(ref x:Int)->Int{return x;}test(step);",
+            "variable for a 'ref' parameter",
+        ),
+        (
+            "return f(1).unwrap();",
+            "test((n:Int)=>n);",
+            "expected Option<Int>",
+        ),
+        (
+            "let a=f(1);a[0]=2;return 0;",
+            "test((n:Int)=>n);",
+            "indexed assignment requires IndexSet for Int with key Int",
+        ),
+    ] {
+        let src = format!("fn test<F: Callable>(f:F)->Int{{\n{body}\n}}");
+        transpile(&src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+        let message = transpile(&format!("{src}\n{call}"), path).unwrap_err();
+        assert!(
+            message.starts_with("deferred.rusk:2:")
+                && message.contains(reason)
+                && message.contains("deferred.rusk:4:"),
+            "{src}: {message}"
+        );
+    }
+    for (body, reason) in [
+        ("let y=x+f(1);", "Add"),
+        ("x+=f(1);", "AddAssign"),
+        ("wt f(1),x;", "Writable"),
+        ("wt (f(1),x);", "Writable"),
+        ("wt f(1).unknown();", "unknown"),
+        ("wt f(1).len(0);", "one argument"),
+        ("let (a,a)=f(1);", "duplicate variable"),
+        ("match f(1){Some(y)=>{}}", "missing: None"),
+    ] {
+        let src = format!("fn test<F:Callable,T>(f:F,x:T){{\n{body}\n}}");
+        let message = transpile(&src, path).unwrap_err();
+        assert!(
+            message.starts_with("deferred.rusk:2:") && message.contains(reason),
+            "{src}: {message}"
+        );
+    }
+}
+
+#[test]
+fn diagnostics_keep_user_sites_and_the_full_specialization_path() {
+    let path = Path::new("日本語 directory/example.rusk");
+    let source = "fn inside<F:Callable>(f:F){wt [1].any(f);}\nfn wrap<F:Callable>(f:F){inside(f);}\nwrap((n:Int)=>n);";
+    let error = transpile(source, path).unwrap_err();
+    let lines: Vec<_> = error.lines().collect();
+    assert_eq!(lines.len(), 5, "{error}");
+    assert_eq!(
+        lines[0],
+        "日本語 directory/example.rusk:1:35: expected Bool, got Int from 'predicate'"
+    );
+    assert!(
+        lines[1].starts_with("<stdlib/algorithms/sequence.rusk>:")
+            && lines[1].ends_with(": required here"),
+        "{error}"
+    );
+    for (line, note) in lines[2..].iter().zip([
+        "1:35: while instantiating 'any'",
+        "2:26: while instantiating 'inside'",
+        "3:1: while instantiating 'wrap'",
+    ]) {
+        assert_eq!(*line, format!("日本語 directory/example.rusk:{note}"));
+    }
+    for callback in ["()=>true", "(x:Str)=>true", "(n:Int)=>1"] {
+        let source = format!("fn wrap<F:Callable>(f:F){{wt [1].any(f);}}\nwrap({callback});");
+        let error = transpile(&source, path).unwrap_err();
+        assert!(
+            error.starts_with("日本語 directory/example.rusk:1:33:"),
+            "{error}"
+        );
+        assert!(!error.contains("__Rusk"), "{error}");
+    }
+}
+
+#[test]
+fn output_alternatives_give_one_primary_per_item() {
+    let error = transpile(
+        "fn f<T>(x:T){wt x;}\nfn g<T>(x:T){wt [x];}",
+        Path::new("test.rusk"),
+    )
+    .unwrap_err();
+    let primary: Vec<_> = error
+        .lines()
+        .filter(|line| line.starts_with("test.rusk:"))
+        .collect();
+    assert_eq!(primary.len(), 2, "{error}");
+    assert!(
+        primary[0].contains("T: Writable'") && primary[0].contains("T: WritableMut'"),
+        "{error}"
+    );
+    assert!(
+        primary[1].contains("Vec<T>: Writable'") && !primary[1].contains("WritableMut"),
+        "{error}"
+    );
+}

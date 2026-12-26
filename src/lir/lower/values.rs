@@ -3,6 +3,7 @@ use super::*;
 impl FunctionLowering<'_> {
     pub(super) fn value(&mut self, value: &hir::Value) -> Operand {
         match value {
+            hir::Value::Constant(_) => unreachable!("unresolved constant in HIR"),
             hir::Value::Unit => Operand::Bool(false),
             hir::Value::Unreachable(ty) => Operand::Local(self.local(self.storage.ty(ty))),
             hir::Value::Block { statements, tail } => {
@@ -15,12 +16,16 @@ impl FunctionLowering<'_> {
             }
             hir::Value::Match { branches, result } => {
                 let destination = self.local(self.storage.ty(result));
-                self.match_arms(branches, |this, body| {
+                if !self.match_arms(branches, |this, body| {
                     let value = this.value(body);
                     this.operations
                         .push(Operation::Assign { destination, value });
                     true
-                });
+                }) {
+                    // All remaining paths transferred control in a guard.
+                    let dead = self.new_block();
+                    self.start_block(dead);
+                }
                 Operand::Local(destination)
             }
             hir::Value::Int128(n) => Operand::Int128(*n),
@@ -91,6 +96,14 @@ impl FunctionLowering<'_> {
             hir::Value::Str { bytes, position } => self.string_literal(bytes, *position),
             hir::Value::Bool(value) => Operand::Bool(*value),
             hir::Value::Local(local, position) => {
+                if let Some(mut owner) = self.nested_place(*local) {
+                    return match owner.indices.pop().expect("nested receiver") {
+                        super::super::PathStep::Index(key) => self.path_load(&owner, key),
+                        super::super::PathStep::Field { index, ty } => {
+                            self.field_load(owner, index, ty)
+                        }
+                    };
+                }
                 self.read_local(*local, *position);
                 Operand::Local(LocalId(local.0))
             }
@@ -139,14 +152,10 @@ impl FunctionLowering<'_> {
                 let needle = self.value(needle);
                 self.contains(sequence, needle)
             }
-            hir::Value::CheckedIndex {
-                index,
-                length,
-                position,
-            } => {
+            hir::Value::NormalizedIndex { index, length } => {
                 let raw = self.value_before(index, length);
                 let size = self.value(length);
-                self.normalize_index(raw, size, *position, false)
+                self.positional_key(raw, size)
             }
             hir::Value::Length(vector) => {
                 let path = self.index_path(vector);

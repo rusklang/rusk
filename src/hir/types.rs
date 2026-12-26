@@ -7,7 +7,7 @@ pub(crate) struct EnumType {
     pub(crate) variants: Vec<String>,
 }
 
-#[derive(PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) struct RecordType {
     pub(crate) is_closure: bool,
     pub(crate) access: crate::types::RecordAccess,
@@ -18,21 +18,32 @@ pub(crate) struct RecordType {
     pub(crate) variants: Vec<(String, usize)>,
 }
 
+impl RecordType {
+    pub(super) fn hook(
+        &self,
+        sources: &crate::source::SourceFiles,
+    ) -> Option<crate::hooks::RecordHook> {
+        crate::hooks::record(&self.name, self.position, sources)
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum ConstantKind {
     Int,
     Bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) enum Constant {
+    Symbol(Rc<super::thir::Symbol>, ConstantKind),
     Int(i64),
     Bool(bool),
 }
 
 impl Constant {
-    pub(crate) fn kind(self) -> ConstantKind {
+    pub(crate) fn kind(&self) -> ConstantKind {
         match self {
+            Self::Symbol(_, kind) => *kind,
             Self::Int(_) => ConstantKind::Int,
             Self::Bool(_) => ConstantKind::Bool,
         }
@@ -68,18 +79,21 @@ impl fmt::Debug for GenericArgument {
             Self::Type(ty) => ty.fmt(f),
             Self::Constant(Constant::Int(n)) => n.fmt(f),
             Self::Constant(Constant::Bool(b)) => b.fmt(f),
+            Self::Constant(Constant::Symbol(s, _)) => f.write_str(&s.name),
         }
     }
 }
 
-#[derive(PartialEq, Eq, Hash)]
+#[derive(PartialEq, Eq, Hash, Clone)]
 pub(crate) struct FunctionFamily {
+    pub(crate) name: String,
     pub(crate) declaration: usize,
     pub(crate) arguments: Vec<GenericArgument>,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) enum Type {
+    Rigid(Rc<super::thir::Symbol>),
     Unit,
     Function(Rc<FunctionFamily>),
     Tuple(Rc<[Type]>),
@@ -146,6 +160,7 @@ impl Type {
     pub(crate) fn supports_order(&self, ordering: &Type) -> bool {
         match self {
             Self::Unit
+            | Self::Rigid(_)
             | Self::Function(_)
             | Self::Tuple(_)
             | Self::Record { .. }
@@ -158,6 +173,7 @@ impl Type {
     pub(crate) fn has_builtin_writer(&self) -> bool {
         match self {
             Self::Unit
+            | Self::Rigid(_)
             | Self::Int128
             | Self::Float
             | Self::Function(_)
@@ -193,8 +209,9 @@ impl fmt::Debug for Type {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Unit => f.write_str("Unit"),
+            Self::Rigid(symbol) => f.write_str(&symbol.name),
             Self::Function(family) => {
-                write!(f, "function family #{}", family.declaration)?;
+                write!(f, "function '{}'", family.name)?;
                 if !family.arguments.is_empty() {
                     write!(f, " {:?}", family.arguments)?;
                 }

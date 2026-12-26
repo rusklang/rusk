@@ -43,6 +43,7 @@ impl FunctionLowering<'_> {
         &mut self,
         test_after_body: bool,
         condition: &hir::Value,
+        advance: Option<(LocalId, &hir::Value)>,
         body: &[hir::Statement],
         else_block: &[hir::Statement],
     ) -> bool {
@@ -80,6 +81,11 @@ impl FunctionLowering<'_> {
         }
 
         self.start_block(body_target);
+        if let Some((destination, next)) = advance {
+            let value = self.value(next);
+            self.operations
+                .push(Operation::Assign { destination, value });
+        }
         self.loop_body(body, test, done);
         self.finish_loop(natural_exit, else_block, done)
     }
@@ -92,6 +98,20 @@ impl FunctionLowering<'_> {
         else_block: &[hir::Statement],
     ) -> bool {
         let (sequence, first, limit, stride, reverse) = match source {
+            hir::ForSource::Cursor(cursor) => {
+                let value = self.value(&cursor.initial);
+                self.operations.push(Operation::Assign {
+                    destination: LocalId(cursor.local.0),
+                    value,
+                });
+                return self.while_statement(
+                    false,
+                    &cursor.condition,
+                    Some((variable, &cursor.next)),
+                    body,
+                    else_block,
+                );
+            }
             hir::ForSource::Range {
                 start,
                 end,

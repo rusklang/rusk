@@ -18,6 +18,7 @@ GENERATORS = {
     "graph_partitions": algorithms.graph_partitions,
     "grid_bfs": algorithms.grid_bfs,
     "hash_operations": collections.hash_operations,
+    "index_timing": collections.index_timing,
     "int128_checked": numeric.int128_checked,
     "integer_extrema_division": numeric.integer_extrema_division,
     "integer_overflow_modes": numeric.integer_overflow_modes,

@@ -1,0 +1,28 @@
+trait Offset<N: Int> {
+    fn offset(self) -> Int { return N; }
+    fn combine<T>(self, x: T, *, y: T = x) -> (Int, T, T) {
+        return (self.offset(), x, y);
+    }
+}
+
+impl Offset<5> for Int {}
+impl Offset<8> for Bool {}
+impl<N: Int> Offset<N> for StaticArray<Int, N> {}
+
+trait Base {
+    type Item;
+    fn item(self) -> Self::Item;
+}
+trait Source: Base {
+    fn get_item(self) -> Self::Item { return self.item(); }
+}
+struct One<T> { value: T; }
+impl<T> Base for One<T> {
+    type Item = T;
+    fn item(self) -> T { return self.value; }
+}
+impl<T> Source for One<T> {}
+
+let a: [Int; 3] = [1, 2, 3];
+wt 1.combine(11), true.combine("a", y: "b"), a.offset();
+wt One::<Int> {value: 3}.get_item(), One::<Bool> {value: true}.get_item();

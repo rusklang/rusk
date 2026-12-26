@@ -189,3 +189,85 @@ fn delayed_bindings_require_a_value_on_each_reaching_path() {
         assert!(transpile(source, path).unwrap_err().contains(reason));
     }
 }
+
+#[test]
+fn lambda_result_uses_only_reachable_exits_after_checking_every_expression() {
+    let path = Path::new("lambda_flow.rusk");
+    for body in [
+        "if false {return true;} else {}; x",
+        "while false {return true;} x",
+        "match true {false=>{return true;},_=>{return x;}}",
+        "match flag {y if false=>{return true;},_=>{return x;}}",
+        "match flag {y if true=>{return x;},_=>{return true;}}",
+        "match flag {y if {return x;true}=>{return true;},_=>{return true;}}",
+        "match Some(x){Some(y)=>{return y;},None=>{return true;}}",
+        "match (true,x){(false,_)=>{return true;},(_,z)=>{return z;}}",
+        "return x; return true;",
+        "if true {return x;} else {return true;}; false",
+        "outer: loop {loop {break outer;} return true;} x",
+        "do {return x;} while false else {return true;}",
+        "while true {return x;} else {return true;}",
+        "let inner=()=>{return true;}; x",
+        "let a={return x;return true;};return true;",
+        "if flag {return x;} else {return x;}; false",
+    ] {
+        for (params, ty) in [("", "Int"), ("<T>", "T")] {
+            let src = format!(
+                "fn f{params}(x:{ty},flag:Bool)->{ty}{{let g=()=>{{{body}}};return g();}}wt f(3,true);"
+            );
+            transpile(&src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+        }
+    }
+    for (body, reason) in [
+        ("if false {wt x;}", "Writable"),
+        ("match true {false=>{wt x;},_=>{}}", "Writable"),
+        (
+            "match flag {_ if false=>{wt missing;},_=>{}}",
+            "undefined variable",
+        ),
+        (
+            "let f=()=>{match flag {true=>{return x;},_=>{return true;}}};",
+            "expects T, got Bool",
+        ),
+        ("return; let y:Bool=x;", "expects Bool"),
+        ("loop {break; wt missing;}", "undefined variable"),
+        ("while false {let y=x+x;}", "Add"),
+        ("let f=()=>{if false {return x+x;} else {}; x};", "Add"),
+        (
+            "let g=()=>{return x; return missing;};",
+            "undefined variable",
+        ),
+        (
+            "let g=()=>{if flag {return x;} else {}; true};",
+            "expects T, got Bool",
+        ),
+        ("if false {break label;}", "unknown loop label"),
+    ] {
+        for call in ["", "check(3,true);"] {
+            let src = format!("fn check<T>(x:T,flag:Bool){{{body}}}{call}");
+            let message = transpile(&src, path).unwrap_err();
+            assert!(
+                message.contains("lambda_flow.rusk:1:") && message.contains(reason),
+                "{src}: {message}"
+            );
+        }
+    }
+}
+
+#[test]
+fn reachable_returns_still_hint_later_literal_types() {
+    let path = Path::new("literal_returns.rusk");
+    for body in [
+        "if b{return [true];}else{return [];}",
+        "if b{return Some(1);}else{return None;}",
+        "if b{return 1i128;}else{return 2;}",
+        "if b{return Some(1);}else {};return None;",
+        "if false{return 1;}else {};if b{return Some(1);}else {};return None;",
+        "match b{true=>{return Some(1);},false=>{return None;}}",
+        "match true{false=>{return 1;},true=>{if b{return Some(1);}else{return None;}}}",
+        "while false{return 1;}if b{return [true];}else {};return [];",
+    ] {
+        let src = format!("let f=(b:Bool)=>{{{body}}};let y=f(true);");
+        transpile(&src, path).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+}

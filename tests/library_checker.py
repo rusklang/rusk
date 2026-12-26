@@ -1,4 +1,4 @@
-"""Run Rusk 0.3.0 solutions against generated Library Checker cases and checkers."""
+"""Run Rusk 0.3.1 solutions against generated Library Checker cases and checkers."""
 import argparse
 import csv
 import hashlib

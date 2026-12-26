@@ -3,13 +3,14 @@ pub(crate) use crate::syntax::ast::{ComparisonOp, OutputMode};
 use crate::types::BitCount;
 
 pub(crate) struct Program {
-    pub(super) records: Vec<super::lower::RecordFields>,
+    pub(super) records: Vec<super::thir::RecordFields>,
     pub(crate) interactive: bool,
     pub(crate) locals: Vec<Type>,
     pub(crate) statements: Vec<Statement>,
     pub(crate) functions: Vec<Function>,
 }
 
+#[derive(Clone)]
 pub(crate) struct Function {
     pub(crate) track_caller: bool,
     pub(crate) locals: Vec<Type>,
@@ -18,7 +19,7 @@ pub(crate) struct Function {
     pub(crate) statements: Vec<Statement>,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct FunctionId(pub(crate) usize);
 
 pub(crate) use super::types::Type;
@@ -26,21 +27,33 @@ pub(crate) use super::types::Type;
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct LocalId(pub(crate) usize);
 
+#[derive(Clone)]
 pub(crate) struct Match<T> {
     pub(crate) subject: Box<Value>,
     pub(crate) arms: Vec<MatchArm<T>>,
 }
 
+// Every arm is checked, including ones a literal subject or guard rules
+// out. Only reachable exits can affect return inference and emitted code.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ArmReach {
+    Never,
+    GuardOnly,
+    Body,
+}
+
+impl<T> Match<T> {
+    pub(crate) fn reachable(&self) -> impl Iterator<Item = &MatchArm<T>> {
+        self.arms.iter().filter(|arm| arm.reach != ArmReach::Never)
+    }
+}
+
+#[derive(Clone)]
 pub(crate) struct MatchArm<T> {
+    pub(crate) reach: ArmReach,
     pub(crate) pattern: Pattern,
     pub(crate) guard: Option<Value>,
     pub(crate) body: T,
-}
-
-#[derive(Clone, Copy)]
-pub(crate) enum ComparisonResult {
-    Predicate,
-    NegatedPredicate,
 }
 
 #[derive(Clone, Copy)]
@@ -49,26 +62,31 @@ pub(crate) enum Relation {
     Hook {
         position: Position,
         function: FunctionId,
-        result: ComparisonResult,
+        op: ComparisonOp,
     },
 }
 
+#[derive(Clone)]
 pub(crate) struct OutputValue {
     pub(crate) value: Value,
     pub(crate) writer: Option<(FunctionId, bool, Position)>,
 }
 
+#[derive(Clone)]
 pub(crate) enum Projection {
     Index(Position, Value),
+    PendingField(FunctionId),
     Field { index: usize, ty: Type },
 }
 
+#[derive(Clone)]
 pub(crate) struct SequenceTarget {
     pub(crate) root: LocalId,
     pub(crate) path: Vec<Projection>,
     pub(crate) ty: Type,
 }
 
+#[derive(Clone)]
 pub(crate) enum Reader {
     Token,
     Float(FunctionId),
@@ -85,7 +103,29 @@ pub(crate) enum IndexUpdate {
     Nested(LocalId),
 }
 
+// Keep a delayed index operation together until its receiver is known.
+// A native path must use the current root, whereas an Index/IndexSet
+// implementation can have observable read and write effects.
+#[derive(Clone)]
+pub(crate) struct IndexRead {
+    pub(super) getter: Call,
+    pub(super) key: LocalId,
+    pub(super) old: LocalId,
+    pub(super) result: Type,
+}
+
+#[derive(Clone)]
+pub(crate) struct IndexedWrite {
+    pub(super) result: Option<LocalId>,
+    pub(super) vector: LocalId,
+    pub(super) read: Option<IndexRead>,
+    pub(super) inner: Vec<Statement>,
+    pub(super) setter: Call,
+}
+
+#[derive(Clone)]
 pub(crate) enum Statement {
+    PendingIndex(Box<IndexedWrite>),
     Uninitialized {
         local: LocalId,
         name: String,
@@ -111,7 +151,8 @@ pub(crate) enum Statement {
         value: Value,
     },
     Write(Vec<OutputValue>, OutputMode),
-    Return(Option<Value>),
+    // A source position marks a return that participates in lambda inference.
+    Return(Option<Value>, Option<Position>),
     Call(Call),
     Discard(Value),
     Assert(Value, Position, String),
@@ -153,6 +194,7 @@ pub(crate) enum Statement {
     },
 }
 
+#[derive(Clone)]
 pub(crate) enum ForSource {
     Range {
         start: Value,
@@ -161,8 +203,21 @@ pub(crate) enum ForSource {
         reverse: bool,
     },
     Sequence(Value),
+    Cursor(Box<Cursor>),
 }
 
+/// Preserve the iteration decision until the source type is concrete.
+/// An explicit call to into_iter is a different operation.
+#[derive(Clone)]
+pub(crate) struct Cursor {
+    pub(super) owner: Type,
+    pub(crate) local: LocalId,
+    pub(crate) initial: Value,
+    pub(crate) condition: Value,
+    pub(crate) next: Value,
+}
+
+#[derive(Clone)]
 pub(crate) struct Call {
     pub(crate) position: Position,
     pub(crate) receiver: Option<Box<Value>>,
@@ -170,6 +225,7 @@ pub(crate) struct Call {
     pub(crate) arguments: Vec<Argument>,
 }
 
+#[derive(Clone)]
 pub(crate) enum Argument {
     Value(Value),
     Ref(LocalId),
@@ -180,6 +236,7 @@ pub(crate) enum Argument {
     },
 }
 
+#[derive(Clone)]
 pub(crate) enum Pattern {
     Variant {
         index: usize,
@@ -195,7 +252,9 @@ pub(crate) enum Pattern {
     None,
 }
 
+#[derive(Clone)]
 pub(crate) enum Value {
+    Constant(super::types::Constant),
     Unit,
     // A block that transfers control can occupy any expression position.
     Unreachable(Type),
@@ -275,10 +334,10 @@ pub(crate) enum Value {
         element: Type,
     },
     Length(Box<Value>),
-    CheckedIndex {
+    // The actual access, not normalization, reports a bounds error.
+    NormalizedIndex {
         index: Box<Value>,
         length: Box<Value>,
-        position: Position,
     },
     CountBits(BitCount, Box<Value>),
     Overflowing {
@@ -384,6 +443,10 @@ impl IntegerOp {
             (Self::Maximum, true) => Some("ordered_max_assign"),
             _ => None,
         }
+    }
+
+    pub(super) fn updates(self, target: &Type, rhs: Type, ordering: &Type) -> bool {
+        self.result(target.clone(), rhs, ordering).as_ref() == Some(target)
     }
 
     pub(super) fn result(self, left: Type, right: Type, ordering: &Type) -> Option<Type> {
@@ -546,6 +609,10 @@ impl Value {
     pub(super) fn ty(&self, locals: &[Type]) -> Type {
         match self {
             Self::Block { tail, .. } => tail.ty(locals),
+            Self::Constant(c) => match c.kind() {
+                super::types::ConstantKind::Bool => Type::Bool,
+                super::types::ConstantKind::Int => Type::Int,
+            },
             Self::Unit => Type::Unit,
             Self::Unreachable(ty) => ty.clone(),
             Self::Binary { result, .. }
@@ -562,9 +629,10 @@ impl Value {
             Self::Variant { kind, .. } => Type::Enum(kind.clone()),
             Self::Int128(_) => Type::Int128,
             Self::Float(_) => Type::Float,
-            Self::Int(_) | Self::CheckedIndex { .. } | Self::Length(_) | Self::CountBits(_, _) => {
-                Type::Int
-            }
+            Self::Int(_)
+            | Self::NormalizedIndex { .. }
+            | Self::Length(_)
+            | Self::CountBits(_, _) => Type::Int,
             Self::Pop { vector, .. } => vector
                 .ty
                 .sequence_element()
@@ -597,5 +665,11 @@ impl Function {
             self.result.is_none() || !super::flow(&self.statements).next,
             "HIR invariant violated: function {index} can fall through without a result"
         );
+    }
+}
+
+impl Statement {
+    pub(super) fn ret(value: Option<Value>) -> Self {
+        Self::Return(value, None)
     }
 }

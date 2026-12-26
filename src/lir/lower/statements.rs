@@ -4,6 +4,7 @@ impl FunctionLowering<'_> {
     pub(super) fn statements(&mut self, statements: &[hir::Statement]) -> bool {
         for statement in statements {
             match statement {
+                hir::Statement::PendingIndex(_) => unreachable!("unresolved index in HIR"),
                 hir::Statement::Uninitialized {
                     local,
                     name,
@@ -122,7 +123,7 @@ impl FunctionLowering<'_> {
                         self.operations.push(Operation::FlushOutput);
                     }
                 }
-                hir::Statement::Return(value) => {
+                hir::Statement::Return(value, _) => {
                     let value = value.as_ref().map(|value| self.value(value));
                     self.end_block(Terminator::Return(value));
                     return false;
@@ -163,7 +164,7 @@ impl FunctionLowering<'_> {
                     body,
                     else_block,
                 } => {
-                    if !self.while_statement(*test_after_body, condition, body, else_block) {
+                    if !self.while_statement(*test_after_body, condition, None, body, else_block) {
                         return false;
                     }
                 }

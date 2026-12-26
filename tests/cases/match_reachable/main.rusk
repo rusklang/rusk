@@ -1,0 +1,50 @@
+enum Choice<T> { Value(T), Empty }
+
+fn mark(x: Int) -> Int {
+    wt "mark", x;
+    return x;
+}
+fn check<T>(x: T, flag: Bool) -> T {
+    let f = () => {
+        match (false, Choice::Value(x)) {
+            (true, _) => { return "unused"; },
+            (_, Choice::Empty) => { return false; },
+            (_, Choice::Value(n)) => { return n; },
+        }
+    };
+    let g = () => {
+        match Some(x) {
+            None => { return false; },
+            Some(y) if false => { return 0; },
+            Some(y) if flag => { return f(); },
+            _ => { return x; },
+        }
+    };
+    return g();
+}
+
+let item = (b: Bool) => {
+    match (true, mark(9)) {
+        (false, _) => { return "unused"; },
+        (_, n) if b => { return n; },
+        _ => { return 2; },
+    }
+};
+let guard = () => {
+    match 1 {
+        x if { wt "guard"; return x; true } => { return false; },
+        _ => { return "unused"; },
+    }
+};
+let choose = (b: Bool) => {
+    match true {
+        false => { return 1; },
+        true => { if b { return Some(1); } else { return None; } },
+    }
+};
+
+wt check(7, true), check("ok", false);
+wt item(true);
+wt item(false);
+wt guard();
+wt choose(true).is_some(), choose(false).is_some();

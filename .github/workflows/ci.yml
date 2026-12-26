@@ -30,6 +30,7 @@ jobs:
           "$CLANG" --version
       - run: cargo build --release --locked
       - run: python3 tests/native_cli.py target/release/rusk
+      - run: python3 tests/definition_checks.py target/release/rusk
       - run: python3 tests/allocation_counts.py target/release/rusk
       - run: python3 tests/runtime_errors.py
       - run: python3 tests/differential.py

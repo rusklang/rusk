@@ -1,0 +1,177 @@
+fn key(i: Int) -> Int {
+    wt "key", i;
+    return i;
+}
+fn rhs() -> Int {
+    wt "rhs";
+    return 5;
+}
+struct Cell {
+    count: Int;
+}
+struct Row {
+    cells: Array<Cell>;
+}
+struct Table {
+    row: Row;
+    writes: Int;
+}
+impl IndexMut<Int, Row> for Table {
+    fn index(ref self, i: Int) -> Row {
+        wt "read", i;
+        self.writes += 10;
+        return self.row;
+    }
+}
+impl IndexSet<Int, Row> for Table {
+    fn index_set(ref self, i: Int, row: Row) {
+        wt "write", i;
+        self.row = row;
+        self.writes += 1;
+    }
+}
+fn put<S: IndexSet<Int, Row>>(ref table: S, row: Row) {
+    table[key(-9)] = row;
+}
+let row = Row {
+    cells: Array(
+        [
+            Cell {
+                count: 10
+            },
+            Cell {
+                count: 20
+            }
+        ]
+    )
+};
+let table = Table {
+    row: row,
+    writes: 0
+};
+put(table, row);
+let saved = table;
+let value = (table[key(-2)].cells[key(-1)].count += rhs());
+wt value, table.row.cells[-1].count, table.writes;
+wt saved.row.cells[-1].count, saved.writes, row.cells[-1].count;
+let a = [table];
+let copy = a;
+a[key(0)][key(-3)].cells[key(0)].count = rhs();
+wt a[0].row.cells[0].count, a[0].writes, copy[0].row.cells[0].count, copy[0].writes;
+let d = Dict::<(Int, Int), Int>();
+d[(-1, -2)] = 20;
+let result = (d[(key(-1), key(-2))] += rhs());
+wt result, d[(-1, -2)], d.len();
+
+fn grow(ref a: Vec<Int>) -> Int {
+    wt "grow";
+    a.push_back(30);
+    return -1;
+}
+fn change(ref a: Vec<Int>) -> Int {
+    wt "change";
+    a = [100, 200, 300, 400];
+    return 5;
+}
+let xs = [10, 20];
+xs[grow(xs)] += change(xs);
+wt xs;
+fn swap_text(ref text: Str) -> Char {
+    text = "abcd";
+    return 'X';
+}
+let text = "hi";
+let x = (text[-1] = swap_text(text));
+wt x, text;
+
+fn update<S: IndexSet<Int, Int>, F: Callable>(ref xs: S, f: F) {
+    xs[-1] = f(xs);
+}
+let ys = Array([10, 20]);
+update(
+    ys,
+    (ref v: Array<Int>) => {
+        v = Array([1, 2, 3]);
+        4
+    }
+);
+wt ys.to_vec();
+
+fn nested_update<S: Index<Int, Int> + IndexSet<Int, Int>>(ref rows: Vec<S>) {
+    let value = (rows[0][key(-1)] += rhs());
+    wt value;
+}
+let grid = [[1, 2]];
+nested_update(grid);
+wt grid[0];
+
+fn replace_rows(ref rows: Vec<Vec<Int>>) -> Int {
+    wt "replace";
+    rows = [[30, 40, 80], [9]];
+    return 5;
+}
+fn last(ref rows: Vec<Vec<Int>>) -> Int {
+    replace_rows(rows);
+    return -1;
+}
+fn live_path<F: Callable>(f: F) {
+    let rows = f(2);
+    let value = (rows[key(0)][key(-1)] += replace_rows(rows));
+    wt value, rows[0], rows[1];
+    rows = f(2);
+    rows[key(0)][last(rows)] += rhs();
+    wt rows[0], rows[1];
+}
+fn custom_path<F: Callable>(f: F, t: Table) {
+    let a = f(t);
+    a[key(-4)].cells[key(-1)].count += rhs();
+    wt a.row.cells[-1].count, a.writes;
+}
+live_path((x: Int) => [[1, x], [3]]);
+custom_path((t: Table) => t, saved);
+
+fn use_key<T: Index<Int, Int> + IndexSet<Int, Int>, F: Callable>(ref xs: T, g: F) {
+    xs[g()] += rhs();
+    wt xs[g()];
+}
+let data = [10, 20];
+use_key(data, () => key(-1));
+wt data;
+
+struct Codes {
+    n: Int;
+}
+impl Index<Int, Int> for Codes {
+    fn index(self, key: Int) -> Int {
+        return self.n + key;
+    }
+}
+impl Index<Bool, Int> for Codes {
+    fn index(self, key: Bool) -> Int {
+        return self.n - Int(key);
+    }
+}
+impl IndexSet<Int, Int> for Codes {
+    fn index_set(ref self, key: Int, value: Int) {
+        self.n = value - key;
+    }
+}
+impl IndexSet<Bool, Int> for Codes {
+    fn index_set(ref self, key: Bool, value: Int) {
+        self.n = value + Int(key);
+    }
+}
+fn by_key<
+    T: Index<Int, Int> + Index<Bool, Int> + IndexSet<Int, Int> + IndexSet<Bool, Int>,
+    F: Callable
+>(ref x: T, g: F) {
+    wt x[g()];
+    x[g()] += 3;
+    wt x.index(g());
+}
+let codes = Codes {
+    n: 10
+};
+by_key(codes, () => key(2));
+by_key(codes, () => true);
+wt codes.n;

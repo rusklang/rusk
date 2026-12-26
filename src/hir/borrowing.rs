@@ -57,7 +57,16 @@ pub(crate) fn writes(block: &[Statement], local: LocalId) -> bool {
                 || (matches!(o.writer, Some((_, true, _)))
                     && matches!(o.value, Value::Local(id, _) if id == local))
         }),
-        Return(value) => value.as_ref().is_some_and(|v| v.may_write(local)),
+        Return(value, _) => value.as_ref().is_some_and(|v| v.may_write(local)),
+        PendingIndex(update) => {
+            update.vector == local
+                || update
+                    .read
+                    .as_ref()
+                    .is_some_and(|r| r.getter.may_write(local))
+                || writes(&update.inner, local)
+                || update.setter.may_write(local)
+        }
         Call(call) => call.may_write(local),
         Discard(v) | Assert(v, _, _) => v.may_write(local),
         ReadScalar { destination, .. } => *destination == local,
@@ -85,6 +94,12 @@ pub(crate) fn writes(block: &[Statement], local: LocalId) -> bool {
         } => {
             let bounds_write = match source {
                 ForSource::Sequence(v) => v.may_write(local),
+                ForSource::Cursor(c) => {
+                    c.local == local
+                        || c.initial.may_write(local)
+                        || c.condition.may_write(local)
+                        || c.next.may_write(local)
+                }
                 ForSource::Range {
                     start, end, step, ..
                 } => {
@@ -126,7 +141,7 @@ impl Value {
     pub(crate) fn may_write(&self, local: LocalId) -> bool {
         match self {
             Self::Block { statements, tail } => writes(statements, local) || tail.may_write(local),
-            Self::Unit | Self::Unreachable(_) => false,
+            Self::Unit | Self::Constant(_) | Self::Unreachable(_) => false,
             Self::Call { call, .. } => call.may_write(local),
             Self::Compare {
                 left, right, rest, ..
@@ -139,7 +154,7 @@ impl Value {
                 sequence: left,
                 needle: right,
             }
-            | Self::CheckedIndex {
+            | Self::NormalizedIndex {
                 index: left,
                 length: right,
                 ..

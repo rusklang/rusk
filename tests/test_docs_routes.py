@@ -29,11 +29,11 @@ class ReleaseRoutes(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             old = root / "v0.1.1"
-            previous = root / "v0.2.4"
-            current = root / "v0.3.0"
+            previous = root / "v0.3.0"
+            current = root / "v0.3.1"
             previous_api = previous / "library/api/index.html"
             previous_api.parent.mkdir(parents=True)
-            previous_api.write_text("0.2.4 API")
+            previous_api.write_text("0.3.0 API")
             old_pages = (ROOT / "compatibility/0.1.1/pages.txt").read_text().splitlines()
             paths = [p[5:-3] for p in old_pages if p.startswith("docs/")] + ["library/api"]
             for key in paths:
@@ -47,10 +47,10 @@ class ReleaseRoutes(unittest.TestCase):
                 page.parent.mkdir(parents=True, exist_ok=True)
                 page.write_text("current")
             (current / "404.html").write_text("404")
-            assemble(root, ["v0.3.0", "v0.2.4", "v0.1.1"], "v0.3.0")
-            self.assertEqual(previous_api.read_text(), "0.2.4 API")
+            assemble(root, ["v0.3.1", "v0.3.0", "v0.1.1"], "v0.3.1")
+            self.assertEqual(previous_api.read_text(), "0.3.0 API")
             versions = json.loads((root / "versions.json").read_text())
-            self.assertEqual([v["version"] for v in versions if "latest" in v["aliases"]], ["v0.3.0"])
+            self.assertEqual([v["version"] for v in versions if "latest" in v["aliases"]], ["v0.3.1"])
             for key in paths:
                 historical = key in ARCHIVED or "/beta" in key
                 relative = "" if key == "index" else key.removesuffix("/index")

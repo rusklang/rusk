@@ -1,6 +1,6 @@
 use super::FunctionLowering;
 use crate::{
-    hir::{ComparisonOp, ComparisonResult, Relation, Value},
+    hir::{ComparisonOp, Relation, Value},
     lir::{BinaryOp, FunctionId, Operand, Operation, SequencePath, Terminator, Type},
 };
 
@@ -48,13 +48,13 @@ impl FunctionLowering<'_> {
         reuse: bool,
     ) -> (Operand, Operand) {
         let right = self.value(right);
-        let (function, hook_result, position) = match method {
+        let (function, op, position) = match method {
             Relation::Native(op) => return (right, self.compare(op, left, right)),
             Relation::Hook {
                 position,
                 function,
-                result,
-            } => (function, result, position),
+                op,
+            } => (function, op, position),
         };
         // A temporary owned value is consumed by the call but also needed
         // as the next left operand of a comparison chain.
@@ -80,11 +80,10 @@ impl FunctionLowering<'_> {
             destination: Some(destination),
         });
         let result = Operand::Local(destination);
-        let result = match hook_result {
-            ComparisonResult::Predicate => result,
-            ComparisonResult::NegatedPredicate => {
-                self.binary(BinaryOp::Equal, result, Operand::Bool(false), Type::Bool)
-            }
+        let result = if matches!(op, ComparisonOp::NotEqual) {
+            self.binary(BinaryOp::Equal, result, Operand::Bool(false), Type::Bool)
+        } else {
+            result
         };
         (middle, result)
     }

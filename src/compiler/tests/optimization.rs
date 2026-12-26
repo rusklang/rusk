@@ -1,10 +1,35 @@
 use super::*;
 
 #[test]
+fn indexed_store_reuses_length_only_while_the_receiver_is_stable() {
+    let lengths = |rhs: &str| {
+        let source = format!(
+            "fn replace(ref a: Vec<Int>) -> Int {{ a = [7, 8, 9]; return 5; }}
+             in i: Int;
+             let a = [1, 2];
+             let b = [3, 4];
+             a[i] = {rhs};"
+        );
+        let unit = load(&source, Path::new("length.rusk")).unwrap();
+        let hir = hir::lower(&unit.0.ast, &unit.0.sources).unwrap();
+        let lir = lir::lower(&hir, &unit.0.sources).unwrap();
+        lir.entry
+            .blocks
+            .iter()
+            .flat_map(|block| &block.operations)
+            .filter(|op| matches!(op, lir::Operation::VectorLength { .. }))
+            .count()
+    };
+    assert_eq!(lengths("5"), 1);
+    assert_eq!(lengths("replace(b)"), 1);
+    assert_eq!(lengths("replace(a)"), 2);
+}
+
+#[test]
 fn optimizes_checked_constants_without_erasing_failures() {
     let optimized = |source| {
         let unit = load(source, Path::new("opt.rusk")).unwrap();
-        unit.optimized_lir().unwrap()
+        unit.lower().unwrap().lir
     };
     let ok = optimized("let x = 4 + 5 * 2; wt x;");
     assert!(ok.entry.blocks.iter().flat_map(|b| &b.operations).any(|op|
@@ -100,7 +125,7 @@ fn omits_unused_functions_and_records_after_type_checking() {
             fn unused_suffixes() -> Vec<Int> { return suffix_array("abc"); }
             wt 42;
         "#;
-    let program = load(source, path).unwrap();
+    let program = load(source, path).unwrap().lower().unwrap();
     let llvm = program.transpile(TranspileTarget::LlvmIr, false).unwrap();
     assert_eq!(
         llvm_body(&llvm),
@@ -113,12 +138,33 @@ fn omits_unused_functions_and_records_after_type_checking() {
         assert!(!body.contains("fn0("));
         assert!(!body.contains("goto ") && !body.contains("bb0:"));
     }
-    let invalid = load("fn idle()->Int{return \"wrong\";} wt 42;", path).unwrap();
     for target in [TranspileTarget::Cpp, TranspileTarget::LlvmIr] {
+        let invalid = load("fn idle()->Int{return \"wrong\";} wt 42;", path).unwrap();
         let error = invalid.transpile(target, false).unwrap_err();
         assert!(error.contains("return expects Int, got Str"), "{error}");
     }
 }
+#[test]
+fn generic_sequence_loops_do_not_retain_a_cursor_record() {
+    let path = Path::new("iteration.rusk");
+    let source = r#"
+        fn count_elements<S: IntoIterator>(s: S) -> Int {
+            let n = 0;
+            for _ in s { n += 1; }
+            return n;
+        }
+        wt count_elements([1, 2]), count_elements("abc");
+    "#;
+    let program = load(source, path).unwrap().lower().unwrap();
+    assert!(program.lir.records.is_empty());
+    let explicit = source.replace(
+        "count_elements([1, 2])",
+        "count_elements([1, 2].into_iter())",
+    );
+    let program = load(&explicit, path).unwrap().lower().unwrap();
+    assert!(!program.lir.records.is_empty());
+}
+
 #[test]
 fn removes_dead_recursive_cycles_but_keeps_recursive_callbacks() {
     let path = Path::new("reachability.rusk");
@@ -139,8 +185,8 @@ fn removes_dead_recursive_cycles_but_keeps_recursive_callbacks() {
             fn helper(n: Int) -> Int { return dead(n); }
         "#
     );
-    let live = load(source, path).unwrap();
-    let with_dead = load(&extended, path).unwrap();
+    let live = load(source, path).unwrap().lower().unwrap();
+    let with_dead = load(&extended, path).unwrap().lower().unwrap();
     let llvm = live.transpile(TranspileTarget::LlvmIr, false).unwrap();
     assert_eq!(
         llvm_body(&llvm),
@@ -194,8 +240,7 @@ fn resolves_bundled_declarations_without_emitting_unused_functions() {
 fn cpp_distinguishes_borrowed_values_and_mutable_references() {
     let source = "fn size(s: Str) -> Int { return s.len(); } fn replace(ref s: Str) { s = \"x\"; } let s = \"abc\"; wt size(s); replace(s); wt s;";
     let unit = load(source, Path::new("borrow.rusk")).unwrap();
-    let lir = unit.optimized_lir().unwrap();
-    let cpp = crate::codegen::cpp::generate(&lir, &unit.0.sources, false);
+    let cpp = unit.transpile(TranspileTarget::Cpp, false).unwrap();
     assert!(cpp.contains("(str const& v0"));
     assert!(cpp.contains("(str& v0"));
 }
