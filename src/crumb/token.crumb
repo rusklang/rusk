@@ -1,0 +1,64 @@
+// Read an ASCII token, a non-space byte, or a line from the current position.
+fn @token(%single: i1, %line: i1) -> ($Seq, i8) {
+^entry:
+    br ^skip
+^skip:
+    %first = call @next_byte()
+    %ws = call @space(%first)
+    %skip_space = select i1 %line, 0, %ws
+    br_if %skip_space, ^skip, ^check
+^check:
+    %empty = eq i32 %first, -1
+    br_if %empty, ^eof, ^start
+^start:
+    %blank = eq i32 %first, 10
+    br_if %blank, ^empty_line, ^loop(null, 0, 0, %first)
+^empty_line:
+    ret zero, 0
+^eof:
+    ret zero, 1
+^loop(%p: ptr, %n: i64, %cap: i64, %c: i32):
+    %invalid = uge i32 %c, 128
+    br_if %invalid, ^bad, ^reserve
+^bad:
+    free %p
+    ret zero, 2
+^reserve:
+    %full = eq i64 %n, %cap
+    br_if %full, ^grow, ^append(%p, %cap)
+^grow:
+    %twice = add i64 %cap, %cap
+    %size = add i64 %twice, 16
+    %large = ugt i64 %size, 576460752303423487
+    trap_if %large, "string allocation failed", loc "<input>", 1, 1
+    %bytes = bitcast i64 %size to iptr
+    %new = realloc %p, %bytes, align 16, on_fail "string allocation failed", loc "<input>", 1, 1
+    br ^append(%new, %size)
+^append(%base: ptr, %capacity: i64):
+    %index = bitcast i64 %n to iptr
+    %q = ptradd %base, %index
+    %b = trunc i32 %c to i8
+    store i8 %b, %q
+    %len = add i64 %n, 1
+    br_if %single, ^finish, ^advance
+^advance:
+    %next = call @next_byte()
+    %end = eq i32 %next, -1
+    %space = call @space(%next)
+    %lf = eq i32 %next, 10
+    %separator = select i1 %line, %lf, %space
+    %done = or i1 %end, %separator
+    br_if %done, ^stop, ^loop(%base, %len, %capacity, %next)
+^stop:
+    br_if %line, ^finish, ^save
+^save:
+    %slot = globaladdr @lookahead
+    store i32 %next, %slot
+    br ^finish
+^finish:
+    %cr = eq i32 %c, 13
+    %trim = and i1 %line, %cr
+    %size_out = select i64 %trim, %n, %len
+    %s = make $Seq %base, %size_out, %capacity, null
+    ret %s, 0
+}

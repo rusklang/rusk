@@ -1,0 +1,32 @@
+fn @write(%base: ptr, %size: iptr) {
+^entry:
+    br ^loop(%base, %size)
+^loop(%p: ptr, %left: iptr):
+    %n, %err = call @crumb.io.write(%p, %left)
+    %failed = ne i32 %err, 0
+    %stalled = eq iptr %n, 0
+    %bad = or i1 %failed, %stalled
+    trap_if %bad, "output failed"
+    %next = ptradd %p, %n
+    %rest = sub iptr %left, %n
+    %more = ne iptr %rest, 0
+    br_if %more, ^loop(%next, %rest), ^done
+^done:
+    ret
+}
+
+fn @byte(%x: i8) {
+^entry:
+    %p = alloca i8
+    store i8 %x, %p
+    call @write(%p, 1)
+    ret
+}
+
+fn @decimal(%value: i128) {
+^entry:
+    %buf = alloca [40 x i8]
+    %base, %len = call @format_decimal(%value, %buf)
+    call @write(%base, %len)
+    ret
+}

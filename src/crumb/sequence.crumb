@@ -1,0 +1,85 @@
+// An owned, contiguous buffer of elements. Length and capacity
+// count elements. The all-zero value owns no storage.
+$Seq = type { ptr, i64, i64, ptr }
+
+fn @copy_seq(%s: $Seq, %width: iptr) -> $Seq {
+^entry:
+    %p = extract $Seq %s, 0
+    %n = extract $Seq %s, 1
+    %count = bitcast i64 %n to iptr
+    %size = mul iptr %count, %width
+    %dst = alloc %size, align 16, on_fail "sequence allocation failed"
+    memcpy %dst, %p, %size
+    %result = make $Seq %dst, %n, %n, null
+    ret %result
+}
+
+// Release a byte buffer or a buffer whose children were transferred.
+fn @drop_seq(%s: $Seq) {
+^entry:
+    %shared = call @leave_shared(%s)
+    br_if %shared, ^done, ^release
+^release:
+    call @free_seq(%s)
+    br ^done
+^done:
+    ret
+}
+
+fn @free_seq(%s: $Seq) {
+^entry:
+    %p = extract $Seq %s, 0
+    %refs = extract $Seq %s, 3
+    free %refs
+    free %p
+    ret
+}
+
+// Owned sequences share their buffers until a write. The fourth
+// field is null for temporary buffers, borrowed views and zero-initialized slots.
+fn @tracked(%s: $Seq) -> $Seq {
+^entry:
+    %old = extract $Seq %s, 3
+    %missing = eq ptr %old, null
+    br_if %missing, ^new, ^existing
+^new:
+    %refs = alloc 8, align 8, on_fail "array allocation failed"
+    store i64 1, %refs
+    %out = insert $Seq %s, 3, %refs
+    ret %out
+^existing:
+    ret %s
+}
+
+fn @retain(%s: $Seq) -> $Seq {
+^entry:
+    %refs = extract $Seq %s, 3
+    %untracked = eq ptr %refs, null
+    br_if %untracked, ^done, ^increment
+^increment:
+    %n = load i64, %refs
+    %next, %overflow = uadd.with.overflow i64 %n, 1
+    trap_if %overflow, "array allocation failed"
+    store i64 %next, %refs
+    br ^done
+^done:
+    ret %s
+}
+
+// Consume one owner if another remains. Otherwise the caller owns the buffer.
+fn @leave_shared(%s: $Seq) -> i1 {
+^entry:
+    %refs = extract $Seq %s, 3
+    %untracked = eq ptr %refs, null
+    br_if %untracked, ^unique, ^check
+^check:
+    %n = load i64, %refs
+    %shared = ugt i64 %n, 1
+    br_if %shared, ^decrement, ^unique
+^decrement:
+    %next = sub i64 %n, 1
+    store i64 %next, %refs
+    ret 1
+^unique:
+    ret 0
+}

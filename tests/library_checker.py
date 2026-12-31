@@ -1,4 +1,4 @@
-"""Run Rusk 0.3.1 solutions against generated Library Checker cases and checkers."""
+"""Run Rusk 0.3.2 solutions against generated Library Checker cases and checkers."""
 import argparse
 import csv
 import hashlib
@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from checks.common import build_compact
+from checks.common import build_compact, build_crumb
 
 ROOT = Path(__file__).resolve().parent.parent
 SOLUTIONS = ROOT / "verification/library_checker"
@@ -74,8 +74,10 @@ def check_reference_coverage(solutions):
         raise RuntimeError(f"Library Checker coverage: missing={missing}, mismatched problem IDs={mismatched}")
 
 
-def build(rusk, source, program, backend):
-    if backend == "llvm-compact":
+def build(rusk, source, program, backend, crumb="crumb"):
+    if backend == "crumb":
+        build_crumb(rusk, source, program, crumb)
+    elif backend == "llvm-compact":
         build_compact(rusk, source, program, "llvm")
     elif backend == "llvm":
         subprocess.run([rusk, "compile", source, "-o", program], check=True)
@@ -86,7 +88,7 @@ def build(rusk, source, program, backend):
         subprocess.run([cxx, "-std=c++20", "-pedantic-errors", "-O2", cpp, "-o", program], check=True)
 
 
-def verify(rusk, problem_root, solutions, timeout, backend):
+def verify(rusk, problem_root, solutions, timeout, backend, crumb="crumb"):
     verified = 0
     with TemporaryDirectory(prefix="rusk-library-checker-") as temp:
         work = Path(temp)
@@ -94,7 +96,7 @@ def verify(rusk, problem_root, solutions, timeout, backend):
             problem = problem_for(source)
             checker, cases = official_cases(problem_root, problem)
             program, output = work / "solution", work / "answer.out"
-            build(rusk, source, program, backend)
+            build(rusk, source, program, backend, crumb)
             for stdin, expected in cases:
                 try:
                     with stdin.open("rb") as input_file, output.open("wb") as output_file:
@@ -121,7 +123,8 @@ def main():
     parser.add_argument("--problems", type=Path, help="checkout with generated cases")
     parser.add_argument("--list-problems", action="store_true", help="list the problem IDs to generate")
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
-    parser.add_argument("--backend", choices=("llvm", "llvm-compact", "cpp"), default="llvm")
+    parser.add_argument("--backend", choices=("llvm", "llvm-compact", "cpp", "crumb"), default="llvm")
+    parser.add_argument("--crumb", default=os.getenv("CRUMB") or "crumb", help="Crumb executable for --backend crumb")
     parser.add_argument("--timeout", type=float, default=60)
     parser.add_argument("solutions", type=Path, nargs="*")
     args = parser.parse_args()
@@ -138,7 +141,7 @@ def main():
         if args.list_problems:
             print("\n".join(sorted({problem_for(source) for source in solutions})))
         else:
-            verify(args.rusk.resolve(), args.problems.resolve(), solutions, args.timeout, args.backend)
+            verify(args.rusk.resolve(), args.problems.resolve(), solutions, args.timeout, args.backend, args.crumb)
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 

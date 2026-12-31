@@ -32,7 +32,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
     parser.add_argument("--common", action="store_true", help="restrict to the 0.2.4 matrix")
-    parser.add_argument("--check", choices=("0.2.4", "0.3.0", "0.3.1"),
+    parser.add_argument("--check", choices=("0.2.4", "0.3.0", "0.3.1", "0.3.2"),
                         help="verify the complete matrix for this language version")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--output", type=Path, default=ROOT / "target/operator-matrix.tsv")

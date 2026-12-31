@@ -1,11 +1,12 @@
 """Audit diagnostic fixtures and exercise allocation failures on Linux with GNU ld."""
 import argparse
 import csv
+import os
 from pathlib import Path
 import re
 import tempfile
 
-from checks.common import ROOT, CLANG, CXX, command, execute
+from checks.common import ROOT, CC, CLANG, CXX, command, execute
 
 
 def inventory():
@@ -58,17 +59,56 @@ extern "C" void *__wrap__Znwm(std::size_t) { throw std::bad_alloc(); }
 """
 
 
-def allocations(rusk, work):
+# Crumb implements alloc, calloc and realloc via malloc. Also wrap calloc
+# because Clang can combine a malloc and a subsequent zero fill.
+CRUMB_WRAPPERS = """
+#include <stddef.h>
+#include <stdlib.h>
+void *__real_malloc(size_t);
+void *__real_calloc(size_t, size_t);
+static int fail(void) {
+    static unsigned calls;
+    const char *n = getenv("FAIL_AT");
+    return n && ++calls == strtoul(n, NULL, 10);
+}
+void *__wrap_malloc(size_t size) {
+    return fail() ? NULL : __real_malloc(size);
+}
+void *__wrap_calloc(size_t n, size_t size) {
+    return fail() ? NULL : __real_calloc(n, size);
+}
+"""
+
+
+def allocations(rusk, work, crumb=None):
     def build(*args):
         command(*args, cwd=work)
 
-    (work / "fail.cpp").write_text(WRAPPERS)
-    build(CXX, "-std=c++20", "-c", "fail.cpp")
-    for source, data, expected, diagnostic in [
-        ("in n: Int;\nlet a = [0; n];\nwt a[n / 2];", b"100\n", b"0\n", "main.rusk:2:9: array allocation failed"),
-        ("in a: Str;\nwt a.len();", b"a" * 100 + b"\n", b"100\n", "main.rusk:1:4: string allocation failed"),
+    if crumb:
+        (work / "fail.c").write_text(CRUMB_WRAPPERS)
+        build(CC, "-c", "fail.c")
+    else:
+        (work / "fail.cpp").write_text(WRAPPERS)
+        build(CXX, "-std=c++20", "-c", "fail.cpp")
+    for source, data, expected, diagnostic, allocations_count in [
+        ("in n: Int;\nlet a = [0; n];\nwt a[n / 2];", b"100\n", b"0\n", "main.rusk:2:9: array allocation failed", 2),
+        ("in a: Str;\nwt a.len();", b"a" * 100 + b"\n", b"100\n", "main.rusk:1:4: string allocation failed", 4),
     ]:
         (work / "main.rusk").write_text(source + "\n")
+        if crumb:
+            build(rusk, "transpile", "main.rusk", "--target", "crumb", "-o", "main.crumb")
+            command(crumb, work / "main.crumb", "-o", work / "main.ll")
+            for opt in ("-O0", "-O2"):
+                build(CLANG, opt, "main.ll", "fail.o", "-Wl,--wrap=malloc,--wrap=calloc",
+                      "-lm", "-o", "program")
+                for n in range(allocations_count + 1):
+                    result = execute(work / "program", data, env={**os.environ, "FAIL_AT": str(n)})
+                    actual = result.returncode, result.stdout, result.stderr
+                    want = (1, b"", (diagnostic + "\n").encode()) if n else (0, expected, b"")
+                    if actual != want:
+                        raise RuntimeError(f"crumb {opt} allocation {n}: expected {want}, got {actual}")
+            print(f"crumb: {diagnostic} (-O0 and -O2)")
+            continue
         for backend, name, compiler in [
             ("llvm-ir", "main.ll", [CLANG, "-Wno-override-module"]),
             ("cpp", "main.cpp", [CXX, "-std=c++20"]),
@@ -92,7 +132,9 @@ def allocations(rusk, work):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
+    parser.add_argument("--backend", choices=("legacy", "crumb"), default="legacy")
+    parser.add_argument("--crumb", default=os.getenv("CRUMB") or "crumb")
     args = parser.parse_args()
     inventory()
     with tempfile.TemporaryDirectory() as directory:
-        allocations(args.rusk.resolve(), Path(directory))
+        allocations(args.rusk.resolve(), Path(directory), args.crumb if args.backend == "crumb" else None)

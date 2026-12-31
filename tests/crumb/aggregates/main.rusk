@@ -1,0 +1,36 @@
+struct Node {
+    name: Str;
+    children: Vec<Node>;
+}
+
+fn make(ref original: Node) -> Vec<Vec<Node>> {
+    let rows = [[original; 2]; 2];
+    rows[0][1].children.push_back(original);
+    rows[0][1].children[0].name[0] = 'X';
+    original.name.push_back('!');
+    return rows;
+}
+
+fn check() {
+    let leaf = Node { name: "leaf", children: [] };
+    let grid = make(leaf);
+    let copy = grid;
+    let removed = grid[0].pop_back();
+    assert(removed.children[0].name == "Xeaf");
+    assert(copy[0][1].children.len() == 1);
+    assert(grid[1][1].children.len() == 0);
+    assert(grid[0][0].name == "leaf");
+    assert(leaf.name == "leaf!");
+    grid[1] = grid[0] + grid[0];
+    grid[1][0].name.push_back('s');
+    assert(grid[1][1].name == "leaf");
+    for row in copy {
+        for node in row {
+            if node.children.len() > 0 { return; }
+        }
+    }
+    assert(false);
+}
+
+rep 40 { check(); }
+wt "ok";

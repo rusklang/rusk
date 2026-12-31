@@ -1,6 +1,25 @@
-# Rusk 0.3.1 の検証と配布
+# Rusk 0.3.2 の検証と配布
 
-Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `dev/0.3.1` ブランチを使用します。
+Linux x86-64 向けに、標準ライブラリを組み込んだ単一の `rusk` を配布します。公開前の検証には `dev/0.3.2` ブランチを使用します。
+
+## Crumb との組み合わせを検証する（0.3.2）
+
+Rusk と Crumb は別々に配布します。Rusk のアーカイブには Crumb を同梱しません。`rusk compile --backend crumb` を使う場合は、別途展開した `crumb` を `PATH` に置くか、環境変数 `CRUMB` に実行ファイルのパスを指定してください。
+
+次の例では、[Crumb の配布候補](https://rusklang.github.io/crumb/v0.1.0/cli/)を `../crumb-install/` に展開済みとします。
+
+```sh
+python3 tools/candidate.py --worktree --crumb ../crumb-install/crumb
+```
+
+通常の配布ビルドは Git の HEAD を使います。`--worktree` は未コミットの変更も含めてビルドし、ファイル名に `-dev` を付けます。リリース時はこのオプションを外してください。`--crumb` があると、アーカイブから取り出した Rusk と指定した Crumb を別々のディレクトリに置いて、標準入出力での変換、`PATH` と `CRUMB` の両方でのコンパイル、実行結果を確認します。
+
+展開済みの実行ファイルだけを使って再検証することもできます。2 番目のコマンドは標準ライブラリの API 文書にある実行例を Crumb 経由でテストします。作業ディレクトリを切り替えるため、ここでは `CRUMB` に絶対パスを指定します。
+
+```sh
+python3 tests/installed_crumb.py ../rusk-install/rusk ../crumb-install/crumb
+CRUMB="$PWD/../crumb-install/crumb" python3 tests/native_api.py ../rusk-install/rusk --backend crumb
+```
 
 ## 候補を検証する
 
@@ -10,7 +29,7 @@ Linux x86-64 で Rust stable（rustfmt、Clippy、rust-docs を含む）、Pytho
 python3 -m pip install -r requirements-docs.txt
 python3 tools/test.py --problems /path/to/library-checker-problems
 python3 tests/verify.py matrix --jobs 4
-python3 tools/operator_matrix.py --check 0.3.1
+python3 tools/operator_matrix.py --check 0.3.2
 python3 tests/verify.py benchmark
 python3 tests/benchmark_affine.py --problems /path/to/library-checker-problems --check --repeats 5
 python3 tools/candidate.py
@@ -110,7 +129,7 @@ python3 tests/native_api.py target/release/rusk
 `tools/build_versioned_docs.py` は各タグのコードとビルドフックを実行するため、`--history` には信頼できる公式の履歴を指定してください。各版の API はその版の処理系から生成します。リリース前は次のように作業ツリーを開発版と次の正式版候補の両方に使えます。正式タグの作成もリモートへの書き込みも行いません。
 
 ```sh
-RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.3.1
+RUSK="$PWD/target/release/rusk" python3 tools/build_versioned_docs.py --history . --preview-version v0.3.2
 python3 tools/check_docs_links.py target/docs-preview
 python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 ```
@@ -126,7 +145,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/docs-preview
 配布候補と正式版の CI は Ubuntu 22.04 の x86-64 環境でビルドします。新しい環境で作った実行ファイルは、同じターゲット名でもより新しい glibc が必要な場合があります。ローカルで作った候補を配布用に評価するときは、展開した実行ファイルの依存バージョンを `readelf --version-info` で調べ、Ubuntu 22.04 でも起動とコンパイルを確認してください。
 
 ```sh
-archive=rusk-0.3.1-x86_64-unknown-linux-gnu.tar.gz
+archive=rusk-0.3.2-x86_64-unknown-linux-gnu.tar.gz
 (cd target/candidates && sha256sum --check "$archive.sha256")
 file="$PWD/target/candidates/$archive"
 dest=$(mktemp -d)
@@ -140,7 +159,7 @@ tar -xzf "$file" -C "$dest"
 
 以下は候補を検証した後、別途公開を承認したときの作業です。
 
-1. `dev/0.3.1` のプルリクエストで Actions と配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
-2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.3.1` を付けます。[リリースノート](../releases/0.3.1.md) をタグの注釈に使います。
+1. `dev/0.3.2` のプルリクエストで Actions と配布物を確認し、検証済みの変更を main に取り込みます。Cargo.toml、Cargo.lock、版表示、導入例、ソース URL、ライセンスを確認します。
+2. 公開の承認後に検証済みのコミットへ注釈付きタグ `v0.3.2` を付けます。[リリースノート](../releases/0.3.2.md) をタグの注釈に使います。
 3. タグを push すると Release ワークフローが版を照合し、再ビルドと展開検査を通過したアーカイブと SHA-256 を GitHub Releases へ公開します。
 4. 版別ドキュメントの再生成後、`latest` と導入例が配布版に一致し、旧版の URL も開けることを確認します。問題があれば旧版を案内し、公開タグを変更せず修正版を別の版として検証します。

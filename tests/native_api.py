@@ -1,10 +1,10 @@
 """Check doc/search from an installed compiler, including all public standard declarations."""
+import argparse
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
-import sys
 import tempfile
 
 ROOT = '''//! Root file.
@@ -189,7 +189,7 @@ def check_user(run, main):
     assert not main.with_name("a.cpp").exists()
 
 
-def check_standard(run, main):
+def check_standard(run, main, crumb=False):
     main.write_text("fn len(x:Int)->Int{return x;}")
     url = "https://example.test/source"
     markdown = run("doc", "--source-url", url)
@@ -226,8 +226,11 @@ def check_standard(run, main):
             examples.add(case)
             example = main.with_name("example.rusk")
             example.write_text(source)
-            run("compile", example, "-o", "example")
+            flags = ["--backend", "crumb"] if crumb else []
+            run("compile", example, *flags, "-o", "example")
             assert subprocess.check_output([main.parent / "example"], input=data.encode(), timeout=30) == expected.encode(), case
+            if crumb:
+                continue
             run("transpile", example, "--target", "cpp", "-o", "example.cpp")
             subprocess.run([os.environ.get("CXX") or "c++", "-std=c++20", "example.cpp", "-o", "cpp"],
                            cwd=main.parent, check=True, timeout=120)
@@ -244,12 +247,17 @@ def check_standard(run, main):
     assert search("__range__", "--all")[0]["internal"]
     assert not search("__range__")
     assert {e["origin"] for e in search("len", "--file", main, "--stdlib")} == {"stdlib", "user"}
-    print(f"Checked API scopes, {len(entries)} standard declarations and {len(examples)} examples on both targets")
+    target = "Crumb" if crumb else "both targets"
+    print(f"Checked API scopes, {len(entries)} standard declarations and {len(examples)} examples on {target}")
 
 
-def check(rusk, project):
+def check(rusk, project, crumb=False):
+    env = os.environ.copy()
+    if crumb and os.path.dirname(env.get("CRUMB", "")):
+        env["CRUMB"] = os.path.abspath(env["CRUMB"])
+
     def run(*args, code=0):
-        result = subprocess.run([rusk, *args], cwd=project, capture_output=True, text=True, timeout=120)
+        result = subprocess.run([rusk, *args], cwd=project, env=env, capture_output=True, text=True, timeout=120)
         assert result.returncode == code, (args, result.stderr)
         if code:
             assert not result.stdout
@@ -257,9 +265,13 @@ def check(rusk, project):
         return result.stdout
 
     check_user(run, project / "main.rusk")
-    check_standard(run, project / "main.rusk")
+    check_standard(run, project / "main.rusk", crumb)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("rusk", type=Path)
+    parser.add_argument("--backend", choices=("legacy", "crumb"), default="legacy")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        check(Path(sys.argv[1]).resolve(), Path(temp))
+        check(args.rusk.resolve(), Path(temp), args.backend == "crumb")

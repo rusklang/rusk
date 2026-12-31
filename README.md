@@ -1,4 +1,4 @@
-# Rusk 0.3.1
+# Rusk 0.3.2
 
 Rusk は競技プログラミング向けの言語です。LLVM IR と Clang で実行ファイルを作成し、提出用に単一の C++20 ファイルも生成できます。通常の引数は配列も含めてコピーします。呼び出し元を更新する関数は、定義側で仮引数に `ref` を付けます。
 
@@ -19,6 +19,18 @@ target/release/rusk transpile main.rusk --target cpp --compact -o main.cpp
 ```
 
 この例は `42` を出力します。実行ファイルを作るには Clang が必要です。
+
+## Crumb でコンパイルする
+
+0.3.2 では [Crumb v0.1.0](https://github.com/rusklang/crumb/releases/tag/v0.1.0) を使う実験的なバックエンドを追加しました。Linux x86-64 で `crumb` と Clang を `PATH` に置くと、次のコマンドで試せます。
+
+```sh
+target/release/rusk compile main.rusk --backend crumb -o main
+printf '10 32\n' | ./main
+target/release/rusk transpile main.rusk --target crumb -o main.crumb
+```
+
+`.crumb` の出力には Rusk だけで十分です。実行ファイルを作るときの設定は [CLI](docs/cli.md) を参照してください。
 
 ## ドキュメント
 
@@ -72,7 +84,7 @@ python3 -m http.server --directory target/docs-site --bind 127.0.0.1
 
 ### 公開問題
 
-[Library Checker の解答](verification/library_checker/) は 0.3.1 の実行ファイルを公式チェッカーで検証します。引数で解答を指定しない場合は、検証対象の全 24 解答が揃っていることも検査します。CI と同じジェネレーターのリビジョンは `5994acc0f088a2fe84e8cc854a671053a9bfbaf6` です。生成済みの入力・正解・チェッカーを含むチェックアウトを `--problems` に渡します。
+[Library Checker の解答](verification/library_checker/) は 0.3.2 の実行ファイルを公式チェッカーで検証します。引数で解答を指定しない場合は、検証対象の全 24 解答が揃っていることも検査します。CI と同じジェネレーターのリビジョンは `5994acc0f088a2fe84e8cc854a671053a9bfbaf6` です。生成済みの入力・正解・チェッカーを含むチェックアウトを `--problems` に渡します。
 
 ```sh
 cargo build --release --locked

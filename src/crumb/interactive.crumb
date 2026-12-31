@@ -1,0 +1,16 @@
+// Never wait for a full buffer while the peer is waiting for our next reply.
+fn @fetch_byte() -> i32 {
+^entry:
+    %p = alloca i8
+    %n, %err = call @crumb.io.read(%p, 1)
+    %bad = ne i32 %err, 0
+    trap_if %bad, "input failed"
+    %empty = eq iptr %n, 0
+    br_if %empty, ^eof, ^ok
+^eof:
+    ret -1
+^ok:
+    %b = load i8, %p
+    %x = zext i8 %b to i32
+    ret %x
+}

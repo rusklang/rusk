@@ -1,0 +1,10 @@
+fn @decimal_string(%value: i128) -> $Seq {
+^entry:
+    %buf = alloca [40 x i8]
+    %base, %len = call @format_decimal(%value, %buf)
+    %n = bitcast iptr %len to i64
+    %view = make $Seq %base, %n, %n, null
+    %s = call @copy_seq(%view, 1)
+    %owned = call @tracked(%s)
+    ret %owned
+}

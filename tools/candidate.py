@@ -30,7 +30,7 @@ def digest(file):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def smoke(archive, work, stage, manifest):
+def smoke(archive, work, stage, manifest, crumb=None):
     installed = work / "installed"
     with tarfile.open(archive) as tar:
         tar.extractall(installed, filter="data")
@@ -54,6 +54,9 @@ def smoke(archive, work, stage, manifest):
     rusk = installed / "rusk"
     if output(rusk, "--version").decode().strip() != manifest["compilers"]["rusk"]["version"]:
         raise ValueError("unexpected compiler version")
+
+    if crumb is not None:
+        subprocess.run([sys.executable, work / "installed_crumb.py", rusk, crumb], cwd=project, check=True)
 
     for script in CLI_SCRIPTS:
         subprocess.run([sys.executable, work / script, rusk], cwd=project, env=env, check=True)
@@ -81,7 +84,9 @@ def smoke(archive, work, stage, manifest):
     native_info = manifest["compilers"]["rusk"]
     revision = native_info["revision"]
     version = native_info["version"].split()[-1]
-    expected = f'{version} {native_info["source_url"]}\n{revision} No 42\n'.encode()
+    modified = native_info.get("modified", False)
+    flag = "Yes" if modified else "No"
+    expected = f'{version} {native_info["source_url"]}\n{revision} {flag} 42\n'.encode()
     output(rusk, "compile", source, "-o", "native")
     if output(project / "native") != expected:
         raise ValueError("native build information differs from the candidate manifest")
@@ -93,7 +98,7 @@ def smoke(archive, work, stage, manifest):
         inputs = [json.loads(line[len(prefix):]) for line in header.splitlines() if line.startswith(prefix)]
         if inputs != [{"name": str(p), "text": p.read_bytes().decode()} for p in (source, extra)]:
             raise ValueError("submission does not preserve both exact source files once")
-        if (f"// Revision: {revision}; modified: false".encode() not in header.splitlines()
+        if (f"// Revision: {revision}; modified: {str(modified).lower()}".encode() not in header.splitlines()
                 or (b"\n//| " in header) != (not flags) or prefix in body):
             raise ValueError("submission provenance does not match build or compact mode")
         (project / "metadata.cpp").write_bytes(cpp)
@@ -106,7 +111,7 @@ def smoke(archive, work, stage, manifest):
 
 
 
-def build_candidate(output, offline):
+def build_candidate(output, offline, crumb=None, worktree=False):
     rust = subprocess.check_output(["rustc", "-vV"], text=True)
     if f"host: {TARGET}" not in rust.splitlines():
         raise ValueError(f"candidate requires a native {TARGET} toolchain")
@@ -119,8 +124,13 @@ def build_candidate(output, offline):
         stage.mkdir()
         manifest = {"target": TARGET, "rustc": rust.strip(), "compilers": {}}
         name = "rusk"
-        src = work / (name + "-source")
-        checkout(ROOT, head, src)
+        if worktree:
+            src = ROOT
+            modified = bool(subprocess.check_output(
+                ["git", "status", "--porcelain", "--untracked-files=normal"], cwd=src))
+        else:
+            src = work / "rusk-source"
+            checkout(ROOT, head, src)
         build = work / (name + "-target")
         subprocess.run(["cargo", "build", *cargo_flags, "--release", "--bin", "rusk",
                         "--target", TARGET, "--target-dir", build], cwd=src, check=True)
@@ -131,6 +141,8 @@ def build_candidate(output, offline):
         if version != f'{package["name"]} {package["version"]}':
             raise ValueError(f"unexpected version for {name}: {version}")
         manifest["compilers"][name] = {"revision": head, "version": version, "source_url": package["repository"], "sha256": digest(binary)}
+        if worktree:
+            manifest["compilers"]["rusk"]["modified"] = modified
         for name in ("LICENSE", "LICENSE-MIT-0"):
             shutil.copy2(src / name, stage / name)
         collect_notices(src, TARGET, cargo_flags, stage / "THIRD-PARTY-LICENSES")
@@ -142,11 +154,15 @@ def build_candidate(output, offline):
         shutil.copy2(src / "docs/index.md", work / "index.md")
         for script in CLI_SCRIPTS:
             shutil.copy2(src / "tests" / script, work / script)
-        shutil.rmtree(src)
-        smoke(archive, work, stage, manifest)
+        if crumb is not None:
+            shutil.copy2(src / "tests/installed_crumb.py", work / "installed_crumb.py")
+        if not worktree:
+            shutil.rmtree(work / "rusk-source")
+        smoke(archive, work, stage, manifest, crumb)
         checksum = digest(archive)
         version = manifest["compilers"]["rusk"]["version"].split()[-1]
-        name = f"rusk-{version}-{TARGET}.tar.gz"
+        suffix = "-dev" if worktree else ""
+        name = f"rusk-{version}{suffix}-{TARGET}.tar.gz"
         sha = artifacts / "archive.sha256"
         sha.write_text(f"{checksum}  {name}\n")
         sha.replace(output / (name + ".sha256"))
@@ -158,8 +174,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "target/candidates")
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--worktree", action="store_true", help="build a -dev archive from local files instead of HEAD")
+    parser.add_argument("--crumb", type=Path, help="also verify the archive with this external Crumb binary")
     args = parser.parse_args()
-    build_candidate(args.output.resolve(), args.offline)
+    build_candidate(args.output.resolve(), args.offline, args.crumb.resolve() if args.crumb else None, args.worktree)
 
 
 if __name__ == "__main__":

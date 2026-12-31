@@ -1,6 +1,6 @@
-# Rusk 0.3.1 を使う
+# Rusk 0.3.2 を使う
 
-Rusk 0.3.1 は競技プログラミング向けの言語処理系です。標準入力から整数列を読み、合計を出力する例を `main.rusk` に保存します。
+Rusk 0.3.2 は競技プログラミング向けの言語処理系です。標準入力から整数列を読み、合計を出力する例を `main.rusk` に保存します。
 
 ```rusk
 in n: Int;
@@ -17,7 +17,7 @@ Linux x86-64 用のアーカイブが手元にある場合は、同じ名前の�
 ```sh
 (
   set -eu
-  archive=rusk-0.3.1-x86_64-unknown-linux-gnu.tar.gz
+  archive=rusk-0.3.2-x86_64-unknown-linux-gnu.tar.gz
   sha256sum --check "$archive.sha256"
   dest=$(mktemp -d)
   tar -xzf "$archive" -C "$dest" rusk
@@ -29,7 +29,7 @@ export PATH="$HOME/.local/bin:$PATH"
 rusk --version
 ```
 
-`rusk 0.3.1` と表示されたら準備完了です。0.3.0 を使っていた場合は [定義時の検査と添字の変更点](migration-0.3.1.md) も確認してください。
+`rusk 0.3.2` と表示されたら準備完了です。0.3.0 を使っていた場合は [定義時の検査と添字の変更点](migration-0.3.1.md) も確認してください。
 
 ## 実行する
 
@@ -41,6 +41,8 @@ printf '4\n3 1 4 2\n' | ./main
 ```
 
 `compile` は既定で最適化レベル `-O2` を使います。`rusk transpile main.rusk` で LLVM IR を確認できます。単一の C++20 ファイルを作る場合は `rusk transpile main.rusk --target cpp -o main.cpp` を使います。
+
+0.3.2 では [Crumb 0.1.0 でのコンパイル](cli.md#crumb-032) も試せます。`rusk compile main.rusk --backend crumb -o main` では Rusk が生成した中間表現を外部の `crumb` に渡します。
 
 合計が表示されたら、[チュートリアル](tutorial.md) で配列の一部を集計し、更新にも対応してみましょう。
 
