@@ -1,4 +1,4 @@
-"""Reproduce the Rusk 0.3.1 release checks on Linux."""
+"""Reproduce the Rusk 0.3.2 release checks on Linux."""
 import argparse
 import os
 from pathlib import Path
@@ -40,7 +40,10 @@ def main():
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
     modes = parser.add_subparsers(dest="mode", required=True)
     sanitizers = modes.add_parser("sanitizers", help="check generated executable memory access and leaks")
-    sanitizers.add_argument("--backend", choices=("llvm", "cpp"), default="llvm")
+    sanitizers.add_argument("--backend", choices=("llvm", "cpp", "crumb"), default="llvm")
+    sanitizers.add_argument("--crumb", default=os.getenv("CRUMB") or "crumb",
+                            help="Crumb executable for --backend crumb")
+    sanitizers.add_argument("--jobs", "-j", type=int, default=1)
     sanitizers.add_argument("--group", action="append", help="run a single sanitizer group (repeatable)")
     compare = modes.add_parser("compare", help="compare migrated examples with Rusk 0.1.1")
     compare.add_argument("reference", type=Path, help="reference checkout with target/release/rusk built")
@@ -106,7 +109,9 @@ def main():
         elif args.mode == "compact":
             verify_compact(rusk, work, args.group, args.shard, args.backend)
         elif args.mode == "sanitizers":
-            validate_programs(rusk, work, args.backend, args.group, args.shard)
+            if args.jobs < 1:
+                parser.error("jobs must be positive")
+            validate_programs(rusk, work, args.backend, args.group, args.shard, args.crumb, args.jobs)
         else:
             if args.published:
                 from release_baseline import PUBLISHED, extract_source, verify_compilers

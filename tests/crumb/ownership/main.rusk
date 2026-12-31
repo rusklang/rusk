@@ -1,0 +1,32 @@
+fn first(a: Vec<Int>, ignored: Int) -> Int { return a[0]; }
+fn early(stop: Bool) -> Int {
+    let a = [1, 2];
+    return first(a, { while stop { return 42; } 7 });
+}
+fn nested(a: Vec<Int>) -> Int {
+    for x in a {
+        for y in a {
+            if x + y == 4 { return 4; }
+            if y == 2 { break; }
+        }
+    }
+    return 0;
+}
+let a = [1, 2, 3];
+rep 20 {
+    assert(early(true) == 42);
+    assert(early(false) == 1);
+    assert(nested(a) == 4);
+}
+let b = a;
+for x in a {
+    a.push_back(x);
+    if x == 2 { break; }
+}
+wt a, b;
+let s = "ab";
+for c in s { s.push_back(c); }
+wt s, "ab" < s <= "abc", "z" < s < "aaa";
+let zero = "";
+wt zero + zero, "abc" <? "def";
+wt [1i128, -2i128] < [1i128, 2i128];

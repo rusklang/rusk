@@ -606,7 +606,7 @@ impl Value {
         }
     }
 
-    pub(super) fn ty(&self, locals: &[Type]) -> Type {
+    pub(crate) fn ty(&self, locals: &[Type]) -> Type {
         match self {
             Self::Block { tail, .. } => tail.ty(locals),
             Self::Constant(c) => match c.kind() {

@@ -77,7 +77,7 @@ def verify_compact(rusk, work, groups, shard, backend):
     print(f"compact {backend}: {checked} cases", flush=True)
 
 
-def build_sanitized(rusk, source, program, backend):
+def build_sanitized(rusk, source, program, backend, crumb):
     if backend == "cpp":
         cpp = program.with_suffix(".cpp")
         command(rusk, "transpile", source, "--target", "cpp", "-o", cpp)
@@ -89,35 +89,69 @@ def build_sanitized(rusk, source, program, backend):
 
     ir = program.with_suffix(".ll")
     obj = program.with_suffix(".o")
-    command(rusk, "transpile", source, "-o", ir)
+    if backend == "crumb":
+        module = program.with_suffix(".crumb")
+        command(rusk, "transpile", source, "--target", "crumb", "-o", module)
+        command(crumb, module, "-o", ir)
+    else:
+        command(rusk, "transpile", source, "-o", ir)
     # Mark definitions for the ASan pass when Clang starts from LLVM IR.
-    instrumented = re.sub(
-        r"^(define [^\n]+) \{$", r"\1 sanitize_address {", ir.read_text(), flags=re.M
+    original = ir.read_text()
+    instrumented, count = re.subn(
+        r"^(define [^\n]+) \{$", r"\1 sanitize_address {", original, flags=re.M
     )
+    if not count or count != len(re.findall(r"^define ", original, flags=re.M)):
+        raise RuntimeError(f"{source}: could not mark all LLVM definitions for ASan")
     ir.write_text(instrumented)
     command(CLANG, "-Wno-override-module", "-O1", "-fsanitize=address", "-c", ir, "-o", obj)
     command(CC, "-no-pie", "-fsanitize=address", obj, "-lm", "-o", program)
 
 
-def validate_programs(rusk, work, backend, groups=None, shard=None):
-    program = work / "sanitized"
+def validate_programs(rusk, work, backend, groups=None, shard=None, crumb="crumb", jobs=1):
     env = dict(os.environ, ASAN_OPTIONS="halt_on_error=1:detect_leaks=1")
     checked = 0
     sources = {path.parent.name: path for path in sorted(CASES.glob("*/main.rusk"))}
+    if backend == "crumb":
+        for path in sorted(Path("tests/crumb").glob("*/main.rusk")):
+            if path.parent.name in sources:
+                raise ValueError(f"duplicate sanitizer group: {path.parent.name}")
+            sources[path.parent.name] = path
     if groups and (unknown := set(groups).difference(sources)):
         raise ValueError(f"unknown sanitizer groups: {', '.join(sorted(unknown))}")
-    for group in select(groups or sources, shard):
+
+    def check(group):
+        with TemporaryDirectory(dir=work, prefix=group + "-") as folder:
+            return run(group, Path(folder) / "sanitized")
+
+    def run(group, program):
+        checked = 0
+        failures = []
         source = sources[group]
-        build_sanitized(rusk, source, program, backend)
+        build_sanitized(rusk, source, program, backend, crumb)
         for name, stdin, status, stdout, stderr in fixtures(source.parent):
-            compare_result(
-                f"{source.parent.name}/{name}", execute(program, stdin, env=env),
-                (status, stdout, stderr),
-            )
+            try:
+                compare_result(
+                    f"{source.parent.name}/{name}", execute(program, stdin, env=env),
+                    (status, stdout, stderr),
+                )
+            except RuntimeError as error:
+                print(error, flush=True)
+                failures.append(f"{group}/{name}")
             checked += 1
         if source.parent.name == "string_input_errors":
             token = b"0x" * 32768
             compare_result("64 KiB string", execute(program, token, env=env), (0, b"7\n" + token + b"\n", b""))
             checked += 1
+        if not checked:
+            raise ValueError(f"no cases for {group}")
+        return checked, failures
+
+    failures = []
+    with ThreadPoolExecutor(jobs) as pool:
+        for count, errors in pool.map(check, select(groups or sources, shard)):
+            checked += count
+            failures.extend(errors)
+    if failures:
+        raise RuntimeError(f"{len(failures)}/{checked} failed: {failures}")
     sanitizers = "ASan/LSan/UBSan" if backend == "cpp" else "ASan/LSan"
     print(f"{sanitizers} ({backend}): {checked} cases", flush=True)

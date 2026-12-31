@@ -1,8 +1,8 @@
 mod api;
-mod clang;
 mod cli;
 mod codegen;
 mod compiler;
+mod crumb;
 mod diagnostics;
 mod format;
 mod hir;
@@ -11,6 +11,7 @@ mod lir;
 mod metadata;
 mod source;
 mod syntax;
+mod toolchain;
 mod types;
 
 use compiler::TranspileTarget;
@@ -96,12 +97,21 @@ fn run(command: cli::Operation) -> Result<(), String> {
         cli::Operation::Compile {
             file,
             output,
+            backend,
             optimization,
         } => {
             let default_output = if cfg!(windows) { "a.exe" } else { "a.out" };
             let output = output.unwrap_or_else(|| PathBuf::from(default_output));
-            let generated = generate(&file, Some(&output), TranspileTarget::LlvmIr, false)?;
-            clang::link(&generated, &output, optimization)
+            let llvm_ir = match backend {
+                cli::Backend::Llvm => {
+                    generate(&file, Some(&output), TranspileTarget::LlvmIr, false)?
+                }
+                cli::Backend::Crumb => {
+                    let ir = generate(&file, Some(&output), TranspileTarget::Crumb, false)?;
+                    toolchain::compile_crumb(&ir)?
+                }
+            };
+            toolchain::link(&llvm_ir, &output, optimization)
         }
         cli::Operation::Transpile {
             file,

@@ -1,6 +1,6 @@
 # コマンドライン
 
-`rusk --version`（`-V`）で実行中の版を調べます。0.3.1 の構文は `rusk コマンド オプション 引数` です。`rusk help`、`rusk -h`、`rusk --help` は一覧、`rusk help compile` と `rusk compile --help` は個別の説明を表示します。各コマンドにも `-h` と `--help` があります。
+`rusk --version`（`-V`）で実行中の版を調べます。0.3.2 の構文は `rusk コマンド オプション 引数` です。`rusk help`、`rusk -h`、`rusk --help` は一覧、`rusk help compile` と `rusk compile --help` は個別の説明を表示します。各コマンドにも `-h` と `--help` があります。
 
 以下では [入門](index.md) の `main.rusk` を使います。リポジトリから `cargo build --release --locked` でビルドした場合、コマンド先頭の `rusk` を `target/release/rusk` に読み替えます。
 
@@ -16,6 +16,8 @@ printf '4\n3 1 4 2\n' | ./main
 | 指定 | 意味 |
 |---|---|
 | `-o PATH`、`--output PATH` | 実行ファイルの保存先。既定は作業ディレクトリの `a.out`（Windows は `a.exe`） |
+| `--backend llvm` | Rusk が直接 LLVM IR を生成する。省略時はこちら |
+| `--backend crumb` | 外部の Crumb を使って LLVM IR を生成する（0.3.2） |
 | `-O0` | Clang の最適化を無効にする。試行中にリンクまでの時間を短縮したい場合に使う |
 | `-O2` | Clang の最適化を有効にする。省略時はこちら。`-O 2` とも書ける |
 
@@ -62,6 +64,69 @@ wc -c main.cpp
 ```
 
 生成物には処理系の版、公開元、ビルド時の Git リビジョンと変更の有無、読み込んだファイル名と全文が含まれます。**`--compact` でも元ソースは残ります。** コメントや取り込み先も含めて公開してよい内容か確認してください。Rusk からも `compiler_version()`、`compiler_source_url()`、`compiler_revision()`、`compiler_modified()` で処理系の情報を取得できます。Git 情報がなければ後二者は `None` です。
+
+## Crumb を生成する（0.3.2）
+
+[Crumb 0.1.0](https://rusklang.github.io/crumb/v0.1.0/) を利用できます。Linux x86-64 では [配布ページ](https://github.com/rusklang/crumb/releases/tag/v0.1.0) からアーカイブと検証ファイルをダウンロードし、次のように展開します。
+
+```sh
+archive=crumb-0.1.0-x86_64-unknown-linux-gnu.tar.gz
+sha256sum --check "$archive.sha256"
+mkdir -p crumb-install
+tar -xzf "$archive" -C crumb-install
+export PATH="$PWD/crumb-install:$PATH"
+crumb --version
+```
+
+`crumb` と Clang が `PATH` にあれば、次のコマンドで実行ファイルを作れます。
+
+```sh
+rusk compile examples/hello.rusk --backend crumb -o hello
+./hello
+```
+
+Crumb を別の場所にビルドした場合は、環境変数 `CRUMB` に実行ファイルのパスを指定します。空文字列または未設定なら `PATH` 上の `crumb` を使います。
+
+```sh
+CRUMB=../crumb/target/release/crumb rusk compile examples/hello.rusk --backend crumb -o hello
+```
+
+中間ファイルは不要です。Crumb がエラーを返した場合は診断を標準エラー出力に表示し、リンク前に終了します。診断にある `-:行:列` は標準入力で渡した Crumb の位置です。
+
+中間ファイルを調べるには `rusk transpile --target crumb` で Crumb のテキストを保存します。Rusk だけで生成でき、検証と LLVM IR への変換には別途 `crumb` が必要です。x86-64 Linux では次の手順で試せます。
+
+```sh
+rusk transpile examples/hello.rusk --target crumb -o hello.crumb
+crumb hello.crumb -o hello.ll
+clang -Xclang -llvm-verify-each -O2 hello.ll -lm -o hello
+./hello
+```
+
+`42` と改行が表示されます。出力には診断に使うファイル名が含まれます。
+
+実験中の出力先です。整数の演算、条件分岐、整数範囲のループ、関数の呼び出しに加えて、次の処理に対応します。
+
+- `Int`・`Int128`・`Float`・`Char`・`Bool`・`Str` の入出力と、これらを要素とする多次元配列の入出力
+- 構造体とタプルの構築、フィールドの読み書き、タプルの分解、`Vec` を介した再帰型
+- `Option` と列挙型の構築・分解、ガード付きの `match`、`if let`、`let else`、`while let`、`for let`
+- `try_read` による入力の有無の判定と `read_line` による行の読み込み
+- 浮動小数点数の四則演算、累乗、比較、整数や文字列との変換
+- 初期値のない変数の宣言と、代入前の読み出しの検査
+- 右辺で配列が置き換わる場合を含む、添字付きの `<?=` と `>?=` による更新
+- 通常の代入と引数渡しによるコピー、`ref` 引数からの更新、関数からの返却
+- 長さの取得、負の添字を含む読み書き、連結、末尾への追加、辞書順比較、文字列や配列の `contains`
+- 配列・範囲・ユーザー定義のイテレーターを使った `for` と、自然終了時の `else`
+
+例えば次のプログラムでは、コピーした配列の内側だけを書き換えます。出力は `abc abX` です。
+
+```rusk
+let rows = [["abc"]];
+let copy = rows;
+copy[0][0][-1] = 'X';
+wt rows[0][0], copy[0][0];
+```
+
+`--target crumb` と `--compact` は併用できません。`--backend` を省略した `rusk compile` と既定の LLVM IR 出力は従来の経路を使います。
 
 ## 整形と依存ファイル
 

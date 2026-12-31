@@ -1,0 +1,26 @@
+fn replace(ref rows: Vec<Str>, next: Str, candidate: Str) -> Str {
+    rows = ["first", next, "tail"];
+    return candidate;
+}
+
+let rows = ["first", "m"];
+let snapshot = rows;
+let saved = (rows[-1] <?= replace(rows, "z", "x"));
+saved.push_back('!');
+wt saved, rows, snapshot;
+let other = (rows[1] >?= replace(rows, "a", "zz"));
+rows[1].push_back('!');
+wt other, rows;
+let n = 4;
+let value = (n >?= {n = 10; 4});
+wt n, value;
+
+let a = [-0.0, 3.0];
+let b = [0.0, 2.0];
+wt a <? b;
+a >?= b;
+wt a;
+let nan = 0.0 / 0.0;
+let left = [[nan, 1.0]];
+let right = [[2.0, 3.0]];
+wt (left >? right)[0];

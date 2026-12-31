@@ -1,0 +1,32 @@
+// Batch input. Keep the indices in bytes and refill only after a short
+// read has also been consumed in full.
+global @input: [65536 x i8] = zero
+global @cursor: iptr = 0
+global @available: iptr = 0
+
+fn @fetch_byte() -> i32 {
+^entry:
+    %base = globaladdr @input
+    %pos = globaladdr @cursor
+    %len = globaladdr @available
+    %i = load iptr, %pos
+    %end = load iptr, %len
+    %ready = ult iptr %i, %end
+    br_if %ready, ^consume(%i), ^refill
+^refill:
+    %n, %err = call @crumb.io.read(%base, 65536)
+    %bad = ne i32 %err, 0
+    trap_if %bad, "input failed"
+    %empty = eq iptr %n, 0
+    store iptr %n, %len
+    br_if %empty, ^eof, ^consume(0)
+^eof:
+    ret -1
+^consume(%index: iptr):
+    %p = ptradd %base, %index
+    %b = load i8, %p
+    %next = add iptr %index, 1
+    store iptr %next, %pos
+    %x = zext i8 %b to i32
+    ret %x
+}

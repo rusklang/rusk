@@ -44,6 +44,48 @@ jobs:
           path: target/release/rusk
           if-no-files-found: error
 
+  crumb:
+    needs: test
+    runs-on: ubuntu-24.04
+    env:
+      CLANG: clang-18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: rusklang/crumb
+          ref: 7795e3ab82b0b20f1ea050f6463819547866a019  # Crumb v0.1.0
+          path: target/crumb
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v8
+        with:
+          name: verification-compiler
+          path: target/release
+      - run: chmod +x target/release/rusk
+      - run: cargo build --manifest-path target/crumb/Cargo.toml --release --locked
+      - run: python3 tests/installed_crumb.py target/release/rusk target/crumb/target/release/crumb
+      - name: Check Crumb compilation, LLVM verification and runtime diagnostics
+        run: |
+          python3 tests/crumb.py --rusk target/release/rusk --crumb target/crumb/target/release/crumb -j 2 \
+            aggregates conditional_update error_cleanup ownership patterns scalars shared_values \
+            interactive_io pinned_divide_location pinned_sum_overflow vector_index_errors
+
+      - name: Check API examples, allocation failures and memory ownership
+        env:
+          CRUMB: target/crumb/target/release/crumb
+        run: |
+          python3 tests/native_api.py target/release/rusk --backend crumb
+          python3 tests/runtime_errors.py --backend crumb
+          python3 tests/verify.py sanitizers --backend crumb -j 2 \
+            --group aggregates --group conditional_update --group ownership \
+            --group patterns --group shared_values --group scalars \
+            --group algorithm_preconditions --group array_length_error --group string_input_errors \
+            --group error_cleanup --group packed_boundaries --group pinned_sum_overflow \
+            --group nested_reader_bounds --group structure_rejections --group opt_vector_failures
+
   generated:
     needs: test
     runs-on: ubuntu-24.04

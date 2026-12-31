@@ -1,0 +1,48 @@
+// Borrow the whole string. Unlike token input, whitespace is never skipped.
+// Status 1: invalid syntax, 2: outside the signed destination range.
+fn @parse_decimal(%text: $Seq, %wide: i1) -> (i128, i8) {
+^entry:
+    %base = extract $Seq %text, 0
+    %len = extract $Seq %text, 1
+    %empty = eq i64 %len, 0
+    br_if %empty, ^invalid, ^sign
+^sign:
+    %first = load i8, %base
+    %minus = eq i8 %first, 45
+    %plus = eq i8 %first, 43
+    %signed = or i1 %minus, %plus
+    %start = zext i1 %signed to i64
+    %bare = eq i64 %start, %len
+    %maximum = select i128 %wide, 170141183460469231731687303715884105727, 9223372036854775807
+    %extra = zext i1 %minus to i128
+    %limit = add i128 %maximum, %extra
+    br_if %bare, ^invalid, ^digit(%start, 0)
+^digit(%i: i64, %acc: i128):
+    %offset = bitcast i64 %i to iptr
+    %p = ptradd %base, %offset
+    %c = load i8, %p
+    %d = sub i8 %c, 48
+    %bad = uge i8 %d, 10
+    br_if %bad, ^invalid, ^append
+^append:
+    %digit = zext i8 %d to i128
+    %product, %overflow = umul.with.overflow i128 %acc, 10
+    // A wrapped sum is possible even when the product fits.
+    %sum, %carry = uadd.with.overflow i128 %product, %digit
+    %large = ugt i128 %sum, %limit
+    %wrapped = or i1 %overflow, %carry
+    %range = or i1 %wrapped, %large
+    br_if %range, ^too_large, ^advance
+^advance:
+    %next = add i64 %i, 1
+    %done = eq i64 %next, %len
+    br_if %done, ^finish, ^digit(%next, %sum)
+^finish:
+    %negative = sub i128 0, %sum
+    %result = select i128 %minus, %negative, %sum
+    ret %result, 0
+^invalid:
+    ret 0, 1
+^too_large:
+    ret 0, 2
+}

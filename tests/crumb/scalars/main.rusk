@@ -1,0 +1,17 @@
+fn next(ref n: Int) -> Int {
+    n += 1;
+    return n;
+}
+fn factorial(n: Int) -> Int {
+    if n == 0 { return 1; }
+    return n * factorial(n - 1);
+}
+let n = 0;
+wt 0 < next(n) <= next(n) < 4, n;
+wt 3 < next(n) < next(n), n;
+wt factorial(6);
+rrep i, -4, 5, 3 { wt i; }
+wt -1 >> 64, -8 << -2, 1 << 64;
+in a, b: Int128;
+wt a, b, a % -1i128, b / -2i128;
+wt Int128(42) ** 2;

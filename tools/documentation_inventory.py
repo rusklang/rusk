@@ -59,7 +59,7 @@ ROUTES = {
 }
 ARCHIVED = {"future", "development/extern", "reference/escape", "reference/access", "development/history", "development/plan", "development/pipeline-history"}
 COMPONENTS = {
-    "api": "extending cli", "cli.rs": "cli", "clang.rs": "compiler cli", "codegen": "compiler cli",
+    "api": "extending cli", "cli.rs": "cli", "toolchain.rs": "compiler cli", "crumb": "compiler cli", "codegen": "compiler cli",
     "compiler": "compiler modules extending", "compiler.rs": "compiler",
     "diagnostics": "errors", "diagnostics.rs": "errors", "format": "cli",
     "hir": "compiler semantics functions types patterns operators control-flow traits errors",

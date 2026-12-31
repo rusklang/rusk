@@ -11,7 +11,7 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from checks.common import build_compact
+from checks.common import build_compact, build_crumb
 
 ROOT = Path(__file__).resolve().parent.parent
 INVENTORY = ROOT / "verification/problems.tsv"
@@ -79,8 +79,10 @@ def atcoder_samples(entry):
     return [(sample["input"], sample["output"]) for sample in task["samples"]]
 
 
-def build(rusk, source, program, backend, cpp_limit):
-    if backend == "llvm-compact":
+def build(rusk, source, program, backend, cpp_limit, crumb="crumb"):
+    if backend == "crumb":
+        build_crumb(rusk, source, program, crumb)
+    elif backend == "llvm-compact":
         build_compact(rusk, source, program, "llvm")
     elif backend == "llvm":
         subprocess.run([rusk, "compile", source, "-o", program], check=True, timeout=120)
@@ -102,7 +104,8 @@ def main():
     parser.add_argument("judge", choices=("aoj", "atcoder"))
     parser.add_argument("--rusk", type=Path, default=ROOT / "target/release/rusk")
     parser.add_argument("--aoj-cache", type=Path, default=Path.home() / "procon-statements/aoj/problems")
-    parser.add_argument("--backend", choices=("llvm", "llvm-compact", "cpp"), default="llvm")
+    parser.add_argument("--backend", choices=("llvm", "llvm-compact", "cpp", "crumb"), default="llvm")
+    parser.add_argument("--crumb", default=os.getenv("CRUMB") or "crumb", help="Crumb executable for --backend crumb")
     args = parser.parse_args()
 
     try:
@@ -131,7 +134,7 @@ def main():
                 else:
                     samples = atcoder_samples(entry)
                 limit = 512 * 1024 if args.judge == "atcoder" else None
-                build(args.rusk.resolve(), source, program, args.backend, limit)
+                build(args.rusk.resolve(), source, program, args.backend, limit, args.crumb)
                 for number, (stdin, expected) in enumerate(samples, 1):
                     run = subprocess.run([program], input=stdin, text=True, capture_output=True, timeout=30)
                     matches = (output_lines(run.stdout) == output_lines(expected)

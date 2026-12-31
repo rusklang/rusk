@@ -23,11 +23,14 @@ pub(crate) enum Operation {
         /// Write the executable to this path.
         #[arg(short, long, value_name = "PATH")]
         output: Option<PathBuf>,
+        /// Generate LLVM IR directly or via the external Crumb CLI (CRUMB or crumb on PATH).
+        #[arg(long, value_enum, default_value = "llvm")]
+        backend: Backend,
         /// Set the Clang optimization level.
         #[arg(short = 'O', value_enum, default_value = "2", value_name = "LEVEL")]
         optimization: OptimizationLevel,
     },
-    /// Generate LLVM IR or standalone C++20. Defaults to standard output.
+    /// Generate LLVM IR, experimental Crumb, or standalone C++20. Defaults to standard output.
     Transpile {
         file: PathBuf,
         #[arg(long, value_enum, default_value = "llvm-ir")]
@@ -41,6 +44,12 @@ pub(crate) enum Operation {
     },
     /// List the entry file and its included files.
     Dependencies { file: PathBuf },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub(crate) enum Backend {
+    Llvm,
+    Crumb,
 }
 
 #[derive(Clone, Copy, ValueEnum)]

@@ -1,0 +1,44 @@
+// Borrow the two byte sequences for the duration of the search.
+fn @contains_char(%text: $Seq, %char: i8) -> i1 {
+^entry:
+    %p = alloca i8
+    store i8 %char, %p
+    %needle = make $Seq %p, 1, 1, null
+    %found = call @contains(%text, %needle)
+    ret %found
+}
+
+fn @contains(%text: $Seq, %needle: $Seq) -> i1 {
+^entry:
+    %p = extract $Seq %text, 0
+    %n = extract $Seq %text, 1
+    %q = extract $Seq %needle, 0
+    %m = extract $Seq %needle, 1
+    %empty = eq i64 %m, 0
+    %last = sub i64 %n, %m
+    br_if %empty, ^found, ^start(0)
+^start(%i: i64):
+    %past = sgt i64 %i, %last
+    br_if %past, ^absent, ^compare(0)
+^compare(%j: i64):
+    %index = add i64 %i, %j
+    %a = bitcast i64 %index to iptr
+    %b = bitcast i64 %j to iptr
+    %x = ptradd %p, %a
+    %y = ptradd %q, %b
+    %left = load i8, %x
+    %right = load i8, %y
+    %same = eq i8 %left, %right
+    br_if %same, ^advance, ^retry
+^advance:
+    %next = add i64 %j, 1
+    %complete = eq i64 %next, %m
+    br_if %complete, ^found, ^compare(%next)
+^retry:
+    %candidate = add i64 %i, 1
+    br ^start(%candidate)
+^absent:
+    ret 0
+^found:
+    ret 1
+}

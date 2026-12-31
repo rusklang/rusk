@@ -1,0 +1,31 @@
+struct Tree {
+    left: Option<Tree>;
+    right: Option<Tree>;
+    name: Str;
+}
+
+let node = Tree { left: None, right: None, name: "leaf" };
+rep 40 {
+    let child = Some(node);
+    node = Tree { left: child, right: child, name: "branch" };
+}
+let other = node.right?!;
+let path = node.left?!;
+path.name[0] = 'B';
+assert(other.name == "branch");
+rep 39 { path = path.left?!; }
+wt other.name, path.name;
+
+let bytes = ['a', 'b'];
+let text = Str(bytes);
+let saved = Some(text);
+bytes[0] = 'x';
+text.push_back('c');
+let detached = saved?!;
+detached[1] = 'z';
+wt Str(bytes), text, saved?!, detached;
+let values = [2, 3, 5];
+let snapshot = values;
+values[1] = 7;
+snapshot.push_back(11);
+wt values, snapshot;

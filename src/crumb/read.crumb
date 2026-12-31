@@ -1,0 +1,93 @@
+// A token leaves its delimiter available for read_line. -1 means no saved byte.
+global @lookahead: i32 = -1
+
+fn @has_token() -> i1 {
+^entry:
+    br ^skip
+^skip:
+    %c = call @next_byte()
+    %ws = call @space(%c)
+    br_if %ws, ^skip, ^done
+^done:
+    %slot = globaladdr @lookahead
+    store i32 %c, %slot
+    %ok = ne i32 %c, -1
+    ret %ok
+}
+
+fn @next_byte() -> i32 {
+^entry:
+    %slot = globaladdr @lookahead
+    %old = load i32, %slot
+    %saved = ne i32 %old, -1
+    br_if %saved, ^buffered, ^read
+^buffered:
+    store i32 -1, %slot
+    ret %old
+^read:
+    %c = call @fetch_byte()
+    ret %c
+}
+
+fn @space(%x: i32) -> i1 {
+^entry:
+    %plain = eq i32 %x, 32
+    %offset = sub i32 %x, 9
+    %control = ult i32 %offset, 5
+    %ws = or i1 %plain, %control
+    ret %ws
+}
+
+// Status 1 = EOF, 2 = invalid, 3 = out of range.
+fn @read_int() -> (i64, i8) {
+^entry:
+    br ^skip
+^skip:
+    %first = call @next_byte()
+    %ws = call @space(%first)
+    br_if %ws, ^skip, ^check
+^check:
+    %empty = eq i32 %first, -1
+    br_if %empty, ^eof, ^sign
+^eof:
+    ret 0, 1
+^sign:
+    %negative = eq i32 %first, 45
+    %plus = eq i32 %first, 43
+    %signed = or i1 %negative, %plus
+    br_if %signed, ^after_sign, ^digit(%first, 0)
+^after_sign:
+    %next = call @next_byte()
+    br ^digit(%next, 0)
+^digit(%c: i32, %acc: i64):
+    %d = sub i32 %c, 48
+    %invalid = uge i32 %d, 10
+    br_if %invalid, ^error, ^append
+^error:
+    ret 0, 2
+^append:
+    %wide = zext i32 %d to i64
+    %scaled, %mul_over = smul.with.overflow i64 %acc, 10
+    %value, %sub_over = ssub.with.overflow i64 %scaled, %wide
+    %overflow = or i1 %mul_over, %sub_over
+    br_if %overflow, ^range, ^advance
+^range:
+    ret 0, 3
+^advance:
+    %b = call @next_byte()
+    %eof = eq i32 %b, -1
+    %space = call @space(%b)
+    %done = or i1 %eof, %space
+    br_if %done, ^finish, ^digit(%b, %value)
+^finish:
+    %slot = globaladdr @lookahead
+    store i32 %b, %slot
+    br_if %negative, ^minus, ^plus
+^minus:
+    ret %value, 0
+^plus:
+    %positive, %neg_over = ssub.with.overflow i64 0, %value
+    br_if %neg_over, ^range, ^ok
+^ok:
+    ret %positive, 0
+}

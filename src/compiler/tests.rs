@@ -5,6 +5,7 @@ mod borrowing;
 mod calls;
 mod collections;
 mod control_flow;
+mod crumb;
 mod expressions;
 mod generics;
 mod io;

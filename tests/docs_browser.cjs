@@ -37,7 +37,7 @@ async function check(browser) {
   const release = latest ? latest + "/" : "";
   if (versions.length) {
     assert.ok(listed.includes("v0.3.0"));
-    if (path.basename(root) === "docs-preview") assert.equal(latest, "v0.3.1");
+    if (path.basename(root) === "docs-preview") assert.equal(latest, "v0.3.2");
     assert.deepEqual(versions.filter(v => v.aliases.includes("latest")).map(v => v.version), [latest]);
     for (const alias of ["", "latest/"]) {
       await page.goto(base + alias + "?check=1#test");
@@ -65,7 +65,7 @@ async function check(browser) {
       console.log("version", v);
     }
   }
-  const candidate = versions.length && !listed.includes("v0.3.1") ? "dev/" : release;
+  const candidate = versions.length && !listed.includes("v0.3.2") ? "dev/" : release;
   await page.goto(base + candidate);
   const search = "[data-md-component='search-query']";
   await page.waitForSelector(search, {visible: true});

@@ -1,0 +1,35 @@
+enum Chain { End, Link(Str, Chain) }
+
+fn skip(ref word: Str, ref count: Int) -> Bool {
+    count += 1;
+    word.push_back('!');
+    return false;
+}
+
+fn inspect(value: Option<Chain>, ref count: Int) -> Str {
+    return match value {
+        Some(Link(word, _)) if skip(word, count) => "bad",
+        Some(Link(word, Link("last", End))) => word,
+        Some(End) | None => "empty",
+        _ => "other",
+    };
+}
+
+fn from_guard(value: Option<Str>) -> Str {
+    return match value {
+        Some(s) if { return s; true } => "unused",
+        _ => "absent",
+    };
+}
+
+let count = 0;
+let item = Some(Chain::Link("first", Chain::Link("last", Chain::End)));
+rep 32 {
+    let clone = item;
+    assert(inspect(clone, count) == "first");
+    assert(inspect(None::<Chain>(), count) == "empty");
+    assert(from_guard(Some("yes")) == "yes");
+    assert(from_guard(None::<Str>()) == "absent");
+}
+let nested = Some(None::<Str>());
+wt count, nested.is_some(), nested?!.is_none();

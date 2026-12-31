@@ -1,6 +1,6 @@
 pub(super) fn shorten(original: &str) -> Result<String, String> {
     // -Oz targets machine code size. Its textual IR can grow, e.g. from attributes.
-    let optimized = strip(&crate::clang::optimize_ir(original)?);
+    let optimized = strip(&crate::toolchain::optimize_ir(original)?);
     let plain = strip(original);
     Ok(if optimized.len() <= plain.len() {
         optimized

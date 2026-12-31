@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 pub(crate) enum TranspileTarget {
     #[default]
     LlvmIr,
+    Crumb,
     Cpp,
 }
 
@@ -63,6 +64,12 @@ impl Compilation {
         target: TranspileTarget,
         compact: bool,
     ) -> Result<String, String> {
+        if matches!(target, TranspileTarget::Crumb) {
+            if compact {
+                return Err("--compact is unavailable for Crumb".into());
+            }
+            return crate::crumb::generate(&self.checked_hir()?, &self.0.sources);
+        }
         self.lower()?.transpile(target, compact)
     }
 }
@@ -70,6 +77,7 @@ impl Compilation {
 impl Lowered {
     fn transpile(&self, target: TranspileTarget, compact: bool) -> Result<String, String> {
         Ok(match target {
+            TranspileTarget::Crumb => unreachable!("Crumb is emitted directly from HIR"),
             TranspileTarget::LlvmIr => llvm::generate(&self.lir, &self.sources, compact)?,
             TranspileTarget::Cpp => cpp::generate(&self.lir, &self.sources, compact),
         })

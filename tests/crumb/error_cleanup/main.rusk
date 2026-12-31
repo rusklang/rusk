@@ -1,0 +1,12 @@
+fn read_rows() -> Int {
+    in rows(2, 2): Vec<Vec<Str>>;
+    in pair: (Str, Int);
+    let (_, n) = pair;
+    return rows[1][1].len() + n;
+}
+fn second(first: Vec<Str>, n: Int) -> Int {
+    return first[0].len() + n;
+}
+let saved = ["outer"];
+wt second(["argument"], read_rows());
+wt saved[0];

@@ -32,7 +32,11 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y clang-15
           fi
-          python3 tools/candidate.py
+          crumb=crumb-0.1.0-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 "https://github.com/rusklang/crumb/releases/download/v0.1.0/$crumb" -o "$RUNNER_TEMP/$crumb"
+          echo "b14053c83cb4c89d1ebb72bb71ecbf1063e04ca8bf67da18c9e6a21f850e3c24  $RUNNER_TEMP/$crumb" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$crumb" -C "$RUNNER_TEMP" crumb
+          python3 tools/candidate.py --crumb "$RUNNER_TEMP/crumb"
           cd target/candidates
           sha256sum --check "rusk-$version-x86_64-unknown-linux-gnu.tar.gz.sha256"
       - name: Extract release notes from the annotated tag

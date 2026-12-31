@@ -1,0 +1,28 @@
+fn @format_decimal(%value: i128, %buf: ptr) -> (ptr, iptr) {
+^entry:
+    %minus = slt i128 %value, 0
+    %negated = sub i128 0, %value
+    %magnitude = select i128 %minus, %negated, %value
+    br ^digits(%magnitude, 40)
+^digits(%x: i128, %end: iptr):
+    %digit = urem i128 %x, 10
+    %d = trunc i128 %digit to i8
+    %ascii = add i8 %d, 48
+    %i = sub iptr %end, 1
+    %p = ptradd %buf, %i
+    store i8 %ascii, %p
+    %q = udiv i128 %x, 10
+    %more = ne i128 %q, 0
+    br_if %more, ^digits(%q, %i), ^sign
+^sign:
+    br_if %minus, ^negative, ^output(%i)
+^negative:
+    %j = sub iptr %i, 1
+    %s = ptradd %buf, %j
+    store i8 45, %s
+    br ^output(%j)
+^output(%start: iptr):
+    %base = ptradd %buf, %start
+    %len = sub iptr 40, %start
+    ret %base, %len
+}

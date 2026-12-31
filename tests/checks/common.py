@@ -57,6 +57,11 @@ def link_generated(generated, program, backend, optimization):
         command(CXX, "-std=c++20", "-pedantic-errors", optimization, generated, "-o", program)
 
 
+def build_crumb(rusk, source, program, crumb):
+    command(rusk, "compile", source, "--backend", "crumb", "-o", program,
+            env={**os.environ, "CRUMB": crumb})
+
+
 def build_compact(rusk, source, program, backend):
     """Check the embedded sources and byte count, then link the shortened output."""
     generated = program.with_suffix(".ll" if backend == "llvm" else ".cpp")
